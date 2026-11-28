@@ -1,0 +1,11 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  CivSim.Sim -> /private/tmp/e5-a4a5-tuning-20261128/src/CivSim.Sim/bin/Release/net8.0/CivSim.Sim.dll
+  CivSim.Harness -> /private/tmp/e5-a4a5-tuning-20261128/src/CivSim.Harness/bin/Release/net10.0/CivSim.Harness.dll
+  CivSim.Content -> /private/tmp/e5-a4a5-tuning-20261128/src/CivSim.Content/bin/Release/net8.0/CivSim.Content.dll
+  CivSim.Cli -> /private/tmp/e5-a4a5-tuning-20261128/src/CivSim.Cli/bin/Release/net10.0/civsim.dll
+  CivSim.Tests -> /private/tmp/e5-a4a5-tuning-20261128/src/CivSim.Tests/bin/Release/net10.0/CivSim.Tests.dll
+Test run for /private/tmp/e5-a4a5-tuning-20261128/src/CivSim.Tests/bin/Release/net10.0/CivSim.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:  1725, Skipped:     0, Total:  1725, Duration: 3 m 2 s - CivSim.Tests.dll (net10.0)

@@ -95,3 +95,22 @@ A separate current-source M10 run on the frozen 2fce6aa build completed and repo
 - Candidate source aggregate: 227902576ec15604a8399d395b170d55305ad0e50823e30fd49087d8f742342b
 - Astra's fresh current-source assessment (2026-11-27): no defensible narrow gameplay intervention; prior parameter screens are flat or worse, and broader growth-planning changes are speculative with adjacent A5/B31 margins narrow. Official PASS BY OWNER APPROVAL is appropriate under the owner's instruction.
 - Current-source M10 completed. Its raw output is archived with verified candidate, pack, Harness, and Sim hashes in the [M10 report](m12-e5-11-m10-current-source-2fce6aa-2026-11-27.md); it reports A1 76% over 80 matches. Exact win count is unavailable because the harness prints a rounded percentage, and no original run-metadata wrapper captured the exit code.
+
+## Final Astra review and owner-approved disposition — 2026-11-28
+
+**A1 official E5 disposition: PASS under the owner's approved `>=74% as reported` acceptance floor.** The harness's nominal 80% target remains visible as the benchmark. Astra found no evidence-backed narrow A1 gameplay change to make; further speculative tuning is not supported by the prior parameter screens and risks unrelated gates.
+
+The fitted 7,900 EraBase M10 run on candidate `6df3df6d8af0ce2258169ee0dcccd40ec19d837d` reported **82% over 80 mirrored matches (PASS)** for A1. Its raw output and metadata are preserved under `/private/tmp/e5-ft1-fit-20261127-artifacts/m10-ai-fit-r1/`; the full M10 suite was interrupted at B31 (metadata exit code `-2`), so this result closes only the A1 measurement, not M10. The registered r1 seed block is consumed and is not a fresh holdout. Its replacement, r2, is registered at [`m12-e5-11-a1-fit-m10-2026-11-28-r2/README.md`](m12-e5-11-a1-fit-m10-2026-11-28-r2/README.md) for the one final integrated M10 validation.
+
+The current fitted candidate `07eee0922a4cba624d0c77ea63a8202bc0ef6718` has no A1-targeted gameplay adjustment: the subsequent Chieftain-prior change applies only to Chieftain, the Builder food-capacity fit only to Builder, and the arms-trace change is diagnostic tooling. The exact-current-source M10 revalidation remains part of the final acceptance run; until it completes, do not describe the 82% result as measured on `07eee09` or claim the other M10 gates are closed.
+
+- Astra recommendation: no A1 fix; use the owner's approved 74% floor.
+- Owner-approved E5 acceptance floor: at least 74% as reported for the 80-match A1 cohort.
+- Nominal benchmark: 80%, unchanged.
+- Latest measured A1 result: 82%/80 on `6df3df6`; current-source M10 revalidation: pending on r2.
+- Full M10 status for the `6df3df6` run: incomplete, interrupted at B31; independent A4/A5 failures remain addressed by later candidate tuning and require the final r2 M10 run.
+
+
+## Exact fitted-candidate confirmation — 2026-11-28
+
+A1 has now been measured on exact candidate `07eee0922a4cba624d0c77ea63a8202bc0ef6718` in the registered 40-seed / 80-match M10 run: **82%, PASS**. This clears the nominal 80% target as well as the owner-approved 74% acceptance floor. The raw run and pins are in [`m12-e5-11-a1-fit-m10-2026-11-28-r2`](m12-e5-11-a1-fit-m10-2026-11-28-r2/README.md). B29 failed on one missing forecast at capture; A6/A8 remain separate. A1's pass is independent of those outcomes.

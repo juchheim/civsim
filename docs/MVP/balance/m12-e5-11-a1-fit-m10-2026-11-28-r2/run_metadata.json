@@ -1,0 +1,29 @@
+{
+  "candidate_head": "07eee0922a4cba624d0c77ea63a8202bc0ef6718",
+  "source_tree_sha256": "e9a5eccac91ce0b75afcf459932c14f575338917715d2fe77408b51b7e2b1823",
+  "pack_sha256": "1908e42624b73bd246a65d174db513bfec5180ac7cdfdb3692e6e921021a292b",
+  "harness_sha256": "ff4574639bbdb2918963bb06b40a039f93dea4146adc66e9fb5a067b267ff464",
+  "sim_sha256": "f53d0acc86d01bf188e3a24dd68d6ad11f4659b646466f9e197a833e871c1f58",
+  "manifest_sha256": "0b57b6b3ebef4fecdab634a7c3681d104cb379f69fd6d8becbd0a2890be4a7af",
+  "command": [
+    "dotnet",
+    "/private/tmp/e5-a4a5-tuning-20261128/src/CivSim.Harness/bin/Release/net10.0/CivSim.Harness.dll",
+    "ai",
+    "--pack",
+    "/private/tmp/e5-technical-diagnostics-20261128-r1/numeric-e5.pack",
+    "--mode",
+    "fief",
+    "--check-m10",
+    "--seeds",
+    "40",
+    "--first-seed",
+    "1803141515",
+    "--minutes",
+    "64"
+  ],
+  "started_utc": "2026-11-28T12:55:34.716182+00:00",
+  "status": "failed",
+  "finished_utc": "2026-11-28T15:30:49.957547+00:00",
+  "exit_code": 1,
+  "raw_output_sha256": "810cf2a0b62c4652ffd74a9ec5f696c113957206c0500bdac0b44928d41d8426"
+}

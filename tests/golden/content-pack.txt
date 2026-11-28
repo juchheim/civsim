@@ -1,4 +1,4 @@
 format=civsim-content-pack version=1
 projects=519
-bytes=427132
-hash=ef8602092c1adda628a2862f1fc84fba4a40e6f2ab292b95fb40fa988aecbc90
+bytes=427161
+hash=1908e42624b73bd246a65d174db513bfec5180ac7cdfdb3692e6e921021a292b

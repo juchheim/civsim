@@ -1,0 +1,38 @@
+{
+  "endSeed": 1803141554,
+  "exactCollisions": [],
+  "excludedDirectories": [
+    ".git",
+    ".godot",
+    "bin",
+    "dist",
+    "node_modules",
+    "obj",
+    "target"
+  ],
+  "existingTokensInSearchBand": 327,
+  "extensions": [
+    ".csv",
+    ".json",
+    ".jsonl",
+    ".log",
+    ".md",
+    ".tsv",
+    ".txt",
+    ".xml",
+    ".yaml",
+    ".yml"
+  ],
+  "filesScanned": 21498,
+  "generatedUtc": "2026-11-28",
+  "manifestSha256": "0b57b6b3ebef4fecdab634a7c3681d104cb379f69fd6d8becbd0a2890be4a7af",
+  "maxFileBytes": 20000000,
+  "method": "random.Random(20261129) selected contiguous 40-seed range; exact numeric tokens were scanned before selection",
+  "roots": [
+    "/private/tmp",
+    "/Users/ejuchheim/.codex/worktrees/2962/CivSim",
+    "/private/tmp/e5-a4a5-tuning-20261128"
+  ],
+  "seedCount": 40,
+  "startSeed": 1803141515
+}

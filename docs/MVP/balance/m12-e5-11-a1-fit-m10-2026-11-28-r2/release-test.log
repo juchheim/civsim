@@ -1,0 +1,44 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  CivSim.Sim -> /private/tmp/e5-a4a5-tuning-20261128/src/CivSim.Sim/bin/Release/net8.0/CivSim.Sim.dll
+  CivSim.Content -> /private/tmp/e5-a4a5-tuning-20261128/src/CivSim.Content/bin/Release/net8.0/CivSim.Content.dll
+  CivSim.Cli -> /private/tmp/e5-a4a5-tuning-20261128/src/CivSim.Cli/bin/Release/net10.0/civsim.dll
+  CivSim.Harness -> /private/tmp/e5-a4a5-tuning-20261128/src/CivSim.Harness/bin/Release/net10.0/CivSim.Harness.dll
+  CivSim.Tests -> /private/tmp/e5-a4a5-tuning-20261128/src/CivSim.Tests/bin/Release/net10.0/CivSim.Tests.dll
+Test run for /private/tmp/e5-a4a5-tuning-20261128/src/CivSim.Tests/bin/Release/net10.0/CivSim.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:01:06.55]     CivSim.Tests.CliTests.Build_pack_writes_a_loadable_pack_and_checks_the_golden_summary [FAIL]
+  Failed CivSim.Tests.CliTests.Build_pack_writes_a_loadable_pack_and_checks_the_golden_summary [197 ms]
+  Error Message:
+   wrote /var/folders/sx/zhsq0sld501725xpp2j3s5740000gn/T/civsim-cli-2dd92fb6fcb34d9ab84e7108156ea20f/test.pack (427,161 bytes)
+hash 1908e42624b73bd246a65d174db513bfec5180ac7cdfdb3692e6e921021a292b
+CONTENT PACK CHECK FAILED
+expected:
+format=civsim-content-pack version=1
+projects=519
+bytes=427132
+hash=ef8602092c1adda628a2862f1fc84fba4a40e6f2ab292b95fb40fa988aecbc90
+actual:
+format=civsim-content-pack version=1
+projects=519
+bytes=427161
+hash=1908e42624b73bd246a65d174db513bfec5180ac7cdfdb3692e6e921021a292b
+
+  Stack Trace:
+     at CivSim.Tests.CliTests.Build_pack_writes_a_loadable_pack_and_checks_the_golden_summary() in /private/tmp/e5-a4a5-tuning-20261128/src/CivSim.Tests/CliTests.cs:line 68
+   at System.RuntimeMethodHandle.InvokeMethod(ObjectHandleOnStack target, Void** arguments, ObjectHandleOnStack sig, BOOL isConstructor, ObjectHandleOnStack result)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:01:54.10]     CivSim.Tests.ContentGoldenTests.The_pack_matches_the_committed_golden_summary [FAIL]
+  Failed CivSim.Tests.ContentGoldenTests.The_pack_matches_the_committed_golden_summary [21 ms]
+  Error Message:
+   Assert.Equal() Failure: Strings differ
+                                   ↓ (pos 60)
+Expected: ···"jects=519\nbytes=427132\nhash=ef8602092c1ad"···
+Actual:   ···"jects=519\nbytes=427161\nhash=1908e42624b73"···
+                                   ↑ (pos 60)
+  Stack Trace:
+     at CivSim.Tests.ContentGoldenTests.The_pack_matches_the_committed_golden_summary() in /private/tmp/e5-a4a5-tuning-20261128/src/CivSim.Tests/ContentGoldenTests.cs:line 184
+   at System.RuntimeMethodHandle.InvokeMethod(ObjectHandleOnStack target, Void** arguments, ObjectHandleOnStack sig, BOOL isConstructor, ObjectHandleOnStack result)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+
+Failed!  - Failed:     2, Passed:  1723, Skipped:     0, Total:  1725, Duration: 3 m 9 s - CivSim.Tests.dll (net10.0)

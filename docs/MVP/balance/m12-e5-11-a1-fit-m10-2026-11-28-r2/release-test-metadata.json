@@ -1,0 +1,15 @@
+{
+  "command": [
+    "dotnet",
+    "test",
+    "src/CivSim.Tests/CivSim.Tests.csproj",
+    "-c",
+    "Release",
+    "--logger",
+    "console;verbosity=minimal"
+  ],
+  "started_utc": "2026-11-28T15:33:45.596712+00:00",
+  "status": "failed",
+  "finished_utc": "2026-11-28T15:36:58.184294+00:00",
+  "exit_code": 1
+}
