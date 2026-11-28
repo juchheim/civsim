@@ -1,0 +1,16 @@
+{
+  "bootstrapReplicates": 10000,
+  "bootstrapSeed": 20261127,
+  "ci95": [
+    1.0999999975302237,
+    1.0999999976430033
+  ],
+  "estimate": 1.0999999975865846,
+  "estimateRule": "geometric mean of per-seed treatment/control chance sums",
+  "intervalRule": "seed-clustered percentile bootstrap; pass if CI includes geometric mean of the exact per-seed Q32 target ratios",
+  "q32AuditSha256": "59f56ac0762ccc9513b44a66e6a6187be661bdd02ae106d6d909fa2704045a47",
+  "q32PerSeedTargetGeomean": 1.0999999975865846,
+  "schema": "civsim.gov11-q32-seed-cluster-analysis/v1",
+  "seedCount": 80,
+  "status": "pass"
+}

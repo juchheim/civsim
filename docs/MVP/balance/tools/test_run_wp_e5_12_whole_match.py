@@ -12,11 +12,11 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).parent))
 import run_wp_e5_12_whole_match as runner
 
-MANIFEST = Path(__file__).resolve().parents[1] / "m12-e5-12-natural-seeds-2026-11-27-r1.txt"
+MANIFEST = Path(__file__).resolve().parents[1] / "m12-e5-12-natural-seeds-2026-11-27-r2.txt"
 EXPECTED_E5_OBSERVER_TRACE_FLAGS = (
     "--fief-power-ledger", "--fief-health-trace", "--fief-arms-lifecycle-trace",
     "--fief-institution-trace", "--fief-siege-trace", "--fief-siege-strategist-trace",
-    "--fief-wp7-trace", "--fief-territory-trace", "--fief-sea10-trace",
+    "--fief-wp7-paired", "--fief-territory-trace", "--fief-sea10-trace",
 )
 
 
@@ -73,7 +73,7 @@ fief: E5 progress per civilization:
                 expected_harness_sha256=snapshot["harnessDllSha256"],
                 expected_sim_sha256=snapshot["simDllSha256"],
                 expected_runner_sha256=runner.sha256(script),
-                expected_provenance_helper_sha256=runner.sha256(helper), dotnet="dotnet")
+                expected_provenance_helper_sha256=runner.sha256(helper), dotnet="dotnet", workers=4)
 
             def fake_process(command: list[str], **kwargs: object) -> argparse.Namespace:
                 stdout = kwargs["stdout"]

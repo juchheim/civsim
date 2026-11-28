@@ -1,0 +1,17 @@
+{
+  "schema": "e5.seed-collision-audit/v1",
+  "checkedUtc": "2026-11-27",
+  "manifestSha256": "1a3fa34d0dd8f08b7f96addd3d880e21d151ee2b6ba82794eb5b6636e46255a2",
+  "seedCount": 80,
+  "scanRoots": [
+    "/private/tmp",
+    "/private/tmp/e5-closeout-final-candidate/docs/MVP/balance"
+  ],
+  "scannedFileCount": 16628,
+  "exactSeedTokenCollisions": [],
+  "result": "PASS",
+  "excludedManifestCopies": [
+    "/private/tmp/e5-ft1-fit-20261127-artifacts/wp12-integrated-final-seeds-r2.txt",
+    "/private/tmp/e5-ft1-fit-20261127/docs/MVP/balance/m12-e5-12-natural-seeds-2026-11-27-r2.txt"
+  ]
+}

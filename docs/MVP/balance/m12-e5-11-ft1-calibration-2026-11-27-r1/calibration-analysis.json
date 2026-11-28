@@ -1,0 +1,50 @@
+{
+  "candidate": {
+    "harnessDllSha256": "64fc8f0290550daecfc44d52143e5c3037b808c22c239d768970d26e1dacd0ea",
+    "headCommit": "08041e610c46ecec061d3aa90e328ff6a03b8b35",
+    "packSha256": "9f39b624e8dd382662c1c51ccf56db6919cf20274a054984aa4c4a13dc1e8b85",
+    "simDllSha256": "fdba10e9a81bf5bcaf10417249da20225af5f66f7bf1c8788e1ea5b256bf82eb",
+    "sourceAggregateSha256": "8c2a26a96cedbeabe128764c67a95ef4e6fb06fcedf2608d3a57f1a6ea9e2484"
+  },
+  "manifestSha256": "26b742700e5342724e2b35329a1f0b54eefa9ed07952b66b052e7e56f852e84c",
+  "seatSummary": {
+    "below22_5": 18,
+    "byArchetype": {
+      "Builder": {
+        "complete": 20,
+        "maximum": 33.0,
+        "median": 25.2,
+        "minimum": 20.4
+      },
+      "Grower": {
+        "complete": 18,
+        "maximum": 30.9,
+        "median": 23.05,
+        "minimum": 18.7
+      },
+      "Sage": {
+        "complete": 19,
+        "maximum": 29.1,
+        "median": 23.1,
+        "minimum": 17.7
+      },
+      "Warlord": {
+        "complete": 17,
+        "maximum": 29.3,
+        "median": 25.4,
+        "minimum": 22.6
+      }
+    },
+    "completed": 74,
+    "completedMedianMinutes": 24.25,
+    "key5NotReached": 1,
+    "p10Minutes": 20.639999999999997,
+    "p90Minutes": 28.71,
+    "rightCensored": 5,
+    "total": 80,
+    "within22_5_27_5": 43
+  },
+  "sourceStable": true,
+  "status": "complete",
+  "workerCount": 4
+}

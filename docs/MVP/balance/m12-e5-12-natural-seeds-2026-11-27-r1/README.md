@@ -2,7 +2,7 @@
 
 ## Registration
 
-This replaces the consumed 2026-11-16 whole-match block for acceptance. The earlier 80-match run is diagnostic because it used pre-correction candidate `0f7bdd2`; its seeds and outcomes have already been observed. This new block is reserved for a single clean candidate run.
+This block replaced the consumed 2026-11-16 whole-match block. It was used by the 80-match natural cohort on source-equivalent candidate `2fce6aa`, so its seed outcomes are now consumed and it cannot serve as acceptance evidence for the fitted 7,900 EraBase pack. That run cleared the 256/320 completion floor but had a 20.2-minute KEY-5→KEY-6 median. The fresh fitted-candidate block is [r2](../m12-e5-12-natural-seeds-2026-11-27-r2/README.md).
 
 - Seed generation: `random.Random(20261127).sample(range(47_000_000, 48_000_000), 80)`, sorted for execution.
 - Manifest: [`m12-e5-12-natural-seeds-2026-11-27-r1.txt`](../m12-e5-12-natural-seeds-2026-11-27-r1.txt)
@@ -17,7 +17,7 @@ This replaces the consumed 2026-11-16 whole-match block for acceptance. The earl
 
 Run the guarded `run_wp_e5_12_whole_match.py` once after the final source, numeric pack, adjacent Release Harness/Sim, runner, and manifest are frozen. The current WP-E5-12 runner and observer set are described in [the protocol preflight](../m12-e5-12-whole-match-preflight-2026-11-16/README.md); its manifest pin was updated for this registration. Use a new absent output root. Preserve every match, raw log, replay, replay-index verification, censor status, and pre/post provenance record.
 
-The cohort is also the combined natural whole-match measurement for compatible F-T1, F-T2, F-T5, F-T6, F-T7, F-T8, SEA-10, arms-production-lag, and WP-E5-7 denominator traces. Controlled F-T3, matched-state F-T4, and the paired GOV-11 treatment/control test remain separate protocols.
+This cohort was the combined natural whole-match measurement for compatible F-T1, F-T2, F-T5, F-T6, F-T7, F-T8, SEA-10, arms-production-lag, and WP-E5-7 denominator traces. Its observer used unpaired GOV-11 rows; final paired GOV-11 measurement is included in the new r2 cohort. Controlled F-T3 and matched-state F-T4 remain separate protocols.
 
 The pre-registered WP-E5-12 gates remain: all 80 matches/320 seats accounted for; at least 256/320 seats complete KEY-6; and the median own KEY-5-to-KEY-6 interval among seats completing both lies in 22.5–27.5 minutes. Report censor classes, match endings, and all replay/provenance failures. This whole-match cohort does not substitute for the separate human B5-12 comprehension study.
 

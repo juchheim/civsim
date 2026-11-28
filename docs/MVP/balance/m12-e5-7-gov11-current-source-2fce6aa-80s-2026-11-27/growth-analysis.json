@@ -1,0 +1,665 @@
+{
+  "effect_definition": "geometric mean of per-seed ratios of summed paired conception probabilities in GOV-11 City female-seasons",
+  "effect_target": 1.1,
+  "estimate": 1.0999999975865846,
+  "expected_seeds": 80,
+  "gate": {
+    "ci_must_include": 1.1,
+    "estimate_max": 1.12,
+    "estimate_min": 1.08,
+    "minimum_exposed_seeds": 20
+  },
+  "match_clustered_bootstrap_ci95": [
+    1.0999999975302237,
+    1.0999999976430033
+  ],
+  "nonzero_control_opportunities": 3843559,
+  "observed_terminal_seeds": 80,
+  "opportunity_rows": 8912220,
+  "per_seed": [
+    {
+      "chance_ratio": 1.0999999977935753,
+      "control_expected_conceptions": 1702.1224099984393,
+      "opportunities": 28755,
+      "paired_outcome_delta": 185,
+      "seed": 46025800,
+      "treatment_expected_conceptions": 1872.3346472426783
+    },
+    {
+      "chance_ratio": 1.0999999979653285,
+      "control_expected_conceptions": 3767.5905599826947,
+      "opportunities": 58068,
+      "paired_outcome_delta": 322,
+      "seed": 46029309,
+      "treatment_expected_conceptions": 4144.349608315155
+    },
+    {
+      "chance_ratio": 1.0999999973841874,
+      "control_expected_conceptions": 3110.2475093447138,
+      "opportunities": 61990,
+      "paired_outcome_delta": 333,
+      "seed": 46032848,
+      "treatment_expected_conceptions": 3421.2722521433607
+    },
+    {
+      "chance_ratio": 1.0999999977951718,
+      "control_expected_conceptions": 3346.580903842114,
+      "opportunities": 57326,
+      "paired_outcome_delta": 342,
+      "seed": 46035801,
+      "treatment_expected_conceptions": 3681.2389868476894
+    },
+    {
+      "chance_ratio": 1.0999999971767236,
+      "control_expected_conceptions": 2228.4650896608364,
+      "opportunities": 49143,
+      "paired_outcome_delta": 233,
+      "seed": 46036129,
+      "treatment_expected_conceptions": 2451.311592335347
+    },
+    {
+      "chance_ratio": 1.0999999979099908,
+      "control_expected_conceptions": 4053.1962299360894,
+      "opportunities": 66737,
+      "paired_outcome_delta": 406,
+      "seed": 46042804,
+      "treatment_expected_conceptions": 4458.515844458481
+    },
+    {
+      "chance_ratio": 1.0999999972931371,
+      "control_expected_conceptions": 2437.809587427648,
+      "opportunities": 50306,
+      "paired_outcome_delta": 244,
+      "seed": 46057263,
+      "treatment_expected_conceptions": 2681.5905395715963
+    },
+    {
+      "chance_ratio": 1.0999999973579155,
+      "control_expected_conceptions": 3020.303745075129,
+      "opportunities": 60690,
+      "paired_outcome_delta": 302,
+      "seed": 46074603,
+      "treatment_expected_conceptions": 3322.334111602744
+    },
+    {
+      "chance_ratio": 1.0999999973528574,
+      "control_expected_conceptions": 2374.093761490658,
+      "opportunities": 47366,
+      "paired_outcome_delta": 218,
+      "seed": 46083515,
+      "treatment_expected_conceptions": 2611.503131355159
+    },
+    {
+      "chance_ratio": 1.099999997949326,
+      "control_expected_conceptions": 2054.03799875197,
+      "opportunities": 33161,
+      "paired_outcome_delta": 202,
+      "seed": 46086956,
+      "treatment_expected_conceptions": 2259.4417944150046
+    },
+    {
+      "chance_ratio": 1.0999999973885444,
+      "control_expected_conceptions": 2346.739119687816,
+      "opportunities": 48021,
+      "paired_outcome_delta": 239,
+      "seed": 46100878,
+      "treatment_expected_conceptions": 2581.4130255281925
+    },
+    {
+      "chance_ratio": 1.0999999978461714,
+      "control_expected_conceptions": 3703.5448717095423,
+      "opportunities": 62167,
+      "paired_outcome_delta": 390,
+      "seed": 46112080,
+      "treatment_expected_conceptions": 4073.8993509036954
+    },
+    {
+      "chance_ratio": 1.0999999976858776,
+      "control_expected_conceptions": 2522.1449982090853,
+      "opportunities": 44379,
+      "paired_outcome_delta": 287,
+      "seed": 46144273,
+      "treatment_expected_conceptions": 2774.359492193442
+    },
+    {
+      "chance_ratio": 1.0999999976493833,
+      "control_expected_conceptions": 2439.514169592643,
+      "opportunities": 43126,
+      "paired_outcome_delta": 251,
+      "seed": 46144635,
+      "treatment_expected_conceptions": 2683.465580817545
+    },
+    {
+      "chance_ratio": 1.0999999976720052,
+      "control_expected_conceptions": 1835.4556900823954,
+      "opportunities": 33540,
+      "paired_outcome_delta": 180,
+      "seed": 46158030,
+      "treatment_expected_conceptions": 2019.0012548177037
+    },
+    {
+      "chance_ratio": 1.0999999974279087,
+      "control_expected_conceptions": 1534.27412274573,
+      "opportunities": 30090,
+      "paired_outcome_delta": 167,
+      "seed": 46162304,
+      "treatment_expected_conceptions": 1687.7015310740098
+    },
+    {
+      "chance_ratio": 1.0999999975972772,
+      "control_expected_conceptions": 2592.964744382538,
+      "opportunities": 47764,
+      "paired_outcome_delta": 245,
+      "seed": 46171713,
+      "treatment_expected_conceptions": 2852.261212590616
+    },
+    {
+      "chance_ratio": 1.0999999978358899,
+      "control_expected_conceptions": 2312.351028620731,
+      "opportunities": 38268,
+      "paired_outcome_delta": 233,
+      "seed": 46176462,
+      "treatment_expected_conceptions": 2543.5861264786217
+    },
+    {
+      "chance_ratio": 1.0999999975606978,
+      "control_expected_conceptions": 4365.439200749388,
+      "opportunities": 81263,
+      "paired_outcome_delta": 457,
+      "seed": 46177184,
+      "treatment_expected_conceptions": 4801.983110175701
+    },
+    {
+      "chance_ratio": 1.0999999973706063,
+      "control_expected_conceptions": 2482.670901336707,
+      "opportunities": 53001,
+      "paired_outcome_delta": 254,
+      "seed": 46213922,
+      "treatment_expected_conceptions": 2730.9379849424586
+    },
+    {
+      "chance_ratio": 1.099999997800305,
+      "control_expected_conceptions": 3105.8516459537204,
+      "opportunities": 53262,
+      "paired_outcome_delta": 313,
+      "seed": 46247066,
+      "treatment_expected_conceptions": 3416.436803717166
+    },
+    {
+      "chance_ratio": 1.0999999978919324,
+      "control_expected_conceptions": 1233.7308962952811,
+      "opportunities": 20152,
+      "paired_outcome_delta": 125,
+      "seed": 46252914,
+      "treatment_expected_conceptions": 1357.103983324021
+    },
+    {
+      "chance_ratio": 1.0999999970480796,
+      "control_expected_conceptions": 2312.9571020873263,
+      "opportunities": 52055,
+      "paired_outcome_delta": 232,
+      "seed": 46264316,
+      "treatment_expected_conceptions": 2544.2528054683935
+    },
+    {
+      "chance_ratio": 1.0999999977262906,
+      "control_expected_conceptions": 3704.7026407422964,
+      "opportunities": 64663,
+      "paired_outcome_delta": 352,
+      "seed": 46279402,
+      "treatment_expected_conceptions": 4075.172896393109
+    },
+    {
+      "chance_ratio": 1.0999999974634223,
+      "control_expected_conceptions": 2236.987269066507,
+      "opportunities": 44803,
+      "paired_outcome_delta": 208,
+      "seed": 46287501,
+      "treatment_expected_conceptions": 2460.6859902988654
+    },
+    {
+      "chance_ratio": 1.0999999975872417,
+      "control_expected_conceptions": 3959.887620732654,
+      "opportunities": 73481,
+      "paired_outcome_delta": 413,
+      "seed": 46288435,
+      "treatment_expected_conceptions": 4355.876373251667
+    },
+    {
+      "chance_ratio": 1.0999999976233779,
+      "control_expected_conceptions": 2243.9743733764626,
+      "opportunities": 41169,
+      "paired_outcome_delta": 219,
+      "seed": 46296768,
+      "treatment_expected_conceptions": 2468.37180538103
+    },
+    {
+      "chance_ratio": 1.0999999979907717,
+      "control_expected_conceptions": 2441.326719158329,
+      "opportunities": 37646,
+      "paired_outcome_delta": 258,
+      "seed": 46328898,
+      "treatment_expected_conceptions": 2685.459386168979
+    },
+    {
+      "chance_ratio": 1.0999999975622305,
+      "control_expected_conceptions": 2586.240355710732,
+      "opportunities": 50865,
+      "paired_outcome_delta": 262,
+      "seed": 46403431,
+      "treatment_expected_conceptions": 2844.864384977147
+    },
+    {
+      "chance_ratio": 1.099999997230402,
+      "control_expected_conceptions": 3195.7408355278894,
+      "opportunities": 67822,
+      "paired_outcome_delta": 316,
+      "seed": 46428873,
+      "treatment_expected_conceptions": 3515.314910229761
+    },
+    {
+      "chance_ratio": 1.0999999973958408,
+      "control_expected_conceptions": 2391.3392586112022,
+      "opportunities": 49948,
+      "paired_outcome_delta": 234,
+      "seed": 46468104,
+      "treatment_expected_conceptions": 2630.4731782448944
+    },
+    {
+      "chance_ratio": 1.099999997742718,
+      "control_expected_conceptions": 2920.7260791149456,
+      "opportunities": 54172,
+      "paired_outcome_delta": 267,
+      "seed": 46480052,
+      "treatment_expected_conceptions": 3212.798680433538
+    },
+    {
+      "chance_ratio": 1.0999999976392507,
+      "control_expected_conceptions": 3417.559401611332,
+      "opportunities": 62354,
+      "paired_outcome_delta": 332,
+      "seed": 46497358,
+      "treatment_expected_conceptions": 3759.315333704464
+    },
+    {
+      "chance_ratio": 1.099999997687793,
+      "control_expected_conceptions": 3022.710950952256,
+      "opportunities": 54667,
+      "paired_outcome_delta": 282,
+      "seed": 46498833,
+      "treatment_expected_conceptions": 3324.982039058348
+    },
+    {
+      "chance_ratio": 1.0999999974785175,
+      "control_expected_conceptions": 1769.211160626728,
+      "opportunities": 34664,
+      "paired_outcome_delta": 182,
+      "seed": 46510941,
+      "treatment_expected_conceptions": 1946.1322722283658
+    },
+    {
+      "chance_ratio": 1.0999999974433785,
+      "control_expected_conceptions": 1977.3771946779452,
+      "opportunities": 38948,
+      "paired_outcome_delta": 208,
+      "seed": 46513937,
+      "treatment_expected_conceptions": 2175.1149090903345
+    },
+    {
+      "chance_ratio": 1.0999999979687232,
+      "control_expected_conceptions": 1964.0274292735849,
+      "opportunities": 30817,
+      "paired_outcome_delta": 207,
+      "seed": 46533980,
+      "treatment_expected_conceptions": 2160.43016821146
+    },
+    {
+      "chance_ratio": 1.0999999973408956,
+      "control_expected_conceptions": 1505.9759230106138,
+      "opportunities": 30703,
+      "paired_outcome_delta": 151,
+      "seed": 46536110,
+      "treatment_expected_conceptions": 1656.5735113071278
+    },
+    {
+      "chance_ratio": 1.0999999975148327,
+      "control_expected_conceptions": 2394.930669574067,
+      "opportunities": 46846,
+      "paired_outcome_delta": 228,
+      "seed": 46536414,
+      "treatment_expected_conceptions": 2634.4237305796705
+    },
+    {
+      "chance_ratio": 1.0999999974676598,
+      "control_expected_conceptions": 1987.7957249593455,
+      "opportunities": 37691,
+      "paired_outcome_delta": 205,
+      "seed": 46541832,
+      "treatment_expected_conceptions": 2186.575292421505
+    },
+    {
+      "chance_ratio": 1.099999997887496,
+      "control_expected_conceptions": 1652.1409357038792,
+      "opportunities": 26397,
+      "paired_outcome_delta": 168,
+      "seed": 46551641,
+      "treatment_expected_conceptions": 1817.3550257841125
+    },
+    {
+      "chance_ratio": 1.0999999974297847,
+      "control_expected_conceptions": 3915.602580097737,
+      "opportunities": 77483,
+      "paired_outcome_delta": 385,
+      "seed": 46552408,
+      "treatment_expected_conceptions": 4307.162828043569
+    },
+    {
+      "chance_ratio": 1.0999999979686288,
+      "control_expected_conceptions": 1103.3193081712816,
+      "opportunities": 17815,
+      "paired_outcome_delta": 124,
+      "seed": 46571831,
+      "treatment_expected_conceptions": 1213.6512367471587
+    },
+    {
+      "chance_ratio": 1.0999999980696569,
+      "control_expected_conceptions": 5103.3071670781355,
+      "opportunities": 75949,
+      "paired_outcome_delta": 506,
+      "seed": 46603027,
+      "treatment_expected_conceptions": 5613.637873934815
+    },
+    {
+      "chance_ratio": 1.099999997348512,
+      "control_expected_conceptions": 1809.1062397537753,
+      "opportunities": 36841,
+      "paired_outcome_delta": 183,
+      "seed": 46604925,
+      "treatment_expected_conceptions": 1990.0168589323293
+    },
+    {
+      "chance_ratio": 1.0999999968403649,
+      "control_expected_conceptions": 1694.4069764087908,
+      "opportunities": 42314,
+      "paired_outcome_delta": 178,
+      "seed": 46612695,
+      "treatment_expected_conceptions": 1863.847668695962
+    },
+    {
+      "chance_ratio": 1.099999997821226,
+      "control_expected_conceptions": 2204.43719328288,
+      "opportunities": 38458,
+      "paired_outcome_delta": 217,
+      "seed": 46657084,
+      "treatment_expected_conceptions": 2424.8809078081977
+    },
+    {
+      "chance_ratio": 1.099999997578982,
+      "control_expected_conceptions": 3624.4757604040205,
+      "opportunities": 68218,
+      "paired_outcome_delta": 350,
+      "seed": 46677421,
+      "treatment_expected_conceptions": 3986.9233276695013
+    },
+    {
+      "chance_ratio": 1.0999999975877153,
+      "control_expected_conceptions": 2198.28148946329,
+      "opportunities": 44771,
+      "paired_outcome_delta": 200,
+      "seed": 46680911,
+      "treatment_expected_conceptions": 2418.1096331067383
+    },
+    {
+      "chance_ratio": 1.0999999977995245,
+      "control_expected_conceptions": 2389.352514505619,
+      "opportunities": 39126,
+      "paired_outcome_delta": 224,
+      "seed": 46699772,
+      "treatment_expected_conceptions": 2628.2877606984694
+    },
+    {
+      "chance_ratio": 1.0999999976099184,
+      "control_expected_conceptions": 1682.7625894688535,
+      "opportunities": 31028,
+      "paired_outcome_delta": 149,
+      "seed": 46703306,
+      "treatment_expected_conceptions": 1851.038844393799
+    },
+    {
+      "chance_ratio": 1.0999999976481256,
+      "control_expected_conceptions": 2801.76961934031,
+      "opportunities": 51483,
+      "paired_outcome_delta": 297,
+      "seed": 46705438,
+      "treatment_expected_conceptions": 3081.946574684931
+    },
+    {
+      "chance_ratio": 1.0999999977022017,
+      "control_expected_conceptions": 3021.7443605617154,
+      "opportunities": 53850,
+      "paired_outcome_delta": 341,
+      "seed": 46711049,
+      "treatment_expected_conceptions": 3323.918789674528
+    },
+    {
+      "chance_ratio": 1.0999999975989794,
+      "control_expected_conceptions": 1674.552911609644,
+      "opportunities": 32262,
+      "paired_outcome_delta": 159,
+      "seed": 46711339,
+      "treatment_expected_conceptions": 1842.0081987499725
+    },
+    {
+      "chance_ratio": 1.0999999980595272,
+      "control_expected_conceptions": 2654.0546672153287,
+      "opportunities": 39556,
+      "paired_outcome_delta": 256,
+      "seed": 46730533,
+      "treatment_expected_conceptions": 2919.460128786741
+    },
+    {
+      "chance_ratio": 1.0999999979189188,
+      "control_expected_conceptions": 3046.550158873666,
+      "opportunities": 47708,
+      "paired_outcome_delta": 334,
+      "seed": 46738041,
+      "treatment_expected_conceptions": 3351.2051684209146
+    },
+    {
+      "chance_ratio": 1.0999999974854582,
+      "control_expected_conceptions": 1165.6061077616177,
+      "opportunities": 22427,
+      "paired_outcome_delta": 115,
+      "seed": 46748217,
+      "treatment_expected_conceptions": 1282.1667156068143
+    },
+    {
+      "chance_ratio": 1.0999999978642179,
+      "control_expected_conceptions": 2098.262362060137,
+      "opportunities": 35219,
+      "paired_outcome_delta": 225,
+      "seed": 46749786,
+      "treatment_expected_conceptions": 2308.0885937847197
+    },
+    {
+      "chance_ratio": 1.0999999969799175,
+      "control_expected_conceptions": 1680.5981417333242,
+      "opportunities": 39859,
+      "paired_outcome_delta": 182,
+      "seed": 46752091,
+      "treatment_expected_conceptions": 1848.6579508311115
+    },
+    {
+      "chance_ratio": 1.0999999975893118,
+      "control_expected_conceptions": 2996.5247781586368,
+      "opportunities": 55996,
+      "paired_outcome_delta": 309,
+      "seed": 46770760,
+      "treatment_expected_conceptions": 3296.1772487508133
+    },
+    {
+      "chance_ratio": 1.09999999719061,
+      "control_expected_conceptions": 3013.300522496458,
+      "opportunities": 65381,
+      "paired_outcome_delta": 314,
+      "seed": 46777436,
+      "treatment_expected_conceptions": 3314.630566280568
+    },
+    {
+      "chance_ratio": 1.099999997489937,
+      "control_expected_conceptions": 1976.1816603539046,
+      "opportunities": 37418,
+      "paired_outcome_delta": 188,
+      "seed": 46781630,
+      "treatment_expected_conceptions": 2173.7998214289546
+    },
+    {
+      "chance_ratio": 1.0999999975548262,
+      "control_expected_conceptions": 3051.6738099011127,
+      "opportunities": 57715,
+      "paired_outcome_delta": 322,
+      "seed": 46784253,
+      "treatment_expected_conceptions": 3356.841183429351
+    },
+    {
+      "chance_ratio": 1.0999999977508115,
+      "control_expected_conceptions": 3403.742249726318,
+      "opportunities": 59061,
+      "paired_outcome_delta": 327,
+      "seed": 46807881,
+      "treatment_expected_conceptions": 3744.116467043292
+    },
+    {
+      "chance_ratio": 1.0999999973881605,
+      "control_expected_conceptions": 2414.491575581953,
+      "opportunities": 48536,
+      "paired_outcome_delta": 265,
+      "seed": 46823939,
+      "treatment_expected_conceptions": 2655.9407268338837
+    },
+    {
+      "chance_ratio": 1.099999997607958,
+      "control_expected_conceptions": 1465.1525857942179,
+      "opportunities": 27727,
+      "paired_outcome_delta": 155,
+      "seed": 46824286,
+      "treatment_expected_conceptions": 1611.6678408689331
+    },
+    {
+      "chance_ratio": 1.0999999973360444,
+      "control_expected_conceptions": 2111.190300966613,
+      "opportunities": 43743,
+      "paired_outcome_delta": 213,
+      "seed": 46838143,
+      "treatment_expected_conceptions": 2322.309325439157
+    },
+    {
+      "chance_ratio": 1.0999999971512575,
+      "control_expected_conceptions": 1995.3158750226721,
+      "opportunities": 43628,
+      "paired_outcome_delta": 215,
+      "seed": 46866278,
+      "treatment_expected_conceptions": 2194.8474568407983
+    },
+    {
+      "chance_ratio": 1.0999999977946557,
+      "control_expected_conceptions": 1529.6221941113472,
+      "opportunities": 26564,
+      "paired_outcome_delta": 161,
+      "seed": 46880060,
+      "treatment_expected_conceptions": 1682.5844101491384
+    },
+    {
+      "chance_ratio": 1.099999997295929,
+      "control_expected_conceptions": 3111.3932448239066,
+      "opportunities": 64974,
+      "paired_outcome_delta": 278,
+      "seed": 46889371,
+      "treatment_expected_conceptions": 3422.532560892869
+    },
+    {
+      "chance_ratio": 1.099999997288997,
+      "control_expected_conceptions": 3381.9150325234514,
+      "opportunities": 71120,
+      "paired_outcome_delta": 337,
+      "seed": 46905105,
+      "treatment_expected_conceptions": 3720.1065266074147
+    },
+    {
+      "chance_ratio": 1.0999999978398811,
+      "control_expected_conceptions": 2726.5878437932115,
+      "opportunities": 45509,
+      "paired_outcome_delta": 271,
+      "seed": 46906370,
+      "treatment_expected_conceptions": 2999.246622282779
+    },
+    {
+      "chance_ratio": 1.0999999978866188,
+      "control_expected_conceptions": 5044.60598731041,
+      "opportunities": 82814,
+      "paired_outcome_delta": 508,
+      "seed": 46907853,
+      "treatment_expected_conceptions": 5549.066575380275
+    },
+    {
+      "chance_ratio": 1.0999999975405663,
+      "control_expected_conceptions": 4979.283205401385,
+      "opportunities": 94002,
+      "paired_outcome_delta": 508,
+      "seed": 46922817,
+      "treatment_expected_conceptions": 5477.211513695307
+    },
+    {
+      "chance_ratio": 1.0999999975063537,
+      "control_expected_conceptions": 2314.0430954091717,
+      "opportunities": 43570,
+      "paired_outcome_delta": 252,
+      "seed": 46928290,
+      "treatment_expected_conceptions": 2545.447399179684
+    },
+    {
+      "chance_ratio": 1.0999999974489403,
+      "control_expected_conceptions": 2705.6368041245732,
+      "opportunities": 52878,
+      "paired_outcome_delta": 286,
+      "seed": 46935033,
+      "treatment_expected_conceptions": 2976.2004776347894
+    },
+    {
+      "chance_ratio": 1.0999999977015769,
+      "control_expected_conceptions": 1393.3533408904914,
+      "opportunities": 24512,
+      "paired_outcome_delta": 126,
+      "seed": 46956221,
+      "treatment_expected_conceptions": 1532.6886717770249
+    },
+    {
+      "chance_ratio": 1.0999999977852446,
+      "control_expected_conceptions": 3067.5643860329874,
+      "opportunities": 52443,
+      "paired_outcome_delta": 305,
+      "seed": 46961872,
+      "treatment_expected_conceptions": 3374.320817842381
+    },
+    {
+      "chance_ratio": 1.0999999973034031,
+      "control_expected_conceptions": 1847.7964158607647,
+      "opportunities": 38889,
+      "paired_outcome_delta": 160,
+      "seed": 46980182,
+      "treatment_expected_conceptions": 2032.576052464079
+    },
+    {
+      "chance_ratio": 1.0999999976602974,
+      "control_expected_conceptions": 2491.6542796965223,
+      "opportunities": 44426,
+      "paired_outcome_delta": 241,
+      "seed": 46984159,
+      "treatment_expected_conceptions": 2740.8197018364444
+    }
+  ],
+  "seeds_with_exposure": 80,
+  "seeds_without_exposure": [],
+  "status": "fail",
+  "zero_control_chance_rows": 5068661
+}

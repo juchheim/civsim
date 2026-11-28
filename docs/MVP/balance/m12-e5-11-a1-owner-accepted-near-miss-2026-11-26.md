@@ -81,3 +81,17 @@ The prior A1 cohort is not proven runtime-equivalent to `b075e17`: `ed9a146` reg
 - Candidate source aggregate: `299b39031074567c110817f38fdb3180fa2d54c3f5662acdcf1240ecbf7207a6`
 - Measured cohort candidate: `a966ec377a9d650b2b90b4467827c777e115c603`; its pinned output reports rounded 74% over the reused `80000000–80000039` block.
 - Astra assessment: no defensible narrow A1 fix; retain the explicit owner exception and do not claim the measured result met 80%.
+
+## Final A1 disposition for current E5 closeout candidate 2fce6aa — 2026-11-27
+
+**Official gate status: PASS BY OWNER APPROVAL.** For this E5 closeout, the owner-approved A1 acceptance threshold is **at least 74% as reported for the 80-match cohort**. Astra's fresh review of current candidate 2fce6aa29eab5d75e0cd6018c44d6ea6d5a65b78 found no defensible, narrow A1 fix; further speculative tuning risks nearby AI gates and lacks causal evidence.
+
+The historical 74% over 80 matches is accepted at that owner-approved threshold for its measured candidate; its raw output is unchanged and it must not be relabeled as an 80% result. It was measured on the earlier a966ec3 runtime, and Astra found that GOV-11's conception-probability change means it is not proven runtime-equivalent to current 2fce6aa. It is not a current-source measurement.
+
+A separate current-source M10 run on the frozen 2fce6aa build completed and reports A1 at 76% over 80 matches, which clears the owner-approved 74% acceptance threshold. The raw log and candidate/pack/binary pins are recorded in the [current-source M10 report](m12-e5-11-m10-current-source-2fce6aa-2026-11-27.md). No serialized run metadata or process exit code was captured because the run did not use the guarded metadata wrapper. Preserve both raw outcomes and their distinct provenance. The original 80% target remains the nominal benchmark, while the owner-approved 74% criterion governs this E5 release decision. This closes A1 only and waives no other AI or technical gate.
+
+- Accepted candidate: 2fce6aa29eab5d75e0cd6018c44d6ea6d5a65b78
+- Candidate tree: de5be3c634f2b806c87f0b9ea49cde8352f0f4d5
+- Candidate source aggregate: 227902576ec15604a8399d395b170d55305ad0e50823e30fd49087d8f742342b
+- Astra's fresh current-source assessment (2026-11-27): no defensible narrow gameplay intervention; prior parameter screens are flat or worse, and broader growth-planning changes are speculative with adjacent A5/B31 margins narrow. Official PASS BY OWNER APPROVAL is appropriate under the owner's instruction.
+- Current-source M10 completed. Its raw output is archived with verified candidate, pack, Harness, and Sim hashes in the [M10 report](m12-e5-11-m10-current-source-2fce6aa-2026-11-27.md); it reports A1 76% over 80 matches. Exact win count is unavailable because the harness prints a rounded percentage, and no original run-metadata wrapper captured the exit code.

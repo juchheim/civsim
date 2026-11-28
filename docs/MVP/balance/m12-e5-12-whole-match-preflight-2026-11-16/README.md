@@ -2,7 +2,7 @@
 
 **Historical status — 2026-11-26:** The user explicitly enabled all 50 numeric rows before acceptance, so a second promotion step is not required. At that time the 80-world natural holdout was still unused. The runner adds report-only observers for power, health, arms lifecycle, institutions, siege, WP-E5-7 denominators, territory, and sea routes so one match cohort can also support compatible F-T measurements. Its focused fixtures passed 4/4.
 
-**Current status — 2026-11-27:** The 2026-11-16 35M seed block was subsequently consumed in an 80-match run on pre-correction candidate `0f7bdd2`; it is diagnostic and must not be reused for acceptance after the GOV-11 implementation change. The fresh, collision-audited acceptance manifest is [the 2026-11-27 r1 block](../m12-e5-12-natural-seeds-2026-11-27-r1/README.md). The candidate must still be frozen and the complete run has not yet started.
+**Current status — 2026-11-28 UTC:** The 2026-11-16 block was consumed on diagnostic candidate `0f7bdd2`, and the 2026-11-27 r1 block was consumed by the 80-match run on source-equivalent candidate `2fce6aa`. That run cleared the completion floor but its 20.2-minute median missed D21. A separate 20-match calibration on the fitted 7,900-base pack measured a 24.25-minute median. The fresh final holdout is [the r2 block](../m12-e5-12-natural-seeds-2026-11-27-r2/README.md), SHA-256 `1a3fa34d0dd8f08b7f96addd3d880e21d151ee2b6ba82794eb5b6636e46255a2`. It also enables the paired GOV-11 trace in this same 80-match cohort. The fitted candidate still needs its final committed freeze before execution.
 
 **Historical 2026-11-16 preflight:** preparation only; no production matches had been run at that time. The 35M block below was later consumed by the diagnostic 80-match run and is no longer fresh for acceptance.
 
@@ -29,13 +29,13 @@ The pins in this historical preflight are intentionally placeholders. Fill them 
 
 The WP-E5-12 whole-match runner is now integrated at `docs/MVP/balance/tools/run_wp_e5_12_whole_match.py`. `run_frozen_e5_cohort.py` remains B5-11-specific and is not used for this cohort. The WP-E5-12 runner has pinned per-match provenance, structured metadata, and mock fixtures; freeze the exact tool bytes again with the final candidate before any launch. The runner:
 
-1. Requires explicit manifest path+SHA, exactly these 80 unique seeds, a clean candidate HEAD/tree/source aggregate, pack, Release Harness, adjacent Sim, and its own runner/helper hashes.
-2. Rejects a present output root, records an immutable attempt ID, and never resumes or overwrites. Launch exactly one process per seed and keep failures in the 80-match denominator.
+1. Requires explicit manifest path+SHA, exactly the registered 80 unique seeds, a clean candidate HEAD/tree/source aggregate, pack, Release Harness, adjacent Sim, and its own runner/helper hashes.
+2. Rejects a present output root, records an immutable attempt ID, and never resumes or overwrites. It runs independent matches with a bounded worker pool and keeps failures in the 80-match denominator.
 3. Runs the command below with fresh, absent per-seed replay directories, then records pre/post source/binary/runner provenance, exact argv, start/end and wall time, process exit code, raw log byte count and SHA, replay SHA, replay-index verification result/final checksum, parse status, match end reason, simulated minutes, and all four seats’ KEY-5 / KEY-6 times and censor categories.
 4. Writes a row for every manifest seed even after an error: `complete`, `match-ended-early`, `process-error`, `parse-error`, `replay-missing`, `replay-verification-failed`, `provenance-changed`, `runner-error`, `not-started-after-runner-error`, or `not-started-after-provenance-change`. A nonzero process exit, missing output, parse failure, changed pin, or bad replay is never dropped or replaced under this manifest.
 5. Rechecks candidate pins before and after every match and refuses the entire run if the checkout is dirty or any input/tool hash changes.
 
-The canonical wrapper is `run_wp_e5_12_whole_match.py` (SHA-256 `fa7790a9355891b8b5716634ab5cecd86c7cf319daf4dc814613fdf4eae0d068`); its `cohort_provenance.py` helper is `496f1064b4b02f3e28c8aaff33140a8b2e13d7f8e1a785a68a8cd32f0138a10a`. Fixture file: `test_run_wp_e5_12_whole_match.py` (SHA-256 `bfeade175ed573a86ee1dafa960b3ed0a9a049dd134dbcf90363ba0a8ee8fb52`). Recompute these pins if either tool changes.
+The final wrapper is `run_wp_e5_12_whole_match.py` (SHA-256 `e428ca6b10aade0d1dc4632227f687faa0261b911a1af3f0f96c4fa51359fc52`); its `cohort_provenance.py` helper is `496f1064b4b02f3e28c8aaff33140a8b2e13d7f8e1a785a68a8cd32f0138a10a`. Fixture file: `test_run_wp_e5_12_whole_match.py` (SHA-256 `c92a1d239a18dbbed61e307371053d42b59be193b0a7cebfb8a0840739fae73a`). The runner fixture passes 4/4. Recompute these pins if either tool changes.
 
 After freeze, invoke the wrapper once against a new absent output root:
 
@@ -43,14 +43,15 @@ After freeze, invoke the wrapper once against a new absent output root:
 python3 docs/MVP/balance/tools/run_wp_e5_12_whole_match.py \
   --repo "$REPO" --pack "$FINAL_PACK" \
   --harness-dll "$RELEASE/CivSim.Harness.dll" --sim-dll "$RELEASE/CivSim.Sim.dll" \
-  --manifest docs/MVP/balance/m12-e5-12-natural-seeds-2026-11-16.txt \
-  --expected-manifest-sha256 c3ef15f4654a0fb1a0834a61dc6516dfc407493d2a5e7f1e4c8e22684e87b461 \
+  --manifest docs/MVP/balance/m12-e5-12-natural-seeds-2026-11-27-r2.txt \
+  --expected-manifest-sha256 1a3fa34d0dd8f08b7f96addd3d880e21d151ee2b6ba82794eb5b6636e46255a2 \
   --expected-head "$FINAL_HEAD" --expected-tree "$FINAL_TREE" \
   --expected-source-aggregate-sha256 "$FINAL_SOURCE_AGGREGATE" \
   --expected-pack-sha256 "$FINAL_PACK_SHA256" \
   --expected-harness-sha256 "$FINAL_HARNESS_SHA256" --expected-sim-sha256 "$FINAL_SIM_SHA256" \
-  --expected-runner-sha256 fa7790a9355891b8b5716634ab5cecd86c7cf319daf4dc814613fdf4eae0d068 \
+  --expected-runner-sha256 e428ca6b10aade0d1dc4632227f687faa0261b911a1af3f0f96c4fa51359fc52 \
   --expected-provenance-helper-sha256 496f1064b4b02f3e28c8aaff33140a8b2e13d7f8e1a785a68a8cd32f0138a10a \
+  --workers 8 \
   --output-root "$OUTPUT_ROOT"
 ```
 
@@ -64,10 +65,10 @@ dotnet "$HARNESS_DLL" fief-match \
   --record-dir "$OUTPUT_ROOT/replays/$SEED" \
   --fief-power-ledger --fief-health-trace --fief-arms-lifecycle-trace \
   --fief-institution-trace --fief-siege-trace --fief-siege-strategist-trace \
-  --fief-wp7-trace --fief-territory-trace --fief-sea10-trace
+  --fief-wp7-paired --fief-territory-trace --fief-sea10-trace
 ```
 
-The 2026-11-26 closeout update adds these report-only observers to the wrapper. They let this same 80-world natural holdout measure F-T2, F-T5, F-T6, F-T7, F-T8, SEA-10, the arms-production lag, and WP-E5-7 event denominators while preserving the 130-minute replay-verified whole matches. The WP7 observer is not the paired treatment/control experiment; the F-T3 fixture, F-T4 food/capacity anchors, and WP7 paired cohort remain separate because they use different controlled inputs.
+The observer set measures F-T1, F-T2, F-T5–F-T8, SEA-10, arms-production lag, and WP-E5-7 event denominators in the same 80 natural worlds. `--fief-wp7-paired` also records the paired GOV-11 treatment/control rows, so the final WP7 holdout can share this cohort. Controlled F-T3 and matched-state F-T4 remain separate protocols.
 
 Capture combined stdout/stderr to `$OUTPUT_ROOT/logs/$SEED.log`. `--record-dir` must be a new directory for every seed; do not create it before the Harness call. The runner invokes the pinned Harness replay-index command once per successful replay, using that seed's one-line manifest and the same pack, and writes the index JSON under `replay-index/$SEED.json`. Preserve raw logs/replays and record each replay’s verification status, final checksum, and index metadata. Do not infer success from an exit code alone.
 
@@ -82,7 +83,7 @@ The WP-E5-5 / F-T1 autonomous held-out rule in `m12-wp5-fief-ft1-final-code-pref
 
 Use a fresh absent output root outside the repository, for example:
 
-`/Users/ejuchheim/Projects/CivSim/civsim-e5-runs/wp-e5-12-final-2026-11-16-r1`
+`/private/tmp/e5-closeout-wp12-final-2026-11-27-r2`
 
 This root was absent when this plan was prepared. Create a separate new attempt root for any rerun; preserve the failed attempt and consume its seed block.
 

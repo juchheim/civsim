@@ -1,0 +1,1530 @@
+{
+  "candidate": {
+    "harnessDllSha256": "64fc8f0290550daecfc44d52143e5c3037b808c22c239d768970d26e1dacd0ea",
+    "headCommit": "08041e610c46ecec061d3aa90e328ff6a03b8b35",
+    "packSha256": "9f39b624e8dd382662c1c51ccf56db6919cf20274a054984aa4c4a13dc1e8b85",
+    "simDllSha256": "fdba10e9a81bf5bcaf10417249da20225af5f66f7bf1c8788e1ea5b256bf82eb",
+    "sourceAggregateSha256": "8c2a26a96cedbeabe128764c67a95ef4e6fb06fcedf2608d3a57f1a6ea9e2484"
+  },
+  "candidateAfter": {
+    "harnessDllSha256": "64fc8f0290550daecfc44d52143e5c3037b808c22c239d768970d26e1dacd0ea",
+    "headCommit": "08041e610c46ecec061d3aa90e328ff6a03b8b35",
+    "packSha256": "9f39b624e8dd382662c1c51ccf56db6919cf20274a054984aa4c4a13dc1e8b85",
+    "simDllSha256": "fdba10e9a81bf5bcaf10417249da20225af5f66f7bf1c8788e1ea5b256bf82eb",
+    "sourceAggregateSha256": "8c2a26a96cedbeabe128764c67a95ef4e6fb06fcedf2608d3a57f1a6ea9e2484"
+  },
+  "completedUtc": "2026-11-28T01:31:14.766233+00:00",
+  "grantE5": false,
+  "headTree": "73c8d2f618ebdee996251061694e418f1a4cb6d2",
+  "manifest": "/private/tmp/e5-ft1-fit-20261127/docs/MVP/balance/m12-e5-11-ft1-calibration-seeds-2026-11-27-r1.txt",
+  "manifestSeeds": [
+    1500004475,
+    1500004835,
+    1500005350,
+    1500011343,
+    1500019287,
+    1500021196,
+    1500021464,
+    1500021880,
+    1500026740,
+    1500031094,
+    1500034289,
+    1500035132,
+    1500037199,
+    1500039624,
+    1500051587,
+    1500060883,
+    1500070918,
+    1500076586,
+    1500077666,
+    1500097703
+  ],
+  "manifestSha256": "26b742700e5342724e2b35329a1f0b54eefa9ed07952b66b052e7e56f852e84c",
+  "minutes": 130,
+  "runner": "/private/tmp/e5-ft1-fit-20261127-artifacts/run_ft1_fit_calibration.py",
+  "runnerSha256": "ab122aed8ac700ba4a2ee4a392219c949cb17f29d2628e1a08a59810ce84f182",
+  "runs": [
+    {
+      "command": [
+        "dotnet",
+        "/private/tmp/e5-ft1-fit-20261127/src/CivSim.Harness/bin/Release/net10.0/CivSim.Harness.dll",
+        "fief-match",
+        "--pack",
+        "/private/tmp/e5-ft1-fit-20261127-artifacts/numeric-e5.pack",
+        "--seed",
+        "1500004475",
+        "--minutes",
+        "130"
+      ],
+      "exitCode": 0,
+      "match": {
+        "chapter_end": "None",
+        "chapter_end_season": "none",
+        "ended": false,
+        "seats": [
+          {
+            "archetype": "Builder",
+            "civ": 0,
+            "e5_projects": 49,
+            "interval_minutes": 24.2,
+            "key5_minute": 90.8,
+            "key6_minute": 115.0,
+            "observed_after_key5_minutes": 24.2,
+            "seed": 1500004475,
+            "state": "complete"
+          },
+          {
+            "archetype": "Grower",
+            "civ": 1,
+            "e5_projects": 49,
+            "interval_minutes": 22.9,
+            "key5_minute": 93.5,
+            "key6_minute": 116.4,
+            "observed_after_key5_minutes": 22.9,
+            "seed": 1500004475,
+            "state": "complete"
+          },
+          {
+            "archetype": "Warlord",
+            "civ": 2,
+            "e5_projects": 49,
+            "interval_minutes": 25.0,
+            "key5_minute": 92.2,
+            "key6_minute": 117.2,
+            "observed_after_key5_minutes": 25.0,
+            "seed": 1500004475,
+            "state": "complete"
+          },
+          {
+            "archetype": "Sage",
+            "civ": 3,
+            "e5_projects": 49,
+            "interval_minutes": 21.2,
+            "key5_minute": 82.5,
+            "key6_minute": 103.7,
+            "observed_after_key5_minutes": 21.2,
+            "seed": 1500004475,
+            "state": "complete"
+          }
+        ],
+        "seed": 1500004475,
+        "simulated_minutes": 130.0
+      },
+      "rawBytes": 3672,
+      "rawPath": "/private/tmp/e5-ft1-fit-20261127-calibration-r1/logs/1500004475.txt",
+      "rawSha256": "306b0e75bf24a6d7f9af9e8d65fce7f3e92f17b5a4a4001940a28730b482b41a",
+      "seed": 1500004475,
+      "status": "complete"
+    },
+    {
+      "command": [
+        "dotnet",
+        "/private/tmp/e5-ft1-fit-20261127/src/CivSim.Harness/bin/Release/net10.0/CivSim.Harness.dll",
+        "fief-match",
+        "--pack",
+        "/private/tmp/e5-ft1-fit-20261127-artifacts/numeric-e5.pack",
+        "--seed",
+        "1500004835",
+        "--minutes",
+        "130"
+      ],
+      "exitCode": 0,
+      "match": {
+        "chapter_end": "None",
+        "chapter_end_season": "none",
+        "ended": false,
+        "seats": [
+          {
+            "archetype": "Builder",
+            "civ": 0,
+            "e5_projects": 49,
+            "interval_minutes": 22.1,
+            "key5_minute": 89.6,
+            "key6_minute": 111.7,
+            "observed_after_key5_minutes": 22.1,
+            "seed": 1500004835,
+            "state": "complete"
+          },
+          {
+            "archetype": "Grower",
+            "civ": 1,
+            "e5_projects": 49,
+            "interval_minutes": 23.1,
+            "key5_minute": 86.7,
+            "key6_minute": 109.9,
+            "observed_after_key5_minutes": 23.1,
+            "seed": 1500004835,
+            "state": "complete"
+          },
+          {
+            "archetype": "Warlord",
+            "civ": 2,
+            "e5_projects": 49,
+            "interval_minutes": 23.2,
+            "key5_minute": 99.5,
+            "key6_minute": 122.6,
+            "observed_after_key5_minutes": 23.2,
+            "seed": 1500004835,
+            "state": "complete"
+          },
+          {
+            "archetype": "Sage",
+            "civ": 3,
+            "e5_projects": 49,
+            "interval_minutes": 22.0,
+            "key5_minute": 93.0,
+            "key6_minute": 115.0,
+            "observed_after_key5_minutes": 22.0,
+            "seed": 1500004835,
+            "state": "complete"
+          }
+        ],
+        "seed": 1500004835,
+        "simulated_minutes": 130.0
+      },
+      "rawBytes": 3630,
+      "rawPath": "/private/tmp/e5-ft1-fit-20261127-calibration-r1/logs/1500004835.txt",
+      "rawSha256": "f059c08b88a10a4d6c850332a4f163f3a1722a35e16e6f84fd87b755d4aaaffc",
+      "seed": 1500004835,
+      "status": "complete"
+    },
+    {
+      "command": [
+        "dotnet",
+        "/private/tmp/e5-ft1-fit-20261127/src/CivSim.Harness/bin/Release/net10.0/CivSim.Harness.dll",
+        "fief-match",
+        "--pack",
+        "/private/tmp/e5-ft1-fit-20261127-artifacts/numeric-e5.pack",
+        "--seed",
+        "1500005350",
+        "--minutes",
+        "130"
+      ],
+      "exitCode": 0,
+      "match": {
+        "chapter_end": "None",
+        "chapter_end_season": "none",
+        "ended": false,
+        "seats": [
+          {
+            "archetype": "Builder",
+            "civ": 0,
+            "e5_projects": 49,
+            "interval_minutes": 28.0,
+            "key5_minute": 91.6,
+            "key6_minute": 119.6,
+            "observed_after_key5_minutes": 28.0,
+            "seed": 1500005350,
+            "state": "complete"
+          },
+          {
+            "archetype": "Grower",
+            "civ": 1,
+            "e5_projects": 42,
+            "interval_minutes": 28.9,
+            "key5_minute": 98.9,
+            "key6_minute": 127.8,
+            "observed_after_key5_minutes": 28.9,
+            "seed": 1500005350,
+            "state": "complete"
+          },
+          {
+            "archetype": "Warlord",
+            "civ": 2,
+            "e5_projects": 19,
+            "interval_minutes": null,
+            "key5_minute": 109.1,
+            "key6_minute": null,
+            "observed_after_key5_minutes": 20.9,
+            "seed": 1500005350,
+            "state": "right_censored_after_KEY5"
+          },
+          {
+            "archetype": "Sage",
+            "civ": 3,
+            "e5_projects": 49,
+            "interval_minutes": 23.3,
+            "key5_minute": 95.9,
+            "key6_minute": 119.2,
+            "observed_after_key5_minutes": 23.3,
+            "seed": 1500005350,
+            "state": "complete"
+          }
+        ],
+        "seed": 1500005350,
+        "simulated_minutes": 130.0
+      },
+      "rawBytes": 3690,
+      "rawPath": "/private/tmp/e5-ft1-fit-20261127-calibration-r1/logs/1500005350.txt",
+      "rawSha256": "5330793508550aae96f57ca38547fed38b9cb464c9ba9001baa22af93ab60037",
+      "seed": 1500005350,
+      "status": "complete"
+    },
+    {
+      "command": [
+        "dotnet",
+        "/private/tmp/e5-ft1-fit-20261127/src/CivSim.Harness/bin/Release/net10.0/CivSim.Harness.dll",
+        "fief-match",
+        "--pack",
+        "/private/tmp/e5-ft1-fit-20261127-artifacts/numeric-e5.pack",
+        "--seed",
+        "1500011343",
+        "--minutes",
+        "130"
+      ],
+      "exitCode": 0,
+      "match": {
+        "chapter_end": "None",
+        "chapter_end_season": "none",
+        "ended": false,
+        "seats": [
+          {
+            "archetype": "Builder",
+            "civ": 0,
+            "e5_projects": 49,
+            "interval_minutes": 24.3,
+            "key5_minute": 93.2,
+            "key6_minute": 117.6,
+            "observed_after_key5_minutes": 24.3,
+            "seed": 1500011343,
+            "state": "complete"
+          },
+          {
+            "archetype": "Grower",
+            "civ": 1,
+            "e5_projects": 49,
+            "interval_minutes": 21.7,
+            "key5_minute": 91.2,
+            "key6_minute": 112.9,
+            "observed_after_key5_minutes": 21.7,
+            "seed": 1500011343,
+            "state": "complete"
+          },
+          {
+            "archetype": "Warlord",
+            "civ": 2,
+            "e5_projects": 49,
+            "interval_minutes": 24.7,
+            "key5_minute": 101.3,
+            "key6_minute": 126.0,
+            "observed_after_key5_minutes": 24.7,
+            "seed": 1500011343,
+            "state": "complete"
+          },
+          {
+            "archetype": "Sage",
+            "civ": 3,
+            "e5_projects": 49,
+            "interval_minutes": 18.8,
+            "key5_minute": 90.4,
+            "key6_minute": 109.3,
+            "observed_after_key5_minutes": 18.8,
+            "seed": 1500011343,
+            "state": "complete"
+          }
+        ],
+        "seed": 1500011343,
+        "simulated_minutes": 130.0
+      },
+      "rawBytes": 3560,
+      "rawPath": "/private/tmp/e5-ft1-fit-20261127-calibration-r1/logs/1500011343.txt",
+      "rawSha256": "fe0d6f0cd830afb45ce00ae9621a8b2be899646d7998e636de154a062a9b0bcd",
+      "seed": 1500011343,
+      "status": "complete"
+    },
+    {
+      "command": [
+        "dotnet",
+        "/private/tmp/e5-ft1-fit-20261127/src/CivSim.Harness/bin/Release/net10.0/CivSim.Harness.dll",
+        "fief-match",
+        "--pack",
+        "/private/tmp/e5-ft1-fit-20261127-artifacts/numeric-e5.pack",
+        "--seed",
+        "1500019287",
+        "--minutes",
+        "130"
+      ],
+      "exitCode": 0,
+      "match": {
+        "chapter_end": "None",
+        "chapter_end_season": "none",
+        "ended": false,
+        "seats": [
+          {
+            "archetype": "Builder",
+            "civ": 0,
+            "e5_projects": 49,
+            "interval_minutes": 21.9,
+            "key5_minute": 91.5,
+            "key6_minute": 113.5,
+            "observed_after_key5_minutes": 21.9,
+            "seed": 1500019287,
+            "state": "complete"
+          },
+          {
+            "archetype": "Grower",
+            "civ": 1,
+            "e5_projects": 49,
+            "interval_minutes": 22.3,
+            "key5_minute": 95.2,
+            "key6_minute": 117.4,
+            "observed_after_key5_minutes": 22.3,
+            "seed": 1500019287,
+            "state": "complete"
+          },
+          {
+            "archetype": "Warlord",
+            "civ": 2,
+            "e5_projects": 49,
+            "interval_minutes": 26.4,
+            "key5_minute": 100.0,
+            "key6_minute": 126.5,
+            "observed_after_key5_minutes": 26.4,
+            "seed": 1500019287,
+            "state": "complete"
+          },
+          {
+            "archetype": "Sage",
+            "civ": 3,
+            "e5_projects": 49,
+            "interval_minutes": 22.9,
+            "key5_minute": 93.1,
+            "key6_minute": 116.0,
+            "observed_after_key5_minutes": 22.9,
+            "seed": 1500019287,
+            "state": "complete"
+          }
+        ],
+        "seed": 1500019287,
+        "simulated_minutes": 130.0
+      },
+      "rawBytes": 3591,
+      "rawPath": "/private/tmp/e5-ft1-fit-20261127-calibration-r1/logs/1500019287.txt",
+      "rawSha256": "e8033ee435c6d4473f7d86a5623568d2de941dea5e95d3f7a300e931a81ebda5",
+      "seed": 1500019287,
+      "status": "complete"
+    },
+    {
+      "command": [
+        "dotnet",
+        "/private/tmp/e5-ft1-fit-20261127/src/CivSim.Harness/bin/Release/net10.0/CivSim.Harness.dll",
+        "fief-match",
+        "--pack",
+        "/private/tmp/e5-ft1-fit-20261127-artifacts/numeric-e5.pack",
+        "--seed",
+        "1500021196",
+        "--minutes",
+        "130"
+      ],
+      "exitCode": 0,
+      "match": {
+        "chapter_end": "None",
+        "chapter_end_season": "none",
+        "ended": false,
+        "seats": [
+          {
+            "archetype": "Builder",
+            "civ": 0,
+            "e5_projects": 49,
+            "interval_minutes": 25.5,
+            "key5_minute": 91.3,
+            "key6_minute": 116.8,
+            "observed_after_key5_minutes": 25.5,
+            "seed": 1500021196,
+            "state": "complete"
+          },
+          {
+            "archetype": "Grower",
+            "civ": 1,
+            "e5_projects": 49,
+            "interval_minutes": 28.8,
+            "key5_minute": 91.3,
+            "key6_minute": 120.1,
+            "observed_after_key5_minutes": 28.8,
+            "seed": 1500021196,
+            "state": "complete"
+          },
+          {
+            "archetype": "Warlord",
+            "civ": 2,
+            "e5_projects": 49,
+            "interval_minutes": 23.8,
+            "key5_minute": 96.2,
+            "key6_minute": 120.1,
+            "observed_after_key5_minutes": 23.8,
+            "seed": 1500021196,
+            "state": "complete"
+          },
+          {
+            "archetype": "Sage",
+            "civ": 3,
+            "e5_projects": 49,
+            "interval_minutes": 26.5,
+            "key5_minute": 97.9,
+            "key6_minute": 124.4,
+            "observed_after_key5_minutes": 26.5,
+            "seed": 1500021196,
+            "state": "complete"
+          }
+        ],
+        "seed": 1500021196,
+        "simulated_minutes": 130.0
+      },
+      "rawBytes": 3589,
+      "rawPath": "/private/tmp/e5-ft1-fit-20261127-calibration-r1/logs/1500021196.txt",
+      "rawSha256": "2ba80549c747b182199995f2cebab5af5cfe607f0a14749dfe43e5d4dceda64b",
+      "seed": 1500021196,
+      "status": "complete"
+    },
+    {
+      "command": [
+        "dotnet",
+        "/private/tmp/e5-ft1-fit-20261127/src/CivSim.Harness/bin/Release/net10.0/CivSim.Harness.dll",
+        "fief-match",
+        "--pack",
+        "/private/tmp/e5-ft1-fit-20261127-artifacts/numeric-e5.pack",
+        "--seed",
+        "1500021464",
+        "--minutes",
+        "130"
+      ],
+      "exitCode": 0,
+      "match": {
+        "chapter_end": "None",
+        "chapter_end_season": "none",
+        "ended": false,
+        "seats": [
+          {
+            "archetype": "Builder",
+            "civ": 0,
+            "e5_projects": 49,
+            "interval_minutes": 22.6,
+            "key5_minute": 88.2,
+            "key6_minute": 110.8,
+            "observed_after_key5_minutes": 22.6,
+            "seed": 1500021464,
+            "state": "complete"
+          },
+          {
+            "archetype": "Grower",
+            "civ": 1,
+            "e5_projects": 49,
+            "interval_minutes": 22.7,
+            "key5_minute": 87.4,
+            "key6_minute": 110.2,
+            "observed_after_key5_minutes": 22.7,
+            "seed": 1500021464,
+            "state": "complete"
+          },
+          {
+            "archetype": "Warlord",
+            "civ": 2,
+            "e5_projects": 49,
+            "interval_minutes": 22.6,
+            "key5_minute": 94.3,
+            "key6_minute": 116.9,
+            "observed_after_key5_minutes": 22.6,
+            "seed": 1500021464,
+            "state": "complete"
+          },
+          {
+            "archetype": "Sage",
+            "civ": 3,
+            "e5_projects": 1,
+            "interval_minutes": null,
+            "key5_minute": 122.5,
+            "key6_minute": null,
+            "observed_after_key5_minutes": 7.5,
+            "seed": 1500021464,
+            "state": "right_censored_after_KEY5"
+          }
+        ],
+        "seed": 1500021464,
+        "simulated_minutes": 130.0
+      },
+      "rawBytes": 3618,
+      "rawPath": "/private/tmp/e5-ft1-fit-20261127-calibration-r1/logs/1500021464.txt",
+      "rawSha256": "bf78ab07c2ca80ca5f4d462c987b84a02d014ee9621d170ab176de2d7f699038",
+      "seed": 1500021464,
+      "status": "complete"
+    },
+    {
+      "command": [
+        "dotnet",
+        "/private/tmp/e5-ft1-fit-20261127/src/CivSim.Harness/bin/Release/net10.0/CivSim.Harness.dll",
+        "fief-match",
+        "--pack",
+        "/private/tmp/e5-ft1-fit-20261127-artifacts/numeric-e5.pack",
+        "--seed",
+        "1500021880",
+        "--minutes",
+        "130"
+      ],
+      "exitCode": 0,
+      "match": {
+        "chapter_end": "None",
+        "chapter_end_season": "none",
+        "ended": false,
+        "seats": [
+          {
+            "archetype": "Builder",
+            "civ": 0,
+            "e5_projects": 46,
+            "interval_minutes": 25.5,
+            "key5_minute": 90.6,
+            "key6_minute": 116.1,
+            "observed_after_key5_minutes": 25.5,
+            "seed": 1500021880,
+            "state": "complete"
+          },
+          {
+            "archetype": "Grower",
+            "civ": 1,
+            "e5_projects": 46,
+            "interval_minutes": 23.5,
+            "key5_minute": 87.5,
+            "key6_minute": 111.0,
+            "observed_after_key5_minutes": 23.5,
+            "seed": 1500021880,
+            "state": "complete"
+          },
+          {
+            "archetype": "Warlord",
+            "civ": 2,
+            "e5_projects": 46,
+            "interval_minutes": 23.5,
+            "key5_minute": 89.6,
+            "key6_minute": 113.1,
+            "observed_after_key5_minutes": 23.5,
+            "seed": 1500021880,
+            "state": "complete"
+          },
+          {
+            "archetype": "Sage",
+            "civ": 3,
+            "e5_projects": 46,
+            "interval_minutes": 25.0,
+            "key5_minute": 87.9,
+            "key6_minute": 112.9,
+            "observed_after_key5_minutes": 25.0,
+            "seed": 1500021880,
+            "state": "complete"
+          }
+        ],
+        "seed": 1500021880,
+        "simulated_minutes": 130.0
+      },
+      "rawBytes": 3589,
+      "rawPath": "/private/tmp/e5-ft1-fit-20261127-calibration-r1/logs/1500021880.txt",
+      "rawSha256": "ae203d4ad17ec4178633b9e3744ddec87ca96c65ae194c7e782c75ffad5df7a7",
+      "seed": 1500021880,
+      "status": "complete"
+    },
+    {
+      "command": [
+        "dotnet",
+        "/private/tmp/e5-ft1-fit-20261127/src/CivSim.Harness/bin/Release/net10.0/CivSim.Harness.dll",
+        "fief-match",
+        "--pack",
+        "/private/tmp/e5-ft1-fit-20261127-artifacts/numeric-e5.pack",
+        "--seed",
+        "1500026740",
+        "--minutes",
+        "130"
+      ],
+      "exitCode": 0,
+      "match": {
+        "chapter_end": "None",
+        "chapter_end_season": "none",
+        "ended": false,
+        "seats": [
+          {
+            "archetype": "Builder",
+            "civ": 0,
+            "e5_projects": 49,
+            "interval_minutes": 27.2,
+            "key5_minute": 90.5,
+            "key6_minute": 117.7,
+            "observed_after_key5_minutes": 27.2,
+            "seed": 1500026740,
+            "state": "complete"
+          },
+          {
+            "archetype": "Grower",
+            "civ": 1,
+            "e5_projects": 49,
+            "interval_minutes": 18.7,
+            "key5_minute": 86.9,
+            "key6_minute": 105.5,
+            "observed_after_key5_minutes": 18.7,
+            "seed": 1500026740,
+            "state": "complete"
+          },
+          {
+            "archetype": "Warlord",
+            "civ": 2,
+            "e5_projects": 49,
+            "interval_minutes": 29.3,
+            "key5_minute": 98.7,
+            "key6_minute": 128.1,
+            "observed_after_key5_minutes": 29.3,
+            "seed": 1500026740,
+            "state": "complete"
+          },
+          {
+            "archetype": "Sage",
+            "civ": 3,
+            "e5_projects": 49,
+            "interval_minutes": 17.8,
+            "key5_minute": 86.1,
+            "key6_minute": 103.9,
+            "observed_after_key5_minutes": 17.8,
+            "seed": 1500026740,
+            "state": "complete"
+          }
+        ],
+        "seed": 1500026740,
+        "simulated_minutes": 130.0
+      },
+      "rawBytes": 3593,
+      "rawPath": "/private/tmp/e5-ft1-fit-20261127-calibration-r1/logs/1500026740.txt",
+      "rawSha256": "d40aeb63c7d9b48c6e1cee8d9267c853fffdbeb75362c757d6b192292402253e",
+      "seed": 1500026740,
+      "status": "complete"
+    },
+    {
+      "command": [
+        "dotnet",
+        "/private/tmp/e5-ft1-fit-20261127/src/CivSim.Harness/bin/Release/net10.0/CivSim.Harness.dll",
+        "fief-match",
+        "--pack",
+        "/private/tmp/e5-ft1-fit-20261127-artifacts/numeric-e5.pack",
+        "--seed",
+        "1500031094",
+        "--minutes",
+        "130"
+      ],
+      "exitCode": 0,
+      "match": {
+        "chapter_end": "None",
+        "chapter_end_season": "none",
+        "ended": false,
+        "seats": [
+          {
+            "archetype": "Builder",
+            "civ": 0,
+            "e5_projects": 49,
+            "interval_minutes": 25.5,
+            "key5_minute": 90.8,
+            "key6_minute": 116.3,
+            "observed_after_key5_minutes": 25.5,
+            "seed": 1500031094,
+            "state": "complete"
+          },
+          {
+            "archetype": "Grower",
+            "civ": 1,
+            "e5_projects": 49,
+            "interval_minutes": 25.5,
+            "key5_minute": 89.7,
+            "key6_minute": 115.2,
+            "observed_after_key5_minutes": 25.5,
+            "seed": 1500031094,
+            "state": "complete"
+          },
+          {
+            "archetype": "Warlord",
+            "civ": 2,
+            "e5_projects": 49,
+            "interval_minutes": 27.9,
+            "key5_minute": 89.5,
+            "key6_minute": 117.4,
+            "observed_after_key5_minutes": 27.9,
+            "seed": 1500031094,
+            "state": "complete"
+          },
+          {
+            "archetype": "Sage",
+            "civ": 3,
+            "e5_projects": 49,
+            "interval_minutes": 25.6,
+            "key5_minute": 84.4,
+            "key6_minute": 110.0,
+            "observed_after_key5_minutes": 25.6,
+            "seed": 1500031094,
+            "state": "complete"
+          }
+        ],
+        "seed": 1500031094,
+        "simulated_minutes": 130.0
+      },
+      "rawBytes": 3676,
+      "rawPath": "/private/tmp/e5-ft1-fit-20261127-calibration-r1/logs/1500031094.txt",
+      "rawSha256": "d2d6771765ccb5116aecd3360b24cc73f3603e37b0f0eb9a67ee5274beb37a73",
+      "seed": 1500031094,
+      "status": "complete"
+    },
+    {
+      "command": [
+        "dotnet",
+        "/private/tmp/e5-ft1-fit-20261127/src/CivSim.Harness/bin/Release/net10.0/CivSim.Harness.dll",
+        "fief-match",
+        "--pack",
+        "/private/tmp/e5-ft1-fit-20261127-artifacts/numeric-e5.pack",
+        "--seed",
+        "1500034289",
+        "--minutes",
+        "130"
+      ],
+      "exitCode": 0,
+      "match": {
+        "chapter_end": "None",
+        "chapter_end_season": "none",
+        "ended": false,
+        "seats": [
+          {
+            "archetype": "Builder",
+            "civ": 0,
+            "e5_projects": 49,
+            "interval_minutes": 29.5,
+            "key5_minute": 96.5,
+            "key6_minute": 125.9,
+            "observed_after_key5_minutes": 29.5,
+            "seed": 1500034289,
+            "state": "complete"
+          },
+          {
+            "archetype": "Grower",
+            "civ": 1,
+            "e5_projects": 49,
+            "interval_minutes": 18.9,
+            "key5_minute": 89.7,
+            "key6_minute": 108.6,
+            "observed_after_key5_minutes": 18.9,
+            "seed": 1500034289,
+            "state": "complete"
+          },
+          {
+            "archetype": "Warlord",
+            "civ": 2,
+            "e5_projects": 49,
+            "interval_minutes": 25.1,
+            "key5_minute": 96.1,
+            "key6_minute": 121.3,
+            "observed_after_key5_minutes": 25.1,
+            "seed": 1500034289,
+            "state": "complete"
+          },
+          {
+            "archetype": "Sage",
+            "civ": 3,
+            "e5_projects": 49,
+            "interval_minutes": 21.8,
+            "key5_minute": 93.8,
+            "key6_minute": 115.6,
+            "observed_after_key5_minutes": 21.8,
+            "seed": 1500034289,
+            "state": "complete"
+          }
+        ],
+        "seed": 1500034289,
+        "simulated_minutes": 130.0
+      },
+      "rawBytes": 3658,
+      "rawPath": "/private/tmp/e5-ft1-fit-20261127-calibration-r1/logs/1500034289.txt",
+      "rawSha256": "b5845630cf3f828654889a7ca9d0053d6aba92242a64a38f10c7ca4551f21647",
+      "seed": 1500034289,
+      "status": "complete"
+    },
+    {
+      "command": [
+        "dotnet",
+        "/private/tmp/e5-ft1-fit-20261127/src/CivSim.Harness/bin/Release/net10.0/CivSim.Harness.dll",
+        "fief-match",
+        "--pack",
+        "/private/tmp/e5-ft1-fit-20261127-artifacts/numeric-e5.pack",
+        "--seed",
+        "1500035132",
+        "--minutes",
+        "130"
+      ],
+      "exitCode": 0,
+      "match": {
+        "chapter_end": "None",
+        "chapter_end_season": "none",
+        "ended": false,
+        "seats": [
+          {
+            "archetype": "Builder",
+            "civ": 0,
+            "e5_projects": 49,
+            "interval_minutes": 24.0,
+            "key5_minute": 83.4,
+            "key6_minute": 107.4,
+            "observed_after_key5_minutes": 24.0,
+            "seed": 1500035132,
+            "state": "complete"
+          },
+          {
+            "archetype": "Grower",
+            "civ": 1,
+            "e5_projects": 14,
+            "interval_minutes": null,
+            "key5_minute": 106.3,
+            "key6_minute": null,
+            "observed_after_key5_minutes": 23.7,
+            "seed": 1500035132,
+            "state": "right_censored_after_KEY5"
+          },
+          {
+            "archetype": "Warlord",
+            "civ": 2,
+            "e5_projects": 49,
+            "interval_minutes": 25.6,
+            "key5_minute": 95.0,
+            "key6_minute": 120.6,
+            "observed_after_key5_minutes": 25.6,
+            "seed": 1500035132,
+            "state": "complete"
+          },
+          {
+            "archetype": "Sage",
+            "civ": 3,
+            "e5_projects": 49,
+            "interval_minutes": 24.1,
+            "key5_minute": 90.0,
+            "key6_minute": 114.1,
+            "observed_after_key5_minutes": 24.1,
+            "seed": 1500035132,
+            "state": "complete"
+          }
+        ],
+        "seed": 1500035132,
+        "simulated_minutes": 130.0
+      },
+      "rawBytes": 3631,
+      "rawPath": "/private/tmp/e5-ft1-fit-20261127-calibration-r1/logs/1500035132.txt",
+      "rawSha256": "5ac8a52d7de0df61f7c2023e13602f86366d95206e5b2d9a7bd00e6bfe5d2e32",
+      "seed": 1500035132,
+      "status": "complete"
+    },
+    {
+      "command": [
+        "dotnet",
+        "/private/tmp/e5-ft1-fit-20261127/src/CivSim.Harness/bin/Release/net10.0/CivSim.Harness.dll",
+        "fief-match",
+        "--pack",
+        "/private/tmp/e5-ft1-fit-20261127-artifacts/numeric-e5.pack",
+        "--seed",
+        "1500037199",
+        "--minutes",
+        "130"
+      ],
+      "exitCode": 0,
+      "match": {
+        "chapter_end": "None",
+        "chapter_end_season": "none",
+        "ended": false,
+        "seats": [
+          {
+            "archetype": "Builder",
+            "civ": 0,
+            "e5_projects": 49,
+            "interval_minutes": 23.7,
+            "key5_minute": 100.7,
+            "key6_minute": 124.4,
+            "observed_after_key5_minutes": 23.7,
+            "seed": 1500037199,
+            "state": "complete"
+          },
+          {
+            "archetype": "Grower",
+            "civ": 1,
+            "e5_projects": 49,
+            "interval_minutes": 22.2,
+            "key5_minute": 89.4,
+            "key6_minute": 111.6,
+            "observed_after_key5_minutes": 22.2,
+            "seed": 1500037199,
+            "state": "complete"
+          },
+          {
+            "archetype": "Warlord",
+            "civ": 2,
+            "e5_projects": 49,
+            "interval_minutes": 23.1,
+            "key5_minute": 86.9,
+            "key6_minute": 110.0,
+            "observed_after_key5_minutes": 23.1,
+            "seed": 1500037199,
+            "state": "complete"
+          },
+          {
+            "archetype": "Sage",
+            "civ": 3,
+            "e5_projects": 49,
+            "interval_minutes": 26.9,
+            "key5_minute": 88.7,
+            "key6_minute": 115.7,
+            "observed_after_key5_minutes": 26.9,
+            "seed": 1500037199,
+            "state": "complete"
+          }
+        ],
+        "seed": 1500037199,
+        "simulated_minutes": 130.0
+      },
+      "rawBytes": 3663,
+      "rawPath": "/private/tmp/e5-ft1-fit-20261127-calibration-r1/logs/1500037199.txt",
+      "rawSha256": "d0d7d5be0de03ac29c5fc10e1357ee851cc07369a709776f28fd6f8924f55cd8",
+      "seed": 1500037199,
+      "status": "complete"
+    },
+    {
+      "command": [
+        "dotnet",
+        "/private/tmp/e5-ft1-fit-20261127/src/CivSim.Harness/bin/Release/net10.0/CivSim.Harness.dll",
+        "fief-match",
+        "--pack",
+        "/private/tmp/e5-ft1-fit-20261127-artifacts/numeric-e5.pack",
+        "--seed",
+        "1500039624",
+        "--minutes",
+        "130"
+      ],
+      "exitCode": 0,
+      "match": {
+        "chapter_end": "None",
+        "chapter_end_season": "none",
+        "ended": false,
+        "seats": [
+          {
+            "archetype": "Builder",
+            "civ": 0,
+            "e5_projects": 49,
+            "interval_minutes": 27.2,
+            "key5_minute": 91.1,
+            "key6_minute": 118.2,
+            "observed_after_key5_minutes": 27.2,
+            "seed": 1500039624,
+            "state": "complete"
+          },
+          {
+            "archetype": "Grower",
+            "civ": 1,
+            "e5_projects": 49,
+            "interval_minutes": 20.2,
+            "key5_minute": 91.1,
+            "key6_minute": 111.3,
+            "observed_after_key5_minutes": 20.2,
+            "seed": 1500039624,
+            "state": "complete"
+          },
+          {
+            "archetype": "Warlord",
+            "civ": 2,
+            "e5_projects": 32,
+            "interval_minutes": null,
+            "key5_minute": 99.4,
+            "key6_minute": null,
+            "observed_after_key5_minutes": 30.6,
+            "seed": 1500039624,
+            "state": "right_censored_after_KEY5"
+          },
+          {
+            "archetype": "Sage",
+            "civ": 3,
+            "e5_projects": 49,
+            "interval_minutes": 17.8,
+            "key5_minute": 83.0,
+            "key6_minute": 100.8,
+            "observed_after_key5_minutes": 17.8,
+            "seed": 1500039624,
+            "state": "complete"
+          }
+        ],
+        "seed": 1500039624,
+        "simulated_minutes": 130.0
+      },
+      "rawBytes": 3560,
+      "rawPath": "/private/tmp/e5-ft1-fit-20261127-calibration-r1/logs/1500039624.txt",
+      "rawSha256": "b51fbf4802c276a9411dd6931dc9c16ba11d42d1866c6e806195cc0a13ac0969",
+      "seed": 1500039624,
+      "status": "complete"
+    },
+    {
+      "command": [
+        "dotnet",
+        "/private/tmp/e5-ft1-fit-20261127/src/CivSim.Harness/bin/Release/net10.0/CivSim.Harness.dll",
+        "fief-match",
+        "--pack",
+        "/private/tmp/e5-ft1-fit-20261127-artifacts/numeric-e5.pack",
+        "--seed",
+        "1500051587",
+        "--minutes",
+        "130"
+      ],
+      "exitCode": 0,
+      "match": {
+        "chapter_end": "None",
+        "chapter_end_season": "none",
+        "ended": false,
+        "seats": [
+          {
+            "archetype": "Builder",
+            "civ": 0,
+            "e5_projects": 49,
+            "interval_minutes": 24.9,
+            "key5_minute": 84.6,
+            "key6_minute": 109.4,
+            "observed_after_key5_minutes": 24.9,
+            "seed": 1500051587,
+            "state": "complete"
+          },
+          {
+            "archetype": "Grower",
+            "civ": 1,
+            "e5_projects": 49,
+            "interval_minutes": 26.8,
+            "key5_minute": 97.6,
+            "key6_minute": 124.4,
+            "observed_after_key5_minutes": 26.8,
+            "seed": 1500051587,
+            "state": "complete"
+          },
+          {
+            "archetype": "Warlord",
+            "civ": 2,
+            "e5_projects": 49,
+            "interval_minutes": 28.0,
+            "key5_minute": 88.3,
+            "key6_minute": 116.3,
+            "observed_after_key5_minutes": 28.0,
+            "seed": 1500051587,
+            "state": "complete"
+          },
+          {
+            "archetype": "Sage",
+            "civ": 3,
+            "e5_projects": 49,
+            "interval_minutes": 23.1,
+            "key5_minute": 89.4,
+            "key6_minute": 112.5,
+            "observed_after_key5_minutes": 23.1,
+            "seed": 1500051587,
+            "state": "complete"
+          }
+        ],
+        "seed": 1500051587,
+        "simulated_minutes": 130.0
+      },
+      "rawBytes": 3429,
+      "rawPath": "/private/tmp/e5-ft1-fit-20261127-calibration-r1/logs/1500051587.txt",
+      "rawSha256": "8bbed263e0637033f6251a75a8c161779696feac0250e8c40ec96ab999ad685d",
+      "seed": 1500051587,
+      "status": "complete"
+    },
+    {
+      "command": [
+        "dotnet",
+        "/private/tmp/e5-ft1-fit-20261127/src/CivSim.Harness/bin/Release/net10.0/CivSim.Harness.dll",
+        "fief-match",
+        "--pack",
+        "/private/tmp/e5-ft1-fit-20261127-artifacts/numeric-e5.pack",
+        "--seed",
+        "1500060883",
+        "--minutes",
+        "130"
+      ],
+      "exitCode": 0,
+      "match": {
+        "chapter_end": "None",
+        "chapter_end_season": "none",
+        "ended": false,
+        "seats": [
+          {
+            "archetype": "Builder",
+            "civ": 0,
+            "e5_projects": 49,
+            "interval_minutes": 33.0,
+            "key5_minute": 90.8,
+            "key6_minute": 123.8,
+            "observed_after_key5_minutes": 33.0,
+            "seed": 1500060883,
+            "state": "complete"
+          },
+          {
+            "archetype": "Grower",
+            "civ": 1,
+            "e5_projects": 49,
+            "interval_minutes": 23.0,
+            "key5_minute": 83.8,
+            "key6_minute": 106.8,
+            "observed_after_key5_minutes": 23.0,
+            "seed": 1500060883,
+            "state": "complete"
+          },
+          {
+            "archetype": "Warlord",
+            "civ": 2,
+            "e5_projects": 1,
+            "interval_minutes": null,
+            "key5_minute": 121.9,
+            "key6_minute": null,
+            "observed_after_key5_minutes": 8.1,
+            "seed": 1500060883,
+            "state": "right_censored_after_KEY5"
+          },
+          {
+            "archetype": "Sage",
+            "civ": 3,
+            "e5_projects": 49,
+            "interval_minutes": 17.7,
+            "key5_minute": 85.8,
+            "key6_minute": 103.4,
+            "observed_after_key5_minutes": 17.7,
+            "seed": 1500060883,
+            "state": "complete"
+          }
+        ],
+        "seed": 1500060883,
+        "simulated_minutes": 130.0
+      },
+      "rawBytes": 3548,
+      "rawPath": "/private/tmp/e5-ft1-fit-20261127-calibration-r1/logs/1500060883.txt",
+      "rawSha256": "382f11a67f870b26dcbc0a1ad39913dcffc9c7221bfb687b0f30bd9ef2e81f30",
+      "seed": 1500060883,
+      "status": "complete"
+    },
+    {
+      "command": [
+        "dotnet",
+        "/private/tmp/e5-ft1-fit-20261127/src/CivSim.Harness/bin/Release/net10.0/CivSim.Harness.dll",
+        "fief-match",
+        "--pack",
+        "/private/tmp/e5-ft1-fit-20261127-artifacts/numeric-e5.pack",
+        "--seed",
+        "1500070918",
+        "--minutes",
+        "130"
+      ],
+      "exitCode": 0,
+      "match": {
+        "chapter_end": "None",
+        "chapter_end_season": "none",
+        "ended": false,
+        "seats": [
+          {
+            "archetype": "Builder",
+            "civ": 0,
+            "e5_projects": 49,
+            "interval_minutes": 20.4,
+            "key5_minute": 98.6,
+            "key6_minute": 118.9,
+            "observed_after_key5_minutes": 20.4,
+            "seed": 1500070918,
+            "state": "complete"
+          },
+          {
+            "archetype": "Grower",
+            "civ": 1,
+            "e5_projects": 0,
+            "interval_minutes": null,
+            "key5_minute": null,
+            "key6_minute": null,
+            "observed_after_key5_minutes": null,
+            "seed": 1500070918,
+            "state": "KEY5_not_reached"
+          },
+          {
+            "archetype": "Warlord",
+            "civ": 2,
+            "e5_projects": 49,
+            "interval_minutes": 25.4,
+            "key5_minute": 99.4,
+            "key6_minute": 124.8,
+            "observed_after_key5_minutes": 25.4,
+            "seed": 1500070918,
+            "state": "complete"
+          },
+          {
+            "archetype": "Sage",
+            "civ": 3,
+            "e5_projects": 49,
+            "interval_minutes": 23.7,
+            "key5_minute": 101.9,
+            "key6_minute": 125.6,
+            "observed_after_key5_minutes": 23.7,
+            "seed": 1500070918,
+            "state": "complete"
+          }
+        ],
+        "seed": 1500070918,
+        "simulated_minutes": 130.0
+      },
+      "rawBytes": 3682,
+      "rawPath": "/private/tmp/e5-ft1-fit-20261127-calibration-r1/logs/1500070918.txt",
+      "rawSha256": "765876806b96df5fab5fcff66b3cfe619760e8f9888e586067d516f7c7440e41",
+      "seed": 1500070918,
+      "status": "complete"
+    },
+    {
+      "command": [
+        "dotnet",
+        "/private/tmp/e5-ft1-fit-20261127/src/CivSim.Harness/bin/Release/net10.0/CivSim.Harness.dll",
+        "fief-match",
+        "--pack",
+        "/private/tmp/e5-ft1-fit-20261127-artifacts/numeric-e5.pack",
+        "--seed",
+        "1500076586",
+        "--minutes",
+        "130"
+      ],
+      "exitCode": 0,
+      "match": {
+        "chapter_end": "None",
+        "chapter_end_season": "none",
+        "ended": false,
+        "seats": [
+          {
+            "archetype": "Builder",
+            "civ": 0,
+            "e5_projects": 49,
+            "interval_minutes": 31.4,
+            "key5_minute": 88.9,
+            "key6_minute": 120.3,
+            "observed_after_key5_minutes": 31.4,
+            "seed": 1500076586,
+            "state": "complete"
+          },
+          {
+            "archetype": "Grower",
+            "civ": 1,
+            "e5_projects": 49,
+            "interval_minutes": 26.0,
+            "key5_minute": 88.3,
+            "key6_minute": 114.2,
+            "observed_after_key5_minutes": 26.0,
+            "seed": 1500076586,
+            "state": "complete"
+          },
+          {
+            "archetype": "Warlord",
+            "civ": 2,
+            "e5_projects": 49,
+            "interval_minutes": 28.2,
+            "key5_minute": 92.1,
+            "key6_minute": 120.3,
+            "observed_after_key5_minutes": 28.2,
+            "seed": 1500076586,
+            "state": "complete"
+          },
+          {
+            "archetype": "Sage",
+            "civ": 3,
+            "e5_projects": 49,
+            "interval_minutes": 28.5,
+            "key5_minute": 89.3,
+            "key6_minute": 117.8,
+            "observed_after_key5_minutes": 28.5,
+            "seed": 1500076586,
+            "state": "complete"
+          }
+        ],
+        "seed": 1500076586,
+        "simulated_minutes": 130.0
+      },
+      "rawBytes": 3591,
+      "rawPath": "/private/tmp/e5-ft1-fit-20261127-calibration-r1/logs/1500076586.txt",
+      "rawSha256": "52a3d21a6ea3166e5c90baf6c8005fab0ddf1b4efb63beffca5102a252f78bb8",
+      "seed": 1500076586,
+      "status": "complete"
+    },
+    {
+      "command": [
+        "dotnet",
+        "/private/tmp/e5-ft1-fit-20261127/src/CivSim.Harness/bin/Release/net10.0/CivSim.Harness.dll",
+        "fief-match",
+        "--pack",
+        "/private/tmp/e5-ft1-fit-20261127-artifacts/numeric-e5.pack",
+        "--seed",
+        "1500077666",
+        "--minutes",
+        "130"
+      ],
+      "exitCode": 0,
+      "match": {
+        "chapter_end": "None",
+        "chapter_end_season": "none",
+        "ended": false,
+        "seats": [
+          {
+            "archetype": "Builder",
+            "civ": 0,
+            "e5_projects": 49,
+            "interval_minutes": 26.9,
+            "key5_minute": 94.9,
+            "key6_minute": 121.7,
+            "observed_after_key5_minutes": 26.9,
+            "seed": 1500077666,
+            "state": "complete"
+          },
+          {
+            "archetype": "Grower",
+            "civ": 1,
+            "e5_projects": 49,
+            "interval_minutes": 25.1,
+            "key5_minute": 91.7,
+            "key6_minute": 116.7,
+            "observed_after_key5_minutes": 25.1,
+            "seed": 1500077666,
+            "state": "complete"
+          },
+          {
+            "archetype": "Warlord",
+            "civ": 2,
+            "e5_projects": 48,
+            "interval_minutes": 26.5,
+            "key5_minute": 101.9,
+            "key6_minute": 128.4,
+            "observed_after_key5_minutes": 26.5,
+            "seed": 1500077666,
+            "state": "complete"
+          },
+          {
+            "archetype": "Sage",
+            "civ": 3,
+            "e5_projects": 49,
+            "interval_minutes": 21.3,
+            "key5_minute": 95.9,
+            "key6_minute": 117.2,
+            "observed_after_key5_minutes": 21.3,
+            "seed": 1500077666,
+            "state": "complete"
+          }
+        ],
+        "seed": 1500077666,
+        "simulated_minutes": 130.0
+      },
+      "rawBytes": 3873,
+      "rawPath": "/private/tmp/e5-ft1-fit-20261127-calibration-r1/logs/1500077666.txt",
+      "rawSha256": "f7b0944f4fac91f9caa11e8b98517a846f6ee2ed5cad3f8404596d81f72e2f07",
+      "seed": 1500077666,
+      "status": "complete"
+    },
+    {
+      "command": [
+        "dotnet",
+        "/private/tmp/e5-ft1-fit-20261127/src/CivSim.Harness/bin/Release/net10.0/CivSim.Harness.dll",
+        "fief-match",
+        "--pack",
+        "/private/tmp/e5-ft1-fit-20261127-artifacts/numeric-e5.pack",
+        "--seed",
+        "1500097703",
+        "--minutes",
+        "130"
+      ],
+      "exitCode": 0,
+      "match": {
+        "chapter_end": "None",
+        "chapter_end_season": "none",
+        "ended": false,
+        "seats": [
+          {
+            "archetype": "Builder",
+            "civ": 0,
+            "e5_projects": 49,
+            "interval_minutes": 22.3,
+            "key5_minute": 90.9,
+            "key6_minute": 113.2,
+            "observed_after_key5_minutes": 22.3,
+            "seed": 1500097703,
+            "state": "complete"
+          },
+          {
+            "archetype": "Grower",
+            "civ": 1,
+            "e5_projects": 46,
+            "interval_minutes": 30.9,
+            "key5_minute": 96.0,
+            "key6_minute": 127.0,
+            "observed_after_key5_minutes": 30.9,
+            "seed": 1500097703,
+            "state": "complete"
+          },
+          {
+            "archetype": "Warlord",
+            "civ": 2,
+            "e5_projects": 49,
+            "interval_minutes": 27.2,
+            "key5_minute": 86.2,
+            "key6_minute": 113.3,
+            "observed_after_key5_minutes": 27.2,
+            "seed": 1500097703,
+            "state": "complete"
+          },
+          {
+            "archetype": "Sage",
+            "civ": 3,
+            "e5_projects": 35,
+            "interval_minutes": 29.1,
+            "key5_minute": 100.0,
+            "key6_minute": 129.1,
+            "observed_after_key5_minutes": 29.1,
+            "seed": 1500097703,
+            "state": "complete"
+          }
+        ],
+        "seed": 1500097703,
+        "simulated_minutes": 130.0
+      },
+      "rawBytes": 3732,
+      "rawPath": "/private/tmp/e5-ft1-fit-20261127-calibration-r1/logs/1500097703.txt",
+      "rawSha256": "6da318ae534037dc6b1852aa161de680d880fb6f2120904a5f4e25c502c17f3f",
+      "seed": 1500097703,
+      "status": "complete"
+    }
+  ],
+  "schema": "e5.ft1.fit-calibration/v1",
+  "seatSummary": {
+    "below22_5": 18,
+    "byArchetype": {
+      "Builder": {
+        "complete": 20,
+        "maximum": 33.0,
+        "median": 25.2,
+        "minimum": 20.4
+      },
+      "Grower": {
+        "complete": 18,
+        "maximum": 30.9,
+        "median": 23.05,
+        "minimum": 18.7
+      },
+      "Sage": {
+        "complete": 19,
+        "maximum": 29.1,
+        "median": 23.1,
+        "minimum": 17.7
+      },
+      "Warlord": {
+        "complete": 17,
+        "maximum": 29.3,
+        "median": 25.4,
+        "minimum": 22.6
+      }
+    },
+    "completed": 74,
+    "completedMedianMinutes": 24.25,
+    "key5NotReached": 1,
+    "p10Minutes": 20.639999999999997,
+    "p90Minutes": 28.71,
+    "rightCensored": 5,
+    "total": 80,
+    "within22_5_27_5": 43
+  },
+  "sourceStable": true,
+  "startedUtc": "2026-11-28T01:05:03.607563+00:00",
+  "status": "complete",
+  "workerCount": 4
+}

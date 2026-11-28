@@ -1,0 +1,818 @@
+{
+  "expected_seeds": 80,
+  "exposed_seeds": 80,
+  "mismatch_examples": [],
+  "mismatch_rows": 0,
+  "multiplier_raw": 4724464025,
+  "multiplier_value": 1.0999999998603016,
+  "nonzero_control_rows": 3843559,
+  "opportunity_rows": 8912220,
+  "per_seed": [
+    {
+      "control_chance_raw_sum": 7310560084732,
+      "fixed_point_target_ratio": 1.0999999977935753,
+      "fixed_point_target_raw_sum": 8041616077075,
+      "opportunities": 67374,
+      "seed": 46025800,
+      "treatment_chance_raw_sum": 8041616077075,
+      "treatment_to_control_ratio": 1.0999999977935753,
+      "zero_control_rows": 38619
+    },
+    {
+      "control_chance_raw_sum": 16181678239844,
+      "fixed_point_target_ratio": 1.0999999979653285,
+      "fixed_point_target_raw_sum": 17799846030904,
+      "opportunities": 113932,
+      "seed": 46029309,
+      "treatment_chance_raw_sum": 17799846030904,
+      "treatment_to_control_ratio": 1.0999999979653285,
+      "zero_control_rows": 55864
+    },
+    {
+      "control_chance_raw_sum": 13358411335101,
+      "fixed_point_target_ratio": 1.0999999973841874,
+      "fixed_point_target_raw_sum": 14694252433668,
+      "opportunities": 121667,
+      "seed": 46032848,
+      "treatment_chance_raw_sum": 14694252433668,
+      "treatment_to_control_ratio": 1.0999999973841874,
+      "zero_control_rows": 59677
+    },
+    {
+      "control_chance_raw_sum": 14373455535420,
+      "fixed_point_target_ratio": 1.0999999977951718,
+      "fixed_point_target_raw_sum": 15810801057271,
+      "opportunities": 154337,
+      "seed": 46035801,
+      "treatment_chance_raw_sum": 15810801057271,
+      "treatment_to_control_ratio": 1.0999999977951718,
+      "zero_control_rows": 97011
+    },
+    {
+      "control_chance_raw_sum": 9571184680371,
+      "fixed_point_target_ratio": 1.0999999971767236,
+      "fixed_point_target_raw_sum": 10528303121386,
+      "opportunities": 119940,
+      "seed": 46036129,
+      "treatment_chance_raw_sum": 10528303121386,
+      "treatment_to_control_ratio": 1.0999999971767236,
+      "zero_control_rows": 70797
+    },
+    {
+      "control_chance_raw_sum": 17408345251846,
+      "fixed_point_target_ratio": 1.0999999979099908,
+      "fixed_point_target_raw_sum": 19149179740647,
+      "opportunities": 122383,
+      "seed": 46042804,
+      "treatment_chance_raw_sum": 19149179740647,
+      "treatment_to_control_ratio": 1.0999999979099908,
+      "zero_control_rows": 55646
+    },
+    {
+      "control_chance_raw_sum": 10470312451877,
+      "fixed_point_target_ratio": 1.0999999972931371,
+      "fixed_point_target_raw_sum": 11517343668723,
+      "opportunities": 126049,
+      "seed": 46057263,
+      "treatment_chance_raw_sum": 11517343668723,
+      "treatment_to_control_ratio": 1.0999999972931371,
+      "zero_control_rows": 75743
+    },
+    {
+      "control_chance_raw_sum": 12972105809084,
+      "fixed_point_target_ratio": 1.0999999973579155,
+      "fixed_point_target_raw_sum": 14269316355719,
+      "opportunities": 145484,
+      "seed": 46074603,
+      "treatment_chance_raw_sum": 14269316355719,
+      "treatment_to_control_ratio": 1.0999999973579155,
+      "zero_control_rows": 84794
+    },
+    {
+      "control_chance_raw_sum": 10196655063240,
+      "fixed_point_target_ratio": 1.0999999973528574,
+      "fixed_point_target_raw_sum": 11216320542572,
+      "opportunities": 112228,
+      "seed": 46083515,
+      "treatment_chance_raw_sum": 11216320542572,
+      "treatment_to_control_ratio": 1.0999999973528574,
+      "zero_control_rows": 64862
+    },
+    {
+      "control_chance_raw_sum": 8822026029381,
+      "fixed_point_target_ratio": 1.099999997949326,
+      "fixed_point_target_raw_sum": 9704228614228,
+      "opportunities": 68501,
+      "seed": 46086956,
+      "treatment_chance_raw_sum": 9704228614228,
+      "treatment_to_control_ratio": 1.099999997949326,
+      "zero_control_rows": 35340
+    },
+    {
+      "control_chance_raw_sum": 10079167771303,
+      "fixed_point_target_ratio": 1.0999999973885444,
+      "fixed_point_target_raw_sum": 11087084522112,
+      "opportunities": 126677,
+      "seed": 46100878,
+      "treatment_chance_raw_sum": 11087084522112,
+      "treatment_to_control_ratio": 1.0999999973885444,
+      "zero_control_rows": 78656
+    },
+    {
+      "control_chance_raw_sum": 15906604103261,
+      "fixed_point_target_ratio": 1.0999999978461714,
+      "fixed_point_target_raw_sum": 17497264479327,
+      "opportunities": 114475,
+      "seed": 46112080,
+      "treatment_chance_raw_sum": 17497264479327,
+      "treatment_to_control_ratio": 1.0999999978461714,
+      "zero_control_rows": 52308
+    },
+    {
+      "control_chance_raw_sum": 10832530283078,
+      "fixed_point_target_ratio": 1.0999999976858776,
+      "fixed_point_target_raw_sum": 11915783286318,
+      "opportunities": 104046,
+      "seed": 46144273,
+      "treatment_chance_raw_sum": 11915783286318,
+      "treatment_to_control_ratio": 1.0999999976858776,
+      "zero_control_rows": 59667
+    },
+    {
+      "control_chance_raw_sum": 10477633576529,
+      "fixed_point_target_ratio": 1.0999999976493833,
+      "fixed_point_target_raw_sum": 11525396909553,
+      "opportunities": 120532,
+      "seed": 46144635,
+      "treatment_chance_raw_sum": 11525396909553,
+      "treatment_to_control_ratio": 1.0999999976493833,
+      "zero_control_rows": 77406
+    },
+    {
+      "control_chance_raw_sum": 7883222162161,
+      "fixed_point_target_ratio": 1.0999999976720052,
+      "fixed_point_target_raw_sum": 8671544360025,
+      "opportunities": 93329,
+      "seed": 46158030,
+      "treatment_chance_raw_sum": 8671544360025,
+      "treatment_to_control_ratio": 1.0999999976720052,
+      "zero_control_rows": 59789
+    },
+    {
+      "control_chance_raw_sum": 6589657180292,
+      "fixed_point_target_ratio": 1.0999999974279087,
+      "fixed_point_target_raw_sum": 7248622881372,
+      "opportunities": 91193,
+      "seed": 46162304,
+      "treatment_chance_raw_sum": 7248622881372,
+      "treatment_to_control_ratio": 1.0999999974279087,
+      "zero_control_rows": 61103
+    },
+    {
+      "control_chance_raw_sum": 11136698776804,
+      "fixed_point_target_ratio": 1.0999999975972772,
+      "fixed_point_target_raw_sum": 12250368627726,
+      "opportunities": 97844,
+      "seed": 46171713,
+      "treatment_chance_raw_sum": 12250368627726,
+      "treatment_to_control_ratio": 1.0999999975972772,
+      "zero_control_rows": 50080
+    },
+    {
+      "control_chance_raw_sum": 9931472044798,
+      "fixed_point_target_ratio": 1.0999999978358899,
+      "fixed_point_target_raw_sum": 10924619227785,
+      "opportunities": 93598,
+      "seed": 46176462,
+      "treatment_chance_raw_sum": 10924619227785,
+      "treatment_to_control_ratio": 1.0999999978358899,
+      "zero_control_rows": 55330
+    },
+    {
+      "control_chance_raw_sum": 18749418599895,
+      "fixed_point_target_ratio": 1.0999999975606978,
+      "fixed_point_target_raw_sum": 20624360414149,
+      "opportunities": 149515,
+      "seed": 46177184,
+      "treatment_chance_raw_sum": 20624360414149,
+      "treatment_to_control_ratio": 1.0999999975606978,
+      "zero_control_rows": 68252
+    },
+    {
+      "control_chance_raw_sum": 10662990327972,
+      "fixed_point_target_ratio": 1.0999999973706063,
+      "fixed_point_target_raw_sum": 11729289332732,
+      "opportunities": 134433,
+      "seed": 46213922,
+      "treatment_chance_raw_sum": 11729289332732,
+      "treatment_to_control_ratio": 1.0999999973706063,
+      "zero_control_rows": 81432
+    },
+    {
+      "control_chance_raw_sum": 13339531245599,
+      "fixed_point_target_ratio": 1.099999997800305,
+      "fixed_point_target_raw_sum": 14673484340816,
+      "opportunities": 113743,
+      "seed": 46247066,
+      "treatment_chance_raw_sum": 14673484340816,
+      "treatment_to_control_ratio": 1.099999997800305,
+      "zero_control_rows": 60481
+    },
+    {
+      "control_chance_raw_sum": 5298833851653,
+      "fixed_point_target_ratio": 1.0999999978919324,
+      "fixed_point_target_raw_sum": 5828717225648,
+      "opportunities": 47597,
+      "seed": 46252914,
+      "treatment_chance_raw_sum": 5828717225648,
+      "treatment_to_control_ratio": 1.0999999978919324,
+      "zero_control_rows": 27445
+    },
+    {
+      "control_chance_raw_sum": 9934075110516,
+      "fixed_point_target_ratio": 1.0999999970480796,
+      "fixed_point_target_raw_sum": 10927482592243,
+      "opportunities": 142125,
+      "seed": 46264316,
+      "treatment_chance_raw_sum": 10927482592243,
+      "treatment_to_control_ratio": 1.0999999970480796,
+      "zero_control_rows": 90070
+    },
+    {
+      "control_chance_raw_sum": 15911576683393,
+      "fixed_point_target_ratio": 1.0999999977262906,
+      "fixed_point_target_raw_sum": 17502734315554,
+      "opportunities": 133633,
+      "seed": 46279402,
+      "treatment_chance_raw_sum": 17502734315554,
+      "treatment_to_control_ratio": 1.0999999977262906,
+      "zero_control_rows": 68970
+    },
+    {
+      "control_chance_raw_sum": 9607787162209,
+      "fixed_point_target_ratio": 1.0999999974634223,
+      "fixed_point_target_raw_sum": 10568565854059,
+      "opportunities": 109011,
+      "seed": 46287501,
+      "treatment_chance_raw_sum": 10568565854059,
+      "treatment_to_control_ratio": 1.0999999974634223,
+      "zero_control_rows": 64208
+    },
+    {
+      "control_chance_raw_sum": 17007587826882,
+      "fixed_point_target_ratio": 1.0999999975872417,
+      "fixed_point_target_raw_sum": 18708346568535,
+      "opportunities": 152901,
+      "seed": 46288435,
+      "treatment_chance_raw_sum": 18708346568535,
+      "treatment_to_control_ratio": 1.0999999975872417,
+      "zero_control_rows": 79420
+    },
+    {
+      "control_chance_raw_sum": 9637796546714,
+      "fixed_point_target_ratio": 1.0999999976233779,
+      "fixed_point_target_raw_sum": 10601576178480,
+      "opportunities": 90673,
+      "seed": 46296768,
+      "treatment_chance_raw_sum": 10601576178480,
+      "treatment_to_control_ratio": 1.0999999976233779,
+      "zero_control_rows": 49504
+    },
+    {
+      "control_chance_raw_sum": 10485418417636,
+      "fixed_point_target_ratio": 1.0999999979907717,
+      "fixed_point_target_raw_sum": 11533960238332,
+      "opportunities": 111890,
+      "seed": 46328898,
+      "treatment_chance_raw_sum": 11533960238332,
+      "treatment_to_control_ratio": 1.0999999979907717,
+      "zero_control_rows": 74244
+    },
+    {
+      "control_chance_raw_sum": 11107817747373,
+      "fixed_point_target_ratio": 1.0999999975622305,
+      "fixed_point_target_raw_sum": 12218599495032,
+      "opportunities": 125578,
+      "seed": 46403431,
+      "treatment_chance_raw_sum": 12218599495032,
+      "treatment_to_control_ratio": 1.0999999975622305,
+      "zero_control_rows": 74713
+    },
+    {
+      "control_chance_raw_sum": 13725602375084,
+      "fixed_point_target_ratio": 1.099999997230402,
+      "fixed_point_target_raw_sum": 15098162574578,
+      "opportunities": 159110,
+      "seed": 46428873,
+      "treatment_chance_raw_sum": 15098162574578,
+      "treatment_to_control_ratio": 1.099999997230402,
+      "zero_control_rows": 91288
+    },
+    {
+      "control_chance_raw_sum": 10270723909376,
+      "fixed_point_target_ratio": 1.0999999973958408,
+      "fixed_point_target_raw_sum": 11297796273567,
+      "opportunities": 140127,
+      "seed": 46468104,
+      "treatment_chance_raw_sum": 11297796273567,
+      "treatment_to_control_ratio": 1.0999999973958408,
+      "zero_control_rows": 90179
+    },
+    {
+      "control_chance_raw_sum": 12544422990373,
+      "fixed_point_target_ratio": 1.099999997742718,
+      "fixed_point_target_raw_sum": 13798865261094,
+      "opportunities": 111385,
+      "seed": 46480052,
+      "treatment_chance_raw_sum": 13798865261094,
+      "treatment_to_control_ratio": 1.099999997742718,
+      "zero_control_rows": 57213
+    },
+    {
+      "control_chance_raw_sum": 14678305862058,
+      "fixed_point_target_ratio": 1.0999999976392507,
+      "fixed_point_target_raw_sum": 16146136413612,
+      "opportunities": 151016,
+      "seed": 46497358,
+      "treatment_chance_raw_sum": 16146136413612,
+      "treatment_to_control_ratio": 1.0999999976392507,
+      "zero_control_rows": 88662
+    },
+    {
+      "control_chance_raw_sum": 12982444679601,
+      "fixed_point_target_ratio": 1.099999997687793,
+      "fixed_point_target_raw_sum": 14280689117543,
+      "opportunities": 124437,
+      "seed": 46498833,
+      "treatment_chance_raw_sum": 14280689117543,
+      "treatment_to_control_ratio": 1.099999997687793,
+      "zero_control_rows": 69770
+    },
+    {
+      "control_chance_raw_sum": 7598704074610,
+      "fixed_point_target_ratio": 1.0999999974785175,
+      "fixed_point_target_raw_sum": 8358574462911,
+      "opportunities": 88145,
+      "seed": 46510941,
+      "treatment_chance_raw_sum": 8358574462911,
+      "treatment_to_control_ratio": 1.0999999974785175,
+      "zero_control_rows": 53481
+    },
+    {
+      "control_chance_raw_sum": 8492770382998,
+      "fixed_point_target_ratio": 1.0999999974433785,
+      "fixed_point_target_raw_sum": 9342047399585,
+      "opportunities": 103850,
+      "seed": 46513937,
+      "treatment_chance_raw_sum": 9342047399585,
+      "treatment_to_control_ratio": 1.0999999974433785,
+      "zero_control_rows": 64902
+    },
+    {
+      "control_chance_raw_sum": 8435433577177,
+      "fixed_point_target_ratio": 1.0999999979687232,
+      "fixed_point_target_raw_sum": 9278976917760,
+      "opportunities": 79195,
+      "seed": 46533980,
+      "treatment_chance_raw_sum": 9278976917760,
+      "treatment_to_control_ratio": 1.0999999979687232,
+      "zero_control_rows": 48378
+    },
+    {
+      "control_chance_raw_sum": 6468117337894,
+      "fixed_point_target_ratio": 1.0999999973408956,
+      "fixed_point_target_raw_sum": 7114929054484,
+      "opportunities": 94069,
+      "seed": 46536110,
+      "treatment_chance_raw_sum": 7114929054484,
+      "treatment_to_control_ratio": 1.0999999973408956,
+      "zero_control_rows": 63366
+    },
+    {
+      "control_chance_raw_sum": 10286148902008,
+      "fixed_point_target_ratio": 1.0999999975148327,
+      "fixed_point_target_raw_sum": 11314763766646,
+      "opportunities": 113991,
+      "seed": 46536414,
+      "treatment_chance_raw_sum": 11314763766646,
+      "treatment_to_control_ratio": 1.0999999975148327,
+      "zero_control_rows": 67145
+    },
+    {
+      "control_chance_raw_sum": 8537517629829,
+      "fixed_point_target_ratio": 1.0999999974676598,
+      "fixed_point_target_raw_sum": 9391269371192,
+      "opportunities": 95882,
+      "seed": 46541832,
+      "treatment_chance_raw_sum": 9391269371192,
+      "treatment_to_control_ratio": 1.0999999974676598,
+      "zero_control_rows": 58191
+    },
+    {
+      "control_chance_raw_sum": 7095891287231,
+      "fixed_point_target_ratio": 1.099999997887496,
+      "fixed_point_target_raw_sum": 7805480400964,
+      "opportunities": 71094,
+      "seed": 46551641,
+      "treatment_chance_raw_sum": 7805480400964,
+      "treatment_to_control_ratio": 1.099999997887496,
+      "zero_control_rows": 44697
+    },
+    {
+      "control_chance_raw_sum": 16817385025653,
+      "fixed_point_target_ratio": 1.0999999974297847,
+      "fixed_point_target_raw_sum": 18499123484994,
+      "opportunities": 158048,
+      "seed": 46552408,
+      "treatment_chance_raw_sum": 18499123484994,
+      "treatment_to_control_ratio": 1.0999999974297847,
+      "zero_control_rows": 80565
+    },
+    {
+      "control_chance_raw_sum": 4738720345641,
+      "fixed_point_target_ratio": 1.0999999979686288,
+      "fixed_point_target_raw_sum": 5212592370579,
+      "opportunities": 45305,
+      "seed": 46571831,
+      "treatment_chance_raw_sum": 5212592370579,
+      "treatment_to_control_ratio": 1.0999999979686288,
+      "zero_control_rows": 27490
+    },
+    {
+      "control_chance_raw_sum": 21918537384043,
+      "fixed_point_target_ratio": 1.0999999980696569,
+      "fixed_point_target_raw_sum": 24110391080137,
+      "opportunities": 141287,
+      "seed": 46603027,
+      "treatment_chance_raw_sum": 24110391080137,
+      "treatment_to_control_ratio": 1.0999999980696569,
+      "zero_control_rows": 65338
+    },
+    {
+      "control_chance_raw_sum": 7770052134732,
+      "fixed_point_target_ratio": 1.099999997348512,
+      "fixed_point_target_raw_sum": 8547057327603,
+      "opportunities": 102379,
+      "seed": 46604925,
+      "treatment_chance_raw_sum": 8547057327603,
+      "treatment_to_control_ratio": 1.099999997348512,
+      "zero_control_rows": 65538
+    },
+    {
+      "control_chance_raw_sum": 7277422549790,
+      "fixed_point_target_ratio": 1.0999999968403649,
+      "fixed_point_target_raw_sum": 8005164781775,
+      "opportunities": 92371,
+      "seed": 46612695,
+      "treatment_chance_raw_sum": 8005164781775,
+      "treatment_to_control_ratio": 1.0999999968403649,
+      "zero_control_rows": 50057
+    },
+    {
+      "control_chance_raw_sum": 9467985651236,
+      "fixed_point_target_ratio": 1.099999997821226,
+      "fixed_point_target_raw_sum": 10414784195731,
+      "opportunities": 95209,
+      "seed": 46657084,
+      "treatment_chance_raw_sum": 10414784195731,
+      "treatment_to_control_ratio": 1.099999997821226,
+      "zero_control_rows": 56751
+    },
+    {
+      "control_chance_raw_sum": 15567004856080,
+      "fixed_point_target_ratio": 1.099999997578982,
+      "fixed_point_target_raw_sum": 17123705304000,
+      "opportunities": 147680,
+      "seed": 46677421,
+      "treatment_chance_raw_sum": 17123705304000,
+      "treatment_to_control_ratio": 1.099999997578982,
+      "zero_control_rows": 79462
+    },
+    {
+      "control_chance_raw_sum": 9441547104647,
+      "fixed_point_target_ratio": 1.0999999975877153,
+      "fixed_point_target_raw_sum": 10385701792336,
+      "opportunities": 105099,
+      "seed": 46680911,
+      "treatment_chance_raw_sum": 10385701792336,
+      "treatment_to_control_ratio": 1.0999999975877153,
+      "zero_control_rows": 60328
+    },
+    {
+      "control_chance_raw_sum": 10262190908417,
+      "fixed_point_target_ratio": 1.0999999977995245,
+      "fixed_point_target_raw_sum": 11288409976677,
+      "opportunities": 92705,
+      "seed": 46699772,
+      "treatment_chance_raw_sum": 11288409976677,
+      "treatment_to_control_ratio": 1.0999999977995245,
+      "zero_control_rows": 53579
+    },
+    {
+      "control_chance_raw_sum": 7227410288701,
+      "fixed_point_target_ratio": 1.0999999976099184,
+      "fixed_point_target_raw_sum": 7950151300297,
+      "opportunities": 75477,
+      "seed": 46703306,
+      "treatment_chance_raw_sum": 7950151300297,
+      "treatment_to_control_ratio": 1.0999999976099184,
+      "zero_control_rows": 44449
+    },
+    {
+      "control_chance_raw_sum": 12033508885993,
+      "fixed_point_target_ratio": 1.0999999976481256,
+      "fixed_point_target_raw_sum": 13236859746291,
+      "opportunities": 94366,
+      "seed": 46705438,
+      "treatment_chance_raw_sum": 13236859746291,
+      "treatment_to_control_ratio": 1.0999999976481256,
+      "zero_control_rows": 42883
+    },
+    {
+      "control_chance_raw_sum": 12978293205485,
+      "fixed_point_target_ratio": 1.0999999977022017,
+      "fixed_point_target_raw_sum": 14276122496212,
+      "opportunities": 145106,
+      "seed": 46711049,
+      "treatment_chance_raw_sum": 14276122496212,
+      "treatment_to_control_ratio": 1.0999999977022017,
+      "zero_control_rows": 91256
+    },
+    {
+      "control_chance_raw_sum": 7192149990785,
+      "fixed_point_target_ratio": 1.0999999975989794,
+      "fixed_point_target_raw_sum": 7911364972595,
+      "opportunities": 77702,
+      "seed": 46711339,
+      "treatment_chance_raw_sum": 7911364972595,
+      "treatment_to_control_ratio": 1.0999999975989794,
+      "zero_control_rows": 45440
+    },
+    {
+      "control_chance_raw_sum": 11399077997486,
+      "fixed_point_target_ratio": 1.0999999980595272,
+      "fixed_point_target_raw_sum": 12538985775115,
+      "opportunities": 87608,
+      "seed": 46730533,
+      "treatment_chance_raw_sum": 12538985775115,
+      "treatment_to_control_ratio": 1.0999999980595272,
+      "zero_control_rows": 48052
+    },
+    {
+      "control_chance_raw_sum": 13084833297986,
+      "fixed_point_target_ratio": 1.0999999979189188,
+      "fixed_point_target_raw_sum": 14393316600554,
+      "opportunities": 108867,
+      "seed": 46738041,
+      "treatment_chance_raw_sum": 14393316600554,
+      "treatment_to_control_ratio": 1.0999999979189188,
+      "zero_control_rows": 61159
+    },
+    {
+      "control_chance_raw_sum": 5006240112854,
+      "fixed_point_target_ratio": 1.0999999974854582,
+      "fixed_point_target_raw_sum": 5506864111551,
+      "opportunities": 57045,
+      "seed": 46748217,
+      "treatment_chance_raw_sum": 5506864111551,
+      "treatment_to_control_ratio": 1.0999999974854582,
+      "zero_control_rows": 34618
+    },
+    {
+      "control_chance_raw_sum": 9011968223476,
+      "fixed_point_target_ratio": 1.0999999978642179,
+      "fixed_point_target_raw_sum": 9913165026576,
+      "opportunities": 79407,
+      "seed": 46749786,
+      "treatment_chance_raw_sum": 9913165026576,
+      "treatment_to_control_ratio": 1.0999999978642179,
+      "zero_control_rows": 44188
+    },
+    {
+      "control_chance_raw_sum": 7218114056463,
+      "fixed_point_target_ratio": 1.0999999969799175,
+      "fixed_point_target_raw_sum": 7939925440310,
+      "opportunities": 96038,
+      "seed": 46752091,
+      "treatment_chance_raw_sum": 7939925440310,
+      "treatment_to_control_ratio": 1.0999999969799175,
+      "zero_control_rows": 56179
+    },
+    {
+      "control_chance_raw_sum": 12869975923845,
+      "fixed_point_target_ratio": 1.0999999975893118,
+      "fixed_point_target_raw_sum": 14156973485204,
+      "opportunities": 127137,
+      "seed": 46770760,
+      "treatment_chance_raw_sum": 14156973485204,
+      "treatment_to_control_ratio": 1.0999999975893118,
+      "zero_control_rows": 71141
+    },
+    {
+      "control_chance_raw_sum": 12942027197142,
+      "fixed_point_target_ratio": 1.09999999719061,
+      "fixed_point_target_raw_sum": 14236229880497,
+      "opportunities": 125205,
+      "seed": 46777436,
+      "treatment_chance_raw_sum": 14236229880497,
+      "treatment_to_control_ratio": 1.09999999719061,
+      "zero_control_rows": 59824
+    },
+    {
+      "control_chance_raw_sum": 8487635602175,
+      "fixed_point_target_ratio": 1.099999997489937,
+      "fixed_point_target_raw_sum": 9336399141088,
+      "opportunities": 86490,
+      "seed": 46781630,
+      "treatment_chance_raw_sum": 9336399141088,
+      "treatment_to_control_ratio": 1.099999997489937,
+      "zero_control_rows": 49072
+    },
+    {
+      "control_chance_raw_sum": 13106839211585,
+      "fixed_point_target_ratio": 1.0999999975548262,
+      "fixed_point_target_raw_sum": 14417523100695,
+      "opportunities": 116990,
+      "seed": 46784253,
+      "treatment_chance_raw_sum": 14417523100695,
+      "treatment_to_control_ratio": 1.0999999975548262,
+      "zero_control_rows": 59275
+    },
+    {
+      "control_chance_raw_sum": 14618961646588,
+      "fixed_point_target_ratio": 1.0999999977508115,
+      "fixed_point_target_raw_sum": 16080857778366,
+      "opportunities": 125099,
+      "seed": 46807881,
+      "treatment_chance_raw_sum": 16080857778366,
+      "treatment_to_control_ratio": 1.0999999977508115,
+      "zero_control_rows": 66038
+    },
+    {
+      "control_chance_raw_sum": 10370162353592,
+      "fixed_point_target_ratio": 1.0999999973881605,
+      "fixed_point_target_raw_sum": 11407178561866,
+      "opportunities": 136943,
+      "seed": 46823939,
+      "treatment_chance_raw_sum": 11407178561866,
+      "treatment_to_control_ratio": 1.0999999973881605,
+      "zero_control_rows": 88407
+    },
+    {
+      "control_chance_raw_sum": 6292782439636,
+      "fixed_point_target_ratio": 1.099999997607958,
+      "fixed_point_target_raw_sum": 6922060668547,
+      "opportunities": 60224,
+      "seed": 46824286,
+      "treatment_chance_raw_sum": 6922060668547,
+      "treatment_to_control_ratio": 1.099999997607958,
+      "zero_control_rows": 32497
+    },
+    {
+      "control_chance_raw_sum": 9067493298284,
+      "fixed_point_target_ratio": 1.0999999973360444,
+      "fixed_point_target_raw_sum": 9974242603957,
+      "opportunities": 132841,
+      "seed": 46838143,
+      "treatment_chance_raw_sum": 9974242603957,
+      "treatment_to_control_ratio": 1.0999999973360444,
+      "zero_control_rows": 89098
+    },
+    {
+      "control_chance_raw_sum": 8569816428412,
+      "fixed_point_target_ratio": 1.0999999971512575,
+      "fixed_point_target_raw_sum": 9426798046840,
+      "opportunities": 88122,
+      "seed": 46866278,
+      "treatment_chance_raw_sum": 9426798046840,
+      "treatment_to_control_ratio": 1.0999999971512575,
+      "zero_control_rows": 44494
+    },
+    {
+      "control_chance_raw_sum": 6569677298944,
+      "fixed_point_target_ratio": 1.0999999977946557,
+      "fixed_point_target_raw_sum": 7226645014350,
+      "opportunities": 66813,
+      "seed": 46880060,
+      "treatment_chance_raw_sum": 7226645014350,
+      "treatment_to_control_ratio": 1.0999999977946557,
+      "zero_control_rows": 40249
+    },
+    {
+      "control_chance_raw_sum": 13363332231514,
+      "fixed_point_target_ratio": 1.099999997295929,
+      "fixed_point_target_raw_sum": 14699665418530,
+      "opportunities": 160849,
+      "seed": 46889371,
+      "treatment_chance_raw_sum": 14699665418530,
+      "treatment_to_control_ratio": 1.099999997295929,
+      "zero_control_rows": 95875
+    },
+    {
+      "control_chance_raw_sum": 14525214462539,
+      "fixed_point_target_ratio": 1.099999997288997,
+      "fixed_point_target_raw_sum": 15977735869415,
+      "opportunities": 154023,
+      "seed": 46905105,
+      "treatment_chance_raw_sum": 15977735869415,
+      "treatment_to_control_ratio": 1.099999997288997,
+      "zero_control_rows": 82903
+    },
+    {
+      "control_chance_raw_sum": 11710605618763,
+      "fixed_point_target_ratio": 1.0999999978398811,
+      "fixed_point_target_raw_sum": 12881666155343,
+      "opportunities": 110013,
+      "seed": 46906370,
+      "treatment_chance_raw_sum": 12881666155343,
+      "treatment_to_control_ratio": 1.0999999978398811,
+      "zero_control_rows": 64504
+    },
+    {
+      "control_chance_raw_sum": 21666417736704,
+      "fixed_point_target_ratio": 1.0999999978866188,
+      "fixed_point_target_raw_sum": 23833059464585,
+      "opportunities": 147836,
+      "seed": 46907853,
+      "treatment_chance_raw_sum": 23833059464585,
+      "treatment_to_control_ratio": 1.0999999978866188,
+      "zero_control_rows": 65022
+    },
+    {
+      "control_chance_raw_sum": 21385858524721,
+      "fixed_point_target_ratio": 1.0999999975405663,
+      "fixed_point_target_raw_sum": 23524444324596,
+      "opportunities": 175581,
+      "seed": 46922817,
+      "treatment_chance_raw_sum": 23524444324596,
+      "treatment_to_control_ratio": 1.0999999975405663,
+      "zero_control_rows": 81579
+    },
+    {
+      "control_chance_raw_sum": 9938739416317,
+      "fixed_point_target_ratio": 1.0999999975063537,
+      "fixed_point_target_raw_sum": 10932613333165,
+      "opportunities": 112470,
+      "seed": 46928290,
+      "treatment_chance_raw_sum": 10932613333165,
+      "treatment_to_control_ratio": 1.0999999975063537,
+      "zero_control_rows": 68900
+    },
+    {
+      "control_chance_raw_sum": 11620621588569,
+      "fixed_point_target_ratio": 1.0999999974489403,
+      "fixed_point_target_raw_sum": 12782683717781,
+      "opportunities": 131683,
+      "seed": 46935033,
+      "treatment_chance_raw_sum": 12782683717781,
+      "treatment_to_control_ratio": 1.0999999974489403,
+      "zero_control_rows": 78805
+    },
+    {
+      "control_chance_raw_sum": 5984407030897,
+      "fixed_point_target_ratio": 1.0999999977015769,
+      "fixed_point_target_raw_sum": 6582847720232,
+      "opportunities": 68226,
+      "seed": 46956221,
+      "treatment_chance_raw_sum": 6582847720232,
+      "treatment_to_control_ratio": 1.0999999977015769,
+      "zero_control_rows": 43714
+    },
+    {
+      "control_chance_raw_sum": 13175088716386,
+      "fixed_point_target_ratio": 1.0999999977852446,
+      "fixed_point_target_raw_sum": 14492597558845,
+      "opportunities": 135335,
+      "seed": 46961872,
+      "treatment_chance_raw_sum": 14492597558845,
+      "treatment_to_control_ratio": 1.0999999977852446,
+      "zero_control_rows": 82892
+    },
+    {
+      "control_chance_raw_sum": 7936225175788,
+      "fixed_point_target_ratio": 1.0999999973034031,
+      "fixed_point_target_raw_sum": 8729847671966,
+      "opportunities": 107364,
+      "seed": 46980182,
+      "treatment_chance_raw_sum": 8729847671966,
+      "treatment_to_control_ratio": 1.0999999973034031,
+      "zero_control_rows": 68475
+    },
+    {
+      "control_chance_raw_sum": 10701573644235,
+      "fixed_point_target_ratio": 1.0999999976602974,
+      "fixed_point_target_raw_sum": 11771730983620,
+      "opportunities": 104288,
+      "seed": 46984159,
+      "treatment_chance_raw_sum": 11771730983620,
+      "treatment_to_control_ratio": 1.0999999976602974,
+      "zero_control_rows": 59862
+    }
+  ],
+  "q32_scale": 4294967296,
+  "schema": "civsim.gov11-q32-effect-audit/v1",
+  "seeds_sha256": "cf632b1d4f3def53ec6915ac0b1cfaf03a9f8ea98d788d7bb4a731698d890b72",
+  "status": "pass",
+  "terminal_seeds": 80,
+  "zero_control_rows": 5068661
+}
