@@ -23,7 +23,7 @@ namespace CivSim.Sim.Ai;
 public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
 {
     private const ulong StreamPart = 0x535041524BUL; // "SPARK": the Settler's and Chieftain's prior picks
-    internal const int B29ReportHorizonSeasons = 180;
+    internal const int B29ReportHorizonSeasons = 360;
     private static readonly string[] FrontierDecisionPrerequisiteIds = { "MET-02", "SOC-07", "TRD-03", "NUM-03" };
     private static readonly Fix64 Third = Fix64.FromRatio(1, 3);
 
