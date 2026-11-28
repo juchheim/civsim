@@ -24,7 +24,7 @@ jobs:
         with:
           ref: 0020cc1cd06f6a1b5779e06eda31ec343323a3a8
           fetch-depth: 0
-      - name: Preserve exact source bytes for pinned hash checks
+      - name: Preserve exact tracked bytes for pinned hash checks
         shell: pwsh
         run: |
           git config --local core.autocrlf false
@@ -38,9 +38,8 @@ jobs:
               if not raw:
                   continue
               rel = os.fsdecode(raw)
-              if rel.startswith(("content/", "src/", "game/")):
-                  blob = subprocess.check_output(["git", "cat-file", "blob", f"HEAD:{rel}"])
-                  Path(rel).write_bytes(blob)
+              blob = subprocess.check_output(["git", "cat-file", "blob", f"HEAD:{rel}"])
+              Path(rel).write_bytes(blob)
           '@
           $normalizerPath = Join-Path $env:RUNNER_TEMP 'restore_source_bytes.py'
           [System.IO.File]::WriteAllText($normalizerPath, $normalizer)
