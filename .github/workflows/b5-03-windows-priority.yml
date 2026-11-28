@@ -27,12 +27,24 @@ jobs:
       - name: Preserve exact source bytes for pinned hash checks
         shell: pwsh
         run: |
-          $attributePath = git rev-parse --git-path info/attributes
-          if (-not [System.IO.Path]::IsPathRooted($attributePath)) { $attributePath = Join-Path $env:GITHUB_WORKSPACE $attributePath }
-          [System.IO.File]::WriteAllText($attributePath, "* -text`n")
           git config --local core.autocrlf false
           git config --local core.eol lf
-          git checkout-index --all --force
+          $normalizer = @'
+          import os
+          import subprocess
+          from pathlib import Path
+          tracked = subprocess.check_output(["git", "ls-files", "-z"]).split(b"\0")
+          for raw in tracked:
+              if not raw:
+                  continue
+              rel = os.fsdecode(raw)
+              if rel.startswith(("content/", "src/", "game/")):
+                  blob = subprocess.check_output(["git", "cat-file", "blob", f"HEAD:{rel}"])
+                  Path(rel).write_bytes(blob)
+          '@
+          $normalizerPath = Join-Path $env:RUNNER_TEMP 'restore_source_bytes.py'
+          [System.IO.File]::WriteAllText($normalizerPath, $normalizer)
+          python $normalizerPath
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           git status --short --untracked-files=all
       - uses: actions/setup-dotnet@v4
