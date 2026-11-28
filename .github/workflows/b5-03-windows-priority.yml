@@ -27,6 +27,9 @@ jobs:
       - name: Preserve exact source bytes for pinned hash checks
         shell: pwsh
         run: |
+          $attributePath = git rev-parse --git-path info/attributes
+          if (-not [System.IO.Path]::IsPathRooted($attributePath)) { $attributePath = Join-Path $env:GITHUB_WORKSPACE $attributePath }
+          [System.IO.File]::WriteAllText($attributePath, "* -text`n")
           git config --local core.autocrlf false
           git config --local core.eol lf
           git checkout-index --all --force
