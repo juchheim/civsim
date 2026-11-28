@@ -282,7 +282,7 @@ public sealed class ContentSet
         "guarantees" => S.Obj().Req("id", S.Str()).Req("scope", S.Enum("start", "continental")).Opt("radius", S.Int(1, 1000)).Req("gate", S.Str()),
         "archetypes" => Rec().Req("leaning", S.Map(S.Num("0", "1"))).Req("raid_margin", S.Str()).Req("expansion", S.Str()).Req("diplomacy", S.Str()).Req("signature", S.Str()),
         "difficulty" => Rec().Req("horizon_eras", S.Int(1, 10)).Req("beam_width", S.Int(1, 1000)).Req("opponent_model", S.Str()).Req("replan", S.Str())
-            .Req("council_prior_pct", S.Int(0, 100)).Opt("note", S.Str()),
+            .Req("council_prior_pct", S.Int(0, 100)).Opt("fief_council_prior_pct", S.Int(0, 100)).Opt("note", S.Str()),
         "openings" => Rec().Req("steps", S.List(S.Str())),
         _ => S.Obj(allowExtra: true).Req("id", S.Str()).Req("name", S.Str()), // biomes, fauna, deposits: world-generation tables
     };

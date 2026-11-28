@@ -64,7 +64,7 @@ public sealed class AiSystem
             CivControl control = controls[civ];
             if (control.Kind == ControlKind.Council) continue;
             Difficulty level = control.Kind == ControlKind.Ai ? control.Spec.Level : Difficulty.Warlord;
-            DifficultyProfile profile = DifficultyProfile.From(pack, level);
+            DifficultyProfile profile = DifficultyProfile.From(pack, level, research.Rules.IsFief);
             (IBeliefBuilder builder, IResearchSpark spark, IStrategist strategist) = AiMinds.Create(control, profile, research.Catalog);
             var map = new MapKnowledge(generated.Tiles.ToArray(), generated.Width, generated.Height);
             var belief = new Belief(civ, controls.Length, research.Catalog.Count, map, economy.FiefChain);

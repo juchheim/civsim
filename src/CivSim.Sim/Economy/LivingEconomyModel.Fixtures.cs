@@ -40,6 +40,7 @@ public sealed partial class LivingEconomyModel
     }
 
     internal Fix64 FixtureFertilityMultiplier(int civ) => FertilityMultiplier(civ);
+    internal Fix64 FixtureFoodCapacityMultiplier(int civ) => Profile(civ).FoodCapacity;
     internal int FixtureWorldWidth => _world.Width;
     internal int FixtureWorldTileCount => _world.TileCount;
     internal bool FixtureIsHabitableSite(int tile) => IsHabitableSite(tile);

@@ -4,6 +4,7 @@ using System.Linq;
 using CivSim.Sim.Ai;
 using CivSim.Sim.Core;
 using CivSim.Sim.Economy;
+using CivSim.Sim.Numerics;
 using CivSim.Sim.Research;
 using CivSim.Sim.World;
 
@@ -27,10 +28,28 @@ public class AiScaffoldTests
         Assert.Equal((1, 2, 20, ReplanCadence.Yearly, 2), (settler.HorizonEras, settler.BeamWidth, settler.CouncilPriorPercent, settler.Replan, settler.ReactionDelaySeasons));
         DifficultyProfile chieftain = DifficultyProfile.From(TestPack.Pack, Difficulty.Chieftain);
         Assert.Equal((2, 4, 20), (chieftain.HorizonEras, chieftain.BeamWidth, chieftain.CouncilPriorPercent));
+        DifficultyProfile fiefChieftain = DifficultyProfile.From(TestPack.Pack, Difficulty.Chieftain, fiefMode: true);
+        Assert.Equal(50, fiefChieftain.CouncilPriorPercent);
+        MatchModel fief = MatchModel.Create(Seed, TestPack.Pack, World.Value, Balanced,
+            new[] { CivControl.Council, CivControl.Ai(Difficulty.Chieftain, EconomyArchetype.Balanced), CivControl.Council, CivControl.Council },
+            rules: ChapterRules.Fief);
+        Assert.Equal(50, fief.Ai!.SeatOf(1)!.Profile.CouncilPriorPercent);
         DifficultyProfile warlord = DifficultyProfile.From(TestPack.Pack, Difficulty.Warlord);
         Assert.Equal((3, 9, 0, OpponentModel.Full, ReplanCadence.SeasonAndEvents), (warlord.HorizonEras, warlord.BeamWidth, warlord.CouncilPriorPercent, warlord.Opponent, warlord.Replan));
         DifficultyProfile legend = DifficultyProfile.From(TestPack.Pack, Difficulty.Legend);
         Assert.Equal((3, 15, OpponentModel.FullCoalition), (legend.HorizonEras, legend.BeamWidth, legend.Opponent));
+    }
+
+    [Fact]
+    public void Builder_food_capacity_fit_is_scoped_to_Fief_mode()
+    {
+        CivControl[] controls =
+            { CivControl.Council, CivControl.Ai(Difficulty.Warlord, EconomyArchetype.Builder), CivControl.Council, CivControl.Council };
+        MatchModel bronze = MatchModel.Create(Seed, TestPack.Pack, World.Value, Balanced, controls, rules: ChapterRules.Bronze);
+        MatchModel fief = MatchModel.Create(Seed, TestPack.Pack, World.Value, Balanced, controls, rules: ChapterRules.Fief);
+
+        Assert.Equal(Fix64.Parse("1.05"), bronze.Economy.FixtureFoodCapacityMultiplier(1));
+        Assert.Equal(Fix64.One, fief.Economy.FixtureFoodCapacityMultiplier(1));
     }
 
     [Fact]

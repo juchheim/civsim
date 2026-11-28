@@ -4569,10 +4569,11 @@ public sealed partial class LivingEconomyModel : ISimModel
     // cost, 1.03 gives every archetype 21.9 to 28.5% on 288 appearances (1.06 gave Grower 34.0%, 1.0 gave 20.8%).
     // The Warlord's adult mortality is ×1.0, not 07's ×1.3: the balance model had no war and stood war deaths in with
     // mortality; since M5 raids and assaults kill fighters in the simulation itself (docs/MVP/14 §17).
+    // Fief A5 fit removes Builder's 5% food-capacity edge at the longer Fief horizon; preserve the earlier-era value.
     private ArchetypeProfile Profile(int civ) => _archetypes[civ] switch
     {
         EconomyArchetype.Grower => new ArchetypeProfile(GrowerFertilityMultiplierForDiagnostics ?? Fix64.Parse("1.03"), Fix64.Parse("1.03"), Fix64.One, Fix64.Zero),
-        EconomyArchetype.Builder => new ArchetypeProfile(BuilderFertilityMultiplierForDiagnostics ?? Fix64.Parse("1.00"), Fix64.Parse("1.05"), Fix64.One, Fix64.Parse("-0.02")),
+        EconomyArchetype.Builder => new ArchetypeProfile(BuilderFertilityMultiplierForDiagnostics ?? Fix64.Parse("1.00"), FiefChain ? Fix64.One : Fix64.Parse("1.05"), Fix64.One, Fix64.Parse("-0.02")),
         EconomyArchetype.Wanderer => new ArchetypeProfile(Fix64.One, Fix64.One, Fix64.One, Fix64.Zero),
         EconomyArchetype.Warlord => new ArchetypeProfile(Fix64.One, Fix64.One, Fix64.One, Fix64.Zero),
         EconomyArchetype.Sage => new ArchetypeProfile(Fix64.One, Fix64.One, Fix64.One, Fix64.Zero),

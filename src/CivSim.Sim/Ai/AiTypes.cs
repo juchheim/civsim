@@ -21,25 +21,28 @@ public sealed class DifficultyProfile
     public int HorizonEras { get; init; }
     /// <summary>How many partial research plans the beam search keeps.</summary>
     public int BeamWidth { get; init; }
-    /// <summary>Percent of project picks taken from the Council's prior instead of the search (Settler 20, Chieftain 5).</summary>
+    /// <summary>Percent of project picks taken from the Council's prior instead of the search; the registry may supply a Fief-only value.</summary>
     public int CouncilPriorPercent { get; init; }
     public OpponentModel Opponent { get; init; }
     public ReplanCadence Replan { get; init; }
     /// <summary>Seasons late the AI reacts to a threat (the Settler's 2); zero elsewhere.</summary>
     public int ReactionDelaySeasons { get; init; }
 
-    public static DifficultyProfile From(ContentPack pack, Difficulty level)
+    public static DifficultyProfile From(ContentPack pack, Difficulty level, bool fiefMode = false)
     {
         string id = level.ToString().ToLowerInvariant();
         foreach (ContentValue d in pack.Root.Get("registries")!.Get("difficulty")!.Items)
         {
             if (d.GetString("id") != id) continue;
+            int councilPriorPercent = (int)d.GetInt("council_prior_pct")!;
+            if (fiefMode && d.GetInt("fief_council_prior_pct") is { } fiefCouncilPriorPercent)
+                councilPriorPercent = (int)fiefCouncilPriorPercent;
             return new DifficultyProfile
             {
                 Level = level,
                 HorizonEras = (int)d.GetInt("horizon_eras")!,
                 BeamWidth = (int)d.GetInt("beam_width")!,
-                CouncilPriorPercent = (int)d.GetInt("council_prior_pct")!,
+                CouncilPriorPercent = councilPriorPercent,
                 Opponent = d.GetString("opponent_model") switch
                 {
                     "none" => OpponentModel.None,
