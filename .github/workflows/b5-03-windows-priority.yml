@@ -1,0 +1,69 @@
+name: B5-03 Windows priority continuation
+on:
+  push:
+    branches: [codex/e5-b5-03-windows-priority-20261128]
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: b5-03-windows-priority-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows-shard:
+    runs-on: windows-2025
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 0020cc1cd06f6a1b5779e06eda31ec343323a3a8
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: b5-03-frozen-inputs
+          path: ${{ runner.temp }}/b5-frozen
+          run-id: 46171244129
+          github-token: ${{ github.token }}
+      - name: Validate frozen inputs and run Windows shard
+        shell: pwsh
+        run: |
+          $f = Get-Content "$env:RUNNER_TEMP\b5-frozen\freeze.json" -Raw | ConvertFrom-Json
+          if ($f.head -ne '0020cc1cd06f6a1b5779e06eda31ec343323a3a8') { throw "Unexpected frozen source HEAD: $($f.head)" }
+          $r = @('docs/MVP/balance/tools/run_b5_03_determinism.py','--repo-root',$env:GITHUB_WORKSPACE,
+            '--pack',"$env:RUNNER_TEMP\b5-frozen\numeric-e5.pack",
+            '--harness-dll',"$env:RUNNER_TEMP\b5-frozen\harness\CivSim.Harness.dll",
+            '--sim-dll',"$env:RUNNER_TEMP\b5-frozen\harness\CivSim.Sim.dll",
+            '--manifest','docs/MVP/balance/m12-e5-9-b5-03-reviewed-seeds-2026-11-16.txt',
+            '--expected-manifest-sha256',$f.manifest,
+            '--test-assembly',"$env:RUNNER_TEMP\b5-frozen\CivSim.Tests.dll",
+            '--test-source','docs/MVP/balance/tools/test_run_b5_03_determinism.py',
+            '--expected-test-assembly-sha256',$f.tests,
+            '--expected-test-source-sha256',$f.test_source,
+            '--expected-runner-sha256',$f.runner,
+            '--output-root',"$env:RUNNER_TEMP\b5-03-shard-${{ matrix.shard }}",
+            '--expected-source-head',$f.head,'--expected-source-tree',$f.tree,
+            '--expected-source-aggregate',$f.aggregate,'--expected-pack-sha256',$f.pack,
+            '--expected-harness-sha256',$f.harness,'--expected-sim-sha256',$f.sim,
+            '--minutes','130','--shard-index','${{ matrix.shard }}','--shard-count','100','--execute')
+          & python @r
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: b5-03-windows-2025-${{ matrix.shard }}
+          path: ${{ runner.temp }}/b5-03-shard-${{ matrix.shard }}
+          if-no-files-found: warn
+          retention-days: 30
+          compression-level: 0
