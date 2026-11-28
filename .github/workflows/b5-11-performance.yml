@@ -1,0 +1,151 @@
+name: B5-11 Fief performance cohorts
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: b5-11-performance-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  measure:
+    runs-on: macos-15
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build frozen Release inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet build CivSim.slnx -c Release
+          dotnet run --project src/CivSim.Cli -c Release --no-build -- build-pack --out "$RUNNER_TEMP/numeric-e5.pack"
+      - name: Run both cohorts sequentially and evaluate limits
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import csv, hashlib, json, math, os, platform, shutil, subprocess, sys
+          from pathlib import Path
+
+          repo = Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+          temp = Path(os.environ["RUNNER_TEMP"]).resolve()
+          out_root = temp / "b5-11"
+          out_root.mkdir(exist_ok=False)
+          tools = repo / "docs/MVP/balance/tools"
+          sys.path.insert(0, str(tools))
+          import cohort_provenance
+
+          pack = temp / "numeric-e5.pack"
+          harness = repo / "src/CivSim.Harness/bin/Release/net10.0/CivSim.Harness.dll"
+          sim = harness.with_name("CivSim.Sim.dll")
+          runner = tools / "run_frozen_e5_cohort.py"
+          helper = tools / "cohort_provenance.py"
+          sha = lambda path: hashlib.sha256(Path(path).read_bytes()).hexdigest()
+          status = subprocess.check_output(
+              ["git", "status", "--porcelain", "--untracked-files=all"], cwd=repo, text=True)
+          if status.strip():
+              raise SystemExit("candidate checkout is dirty after Release build")
+          pins = cohort_provenance.capture(repo, pack, harness, sim)
+          tree = subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], cwd=repo, text=True).strip()
+
+          host = {
+              "runner": os.environ.get("RUNNER_NAME"),
+              "image": os.environ.get("ImageOS"),
+              "platform": platform.platform(),
+              "machine": platform.machine(),
+              "dotnet": subprocess.check_output(["dotnet", "--info"], text=True),
+          }
+          try:
+              host["cpu"] = subprocess.check_output(["sysctl", "-n", "machdep.cpu.brand_string"], text=True).strip()
+          except (OSError, subprocess.CalledProcessError):
+              host["cpu"] = "unavailable"
+          (out_root / "host.json").write_text(json.dumps(host, indent=2) + "\n")
+
+          cohorts = [
+              ("natural", repo / "docs/MVP/balance/m12-wp11-fief-natural-seeds-2026-11-15.txt",
+               "f787766662b46319f7f0807eacd27592aa8c2af4163f366d52ddec07a3e3a786", False),
+              ("grant-e5", repo / "docs/MVP/balance/m12-wp11-fief-grant-e5-seeds-2026-11-15.txt",
+               "b5d541d0f820ff3fc3979d2ff5158c15b9bc24ac61fa7e11af4196eec1f006b6", True),
+          ]
+          results = []
+          for name, manifest, manifest_sha, grant in cohorts:
+              cohort_out = out_root / name
+              command = [
+                  sys.executable, str(runner), "--repo", str(repo), "--pack", str(pack),
+                  "--harness-dll", str(harness), "--sim-dll", str(sim), "--manifest", str(manifest),
+                  "--expected-head", pins["headCommit"], "--expected-tree", tree,
+                  "--expected-source-aggregate", pins["sourceAggregateSha256"],
+                  "--expected-pack-sha256", pins["packSha256"],
+                  "--expected-harness-sha256", pins["harnessDllSha256"],
+                  "--expected-sim-sha256", pins["simDllSha256"],
+                  "--expected-manifest-sha256", manifest_sha,
+                  "--expected-runner-sha256", sha(runner),
+                  "--expected-provenance-helper-sha256", sha(helper),
+                  "--output-dir", str(cohort_out), "--", "dotnet", str(harness), "fief-perf",
+                  "--pack", str(pack), "--seeds-file", str(manifest), "--minutes", "130",
+                  "--warmup-minutes", "5", "--output-prefix", str(cohort_out / "perf"),
+              ]
+              if grant:
+                  command.append("--grant-e5")
+              log = out_root / f"{name}-runner.log"
+              with log.open("wb") as stream:
+                  completed = subprocess.run(command, cwd=repo, stdout=stream, stderr=subprocess.STDOUT)
+              print(f"{name}: runner exit={completed.returncode}; log={log}", flush=True)
+              if completed.returncode != 0:
+                  raise SystemExit(completed.returncode)
+              metadata = json.loads((cohort_out / "wrapper_metadata.json").read_text())
+              seeds = metadata.get("seeds", [])
+              if metadata.get("status") != "complete" or len(seeds) != 20:
+                  raise SystemExit(f"{name}: wrapper did not complete all 20 seeds")
+              tick_rows = [row["performance"] for row in seeds]
+              ticks = sum(int(row["timed_ticks"]) for row in tick_rows)
+              mean_ms = sum(float(row["mean_ms"]) * int(row["timed_ticks"]) for row in tick_rows) / ticks
+              gc_per_tick = sum(float(row["gc_pause_ms"]) for row in tick_rows) / ticks
+              figures = []
+              for csv_path in cohort_out.glob("seed-*/perf-seats.csv"):
+                  with csv_path.open(newline="", encoding="utf-8-sig") as stream:
+                      figures.extend(int(row["view_figure_count"]) for row in csv.DictReader(stream))
+              ordered = sorted(figures)
+              p95 = ordered[max(0, math.ceil(0.95 * len(ordered)) - 1)] if ordered else None
+              item = {
+                  "cohort": name, "status": "complete", "seedCount": len(seeds),
+                  "censoredSeeds": sum(int(row["censored"]) for row in tick_rows),
+                  "measuredTicks": ticks, "pooledMeanTickMs": mean_ms,
+                  "pooledGcPauseMsPerTick": gc_per_tick, "viewFigureSamples": len(figures),
+                  "viewFigureP95NearestRank": p95,
+                  "tickLimitPass": mean_ms <= 4.0,
+                  "gcLimitPass": gc_per_tick <= 16.0,
+                  "viewP95Over600Diagnostic": p95 is not None and p95 > 600,
+              }
+              results.append(item)
+              print(json.dumps(item, sort_keys=True), flush=True)
+          summary = {
+              "gate": "B5-11", "candidate": {**pins, "headTree": tree},
+              "buildPackSha256": sha(pack), "sameHostSequential": True,
+              "host": {k: v for k, v in host.items() if k != "dotnet"},
+              "thresholds": {"meanTickMsMax": 4.0, "gcPauseMsPerTickMax": 16.0,
+                             "viewFigureP95Diagnostic": 600},
+              "cohorts": results,
+              "status": "pass" if all(x["tickLimitPass"] and x["gcLimitPass"] for x in results) else "fail",
+          }
+          (out_root / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+          if summary["status"] != "pass":
+              raise SystemExit("B5-11 performance thresholds failed; preserve artifacts for diagnosis")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: b5-11-performance-${{ github.run_id }}
+          path: ${{ runner.temp }}/b5-11
+          if-no-files-found: warn
+          retention-days: 30
+          compression-level: 0
