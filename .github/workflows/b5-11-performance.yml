@@ -1,6 +1,8 @@
 name: B5-11 Fief performance cohorts
 on:
   workflow_dispatch:
+  push:
+    branches: ['codex/e5-closeout-a4a5-fit-*']
 permissions:
   contents: read
 concurrency:
