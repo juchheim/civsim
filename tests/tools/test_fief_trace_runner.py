@@ -121,7 +121,7 @@ class FiefTraceRunnerTests(unittest.TestCase):
                 return 0
             with patch.object(runner, "run_frozen_command", side_effect=fake_process) as call:
                 self.assertEqual(0, runner.run(a))
-            expected=["--fief-power-ledger", "--fief-health-trace", "--fief-institution-trace",
+            expected=["--fief-power-ledger", "--fief-arms-lifecycle-trace", "--fief-health-trace", "--fief-institution-trace",
                       "--fief-wp7-paired", "--fief-sea10-trace", "--fief-territory-trace", "--fief-siege-trace",
                       "--fief-siege-strategist-trace"]
             command=call.call_args.args[0]

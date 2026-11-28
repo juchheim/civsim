@@ -114,6 +114,7 @@ def read_seeds(path: Path) -> list[int]:
 
 TRACE_FLAGS = {
     "power": "--fief-power-ledger",
+    "arms": "--fief-arms-lifecycle-trace",
     "health": "--fief-health-trace",
     "institution": "--fief-institution-trace",
     "wp7": "--fief-wp7-paired",
@@ -122,7 +123,7 @@ TRACE_FLAGS = {
     "siege": "--fief-siege-trace",
     "siege-strategist": "--fief-siege-strategist-trace",
 }
-COMBINED_E5_TRACES = ("power", "health", "institution", "wp7", "sea10", "territory", "siege", "siege-strategist")
+COMBINED_E5_TRACES = ("power", "arms", "health", "institution", "wp7", "sea10", "territory", "siege", "siege-strategist")
 
 def parse_combined_power_ledger(raw_path: Path, seed: int) -> dict:
     """Reuse the F-T2 fail-closed parser for power-ledger rows in combined runs."""
