@@ -504,7 +504,7 @@ public partial class Game : Node3D
             }
             figures[o + 9] = px;
             figures[o + 10] = py;
-            if (LegendDebug && i % 3 == 1) { figures[o + 5] |= (int)FigureFlags.Legend; legendNames[figures[o + 8]] = "Test Legend"; }
+            if (LegendDebug && i % 3 == 1) { figures[o + 5] |= (int)FigureFlags.Legend; legendNames[figures[o + 8]] = "Yoketa · First discoverer"; }
         }
         // The viewer's living Legends, by figure id: "Ama · Founder" (docs/MVP/40 §6). The renderer draws a plate for each flagged figure that has one.
         for (int k = 0; k < frame.LegendCount; k++)

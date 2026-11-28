@@ -627,7 +627,9 @@ func _material_for(mesh_name: String) -> Material:
 static func rot_y(a: float) -> Basis:
 	return Basis(Vector3.UP, a)
 
-## One billboard name plate over each Legend the game named (docs/MVP/40 §6). Rebuilt with every people update; there are only a few.
+## One small billboard plate over each Legend the game named (docs/MVP/40 §6), in the settlement plates' style (docs/MVP/33, UiDome.DrawNames):
+## a hex-ended dark ribbon with a keyline and a gold rim, a gold-star medallion where a settlement wears its dome, the name over the deed in caps,
+## and a pointer down to the Legend. Each distinct plate is drawn once through a SubViewport and shown as a fixed-size Sprite3D; there are only a few.
 func _update_legend_plates() -> void:
 	if legend_node == null:
 		legend_node = Node3D.new()
@@ -640,23 +642,171 @@ func _update_legend_plates() -> void:
 		var text := String(w.legends.get(mark[0], ""))
 		if text == "":
 			continue
-		var p: Vector2 = mark[1]
-		var label := Label3D.new()
-		label.text = text
-		label.font_size = 28
-		label.outline_size = 10
-		label.pixel_size = 0.00055
-		label.modulate = Color(1.0, 0.86, 0.42)
-		label.outline_modulate = Color(0.035, 0.025, 0.02, 1.0)
-		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		label.fixed_size = true
-		label.no_depth_test = true
-		label.shaded = false
-		label.double_sided = true
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.render_priority = 14
-		label.position = Vector3(p.x, float(mark[2]) + LEGEND_PLATE_LIFT * LEGEND_SCALE, p.y)
-		legend_node.add_child(label)
+		var plate := _legend_plate(text)
+		if plate[0] == null:
+			continue          # still being drawn; _bake_legend_plate calls this again when it is ready
+		var size: Vector2 = plate[1]
+		var sprite := Sprite3D.new()
+		sprite.texture = plate[0]
+		sprite.pixel_size = LEGEND_PLATE_PIXEL / LEGEND_PLATE_SCALE
+		sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		sprite.fixed_size = true
+		sprite.no_depth_test = true
+		sprite.shaded = false
+		sprite.double_sided = true
+		sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		sprite.render_priority = 14
+		sprite.offset = Vector2(0.0, float(plate[3]) - size.y * 0.5 - 3.0 * LEGEND_PLATE_SCALE)   # the pointer's tip sits just over the figure's head
+		sprite.position = Vector3((mark[1] as Vector2).x, float(mark[2]) + LEGEND_PLATE_LIFT * LEGEND_SCALE * 0.45, (mark[1] as Vector2).y)
+		legend_node.add_child(sprite)
+
+## [texture or null, size, viewport, tip y] for a plate text ("Ama · First discoverer"); the first request starts drawing it.
+func _legend_plate(text: String) -> Array:
+	if legend_plates.has(text):
+		return legend_plates[text]
+	var entry: Array = [null, Vector2.ZERO, null, 0.0]
+	legend_plates[text] = entry
+	_bake_legend_plate(text, entry)
+	return entry
+
+## Commissioner at a UiTheme voice (wght, FLAR, VOLM axes), with extra letter spacing for caps.
+func _legend_font(weight: int, flare: int, volume: int, spacing: int) -> Font:
+	var base := load(LEGEND_PLATE_FONT) as Font
+	if base == null:
+		return ThemeDB.fallback_font
+	var ts := TextServerManager.get_primary_interface()
+	var face := FontVariation.new()
+	face.base_font = base
+	face.variation_opentype = {ts.name_to_tag("wght"): weight, ts.name_to_tag("FLAR"): flare, ts.name_to_tag("VOLM"): volume, ts.name_to_tag("slnt"): 0}
+	face.spacing_glyph = spacing
+	return face
+
+func _bake_legend_plate(text: String, entry: Array) -> void:
+	var parts := text.split(" · ", false, 1)
+	var who: String = parts[0]
+	var deed: String = parts[1].to_upper() if parts.size() > 1 else ""
+	var k := LEGEND_PLATE_SCALE
+	if legend_bake == null:
+		legend_bake = Node.new()
+		legend_bake.name = "LegendPlateBake"
+		root.add_child(legend_bake)
+	if legend_fonts.is_empty():
+		legend_fonts = [_legend_font(660, 100, 40, 0), _legend_font(600, 0, 0, int(round(0.7 * k)))]   # DisplaySemi for the name, the caps voice for the deed
+	var name_font: Font = legend_fonts[0]
+	var deed_font: Font = legend_fonts[1]
+	# Layout in plate units (one unit = k texture pixels), origin at the ribbon's centre.
+	var name_w := name_font.get_string_size(who, HORIZONTAL_ALIGNMENT_LEFT, -1, int(LP_NAME * k)).x / k
+	var deed_w := deed_font.get_string_size(deed, HORIZONTAL_ALIGNMENT_LEFT, -1, int(LP_DEED * k)).x / k if deed != "" else 0.0
+	var ribbon_h := LP_RIBBON_H if deed != "" else LP_RIBBON_H - 8.0
+	var lead := LP_MEDAL_R + 4.0                     # the medallion's room at the left
+	var ribbon_w: float = lead + maxf(name_w, deed_w) + 2.0 * LP_PAD_X
+	var margin := LP_MEDAL_R + 2.0                   # room for the medallion and shadow around the ribbon
+	var size := Vector2(ribbon_w + 2.0 * margin, ribbon_h + LP_POINTER_H + 2.0 * margin)
+	var centre := Vector2(size.x * 0.5, margin + ribbon_h * 0.5)
+	var spec := {"who": who, "deed": deed, "name_w": name_w, "deed_w": deed_w, "w": ribbon_w, "h": ribbon_h, "lead": lead, "centre": centre}
+	var viewport := SubViewport.new()
+	viewport.transparent_bg = true
+	viewport.disable_3d = true
+	viewport.size = Vector2i(int(ceil(size.x * k)), int(ceil(size.y * k)))
+	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var canvas := Control.new()
+	canvas.size = Vector2(viewport.size)
+	canvas.draw.connect(_draw_legend_plate.bind(canvas, spec))
+	viewport.add_child(canvas)
+	legend_bake.add_child(viewport)
+	var tree := Engine.get_main_loop() as SceneTree
+	await tree.process_frame
+	await tree.process_frame
+	if not is_instance_valid(viewport):
+		return
+	entry[0] = viewport.get_texture()
+	entry[1] = Vector2(viewport.size)
+	entry[2] = viewport
+	entry[3] = (centre.y + ribbon_h * 0.5 + LP_POINTER_H) * k
+	_update_legend_plates()
+
+## The colour to draw into a plate so it shows as `c` on screen. The plate is a 3D sprite, so the world's ACES tonemap, glow and contrast also pass
+## over it and crush its dark browns to black; this inverts that per channel from a measured grey ramp (32 steps, day lighting), so the plate
+## matches the 2D settlement plates drawn after the tonemap.
+static func _lp_ink(c: Color) -> Color:
+	return Color(_lp_unramp(c.r, LP_RAMP_R), _lp_unramp(c.g, LP_RAMP_G), _lp_unramp(c.b, LP_RAMP_B), c.a)
+
+static func _lp_unramp(v: float, ramp: Array) -> float:
+	var want := v * 255.0
+	for i in range(1, ramp.size()):
+		if float(ramp[i]) >= want:
+			var lo := float(ramp[i - 1])
+			var t := 0.0 if ramp[i] == ramp[i - 1] else clampf((want - lo) / (float(ramp[i]) - lo), 0.0, 1.0)
+			return (i - 1 + t) / float(ramp.size() - 1)
+	return 1.0
+
+## Draws one Legend plate in plate units (scaled by LEGEND_PLATE_SCALE), with UiDome's colours and strokes.
+func _draw_legend_plate(ci: Control, spec: Dictionary) -> void:
+	var k := LEGEND_PLATE_SCALE
+	var c: Vector2 = spec.centre
+	var hw: float = spec.w * 0.5
+	var h: float = spec.h
+	var top := -h * 0.5
+	var bottom := h * 0.5
+	var cut := h * 0.2887
+	var ribbon := PackedVector2Array([Vector2(-hw, 0), Vector2(-hw + cut, top), Vector2(hw - cut, top), Vector2(hw, 0), Vector2(hw - cut, bottom), Vector2(-hw + cut, bottom)])
+	var loop := ribbon.duplicate()
+	loop.append(ribbon[0])
+	var pointer := PackedVector2Array([Vector2(-4.5, bottom - 1.0), Vector2(0.0, bottom + LP_POINTER_H), Vector2(4.5, bottom - 1.0)])
+	var medal := Vector2(-hw + 2.0, 0.0)
+	var r := LP_MEDAL_R
+	var disc := PackedVector2Array()
+	for i in 32:
+		disc.append(medal + Vector2.from_angle(TAU * i / 32.0) * r)
+	var ring := disc.duplicate()
+	ring.append(disc[0])
+	# 1. Soft two-step shadow, as on the settlement plates.
+	for step in 2:
+		ci.draw_set_transform(c * k + Vector2(0, (1.5 if step == 0 else 3.0) * k), 0.0, Vector2(k, k))
+		var shade := Color(LP_SHADOW, 0.34 if step == 0 else 0.14)
+		ci.draw_colored_polygon(ribbon, shade)
+		ci.draw_colored_polygon(disc, shade)
+	ci.draw_set_transform(c * k, 0.0, Vector2(k, k))
+	# 2. Pointer down to the Legend.
+	ci.draw_colored_polygon(pointer, _lp_ink(LP_RIBBON))
+	ci.draw_polyline(pointer, _lp_ink(LP_KEYLINE), 1.0, true)
+	# 3. Ribbon: fill, dark keyline, gold rim, a hairline of light along the top.
+	ci.draw_colored_polygon(ribbon, _lp_ink(Color(LP_RIBBON, 0.97)))
+	ci.draw_polyline(loop, _lp_ink(LP_KEYLINE), 2.5, true)
+	ci.draw_polyline(loop, _lp_ink(Color(LP_GOLD, 0.85)), 1.0, true)
+	var top_half := hw - cut - 1.5
+	ci.draw_line(Vector2(-top_half, top + 1.2), Vector2(top_half, top + 1.2), _lp_ink(Color(LP_PARCHMENT, 0.10)), 0.8)
+	# 4. Medallion: a dark disc lit from above, keyline, gold rim, bevel, and the gold star of a Legend.
+	var shades := PackedColorArray()
+	for p in disc:
+		var t := clampf((medal.y - p.y) / r * 0.5 + 0.5, 0.0, 1.0)
+		shades.append(_lp_ink(Color(LP_DOME_BASE.lerp(LP_DOME_TOP, t).lerp(LP_GOLD, 0.12 * t), 0.97)))
+	ci.draw_polygon(disc, shades)
+	ci.draw_polyline(ring, _lp_ink(LP_KEYLINE), 3.0, true)
+	ci.draw_polyline(ring, _lp_ink(LP_GOLD), 1.3, true)
+	ci.draw_arc(medal, r - 1.6, PI * 1.18, PI * 1.82, 12, _lp_ink(Color(LP_PARCHMENT, 0.18)), 0.8, true)
+	var star := PackedVector2Array()
+	for i in 10:
+		var rr := r * (0.62 if i % 2 == 0 else 0.27)
+		star.append(medal + Vector2.from_angle(-PI * 0.5 + PI * i / 5.0) * rr + Vector2(0, 0.4))
+	var star_loop := star.duplicate()
+	star_loop.append(star[0])
+	ci.draw_polyline(star_loop, Color(0.05, 0.02, 0.01, 0.8), 1.6, true)
+	ci.draw_colored_polygon(star, _lp_ink(LP_GOLD))
+	ci.draw_line(star[9].lerp(star[0], 0.5), star[0], _lp_ink(Color(LP_PARCHMENT, 0.45)), 0.6, true)
+	# 5. Name over the deed, in the space right of the medallion (drawn at full texture scale so the glyphs stay crisp).
+	ci.draw_set_transform(Vector2.ZERO)
+	var name_font: Font = legend_fonts[0]
+	var deed_font: Font = legend_fonts[1]
+	var left: float = -hw + spec.lead + LP_PAD_X
+	var span: float = spec.w - spec.lead - 2.0 * LP_PAD_X
+	var name_x: float = left + (span - spec.name_w) * 0.5
+	var has_deed: bool = spec.deed != ""
+	var name_base := (top + 13.2) if has_deed else (name_font.get_ascent(int(LP_NAME * k)) - name_font.get_descent(int(LP_NAME * k))) * 0.5 / k
+	ci.draw_string(name_font, (c + Vector2(name_x, name_base)) * k, spec.who, HORIZONTAL_ALIGNMENT_LEFT, -1, int(LP_NAME * k), _lp_ink(LP_TEXT))
+	if has_deed:
+		var deed_x: float = left + (span - spec.deed_w) * 0.5
+		ci.draw_string(deed_font, (c + Vector2(deed_x, top + 22.0)) * k, spec.deed, HORIZONTAL_ALIGNMENT_LEFT, -1, int(LP_DEED * k), _lp_ink(LP_DEED_INK))
 
 func _xf(p2: Vector2, y: float, a: float, s: float) -> Transform3D:
 	return Transform3D(rot_y(a).scaled(Vector3(s, s, s)), Vector3(p2.x, y, p2.y))
@@ -3048,9 +3198,34 @@ static func _glide_custom(palette: int, mode_offset: int, seed: float, dy: float
 	return Color(float(palette + mode_offset) + seed * 0.98, dy, offset.x, offset.y)
 
 const LEGEND_SCALE := 1.6      # a Legend is this much larger than the people around them
+const LEGEND_PLATE_PIXEL := 0.00055  # one plate pixel on screen (the old single-line label's scale)
+const LEGEND_PLATE_SCALE := 3.0      # plates are drawn at this multiple and shown at 1/this so the text stays crisp
+const LEGEND_PLATE_FONT := "res://assets/fonts/commissioner/Commissioner-Variable.ttf"
 const LEGEND_PLATE_LIFT := 0.19  # the plate floats this far above a Legend's feet, before the Legend's own scale
 
 var legend_node: Node3D
+var legend_bake: Node
+var legend_plates := {}    # plate text -> [texture, size, viewport, tip y]
+var legend_fonts: Array = []
+# Legend plate look, from UiDome / UiTokens (docs/MVP/33): sizes in plate units, then colours.
+const LP_NAME := 12.0
+const LP_DEED := 7.5
+const LP_RIBBON_H := 27.0
+const LP_PAD_X := 8.0
+const LP_POINTER_H := 6.0
+const LP_MEDAL_R := 10.0
+const LP_RIBBON := Color("#2A1911")
+const LP_DOME_TOP := Color("#41291D")
+const LP_DOME_BASE := Color("#1B100B")
+const LP_KEYLINE := Color(0.051, 0.024, 0.016, 0.62)
+const LP_SHADOW := Color(0.04, 0.02, 0.012)
+const LP_GOLD := Color("#E8B54A")
+const LP_PARCHMENT := Color("#F5EAD7")
+const LP_TEXT := Color("#F5EAD7")
+const LP_DEED_INK := Color("#DDBF86")
+const LP_RAMP_R := [0, 0, 0, 0, 8, 18, 28, 42, 54, 68, 81, 95, 110, 123, 136, 147, 160, 170, 179, 188, 196, 203, 209, 215, 220, 225, 229, 232, 235, 238, 241, 244]
+const LP_RAMP_G := [0, 0, 0, 3, 11, 21, 31, 44, 56, 70, 83, 96, 111, 124, 136, 147, 159, 169, 178, 186, 195, 202, 208, 213, 218, 223, 227, 230, 233, 236, 239, 241]
+const LP_RAMP_B := [6, 6, 6, 8, 16, 26, 35, 48, 59, 72, 84, 97, 111, 124, 135, 146, 158, 167, 176, 184, 191, 198, 204, 209, 213, 218, 222, 225, 228, 231, 234, 236]
 var legend_marks: Array = []
 
 func _figures() -> void:
