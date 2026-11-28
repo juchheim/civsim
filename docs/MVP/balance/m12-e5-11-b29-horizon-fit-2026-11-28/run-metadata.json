@@ -1,0 +1,34 @@
+{
+  "date": "2026-11-28",
+  "candidate_commit": "25908a8",
+  "purpose": "B29 forecast horizon fit and fresh acceptance; standalone gate only",
+  "command": "dotnet run --project src/CivSim.Harness -c Release -- ai --pack civsim.pack --check-b29 --seeds 8 --first-seed 1803141555 --minutes 64 --observation-minutes 100",
+  "seed_range": "1803141555-1803141562",
+  "capture_minutes": 64,
+  "observation_minutes": 100,
+  "exit_code": 0,
+  "result": {
+    "status": "PASS",
+    "forecasts_within_15_percent": 31,
+    "forecasts_scored": 31,
+    "median_relative_error_percent": 2.8,
+    "sampled_seats": 31,
+    "missing_forecasts": 0,
+    "horizon_censored_forecasts": 0
+  },
+  "release_test": {
+    "command": "dotnet test src/CivSim.Tests/CivSim.Tests.csproj -c Release",
+    "passed": 1725,
+    "failed": 0,
+    "skipped": 0,
+    "duration": "3m25s",
+    "log_sha256": "fccf8c11ca3e273090c1c3962a0d4106abc0680b9c284be872a4e25524253b36"
+  },
+  "sha256": {
+    "pack": "1908e42624b73bd246a65d174db513bfec5180ac7cdfdb3692e6e921021a292b",
+    "research_spark_cs": "72c95e05d262f3f1e8d10654ad6973d0e10a6a7eb7dd445ce1c55467ca4630",
+    "harness_dll": "bf89dccc67067ecbc962463693b23fc7de8f7bdb32360f5aa087c1e9335489f9",
+    "sim_dll": "eb7c144c6f275525bb01bf6d11671ecd0e997b351b34213b9aaf78eab9c31422",
+    "raw_output": "6d1e355da689aeacf21f4fda35f01432542e862e2244d75dcecfb025ef6ceedd"
+  }
+}
