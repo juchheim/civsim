@@ -1,0 +1,23 @@
+{
+  "gate": "WP-E5-9/A6",
+  "status": "pass",
+  "candidateHead": "f6dddba647e2490fa15dab868f7c86c3de0202f5",
+  "candidateTree": "2cfb67a922146d1375eb7dd3e9ce09cbd520f7f8",
+  "sourceAggregateSha256": "571a4581ab02c190dd28884ba8d3f6e3bd34df2357fd03fe40ebc6f30392cfb6",
+  "numericPackSha256": "1908e42624b73bd246a65d174db513bfec5180ac7cdfdb3692e6e921021a292b",
+  "releaseHarnessSha256": "be17d2cb342f072096f90500dcd4e06b3fca9c755e076acdb626e26dba4768f3",
+  "adjacentSimSha256": "c4e6b1d63a109d1ce29432e43e7bee0458f22db4518a5e56e9a45d56d1c0f249",
+  "screenCandidates": 10009,
+  "validatedFinalists": 16,
+  "mirroredValidationPairsPerFinalist": 3,
+  "screenMinutes": 1,
+  "validationMinutes": 64,
+  "searchSeed": 2811289901,
+  "screenSeed": 2811289902,
+  "validationSeeds": [2811289903, 2811289904, 2811289905],
+  "maximumValidatedWinRatePercent": 33.3333333333,
+  "acceptanceMaximumPercent": 55,
+  "rawSearchSha256": "9faf42a1cba907e7b30435242324b6405f3b3f1b7fbcadc83756e833b602c3b3",
+  "finalistValidationSha256": "0be60421d6a749ffeb60d7142cee54ced4fdeceb0b9302221f419ac3f88634f2",
+  "exitCode": 0
+}

@@ -1,0 +1,17 @@
+{
+  "compositeFailures": 0,
+  "exposureCounts": {
+    "deposits": 8144,
+    "fleetCrew": 8940,
+    "horses": 11129,
+    "peopleStoresResearch": 222787,
+    "powderCannon": 5960
+  },
+  "failures": [],
+  "nullFailures": 0,
+  "rowCount": 2303,
+  "seedCount": 8,
+  "status": "pass",
+  "strictFailures": 0,
+  "visibleControlMisses": 0
+}

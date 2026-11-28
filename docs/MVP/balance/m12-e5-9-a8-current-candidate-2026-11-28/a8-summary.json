@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 2,
+  "simAssemblyPath": "/private/tmp/e5-a4a5-tuning-20261128/src/CivSim.Tests/bin/Release/net10.0/CivSim.Sim.dll",
+  "simAssemblySha256": "c29466ee8929d9958f86923c83d53103ab0842b4df3b698c91a60402fcfa9c28",
+  "packSha256": "1908e42624b73bd246a65d174db513bfec5180ac7cdfdb3692e6e921021a292b",
+  "seeds": [87015011,87100035,87120100,87483324,87670839,87769692,87818102,87928289], "intervalSeasons": 16, "minutes": 64, "margin": 8,
+  "unseenCompositeObserverCheckpoints": 640, "unseenCompositeApplied": 636, "unseenInvarianceFailures": 0,
+  "unseenNotApplied": 0,
+  "unseenIneligible": 4,
+  "unseenWorldChangedCount": 636,
+  "unseenAppliedByCategory": {"deposits": 1018, "powderCannon": 1018, "fleetCrew": 1018, "horses": 1145, "peopleStoresResearch": 1018},
+  "unseenMatchesWithCategory": {"deposits": 8, "powderCannon": 8, "fleetCrew": 8, "horses": 8, "peopleStoresResearch": 8},
+  "unseenExposureBySeed": {"87015011":{"deposits":128,"powderCannon":128,"fleetCrew":128,"horses":144,"peopleStoresResearch":128},"87100035":{"deposits":122,"powderCannon":122,"fleetCrew":122,"horses":137,"peopleStoresResearch":122},"87120100":{"deposits":128,"powderCannon":128,"fleetCrew":128,"horses":144,"peopleStoresResearch":128},"87483324":{"deposits":128,"powderCannon":128,"fleetCrew":128,"horses":144,"peopleStoresResearch":128},"87670839":{"deposits":128,"powderCannon":128,"fleetCrew":128,"horses":144,"peopleStoresResearch":128},"87769692":{"deposits":128,"powderCannon":128,"fleetCrew":128,"horses":144,"peopleStoresResearch":128},"87818102":{"deposits":128,"powderCannon":128,"fleetCrew":128,"horses":144,"peopleStoresResearch":128},"87928289":{"deposits":128,"powderCannon":128,"fleetCrew":128,"horses":144,"peopleStoresResearch":128}},
+  "visibleControls": {
+    "visible-deposit": {"checkpoints": 128, "eligible": 127, "ineligible": 1, "applied": 127, "unapplied": 0, "detected": 127, "misses": 0},
+    "visible-stock": {"checkpoints": 128, "eligible": 127, "ineligible": 1, "applied": 127, "unapplied": 0, "detected": 127, "misses": 0},
+    "visible-fleet": {"checkpoints": 128, "eligible": 127, "ineligible": 1, "applied": 127, "unapplied": 0, "detected": 127, "misses": 0},
+    "visible-horse": {"checkpoints": 128, "eligible": 127, "ineligible": 1, "applied": 127, "unapplied": 0, "detected": 127, "misses": 0}
+  },
+  "visibleControlMisses": 0,
+  "nullControls": {"applied": 509, "notApplied": 0, "ineligible": 3, "withDiffs": 0},
+  "tierBComposite": {"applied": 509, "notApplied": 0, "ineligible": 3, "withInputOrDecisionDiffs": 0, "decisionDiffsWithoutOtherDiffs": 0},
+  "cloneChecksumMismatches": 0,
+  "observerCheckpointsTotal": 2303
+}
