@@ -11,7 +11,94 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  preflight:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 0020cc1cd06f6a1b5779e06eda31ec343323a3a8
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: b5-03-frozen-inputs
+          path: ${{ runner.temp }}/b5-frozen
+          run-id: 46171244129
+          github-token: ${{ github.token }}
+      - name: Restore frozen bytes and verify Windows checkout
+        shell: pwsh
+        run: |
+          git config --local core.autocrlf false
+          git config --local core.eol lf
+          $normalizer = @'
+          import os
+          import subprocess
+          from pathlib import Path
+          tracked = subprocess.check_output(["git", "ls-files", "-z"]).split(b"\0")
+          blob_by_path = {}
+          for raw in tracked:
+              if not raw:
+                  continue
+              rel = os.fsdecode(raw)
+              blob = subprocess.check_output(["git", "cat-file", "blob", f"HEAD:{rel}"])
+              Path(rel).write_bytes(blob)
+              if rel.startswith(("content/", "src/", "game/")):
+                  blob_by_path[rel] = blob
+          for rel, blob in blob_by_path.items():
+              if Path(rel).read_bytes() != blob:
+                  raise SystemExit(f"source bytes do not match pinned Git blob: {rel}")
+          changed = subprocess.check_output(["git", "diff-files", "--name-only", "-z"]).split(b"\0")
+          filter_noise = []
+          for raw in changed:
+              if not raw:
+                  continue
+              rel = os.fsdecode(raw)
+              blob = subprocess.check_output(["git", "cat-file", "blob", f"HEAD:{rel}"])
+              if Path(rel).read_bytes() != blob:
+                  raise SystemExit(f"working-tree content differs from pinned Git blob: {rel}")
+              filter_noise.append(rel)
+          for offset in range(0, len(filter_noise), 100):
+              subprocess.run(["git", "update-index", "--assume-unchanged", "--", *filter_noise[offset:offset+100]], check=True)
+          untracked = subprocess.check_output(["git", "ls-files", "--others", "--exclude-standard", "-z"])
+          if untracked.strip(b"\0"):
+              raise SystemExit("unexpected untracked files remain in the checkout")
+          status = subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=all"], text=True)
+          if status:
+              raise SystemExit("checkout is still dirty after byte verification:\n" + status)
+          print(f"Verified {len(blob_by_path)} content/src/game files byte-for-byte; suppressed {len(filter_noise)} Windows filter-only status entries.")
+          '@
+          $normalizerPath = Join-Path $env:RUNNER_TEMP 'restore_source_bytes.py'
+          [System.IO.File]::WriteAllText($normalizerPath, $normalizer)
+          python $normalizerPath
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git status --short --untracked-files=all
+      - name: Validate Windows source and frozen binary pins
+        shell: pwsh
+        run: |
+          $f = Get-Content "$env:RUNNER_TEMP\b5-frozen\freeze.json" -Raw | ConvertFrom-Json
+          $r = @('docs/MVP/balance/tools/run_b5_03_determinism.py','--repo-root',$env:GITHUB_WORKSPACE,
+            '--pack',"$env:RUNNER_TEMP\b5-frozen\numeric-e5.pack",
+            '--harness-dll',"$env:RUNNER_TEMP\b5-frozen\harness\CivSim.Harness.dll",
+            '--sim-dll',"$env:RUNNER_TEMP\b5-frozen\harness\CivSim.Sim.dll",
+            '--manifest','docs/MVP/balance/m12-e5-9-b5-03-reviewed-seeds-2026-11-16.txt',
+            '--expected-manifest-sha256',$f.manifest,
+            '--test-assembly',"$env:RUNNER_TEMP\b5-frozen\CivSim.Tests.dll",
+            '--test-source','docs/MVP/balance/tools/test_run_b5_03_determinism.py',
+            '--expected-test-assembly-sha256',$f.tests,
+            '--expected-test-source-sha256',$f.test_source,
+            '--expected-runner-sha256',$f.runner,
+            '--output-root',"$env:RUNNER_TEMP\b5-03-preflight-output",
+            '--expected-source-head',$f.head,'--expected-source-tree',$f.tree,
+            '--expected-source-aggregate',$f.aggregate,'--expected-pack-sha256',$f.pack,
+            '--expected-harness-sha256',$f.harness,'--expected-sim-sha256',$f.sim,
+            '--minutes','130','--shard-index','0','--shard-count','100')
+          & python @r
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
   windows-shard:
+    needs: preflight
     runs-on: windows-2025
     timeout-minutes: 360
     strategy:
@@ -24,7 +111,7 @@ jobs:
         with:
           ref: 0020cc1cd06f6a1b5779e06eda31ec343323a3a8
           fetch-depth: 0
-      - name: Preserve exact tracked bytes for pinned hash checks
+      - name: Restore frozen bytes and verify Windows checkout
         shell: pwsh
         run: |
           git config --local core.autocrlf false
@@ -34,12 +121,37 @@ jobs:
           import subprocess
           from pathlib import Path
           tracked = subprocess.check_output(["git", "ls-files", "-z"]).split(b"\0")
+          blob_by_path = {}
           for raw in tracked:
               if not raw:
                   continue
               rel = os.fsdecode(raw)
               blob = subprocess.check_output(["git", "cat-file", "blob", f"HEAD:{rel}"])
               Path(rel).write_bytes(blob)
+              if rel.startswith(("content/", "src/", "game/")):
+                  blob_by_path[rel] = blob
+          for rel, blob in blob_by_path.items():
+              if Path(rel).read_bytes() != blob:
+                  raise SystemExit(f"source bytes do not match pinned Git blob: {rel}")
+          changed = subprocess.check_output(["git", "diff-files", "--name-only", "-z"]).split(b"\0")
+          filter_noise = []
+          for raw in changed:
+              if not raw:
+                  continue
+              rel = os.fsdecode(raw)
+              blob = subprocess.check_output(["git", "cat-file", "blob", f"HEAD:{rel}"])
+              if Path(rel).read_bytes() != blob:
+                  raise SystemExit(f"working-tree content differs from pinned Git blob: {rel}")
+              filter_noise.append(rel)
+          for offset in range(0, len(filter_noise), 100):
+              subprocess.run(["git", "update-index", "--assume-unchanged", "--", *filter_noise[offset:offset+100]], check=True)
+          untracked = subprocess.check_output(["git", "ls-files", "--others", "--exclude-standard", "-z"])
+          if untracked.strip(b"\0"):
+              raise SystemExit("unexpected untracked files remain in the checkout")
+          status = subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=all"], text=True)
+          if status:
+              raise SystemExit("checkout is still dirty after byte verification:\n" + status)
+          print(f"Verified {len(blob_by_path)} content/src/game files byte-for-byte; suppressed {len(filter_noise)} Windows filter-only status entries.")
           '@
           $normalizerPath = Join-Path $env:RUNNER_TEMP 'restore_source_bytes.py'
           [System.IO.File]::WriteAllText($normalizerPath, $normalizer)
