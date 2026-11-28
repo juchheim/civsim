@@ -41,6 +41,16 @@ const IRON_PLANKS := 8      # WOD-08 Frame & Crosscut Saws
 const IRON_GLASS := 16      # CER-07 Glassblowing
 const IRON_MUSKETS := 32    # WAR-13 Pike & Musket Drill: pikemen and musketeers
 const IRON_RIFLES := 64     # WAR-14 Rifles & Artillery: riflemen and the field gun
+# the Discovery chapter's small looks (docs/MVP/39 section 9), view only
+const IRON_SCOPE := 128     # INQ-07 Telescope: a brass dome beside the learned society
+const IRON_GLAZING := 256   # CER-11 plate glass: a glass lean-to on the garden
+const IRON_PAMPHLETS := 512 # COM-11 newspapers: a broadsheet board by the print shop
+const IRON_ENCLOSE := 1024  # AGR-12 four-course farming: hedged plots
+const IRON_TURNPIKE := 2048 # TRN-10 turnpikes: a toll gate
+const IRON_FLEETS := 4096   # HNT-12 offshore fleets: a lugger at the harbor and a bank at sea
+const IRON_CANE := 8192     # FOD-10 sugar: cane fields
+const IRON_CROPS := 16384   # FOR-10 the Columbian Exchange: new staples
+const IRON_CHRONO := 32768  # WAY-10 chronometer: a navigator on the quay
 
 const FLAG_RIVER := 1
 const FLAG_LAKE := 2
@@ -108,8 +118,14 @@ var viewer_civ := -1                    # the civilization whose view this is (-
 var discovery_active := false           # whether this frame carries the Discovery-only settlement readout (a Discovery match is also a Fief one)
 var disc_lanes := PackedInt32Array()        # Discovery ocean lanes, four ints each: from tile, to tile, civilization, volume permille (docs/MVP/39 §7.2)
 var disc_capital_tile := -1               # the viewer's capital tile: where a colony's tether leads (docs/MVP/39 §7.3)
+var disc_pits := {}                          # worked deep coal pits: tile -> 1 flooded, 2 pumped (docs/MVP/39 §4.1)
+var disc_foundings := PackedInt32Array()    # tiles of colonies founded in the last few seconds: a beached caravel and settlers stand there (docs/MVP/39 §7.3)
+var disc_wrecks := PackedInt32Array()       # voyages the viewer lost in the last season, two ints each: tile, age in ticks (docs/MVP/39 §7.1)
 var disc_society_staffed := false          # the viewer's learned society has a scholar at work / its exchange house is staffed (docs/MVP/39 §8.1)
 var disc_exchange_staffed := false
+var disc_chronometer := false             # the viewer's realm holds a chronometer / a telescope / has resident embassies (bit c = civilization c)
+var disc_telescope := false
+var disc_embassy_mask := 0
 var fief_active := false                # whether this frame carries the Fief-only settlement readout
 var iron_work_ids: Array = []          # Iron works kinds in the order of each settlement's "ironWorks" counts (crane, windlass_well, ... castle, ...)
 var core_district_ids: Array = []       # CoreDistrict names in the order used by each settlement's coreOuter rows
@@ -156,6 +172,18 @@ func fief_settlement(s: Dictionary) -> Dictionary:
 		"arsenal_stocked": bool(s.get("fiefArsenalStocked", false)),
 	}
 
+## Bits of a town's `cargo` mask (DiscoveryFrame.Cargo*): which E6 goods it really holds, each drawn as a crate.
+const CARGO_COAL := 1
+const CARGO_COKE := 2
+const CARGO_GLASS := 4
+const CARGO_PARTS := 8
+const CARGO_ACID := 16
+const CARGO_ALKALI := 32
+const CARGO_PAMPHLETS := 64
+const CARGO_INSTRUMENTS := 128
+const CARGO_SUGAR := 256
+const CARGO_COD := 512
+
 ## Discovery-only, viewer-filtered settlement values; returns an empty dictionary outside a Discovery frame.
 func discovery_settlement(s: Dictionary) -> Dictionary:
 	if not discovery_active:
@@ -169,7 +197,21 @@ func discovery_settlement(s: Dictionary) -> Dictionary:
 		"engines": int(s.get("discEngines", 0)),
 		"ovens": int(s.get("discOvens", 0)),
 		"factory_coverage_raw": int(s.get("discFactoryCoverage", 0)),
+		"soot_raw": int(s.get("discSoot", 0)),
+		"canal": bool(s.get("discCanal", false)),
+		"fleet": bool(s.get("discFleet", false)),
+		"cargo": int(s.get("discCargo", 0)),
+		"crop": int(s.get("discCrop", 0)),
+		"works": s.get("discWorks", PackedByteArray()),
 	}
+
+## State of one Discovery work of a town from its `works` bytes (docs/MVP/39 §8.1): {state: 0 none, 1 working, 2 queued, 3 dormant, 4 blocked, reason: int}. With no data (an older
+## frame, a gallery) it answers none, so the caller falls back to its own reading.
+static func disc_work(works: PackedByteArray, kind: int) -> Dictionary:
+	if kind < 0 or kind >= works.size():
+		return {"state": 0, "reason": 0}
+	var packed := int(works[kind])
+	return {"state": packed & 7, "reason": packed >> 3}
 
 ## The siege of a settlement (by its index in the sim): [besieger, engines, seasons, integrity permille, origin tile], or empty when it is not besieged.
 func siege_of(sim_index: int) -> Array:
@@ -196,6 +238,15 @@ func bow_pct(home: int, kind: int) -> int:
 		return 0
 	var bows = settlements[home].get("bows")
 	return int(bows[kind]) if bows is Array or bows is PackedInt32Array else 0
+
+## The share, in percent, of a settlement's fighters holding a musket (WAR-13, Discovery): what the frame says it holds, so the drilled levy's look follows the stock and
+## not just the project. `--looks-debug` pretends every settlement holds some, so the musketeer can be inspected.
+func musket_pct(home: int) -> int:
+	if LOOKS_DEBUG:
+		return 30
+	if home < 0 or home >= settlements.size():
+		return 0
+	return int(settlements[home].get("muskets", 0))
 
 ## The bow mesh a civilization's fighters carry, from the bows its visible settlements hold: the crossbow when crossbows lead, else the longbow (which also stands
 ## for the war bow of Archery Warfare); empty when none holds a bow.
@@ -266,8 +317,17 @@ func load_frame_data(value: Variant, include_world: bool = false) -> bool:
 	discovery_active = bool(d.get("discoveryActive", false))
 	disc_lanes = d.get("discLanes", PackedInt32Array())
 	disc_capital_tile = int(d.get("discCapitalTile", -1))
+	disc_pits.clear()
+	var pits: PackedInt32Array = d.get("discPits", PackedInt32Array())
+	for pi in range(0, pits.size() - 1, 2):
+		disc_pits[pits[pi]] = pits[pi + 1]
+	disc_wrecks = d.get("discWrecks", PackedInt32Array())
+	disc_foundings = d.get("discFoundings", PackedInt32Array())
 	disc_society_staffed = bool(d.get("discSocietyStaffed", false))
 	disc_exchange_staffed = bool(d.get("discExchangeStaffed", false))
+	disc_chronometer = bool(d.get("discChronometer", false))
+	disc_telescope = bool(d.get("discTelescope", false))
+	disc_embassy_mask = int(d.get("discEmbassyMask", 0))
 	tick = int(d.tick)
 	year = int(d.year)
 	season = int(d.seasonOfYear)
@@ -315,7 +375,7 @@ func load_frame_data(value: Variant, include_world: bool = false) -> bool:
 	iron_looks = _int_data(d.ironLooks, 1) if d.has("ironLooks") else PackedInt32Array()
 	if LOOKS_DEBUG:
 		iron_looks.resize(8)
-		iron_looks.fill(127)
+		iron_looks.fill(65535)
 	tributes = _int_data(d.tributes, 2) if d.has("tributes") else PackedInt32Array()
 	leagues = _int_data(d.leagues, 1) if d.has("leagues") else PackedInt32Array()
 	road_meta = _int_data(d.roadMeta, 4) if d.has("roadMeta") else PackedInt32Array()

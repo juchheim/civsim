@@ -1,6 +1,6 @@
 # 39 — Discovery (E6): the art pass
 
-Status: draft spec, 2026-11-21. Nothing here is built. The renderer has no E6 art and the sim has no `DiscoveryFrame` yet (doc 38 WP-E6-11). Numbers marked (P) are proposals to tune in the dev gallery. The nine owner questions were all decided on 2026-11-21 (§12); no open questions remain.
+Status (2026-11-27): **built and mostly wired.** Every P0 and P1 mesh and most P2 meshes exist (`art_disc_*.gd`); the age's industry, forts, civic buildings, ships' lanes, colonies, the soot, the navigation canal with its barge, the harbor's lugger, bank and navigator, the staff and the small cues are placed from the frame (`DiscoveryFrame` and nine new `IronFrame` look bits), each only where the sim holds the thing. What is **not** wired is listed in §13 with the reason (mostly: the simulation holds no such state yet). Acceptance results are in §13. The original spec follows; where it says "not built" or "not wired", §13 is current.
 
 Sources: [38](38-discovery-age.md) (design, §8 view layer, WP-E6-5 to -9 slice reports), the typed E6 rows in `content/registries` and `content/catalog` on `codex/e6-discovery` (worktree `civsim-e6`: 10 structures, 12 goods, 3 roles, 4 activities, 11 recipes), [32](32-e5-art-pass.md) (the E5 art pass this one copies), [31a](31a-staged-core-and-building-budget.md) (where buildings may stand), [08 §3 and §13](08-ui-and-world-display.md) (era look and generic kit), and the kit in `game/Renderer/LowPoly3D/Scripts/art_*.gd` on `main`.
 
@@ -326,3 +326,82 @@ The renderer never reads sim state directly; it reads the frame. Doc 38 §3.3 sa
 **Still open:** nothing.
 
 **Wiring (2026-11-22, `codex/e6-discovery`):** the engine, coke oven and factory are placed in a Discovery match (`core_layout.gd` `_outer`, which also fills `world_builder.disc_works` for `M7DiscoveryRig.sync`), driven by four per-town values from `DiscoveryFrame` (`discCoal`, `discEngines`, `discOvens`, `discFactoryCoverage`) rather than the `discWorks`/`discWorkState` arrays proposed in §9 (the structure counts already travel in `ironWorks`). Working means coal in store (engine, oven) or power coverage (factory). Everything else in §3 to §9 is still unwired. Coal pits are wired too: a worked coal seam draws `coal_mine_body` (rig: wheel and smoke) or `coal_mine_idle` when spent; flooded is not drawn (the sim has no flooding). The bastion fort is wired in the Citadel slot (stages, garrison cue, cracked/breach/ruin on the siege integrity track). Ocean lanes are wired from the frame's visible deep-ocean trade routes (tokens are decoration, wrecks are not wired); the stock AI's routes rarely cross deep water, so they are mostly empty in natural play. Colonies are wired (content, strained and blockaded states with the tether); foundings, the independent flag and the galleon on station are not. The learned society, exchange house, Renaissance Palace (stages) and botanical garden are wired with staffing-driven idle states. The galleon is drawn at the quay of a harbor town that holds one (a still ship; station states are not wired). Staff cues (engineers, operatives, botanist) stand at their works; role-by-role walking figures are not wired.
+
+## 13. Built, wired and acceptance (2026-11-27)
+
+### What is now in the game
+
+| Piece | Source of truth | Where |
+|---|---|---|
+| Coal pit, atmospheric engine, coke oven, factory, bastion fort (stages and siege states), botanical garden, learned society, exchange house, Renaissance Palace (stages), galleon at the quay | `DiscoveryFrame` and `ironWorks` | `core_layout.gd`, `world_builder.gd`, `discovery_rig.gd` (earlier slices) |
+| **Pit crew** (two miners at a worked pit), **engineers, operatives, botanist** at their works | worked pit; staff counts | `world_builder.gd`, `core_layout.gd` |
+| **Soot stain** beside a working factory or coke oven, sized by the soot the town holds | `DiscoveryFrame.Soot` | `core_layout.gd`, mesh `soot_stain` |
+| **Navigation canal** from a town that has dug one to the nearest worked pit 3 or more tiles away: stone-faced tiles with a lock every third, and a **coal barge with a bargeman** moving along it | `DiscoveryFrame.Canal`, worked pits | `world_builder.gd` (`_navigation_canals`), `discovery_rig.gd` |
+| **Lugger and fishing bank** at a harbor town that sends a fleet to sea | new `DiscoveryFrame.Fleet` (the sim's `OffshoreFleet`) | `world_builder.gd` |
+| **Navigator** on the quay while the realm holds a chronometer; **observatory** beside a staffed learned society while it holds a telescope | new `DiscoveryFrame.ChronometerHeld`, `TelescopeHeld`, look bit `LookScope` | `world_builder.gd`, `core_layout.gd` |
+| **Greenhouse** on a staffed garden (CER-11), **news board** at a print shop (COM-11), **merchants** at a staffed exchange house, **master masons** on the Palace site | look bits `LookGlazing`, `LookPamphlets`; `ExchangeStaffed`; the build state | `core_layout.gd` |
+| **Embassy flag** in a guest's colour on the capital's Heart for each resident embassy (DIP-09) | new `DiscoveryFrame.EmbassyMask` (`ResidentEmbassy`) | `core_layout.gd` |
+| **Drilled levy**: people armed with a musket draw as musketeers, by the share of the town's fighters who hold one | `MatchFrame.SettlementMusketPct` (the `LOOK_DRILL` of §9) | `world_builder.gd` (`_arms_mesh`) |
+| Ocean lanes, colonies (content, strained, blockaded) with tether | frame routes; `DiscoveryFrame.Colony` | `lane_overlay.gd`, `colony_overlay.gd` (earlier slices) |
+
+The four-course fields already carry their hedges inside the `field_four_*` mesh, so no separate hedge placement is needed.
+
+### Simulation state added for the art (2026-11-27)
+
+The frame gained the state the art had been waiting for. All of it is read from state the sim already kept or derived, none is stored, and every piece is Discovery-only (`DiscoveryFrame`, tests in `DiscoveryStateTests`, `DiscoveryColonyTests`, `DiscoveryOceanTests`):
+
+| Art | Frame data | Drawn by |
+|---|---|---|
+| **Work states** (D-T8): working, queued, dormant (nobody staffs it), blocked (staffed but starved or cut off), with a reason, for the mine, engine, coke oven, factory, garden, society, exchange house and galleon | `DiscoveryFrame.Work` (8 packed bytes a town; state low 3 bits, `DiscoveryWorkReason` above), from `LivingEconomyModel.DiscoveryTown(...).Works` | `core_layout.gd` (`_work_mark`: the grey pause plate for dormant, the red caution triangle for blocked), `world_builder.gd` (the galleon's mark); the work's own mesh now follows the sim's state, not a guess from coal and coverage |
+| **Flooded pit** (A-13): a worked coal seam at depth 3 with no pumping engine; pumped when a fired engine drains it | `DiscoveryFrame.PitTile/PitState` (`DeepCoalPits`); the flooded bit also rides the mine overlay byte (bit 16) so the pit is redrawn when its state changes | `world_builder.gd` (`coal_mine_flooded`, no miners, locked wheel, the blue drop plate `mark_flooded`) |
+| **Wreck marker**: the viewer's voyages lost in the last season | `PoliticsEvent.Tile` on `VoyageLost` (the middle of the open water the route crossed, via `WreckTile`; read by the view only, events are not hashed) and `DiscoveryFrame.WreckTile/WreckAge` | `lane_overlay.gd` (the `wreck` mesh, which now draws even with no lane listed) |
+| **Colony independence** (A-12): a former colony that seceded shows as independent to its old owner | `DiscoveryFrame.Colony` state 4 (`IsBreakawayColony`: seceded, belonged to the viewer, TER-11, across water from the capital; derived from the secession flag, so a re-absorbed town stops showing it); a `ColonyIndependent` Chronicle event (`chronicle.colony.independent`) | `colony_overlay.gd` (struck pennant, free flag, the breakaway pulse) |
+
+What stays as it was: independence is still only the seeded yearly roll in low Cohesion (`ColonyBreaksAway`); the work-state readings are the rules the sim already ran (an engine burns coal with two engineers, a factory needs operatives and power, and so on). "Queued" is a coal pit the town has opened and not yet dug, or any other work the town's build queue is raising (every E6 work is an Iron-chain build, so the frame's `BuildKind` and `BuildPermille` already say which and how far; an earlier draft of this section wrongly said the sim kept no site state). Turnpike tiles are **not** carried: roads are a per-tile grade and the turnpike is a civilization's look bit (`LookTurnpike`), so the toll gate and coach can be drawn render-side where a viewer-owned road meets a town (still to place).
+
+### Second batch: the last pieces of §13's old "not wired" list (2026-11-27)
+
+| Art | Frame data | Drawn by |
+|---|---|---|
+| **Rival KEY-7 notice** (A-14): "The {civ} has completed the Industrial Revolution." in the rival's colour with a gear-and-chimney mark | the research `EraAdvanced` event, which already reaches the frame for every civilization, met or not; the HUD tells each rival once (`rival-age-7-{civ}`) and starts no clock | `Game.Notify.cs` (`ShowRivalIndustryNotice`, a Warning card so a full stack makes room), `UiGlyph.Gear` |
+| **Countdown text fixed:** the "The Iron Age is coming: N years left" toast used to fire on any rival era 4 and up, including in Fief and Discovery, where a rival's keystone starts no clock | `SimulationSession.HasRivalCountdown` (`ChapterRules.HasRivalCountdown`) | `Game.Modals.cs` (`ProcessEndTimeline`) |
+| **Galleon anchor** (A-17): a pale anchor on a dark plate over a galleon at its home harbor while it is crewed and in port (work state working) | the galleon's work state (`DiscoveryFrame.Work`) | `world_builder.gd`, mesh `mark_anchor` (`art_disc_marks.gd`; also in the gallery marks row) |
+| **Colony founding Moment**: a caravel hauled up on the beach with settlers and a planted pennant for twelve seconds, a Chronicle line and a toast | a `ColonyFounded` view event (`LivingEconomyModel.IsOverseasColony`: a new own settlement across the water from the capital, once, when it first appears) | `Game.Notify.cs`, `Game.cs` (`DiscoveryFoundings`), `LowPoly3DView._sync_colonies`, `colony_overlay.gd` |
+| **Build sites** (queued): `factory_site`, the generic `build_site_1..3` for the engine, coke oven and garden, on their outer hex, and in the Learning and Civic hexes for the society and exchange house; `coal_mine_site` on a coal seam where the town has opened a camp and not yet dug | `BuildKind` and `BuildPermille` of the Iron frame; the mining camp | `core_layout.gd`, `world_builder.gd` |
+| **Cargo crates**: coal at the engine and oven, coke at the oven, plate glass, parts, acid and alkali at the factory, pamphlets at the news board, instruments, sugar and salt cod on the quay | `DiscoveryFrame.Cargo`, a mask of the goods the town holds above zero (`LivingEconomyModel.CargoMask`) | `core_layout.gd`, `world_builder.gd` |
+| **Imported crops**: maize or the potato on up to three of a town's plots | `DiscoveryFrame.Crop` (`ExchangeCropAt`: FOR-10 and overseas contact, the same test as the yield bonus, so only where the biome pays) | `core_layout.gd` |
+| **Sugar-cane fields**: `field_cane` on a Sugarcane deposit tile inside the borders of a realm that holds FOD-10, cut (`field_cane_cut`) in autumn | the deposit overlay, the tile owner and the `LookCane` bit. The sim keeps no cane stock, so the field shows what the realm can work, not a measured harvest | `world_builder.gd` (`_deposits`) |
+
+Not carried even now: **tobacco** (the sim's exchange has two staples, maize and the potato), the **pumped pit's pipe and stream**, the **toll gate and coach** on turnpike roads, a galleon **on station away from home** (the sim blockades from the harbor), and the hover **reason line**. A captured check of the crops and the sites on a real, grown town is still wanted: the dev town has no plots and the winter capture hid the crop icons under snow.
+
+### Not wired, and why
+
+| Piece | Why |
+|---|---|
+| Toll gate, turnpike, coach and coachman | roads are a per-tile grade and the turnpike is a civilization's look bit, so placement on roads next to towns is a render-side job not built yet |
+| The pumped pit's pipe and stream | no mesh (a pumped pit draws as a working one) |
+| Tobacco | the sim has no third staple |
+| Galleon on station away from its harbor, escort | the sim has no ship-versus-ship or escort rule (doc 38 §5.2) |
+| Hover reason line for dormant and blocked works | the reason code is in the frame; the text is not written |
+
+### Acceptance run (A-1 to A-17)
+
+| ID | Result |
+|---|---|
+| A-1 | **Partial.** The gallery (`--scenario=discovery-gallery`, 36 shots) photographs every P0 and P1 item in its states in daylight; night lighting is not captured. |
+| A-2 | **Pass.** At overview zoom (`disc-all`) the star fort, engine house, factory, coal pit and the two ships are told apart in a still. |
+| A-3 | **Pass.** `check_core_layout.py` passes on a Discovery town with the engine, oven, factory and garden: no overlaps, outer works clear of plots. The checker had treated every outer work as a tier of one "fief" chain and flagged any two; it now treats them as independent (a monastery with an arsenal would have tripped it too). |
+| A-4 | **Pass (2026-11-27).** Every E6 institution reads working, dormant or blocked from the sim's own state, with a mark and a reason code; photographed with `--scenario=disc-states --dev-disc-states`. The hover line for the reason is not written. |
+| A-5 | **Over budget on a loaded machine; rerun needed.** One town with every E6 item on (`--dev-disc-works --dev-harbor`) against the same Discovery match without them: frame time +9% (31.9 to 29.2 fps) and +22% (31.3 to 25.7 fps) in two rounds while the machine's load average was 6 to 15 on 10 cores. The spec's rule is that the first run sets the budget, so this is it: **+9% to +22%, to be re-measured quiet**. The smoke columns stay capped (24). |
+| A-6 | **Not measured.** The new people are at most about a dozen a town (two miners a pit, two engineers, three operatives, one botanist, two merchants, two masons); the per-civilization cap is the baseline's. |
+| A-7 | **Pass by inspection.** Every Discovery path sits behind `discovery_active` and the meshes are built on first use (`ensure_discovery`), so Bronze, Iron and Fief build none of them. (Legends, which show in every chapter, are the one deliberate cross-chapter addition: doc 40.) |
+| A-8 | **Pass by inspection.** Each new picture is gated on the sim holding the thing: miners on a worked pit, soot beside a working factory or oven, the canal on the sim's canal flag, the lugger on the fleet flag, the navigator on a held chronometer, the observatory on a held telescope and a staffed society, the greenhouse on a staffed garden, merchants on a staffed exchange, masons on a Palace being built, flags on resident embassies. |
+| A-9 | **Pass (fixed).** The tile card's "KEY-6 ..%" clause was shown in a Discovery match because Discovery also runs the Fief frame; it is now Faith & Fief's alone. The top-bar tooltip and the Discovery section were already gated. |
+| A-10 | **Built, not re-photographed** (`lane_overlay.gd` draws dashed arcs; coastal routes stay dotted). |
+| A-11 | **Pass by construction.** Lanes come from the frame's own visible routes. |
+| A-12 | **Pass (2026-11-27).** Content, strained, blockaded and independent are wired; independence fires only through the yearly roll (`DiscoveryColonyTests`). The founding Moment is wired (a `ColonyFounded` event and the beached caravel). |
+| A-13 | **Pass (2026-11-27).** A deep seam with no engine draws flooded with no miners; a fired engine drains it (state tests; photographed). |
+| A-14 | **Pass (2026-11-27).** A rival's KEY-7 raises one notice per rival (`rival-age-7-{civ}`), met or not, with no place and no clock; the Iron countdown toast no longer fires in a chapter with no rival clock. Photographed with `--scenario=rival-key7`. |
+| A-17 | **Pass (2026-11-27).** The anchor shows over a galleon only while its work state is working (crewed, in port); a blocked galleon shows the caution mark instead. Photographed in the gallery (`marks`). |
+| A-15 | **Pass by inspection.** The bastion stages follow the siege integrity track; the sim test shows one cannon needs 3 seasons against a bastion and 2 against a tower wall. |
+| A-16 | **Pass.** The stain appears only beside a working factory or oven and its size follows the soot the town holds (photographed in `disc-town`). |
