@@ -24,6 +24,12 @@ jobs:
         with:
           ref: 0020cc1cd06f6a1b5779e06eda31ec343323a3a8
           fetch-depth: 0
+      - name: Preserve exact source bytes for pinned hash checks
+        shell: pwsh
+        run: |
+          git config --local core.autocrlf false
+          git checkout-index --all --force
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
