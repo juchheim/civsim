@@ -1,0 +1,98 @@
+{
+  "acceptance": "All frozen F-T4 tolerances and no-imputation rules remain exactly as recorded in m12-wp8d-f-t4-acceptance-tolerances-2026-11-28.md.",
+  "candidatePins": {
+    "harnessDllSha256": "6460e1bccdc25caf8fe790f4a8cfcffa7dc0858b7529f7058eab61ba983e9182",
+    "headCommit": "745634018c260a3c120d15d1154f54a655af40e4",
+    "packSha256": "1908e42624b73bd246a65d174db513bfec5180ac7cdfdb3692e6e921021a292b",
+    "runnerSha256": "b16be3327a297bd468539f2bbffd5bf9bcfb2713ab9caf64c1155557fcc1d31c",
+    "simDllSha256": "7963c29269e759e17d8c6f1e989644955ac1302bdd26b3de18429e4ff0c316de",
+    "sourceAggregateSha256": "311630afbf6552319d27835d7a2feec145f842c780e5869fdfa0e70920d4d0b8"
+  },
+  "execution": {
+    "launcher": "run_parallel.py",
+    "launcherSha256": "eb40cba5557ec1cd10b29cf33cd7b013b72cc9fd92c1c3dbb10ca627905d243b",
+    "manifest": "manifest.json",
+    "manifestSha256": "42c3b438c69334a9275ad2932eeb47e1594302c8936c27e3ad3916d102f27481",
+    "minutes": 180,
+    "outputRoot": "/private/tmp/e5-ft4-fallback-parallel-20261129",
+    "runnerSha256": "b16be3327a297bd468539f2bbffd5bf9bcfb2713ab9caf64c1155557fcc1d31c",
+    "workers": 4
+  },
+  "interruptedPriorAttempt": {
+    "activeAttempt": {
+      "arm": "agr11",
+      "seed": 52483324,
+      "startedUtc": "2026-11-29T11:21:15.866891+00:00",
+      "status": "running"
+    },
+    "disposition": "Stop the partial arm after preregistration. Exclude it and rerun both arms for that seed under the continuation manifest.",
+    "metadataSha256AtRegistration": "2595aa293b05c59866b720af4e89b9f55250a4f5135f8a1a08d09c167b5ad72c",
+    "runnerMetadataPath": "/private/tmp/e5-ft4-recovery-20261129/shard-07/runner.json"
+  },
+  "purpose": "Execution-only repartition of the already preregistered fixed-order fallback seeds to reduce serial wall time. No seed, focus seat, arm, horizon, threshold, or metric is changed.",
+  "registeredUtc": "2026-11-29T11:23:33Z",
+  "schema": "civsim.wp-e5-5-ft4-fallback-parallel-registration/v1",
+  "selection": {
+    "completedPairsReused": [
+      {
+        "arms": {
+          "agr11": {
+            "rawFile": "seed-52281266-agr11.log",
+            "rawSha256": "bc7ec9c204cc1ae4d90ce6d2f1fe868d9140447b42a2ba2c819246ef7e3f6953",
+            "status": "complete"
+          },
+          "control_no_agr11": {
+            "rawFile": "seed-52281266-control_no_agr11.log",
+            "rawSha256": "61bca71dd087b5a6848cb28435bf3cddefe35b8e4d4d8c880eede91ed17679cf",
+            "status": "complete"
+          }
+        },
+        "focusCiv": 1,
+        "seed": 52281266
+      },
+      {
+        "arms": {
+          "agr11": {
+            "rawFile": "seed-52394570-agr11.log",
+            "rawSha256": "3ae8c18f3c03656f8ef15f87340cae37c5991b6e185d67632946db108a732b58",
+            "status": "complete"
+          },
+          "control_no_agr11": {
+            "rawFile": "seed-52394570-control_no_agr11.log",
+            "rawSha256": "f02883d92488fce1cc45bc56934e30591c4fef133b0bcf4af2659eaca16b0219",
+            "status": "complete"
+          }
+        },
+        "focusCiv": 2,
+        "seed": 52394570
+      }
+    ],
+    "continuationSeeds": [
+      52483324,
+      52629670,
+      52730633,
+      52829133,
+      52919571,
+      52999930
+    ],
+    "focusCivBySeed": {
+      "52483324": 0,
+      "52629670": 3,
+      "52730633": 0,
+      "52829133": 3,
+      "52919571": 0,
+      "52999930": 2
+    },
+    "originallyRegisteredFallbackSeeds": [
+      52281266,
+      52394570,
+      52483324,
+      52629670,
+      52730633,
+      52829133,
+      52919571,
+      52999930
+    ],
+    "rule": "Reuse only pairs already complete before this continuation. Run every remaining seed from the fixed registered list; no progress, outcome, map, or horizon screening."
+  }
+}
