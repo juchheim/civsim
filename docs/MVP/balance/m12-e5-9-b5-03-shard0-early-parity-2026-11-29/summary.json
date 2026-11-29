@@ -1,0 +1,99 @@
+{
+  "candidate": {
+    "head": "745634018c260a3c120d15d1154f54a655af40e4",
+    "pack_sha256": "1908e42624b73bd246a65d174db513bfec5180ac7cdfdb3692e6e921021a292b",
+    "source_aggregate_sha256": "311630afbf6552319d27835d7a2feec145f842c780e5869fdfa0e70920d4d0b8",
+    "tree": "4b4024c002a7708c16b122dc6cf47beab65dec48"
+  },
+  "diagnostic_shard": {
+    "index": 0,
+    "minutes": 130,
+    "seed_count": 10,
+    "seeds": [
+      40000000,
+      40000001,
+      40000002,
+      40000003,
+      40000004,
+      40000005,
+      40000006,
+      40000007,
+      40000008,
+      40000009
+    ],
+    "shard_count": 100,
+    "ticks": 78000
+  },
+  "full_manifest_sha256": "12f313f9878c568798b32e723f1aa1783b2dbb3039bfae60749f7a279d1d9895",
+  "hosts": {
+    "macos": {
+      "all_105_checkpoints": true,
+      "all_1560_tick_checks": true,
+      "all_checkpoint_restore_and_resume_match": true,
+      "all_match_exit_zero": true,
+      "all_replay_verify_exit_zero": true,
+      "completedUtc": "2026-11-29T11:53:30.638867+00:00",
+      "manifest_sha256": "12f313f9878c568798b32e723f1aa1783b2dbb3039bfae60749f7a279d1d9895",
+      "metadata_sha256": "9d45bafdd424268ad041638b27294d956396736b125653b10d8f04818702fa5b",
+      "pack_sha256": "1908e42624b73bd246a65d174db513bfec5180ac7cdfdb3692e6e921021a292b",
+      "replay_index_sha256": "15d2316485765c6db0d2dcaaddbf912b7d77574e3dbc8fa897216d2ef78a7629",
+      "seed_count": 10,
+      "shard_index": 0,
+      "source_aggregate_sha256": "311630afbf6552319d27835d7a2feec145f842c780e5869fdfa0e70920d4d0b8",
+      "source_dirty": false,
+      "source_head": "745634018c260a3c120d15d1154f54a655af40e4",
+      "source_tree": "4b4024c002a7708c16b122dc6cf47beab65dec48",
+      "startedUtc": "2026-11-29T09:43:06.925325+00:00",
+      "status": "complete"
+    },
+    "windows": {
+      "all_105_checkpoints": true,
+      "all_1560_tick_checks": true,
+      "all_checkpoint_restore_and_resume_match": true,
+      "all_match_exit_zero": true,
+      "all_replay_verify_exit_zero": true,
+      "completedUtc": "2026-11-29T11:29:31.081436+00:00",
+      "compressed_evidence": {
+        "windows-replay-index.json.gz": {
+          "compressed_sha256": "d2d2e96326940f103aed658a5928c9b2e548cc469297e6c3ea040a3e2806cdad",
+          "raw_sha256": "eeed7826eff339cd997f78f9a4eb0a6f8a4b5326981f8432400d0c3337b0306f"
+        },
+        "windows-run_metadata.json.gz": {
+          "compressed_sha256": "38ad5fb9f95fa5e3c7a7b9e6c9a691526276c5a532804e26d17573f61cc566c2",
+          "raw_sha256": "ed5147db0e548f56a88d1fce3b67599dffdd8836136d76e12ca363f538e84868"
+        }
+      },
+      "manifest_sha256": "12f313f9878c568798b32e723f1aa1783b2dbb3039bfae60749f7a279d1d9895",
+      "metadata_sha256": "ed5147db0e548f56a88d1fce3b67599dffdd8836136d76e12ca363f538e84868",
+      "pack_sha256": "1908e42624b73bd246a65d174db513bfec5180ac7cdfdb3692e6e921021a292b",
+      "replay_index_sha256": "eeed7826eff339cd997f78f9a4eb0a6f8a4b5326981f8432400d0c3337b0306f",
+      "seed_count": 10,
+      "shard_index": 0,
+      "source_aggregate_sha256": "311630afbf6552319d27835d7a2feec145f842c780e5869fdfa0e70920d4d0b8",
+      "source_dirty": false,
+      "source_head": "745634018c260a3c120d15d1154f54a655af40e4",
+      "source_tree": "4b4024c002a7708c16b122dc6cf47beab65dec48",
+      "startedUtc": "2026-11-29T09:56:48.866793+00:00",
+      "status": "complete"
+    }
+  },
+  "parity": {
+    "diagnostic_only": true,
+    "method": "compare_replay_indexes.compare on the exact ten seeds in shard 0; full-manifest CLI verification remains reserved for final 1,000-seed indexes",
+    "mismatch_details": [],
+    "mismatches": 0,
+    "result": "match"
+  },
+  "runs": {
+    "macos": {
+      "artifact": "b5-03-macos-15-0",
+      "job_id": 141301849521,
+      "run_id": 46248687616
+    },
+    "windows": {
+      "artifact": "b5-03-windows-2025-0",
+      "job_id": 141304960893,
+      "run_id": 46249720140
+    }
+  }
+}
