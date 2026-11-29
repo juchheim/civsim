@@ -34,6 +34,52 @@ jobs:
         with:
           ref: ${{ inputs.candidate_head }}
           fetch-depth: 0
+      - name: Restore and verify tracked source bytes on Windows
+        shell: pwsh
+        run: |
+          git config --local core.autocrlf false
+          git config --local core.eol lf
+          $normalizer = @'
+          import os
+          import subprocess
+          from pathlib import Path
+          tracked = subprocess.check_output(["git", "ls-files", "-z"]).split(b"\0")
+          source_files = {}
+          for raw in tracked:
+              if not raw:
+                  continue
+              rel = os.fsdecode(raw)
+              blob = subprocess.check_output(["git", "cat-file", "blob", f"HEAD:{rel}"])
+              Path(rel).write_bytes(blob)
+              if rel.startswith(("content/", "src/", "game/")):
+                  source_files[rel] = blob
+          for rel, blob in source_files.items():
+              if Path(rel).read_bytes() != blob:
+                  raise SystemExit(f"source bytes do not match pinned Git blob: {rel}")
+          changed = subprocess.check_output(["git", "diff-files", "--name-only", "-z"]).split(b"\0")
+          filter_noise = []
+          for raw in changed:
+              if not raw:
+                  continue
+              rel = os.fsdecode(raw)
+              blob = subprocess.check_output(["git", "cat-file", "blob", f"HEAD:{rel}"])
+              if Path(rel).read_bytes() != blob:
+                  raise SystemExit(f"working-tree content differs from pinned Git blob: {rel}")
+              filter_noise.append(rel)
+          for offset in range(0, len(filter_noise), 100):
+              subprocess.run(["git", "update-index", "--assume-unchanged", "--", *filter_noise[offset:offset+100]], check=True)
+          untracked = subprocess.check_output(["git", "ls-files", "--others", "--exclude-standard", "-z"])
+          if untracked.strip(b"\0"):
+              raise SystemExit("unexpected untracked files remain in the checkout")
+          status = subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=all"], text=True)
+          if status:
+              raise SystemExit("checkout is still dirty after byte verification:\n" + status)
+          print(f"Verified {len(source_files)} source files byte-for-byte.")
+          '@
+          $normalizerPath = Join-Path $env:RUNNER_TEMP 'restore_source_bytes.py'
+          [System.IO.File]::WriteAllText($normalizerPath, $normalizer)
+          python $normalizerPath
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
