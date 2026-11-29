@@ -1,0 +1,56 @@
+{
+  "gate": "B5-11",
+  "candidate": {
+    "headCommit": "745634018c260a3c120d15d1154f54a655af40e4",
+    "sourceAggregateSha256": "311630afbf6552319d27835d7a2feec145f842c780e5869fdfa0e70920d4d0b8",
+    "packSha256": "1908e42624b73bd246a65d174db513bfec5180ac7cdfdb3692e6e921021a292b",
+    "harnessDllSha256": "29620c18b76b0aab3c870d42410d4c98832ea733155803415131e11db31c8bdb",
+    "simDllSha256": "0819c4b3317fee413b301077ff36f6d968dec4eec171963f22f83d46a9881092",
+    "headTree": "4b4024c002a7708c16b122dc6cf47beab65dec48"
+  },
+  "buildPackSha256": "1908e42624b73bd246a65d174db513bfec5180ac7cdfdb3692e6e921021a292b",
+  "sameHostSequential": true,
+  "host": {
+    "runner": "GitHub Actions 1000010889",
+    "image": "macos15",
+    "platform": "macOS-15.8.2-arm64-arm-64bit",
+    "machine": "arm64",
+    "cpu": "Apple M1 (Virtual)"
+  },
+  "thresholds": {
+    "meanTickMsMax": 4.0,
+    "gcPauseMsPerTickMax": 16.0,
+    "viewFigureP95Diagnostic": 600
+  },
+  "cohorts": [
+    {
+      "cohort": "natural",
+      "status": "complete",
+      "seedCount": 20,
+      "censoredSeeds": 0,
+      "measuredTicks": 1500000,
+      "pooledMeanTickMs": 2.1737848,
+      "pooledGcPauseMsPerTick": 0.014151926666666667,
+      "viewFigureSamples": 11884,
+      "viewFigureP95NearestRank": 9212,
+      "tickLimitPass": true,
+      "gcLimitPass": true,
+      "viewP95Over600Diagnostic": true
+    },
+    {
+      "cohort": "grant-e5",
+      "status": "complete",
+      "seedCount": 20,
+      "censoredSeeds": 0,
+      "measuredTicks": 1500000,
+      "pooledMeanTickMs": 2.44072475,
+      "pooledGcPauseMsPerTick": 0.018746894666666666,
+      "viewFigureSamples": 11621,
+      "viewFigureP95NearestRank": 8797,
+      "tickLimitPass": true,
+      "gcLimitPass": true,
+      "viewP95Over600Diagnostic": true
+    }
+  ],
+  "status": "pass"
+}
