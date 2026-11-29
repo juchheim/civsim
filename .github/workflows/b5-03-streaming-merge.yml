@@ -1,0 +1,231 @@
+name: B5-03 streaming shard remerge
+
+on:
+  push:
+    branches: ['codex/e5-b5-03-stream-merge-20261129']
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: b5-03-streaming-merge
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.config.outputs.matrix }}
+      source_run_id: ${{ steps.config.outputs.source_run_id }}
+      candidate_head: ${{ steps.config.outputs.candidate_head }}
+      preflight_only: ${{ steps.config.outputs.preflight_only }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Load stream-merge request
+        id: config
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          request=json.loads(Path("docs/MVP/balance/b5-03-stream-merge-request.json").read_text())
+          platforms={"macos-15":"macos-15", "windows-2025":"windows-2025"}
+          preflight=bool(request["preflight_only"])
+          if preflight:
+            p=request["preflight_platform"]
+            if p not in platforms: raise SystemExit(f"invalid preflight platform: {p}")
+            rows=[{"platform":p,"runner":platforms[p],"shard":0}]
+          else:
+            rows=[]
+            for i in range(100):
+              rows.append({"platform":"macos-15","runner":"macos-15","shard":i})
+              rows.append({"platform":"windows-2025","runner":"windows-2025","shard":i})
+          output=os.environ["GITHUB_OUTPUT"]
+          with open(output,"a") as f:
+            f.write("source_run_id="+str(request["source_run_id"])+"\n")
+            f.write("candidate_head="+request["candidate_head"]+"\n")
+            f.write("preflight_only="+str(preflight).lower()+"\n")
+            f.write("matrix="+json.dumps({"include":rows},separators=(",",":"))+"\n")
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: b5-03-frozen-inputs
+          run-id: ${{ steps.config.outputs.source_run_id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/b5-frozen
+      - name: Validate frozen inputs and candidate identity
+        shell: bash
+        env:
+          CANDIDATE_HEAD: ${{ steps.config.outputs.candidate_head }}
+          SOURCE_RUN_ID: ${{ steps.config.outputs.source_run_id }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          freeze=json.loads((Path(os.environ["RUNNER_TEMP"])/"b5-frozen/freeze.json").read_text())
+          if freeze["head"] != os.environ["CANDIDATE_HEAD"]:
+            raise SystemExit("request candidate HEAD does not match the source run freeze")
+          if not os.environ["SOURCE_RUN_ID"].isdigit():
+            raise SystemExit("source_run_id must be numeric")
+          print(json.dumps(freeze,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: b5-03-stream-frozen-inputs
+          path: ${{ runner.temp }}/b5-frozen
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+  validate-shards:
+    needs: prepare
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: workflow
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.candidate_head }}
+          path: candidate
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: b5-03-stream-frozen-inputs
+          path: ${{ runner.temp }}/b5-frozen
+      - uses: actions/download-artifact@v4
+        with:
+          name: b5-03-${{ matrix.platform }}-${{ matrix.shard }}
+          run-id: ${{ needs.prepare.outputs.source_run_id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/b5-shard
+      - name: Validate one shard and write compact summary
+        shell: bash
+        env:
+          SOURCE_RUN_ID: ${{ needs.prepare.outputs.source_run_id }}
+          PLATFORM: ${{ matrix.platform }}
+          SHARD_INDEX: ${{ matrix.shard }}
+          ARTIFACT_NAME: b5-03-${{ matrix.platform }}-${{ matrix.shard }}
+        run: |
+          set -euo pipefail
+          python workflow/docs/MVP/balance/tools/b5_03_stream_validate_shard.py \
+            --candidate-root candidate --freeze-root "$RUNNER_TEMP/b5-frozen" \
+            --shard-root "$RUNNER_TEMP/b5-shard" --summary-out "$RUNNER_TEMP/summary/summary.json" \
+            --source-run-id "$SOURCE_RUN_ID" --platform "$PLATFORM" \
+            --shard-index "$SHARD_INDEX" --artifact-name "$ARTIFACT_NAME"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: b5-03-verified-${{ matrix.platform }}-${{ matrix.shard }}
+          path: ${{ runner.temp }}/summary/summary.json
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
+
+  aggregate:
+    if: ${{ needs.prepare.outputs.preflight_only == 'false' }}
+    needs: [prepare, validate-shards]
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [macos-15, windows-2025]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: workflow
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.candidate_head }}
+          path: candidate
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: b5-03-stream-frozen-inputs
+          path: ${{ runner.temp }}/b5-frozen
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: b5-03-verified-${{ matrix.platform }}-*
+          path: ${{ runner.temp }}/verified-shards
+          merge-multiple: false
+      - name: Aggregate compact shard records
+        shell: bash
+        env:
+          SOURCE_RUN_ID: ${{ needs.prepare.outputs.source_run_id }}
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          set -euo pipefail
+          python workflow/docs/MVP/balance/tools/b5_03_stream_merge_aggregate.py \
+            --candidate-root candidate --freeze-root "$RUNNER_TEMP/b5-frozen" \
+            --summary-root "$RUNNER_TEMP/verified-shards" \
+            --output-root "$RUNNER_TEMP/merged/$PLATFORM" \
+            --platform "$PLATFORM" --source-run-id "$SOURCE_RUN_ID"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: b5-03-stream-merged-${{ matrix.platform }}
+          path: ${{ runner.temp }}/merged/${{ matrix.platform }}
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
+
+  compare:
+    if: ${{ needs.prepare.outputs.preflight_only == 'false' }}
+    needs: [prepare, aggregate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: workflow
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.candidate_head }}
+          path: candidate
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: b5-03-stream-frozen-inputs
+          path: ${{ runner.temp }}/b5-frozen
+      - uses: actions/download-artifact@v4
+        with:
+          name: b5-03-stream-merged-macos-15
+          path: ${{ runner.temp }}/merged/macos-15
+      - uses: actions/download-artifact@v4
+        with:
+          name: b5-03-stream-merged-windows-2025
+          path: ${{ runner.temp }}/merged/windows-2025
+      - name: Compare every per-tick checksum against the reviewed manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          python workflow/docs/MVP/balance/tools/b5_03_stream_compare.py \
+            --candidate-root candidate --freeze-root "$RUNNER_TEMP/b5-frozen" \
+            --mac-index "$RUNNER_TEMP/merged/macos-15/replay-index.json" \
+            --windows-index "$RUNNER_TEMP/merged/windows-2025/replay-index.json" \
+            | tee "$RUNNER_TEMP/comparison.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: b5-03-stream-comparison
+          path: ${{ runner.temp }}/comparison.txt
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
