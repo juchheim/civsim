@@ -16,10 +16,10 @@
 
 - The matching Mac and Windows shard 0 cohorts completed all ten matches, replay verification, and checkpoint restore/resume checks; the per-tick cross-platform comparison found zero differences across all 1,560 checks per seed. See [shard 0 evidence](m12-e5-9-b5-03-shard0-early-parity-2026-11-29/README.md).
 - Mac shard 14 passed the pinned streaming validator for all ten replay/checkpoint records. See [shard 14 validation](m12-e5-9-b5-03-shard14-validation-2026-11-29/README.md).
-- A fresh status-link audit found all 17 links in the non-human closeout status resolve.
+- A fresh status-link audit found all 18 links in the final closeout status resolve.
 
 ## Scope and remaining distinction
 
 The full 1,000-seed replay/checkpoint merge on each host and the all-seed per-tick Windows-versus-Mac comparison were **not run**. The original acceptance target remains recorded as the technical benchmark; this closeout is an owner-approved pass for the partial evidence and time constraint, not a claim that the full protocol completed. This disposition waives no unrelated E5 gate.
 
-The human comprehension study remains pending and still gates final selector exposure and promotion.
+The human comprehension study was later reported passed by the owner on 2026-11-29; see [the study disposition](m12-e5-12-human-comprehension-study-owner-reported-pass-2026-11-29.md). The 50 E5 catalog rows were already numeric, and release builds accept `--chapter=fief`; Discovery remains the default chapter.

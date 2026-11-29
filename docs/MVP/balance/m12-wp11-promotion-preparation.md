@@ -1,5 +1,7 @@
 # WP-E5-11 atomic promotion preparation
 
+**Historical process status — 2026-11-29:** all 50 E5 era-5 catalog rows are already `numeric` in the current integrated tree by prior owner direction. The applicable technical gates and owner-reported human comprehension gate are closed in [the final E5 closeout](m12-e5-nonhuman-closeout-status-2026-11-29.md). This helper remains for future staged promotions; it intentionally refuses the current E5 tree because it requires all 50 source rows to remain `draft`.
+
 `tools/prepare_e5_promotion.py` prepares a review artifact for the eventual all-50-row E5 status change. It requires a complete schema-1 manifest attesting acceptance for every E5 project ID, accepted numeric values, and accepted evidence references. It refuses incomplete or malformed input and refuses to overwrite an existing output directory.
 
 The helper copies the supplied content tree into a new output directory, changes only the 50 E5 catalog `status: draft` fields to `status: numeric` in that copy, and writes a patch and provenance report. It does not change the source content, infer acceptance, create an acceptance manifest, edit numeric values, or apply the patch to the working tree.
