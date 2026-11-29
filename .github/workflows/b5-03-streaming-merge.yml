@@ -33,7 +33,9 @@ jobs:
           import json, os
           from pathlib import Path
           request=json.loads(Path("docs/MVP/balance/b5-03-stream-merge-request.json").read_text())
-          platforms={"macos-15":"macos-15", "windows-2025":"windows-2025"}
+          # Mac shard validation is file/hash-only; use Ubuntu for the Mac
+          # artifact so the remerge does not compete with the live Mac cohort.
+          platforms={"macos-15":"ubuntu-latest", "windows-2025":"windows-2025"}
           preflight=bool(request["preflight_only"])
           if preflight:
             p=request["preflight_platform"]
