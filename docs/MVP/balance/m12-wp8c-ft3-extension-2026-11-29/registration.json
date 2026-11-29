@@ -1,0 +1,68 @@
+{
+  "collisionAudit": {
+    "exactTokenCollisions": 0,
+    "filesScanned": 1081,
+    "sources": [
+      "/private/tmp/e5-a4a5-tuning-20261128/docs/MVP/balance",
+      "/private/tmp/e5-final-a1-acceptance-20261129/docs/MVP/balance",
+      "/private/tmp/e5-ft3-current-20261129"
+    ]
+  },
+  "combinedAcceptanceRule": {
+    "additionalGates": "No furnace-attributed clearing, no material-accounting residuals, no run errors or pin drift. Preserve and report all censored and failed rows; never impute.",
+    "fuel": "Preserve the existing <12 charcoal-demand-season censor rule and <=5% shortage rate; censored pairs do not count toward the 40 valid pairs.",
+    "minimumValidMatchedPairs": 40,
+    "noThresholdChange": true,
+    "workShare": "Every mature rolling 12-season treatment window must remain <=15%; any eligible pair with any measured window above 15% fails the gate."
+  },
+  "extension": {
+    "manifest": "manifest.json",
+    "manifestSha256": "7da27e15b75eae61196bf96445935d9d5205c227ac64c77dd85036c097acea2e",
+    "outputRoot": "/private/tmp/e5-ft3-current-20261129/output/r2-extension",
+    "runner": "run_ft3_extension.py",
+    "runnerChange": "Only fixed cohort size changed from 40 to 10, with the validation error message templated to match. Scenario, parser, all thresholds, and acceptance checks are unchanged.",
+    "runnerSha256": "f03e463cbff866d38dd2a2b9ffcdd366d18a41b3a47636a51cf4176fcabccff3",
+    "seedCount": 10,
+    "seeds": [
+      38059816,
+      38094728,
+      38145902,
+      38313986,
+      38348435,
+      38366190,
+      38612432,
+      38760904,
+      38797702,
+      38920679
+    ],
+    "sourceRunner": "tools/wp_e5_5_ft3_cohort.py",
+    "sourceRunnerSha256": "8bc5676a1f74549e0373cdf2b0eb5e0db52ecfcb8f586982c7ad4df2b7d498d1"
+  },
+  "parentCohort": {
+    "analysisPath": "/private/tmp/e5-ft3-current-20261129/output/r1/analysis.json",
+    "analysisSha256": "9076aab39b78bf01257b102297aa32001df1416ba179af23cc6bf62d9fd0362d",
+    "censoredPairs": 5,
+    "manifestPath": "/private/tmp/e5-ft3-current-20261129/manifest.json",
+    "manifestSha256": "0b6dfd0bd7baba49f4507344588554ef8c624f4dd59f4f9b786295a8e5dea8eb",
+    "registeredSeeds": 40,
+    "validPassingPairs": 35
+  },
+  "purpose": "Complete at least 40 valid matched F-T3 pairs under the unchanged every-window 15% work-share gate after the original fresh cohort had five pre-defined censored pairs.",
+  "registeredUtc": "2026-11-29T08:56:42Z",
+  "sampling": {
+    "candidate_frame": {
+      "inclusive_max": 38999999,
+      "inclusive_min": 38000000
+    },
+    "collision_audit": {
+      "candidate_collisions": 0,
+      "distinct_files_scanned": 1081
+    },
+    "method": "Simple random sample without replacement; sorted ascending for execution.",
+    "rng": "Python random.Random",
+    "rng_seed": 20261130,
+    "screening": "No geography, outcome, exposure, or progress screening. Exact-token collision audit performed before execution."
+  },
+  "schema": "civsim.wp-e5-5-ft3-extension-registration/v1",
+  "status": "registered-before-extension-runs"
+}
