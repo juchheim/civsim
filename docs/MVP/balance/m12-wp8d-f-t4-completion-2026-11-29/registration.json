@@ -1,0 +1,64 @@
+{
+  "acceptanceRule": "docs/MVP/balance/m12-wp8d-f-t4-acceptance-tolerances-2026-11-28.md; minimum 72/80 complete matched pairs; all frozen population and capacity tolerances unchanged.",
+  "candidate": {
+    "harnessDllSha256": "6460e1bccdc25caf8fe790f4a8cfcffa7dc0858b7529f7058eab61ba983e9182",
+    "headCommit": "745634018c260a3c120d15d1154f54a655af40e4",
+    "packSha256": "1908e42624b73bd246a65d174db513bfec5180ac7cdfdb3692e6e921021a292b",
+    "runnerSha256": "b16be3327a297bd468539f2bbffd5bf9bcfb2713ab9caf64c1155557fcc1d31c",
+    "simDllSha256": "7963c29269e759e17d8c6f1e989644955ac1302bdd26b3de18429e4ff0c316de",
+    "sourceAggregateSha256": "311630afbf6552319d27835d7a2feec145f842c780e5869fdfa0e70920d4d0b8"
+  },
+  "purpose": "Complete the frozen F-T4 minimum of 72 valid matched pairs without screening by outcome or world geography.",
+  "registeredUtc": "2026-11-29T14:30:00Z",
+  "run": {
+    "arms": [
+      "agr11",
+      "control_no_agr11"
+    ],
+    "manifest": "minimum-completion-manifest.json",
+    "manifestSha256": "38a2e75305969f0ea080434d1d36d6db8ae268f99ce78c805fc804d240f5843d",
+    "minutes": 180,
+    "outputRoot": "/private/tmp/e5-ft4-minimum-completion-20261129"
+  },
+  "schema": "civsim.wp-e5-5-ft4-minimum-completion/v1",
+  "selection": {
+    "fallbackSeedsInFixedOrder": [
+      52281266,
+      52394570,
+      52483324,
+      52629670,
+      52730633,
+      52829133,
+      52919571,
+      52999930
+    ],
+    "method": "Take the first two seed pairs in fixed order from the already registered, previously unstarted partition 7. No geography, progress, outcome, or metric screening.",
+    "selectedSeeds": [
+      52100493,
+      52219606
+    ],
+    "stopRule": "Run selected pairs against both arms. If fewer than two valid pairs result, continue in the recorded fallback order until 72/80 valid pairs are available or the roster is exhausted."
+  },
+  "sourceCohort": {
+    "fullRegisteredSeedCount": 80,
+    "partitionCount": 8,
+    "partitionIndex": 7,
+    "path": "/private/tmp/e5-ft4-recovery-20261129/source-manifest.json",
+    "seedsInFixedOrder": [
+      52100493,
+      52219606,
+      52281266,
+      52394570,
+      52483324,
+      52629670,
+      52730633,
+      52829133,
+      52919571,
+      52999930
+    ],
+    "sha256": "7e6c1337c4bc11d50651a15bb3e18c240e983e159c595f3463b6a59b07f9fcdc",
+    "unstartedPartitionPath": "/private/tmp/e5-ft4-recovery-20261129/shard-07-manifest.json",
+    "unstartedPartitionSha256": "44895a600ee308aa850912f6a6212698fb3df1092e1cf9110550b1b9858151d9"
+  },
+  "status": "registered-before-completion-runs"
+}

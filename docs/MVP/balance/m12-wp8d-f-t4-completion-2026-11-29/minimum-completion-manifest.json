@@ -1,0 +1,39 @@
+{
+  "acceptanceRule": "m12-wp8d-f-t4-acceptance-tolerances-2026-11-28.md",
+  "arms": [
+    "agr11",
+    "control_no_agr11"
+  ],
+  "minutes": 180,
+  "pins": {
+    "harnessDllSha256": "6460e1bccdc25caf8fe790f4a8cfcffa7dc0858b7529f7058eab61ba983e9182",
+    "headCommit": "745634018c260a3c120d15d1154f54a655af40e4",
+    "packSha256": "1908e42624b73bd246a65d174db513bfec5180ac7cdfdb3692e6e921021a292b",
+    "runnerSha256": "b16be3327a297bd468539f2bbffd5bf9bcfb2713ab9caf64c1155557fcc1d31c",
+    "simDllSha256": "7963c29269e759e17d8c6f1e989644955ac1302bdd26b3de18429e4ff0c316de",
+    "sourceAggregateSha256": "311630afbf6552319d27835d7a2feec145f842c780e5869fdfa0e70920d4d0b8"
+  },
+  "protocol": "WP-E5-5/F-T4",
+  "runs": [
+    {
+      "arm": "agr11",
+      "focusCiv": 1,
+      "seed": 52100493
+    },
+    {
+      "arm": "control_no_agr11",
+      "focusCiv": 1,
+      "seed": 52100493
+    },
+    {
+      "arm": "agr11",
+      "focusCiv": 0,
+      "seed": 52219606
+    },
+    {
+      "arm": "control_no_agr11",
+      "focusCiv": 0,
+      "seed": 52219606
+    }
+  ]
+}
