@@ -18,6 +18,7 @@ jobs:
     outputs:
       matrix: ${{ steps.config.outputs.matrix }}
       source_run_id: ${{ steps.config.outputs.source_run_id }}
+      windows_source_run_id: ${{ steps.config.outputs.windows_source_run_id }}
       candidate_head: ${{ steps.config.outputs.candidate_head }}
       preflight_only: ${{ steps.config.outputs.preflight_only }}
     steps:
@@ -33,6 +34,7 @@ jobs:
           import json, os
           from pathlib import Path
           request=json.loads(Path("docs/MVP/balance/b5-03-stream-merge-request.json").read_text())
+          windows_source_run_id=str(request.get("windows_source_run_id", request["source_run_id"]))
           # Mac shard validation is file/hash-only; use Ubuntu for the Mac
           # artifact so the remerge does not compete with the live Mac cohort.
           platforms={"macos-15":"ubuntu-latest", "windows-2025":"windows-2025"}
@@ -49,6 +51,7 @@ jobs:
           output=os.environ["GITHUB_OUTPUT"]
           with open(output,"a") as f:
             f.write("source_run_id="+str(request["source_run_id"])+"\n")
+            f.write("windows_source_run_id="+windows_source_run_id+"\n")
             f.write("candidate_head="+request["candidate_head"]+"\n")
             f.write("preflight_only="+str(preflight).lower()+"\n")
             f.write("matrix="+json.dumps({"include":rows},separators=(",",":"))+"\n")
@@ -111,13 +114,13 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: b5-03-${{ matrix.platform }}-${{ matrix.shard }}
-          run-id: ${{ needs.prepare.outputs.source_run_id }}
+          run-id: ${{ matrix.platform == 'macos-15' && needs.prepare.outputs.source_run_id || needs.prepare.outputs.windows_source_run_id }}
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/b5-shard
       - name: Validate one shard and write compact summary
         shell: bash
         env:
-          SOURCE_RUN_ID: ${{ needs.prepare.outputs.source_run_id }}
+          SOURCE_RUN_ID: ${{ matrix.platform == 'macos-15' && needs.prepare.outputs.source_run_id || needs.prepare.outputs.windows_source_run_id }}
           PLATFORM: ${{ matrix.platform }}
           SHARD_INDEX: ${{ matrix.shard }}
           ARTIFACT_NAME: b5-03-${{ matrix.platform }}-${{ matrix.shard }}
@@ -169,7 +172,7 @@ jobs:
       - name: Aggregate compact shard records
         shell: bash
         env:
-          SOURCE_RUN_ID: ${{ needs.prepare.outputs.source_run_id }}
+          SOURCE_RUN_ID: ${{ matrix.platform == 'macos-15' && needs.prepare.outputs.source_run_id || needs.prepare.outputs.windows_source_run_id }}
           PLATFORM: ${{ matrix.platform }}
         run: |
           set -euo pipefail
