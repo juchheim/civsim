@@ -29,6 +29,8 @@
     "metadataSha256AtRegistration": "2595aa293b05c59866b720af4e89b9f55250a4f5135f8a1a08d09c167b5ad72c",
     "runnerMetadataPath": "/private/tmp/e5-ft4-recovery-20261129/shard-07/runner.json"
   },
+  "launcherSha256": "eb40cba5557ec1cd10b29cf33cd7b013b72cc9fd92c1c3dbb10ca627905d243b",
+  "manifestSha256": "42c3b438c69334a9275ad2932eeb47e1594302c8936c27e3ad3916d102f27481",
   "purpose": "Execution-only repartition of the already preregistered fixed-order fallback seeds to reduce serial wall time. No seed, focus seat, arm, horizon, threshold, or metric is changed.",
   "registeredUtc": "2026-11-29T11:23:33Z",
   "schema": "civsim.wp-e5-5-ft4-fallback-parallel-registration/v1",
