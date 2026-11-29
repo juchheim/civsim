@@ -13,7 +13,9 @@ For B5-11 acceptance, each of the natural and E5-granted 20-seed cohorts must in
 
 ## Current figure-budget behavior
 
-The 600-figure-per-civilization value is a **diagnostic threshold, not an enforced runtime cap**. `MatchFrame.Reserve` preallocates the intended scale (about 2,400 total / 600 per civilization), but `FrameBuilder.FillFigures` requests capacity for every economy figure and the frame arrays grow when needed. No 1:5 view downsampling was added: first measure p95 counts, and only consider a view-only representation change if the recorded p95 exceeds 600. Simulation population remains 1:1.
+The 600-figure-per-civilization value remains a view diagnostic and is now enforced by the renderer at regional zoom (camera distance above 38 map units). `world_builder.gd` counts figures by civilization and selects an evenly spaced deterministic subset of at most 600 for each civilization. Close zoom keeps every figure. `MatchFrame`, simulation population, combat, and checkpoint data remain 1:1; the cap affects only actor meshes submitted to the regional view.
+
+The view cohort's `view_figure_count` remains the uncapped `MatchFrame` count so it can report total simulation-side figures. The Godot benchmark now reports the actual post-LOD rendered figure count separately. On the frozen 9,428-figure late-game view, the regional renderer displayed 1,800 figures across three civilizations (600 each). FPS remained about 21 on the M4 sample; profiling shows burn and feast rig work dominates render-tick time. The 600-per-civilization budget is met, and no minimum-FPS acceptance threshold is defined by this protocol.
 
 The B5-11 wrapper pins source, pack, Harness/Sim DLLs, manifests, runner, and provenance helper, but it does not hash the selected `dotnet` host binary or identify the CPU model. The Harness sidecar records runtime framework, OS, and architecture. Preserve `dotnet --info` and host model/load notes for both cohorts, and run them sequentially on the same otherwise idle machine.
 

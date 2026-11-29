@@ -1,0 +1,53 @@
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+Metal 3.2 - Forward+ - Using Device #0: Apple - Apple M4 (Apple9)
+
+2026-11-29 07:37:53.928 Godot[88183:60390328] +[IMKClient subclass]: chose IMKClient_Modern
+M7a low-poly world built: { &"trees": 8572, "instances_vegetation": 73479, "multimesh_groups_vegetation": 373, "instances_settlement": 16056, "multimesh_groups_settlementprops": 513, &"figures": 9428, "instances_actor": 19482, "multimesh_groups_actors": 424, &"animals": 1074, "instances_herd": 1630, "multimesh_groups_herds": 74, "instances_deposit": 583, "multimesh_groups_deposits": 208, &"instances": 73479, &"ms_terrain": 514, &"ms_rivers_borders": 103, &"ms_vegetation": 613, &"ms_people": 610, &"ms_multimesh": 0 }
+M7A benchmark ready: Z2, overlay=none, 9428 figures, live 1x simulation (paused=True), 2s warm-up + 15s measurement.
+2026-11-29 07:39:31.985 Godot[88183:60390328] +[IMKInputSession subclass]: chose IMKInputSession_Modern
+M7A_PERF zoom=Z2 overlay=none sample=1 figures=9428 rendered_figures=1800 simulation_paused=True tick_advance=0 seconds=15.04 frames=314 avg_fps=20.9 min_1s_fps=19.8 min_1s_max_process_ms=9.82 min_1s_max_frame_gap_ms=62.79 min_1s_max_apply_ms=0.00 min_1s_max_render_tick_ms=9.67 min_1s_max_hud_ms=0.04 min_1s_max_session_ms=0.00 render_objects=4096 render_primitives=4430988 draw_calls=2770 frame_updates=1 avg_frame_update_ms=183.95 max_frame_update_ms=183.95
+M7A_RENDER_TICK_PROFILE tick_us=9644 parts={ "monument": 70, "burn_sync": 198, "burn_update": 3907, "feast_sync": 4127, "feast_update": 116, "dog_update": 2, "farm_update": 1 }
+Screenshot Ok: /tmp/e5-regional-figure-cap-2026-11-29.png
+WARNING: 1 RID of type "CanvasItem" was leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2733)
+WARNING: Shader uses global parameter texture 'burn_map', but it was removed at some point. Material will not display correctly.
+   at: update_textures (servers/rendering/renderer_rd/storage_rd/material_storage.cpp:920)
+WARNING: Shader uses global parameter texture 'burn_map', but it was removed at some point. Material will not display correctly.
+   at: update_textures (servers/rendering/renderer_rd/storage_rd/material_storage.cpp:920)
+WARNING: Shader uses global parameter texture 'burn_map', but it was removed at some point. Material will not display correctly.
+   at: update_textures (servers/rendering/renderer_rd/storage_rd/material_storage.cpp:920)
+WARNING: Shader uses global parameter texture 'burn_map', but it was removed at some point. Material will not display correctly.
+   at: update_textures (servers/rendering/renderer_rd/storage_rd/material_storage.cpp:920)
+WARNING: Shader uses global parameter texture 'burn_map', but it was removed at some point. Material will not display correctly.
+   at: update_textures (servers/rendering/renderer_rd/storage_rd/material_storage.cpp:920)
+WARNING: Shader uses global parameter texture 'burn_map', but it was removed at some point. Material will not display correctly.
+   at: update_textures (servers/rendering/renderer_rd/storage_rd/material_storage.cpp:920)
+WARNING: Shader uses global parameter texture 'burn_map', but it was removed at some point. Material will not display correctly.
+   at: update_textures (servers/rendering/renderer_rd/storage_rd/material_storage.cpp:920)
+WARNING: Shader uses global parameter texture 'burn_map', but it was removed at some point. Material will not display correctly.
+   at: update_textures (servers/rendering/renderer_rd/storage_rd/material_storage.cpp:920)
+WARNING: Shader uses global parameter texture 'burn_map', but it was removed at some point. Material will not display correctly.
+   at: update_textures (servers/rendering/renderer_rd/storage_rd/material_storage.cpp:920)
+WARNING: Shader uses global parameter texture 'burn_map', but it was removed at some point. Material will not display correctly.
+   at: update_textures (servers/rendering/renderer_rd/storage_rd/material_storage.cpp:920)
+ERROR: 8 shaders of type SceneForwardClusteredShaderRD were never freed
+   at: ~ShaderRD (servers/rendering/renderer_rd/shader_rd.cpp:1236)
+ERROR: 3 shaders of type ParticlesShaderRD were never freed
+   at: ~ShaderRD (servers/rendering/renderer_rd/shader_rd.cpp:1236)
+WARNING: 14 RIDs of type "UniformBuffer" were leaked.
+   at: _free_rids (servers/rendering/rendering_device.cpp:8686)
+WARNING: 170 RIDs of type "VertexArray" were leaked.
+   at: _free_rids (servers/rendering/rendering_device.cpp:8686)
+WARNING: 862 RIDs of type "VertexBuffer" were leaked.
+   at: _free_rids (servers/rendering/rendering_device.cpp:8686)
+WARNING: 10 RIDs of type "Texture" were leaked.
+   at: finalize (servers/rendering/rendering_device.cpp:8900)
+WARNING: 481 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 16 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+ERROR: 431 RID allocations of type 'N10RendererRD11MeshStorage4MeshE' were leaked at exit.
+ERROR: 14 RID allocations of type 'N10RendererRD15MaterialStorage8MaterialE' were leaked at exit.
+ERROR: 11 RID allocations of type 'N10RendererRD15MaterialStorage6ShaderE' were leaked at exit.
+ERROR: 5 RID allocations of type 'N10RendererRD14TextureStorage7TextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.

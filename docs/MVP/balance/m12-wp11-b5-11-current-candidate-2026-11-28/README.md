@@ -1,6 +1,6 @@
 # B5-11 performance cohort — current closeout candidate
 
-**Result:** both 20-seed cohorts meet the measured tick-time and GC-pause limits. The late-Fief renderer check completed on the frozen candidate and confirms a substantial view-budget excess (9,428 rendered figures at Z2, 20.6 average FPS, 9.53 ms render tick). B5-11 remains open until that excess is addressed.
+**Result:** both 20-seed cohorts meet the measured tick-time and GC-pause limits. The post-fix regional renderer sample meets the 600-figure-per-civilization view budget: 9,428 simulation figures were represented by 1,800 rendered figures across three civilizations at Z2. The renderer sample averaged 20.9 FPS (19.8 minimum one-second FPS), so the view budget is closed without claiming a frame-rate improvement. Burn/feast rig updates dominate the measured render tick. The visual cap does not change simulation figures or combat.
 
 ## Frozen inputs and evidence
 
@@ -24,4 +24,4 @@ The respective tick limits are 4 ms and GC limits are 16 ms per measured tick. T
 
 ## Next validation
 
-The natural cohort's maximum observed view had 10,935 figures at seed `31220586`, civilization 1, season 519. The late-Fief renderer benchmark was run in an isolated Godot worktree with that seed, viewer 1, start minute 130, zoom Z2, and a 15-second sample. The result and shutdown diagnostics are recorded in [`renderer-benchmark-2026-11-29.txt`](renderer-benchmark-2026-11-29.txt). The sample confirms the view-budget excess and leaves B5-11 open for a view-only rendering optimization and remeasurement. The 600-figure value remains a diagnostic rather than an automated threshold.
+The natural cohort's maximum observed view had 10,935 figures at seed `31220586`, civilization 1, season 519. The baseline renderer sample is [`renderer-benchmark-2026-11-29.txt`](renderer-benchmark-2026-11-29.txt). After the regional view cap, the same seed/viewer/start minute/zoom received a 15-second remeasurement. Its full raw output is in [`renderer-benchmark-after-cap-2026-11-29.txt`](renderer-benchmark-after-cap-2026-11-29.txt), SHA-256 `c61e53c9dd1e91f88920b7ccb2647c6a66e46af7301098a8054e64d8f4ab329b`. The renderer-only code is commit `58475f2c6d3dfa7d0e1ff8818f21d54f0fc6dd7f`, tree `89d2f226fc3c7c9a10f27aff97d9acd1a01cf750`, source/content/game aggregate `07abbf4e4b72e297631aa9af07c89b630c078938975677bf55fd955760eaa5f1`; numeric pack remains `1908e42624b73bd246a65d174db513bfec5180ac7cdfdb3692e6e921021a292b`. Simulation source and harness are unchanged from the natural and E5-granted cohorts. The game passes Debug and Release builds with 0 warnings/errors. Godot's post-sample shutdown resource warnings remain recorded in the raw output and do not affect the timed sample.

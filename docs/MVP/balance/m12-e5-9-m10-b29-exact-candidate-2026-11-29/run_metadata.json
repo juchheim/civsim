@@ -1,0 +1,43 @@
+{
+  "candidate": {
+    "head": "745634018c260a3c120d15d1154f54a655af40e4",
+    "source_aggregate_sha256": "311630afbf6552319d27835d7a2feec145f842c780e5869fdfa0e70920d4d0b8",
+    "tree": "4b4024c002a7708c16b122dc6cf47beab65dec48"
+  },
+  "command": [
+    "dotnet",
+    "src/CivSim.Harness/bin/Release/net10.0/CivSim.Harness.dll",
+    "ai",
+    "--pack",
+    "/private/tmp/e5-technical-diagnostics-20261128-r1/numeric-e5.pack",
+    "--mode",
+    "fief",
+    "--check-b29",
+    "--seeds",
+    "40",
+    "--first-seed",
+    "1803141515",
+    "--minutes",
+    "64",
+    "--observation-minutes",
+    "100"
+  ],
+  "completed_local": "2026-11-29T08:54:27-0600",
+  "exit_code": 0,
+  "harness_sha256": "6460e1bccdc25caf8fe790f4a8cfcffa7dc0858b7529f7058eab61ba983e9182",
+  "pack_sha256": "1908e42624b73bd246a65d174db513bfec5180ac7cdfdb3692e6e921021a292b",
+  "protocol": {
+    "capture_minutes": 64,
+    "forecasts_within_15_percent": "155/155",
+    "horizon_censored": 0,
+    "median_relative_error_percent": 2.6,
+    "mirrored_matches": 80,
+    "missing_at_capture": 0,
+    "observation_minutes": 100,
+    "result": "PASS",
+    "seeds": 40
+  },
+  "raw_output_sha256": "15e1010320ff9716b35c12b31e71a589e4066c7f176d8290270b32428df545aa",
+  "sim_sha256": "7963c29269e759e17d8c6f1e989644955ac1302bdd26b3de18429e4ff0c316de",
+  "started_local": "2026-11-29T07:57:27-0600"
+}

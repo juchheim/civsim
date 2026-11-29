@@ -1,0 +1,3 @@
+== B29: KEY-4 forecast fidelity (AI forecast sampled at own KEY-3; 40 seeds, capture 64 min, observe 100 min)
+  B29: 155/155 forecasts within 15%; median 2.6 %; sampled 155 AI seats; missing at capture 0; KEY-4 horizon-censored 0
+B29 PASS

@@ -15,6 +15,7 @@ Natural exposure remains absent: all 28 currently completed matches in the regis
 - Release Harness / Sim SHA-256: `6460e1bccdc25caf8fe790f4a8cfcffa7dc0858b7529f7058eab61ba983e9182` / `7963c29269e759e17d8c6f1e989644955ac1302bdd26b3de18429e4ff0c316de`
 - Release test assembly SHA-256: `602cbf715c36d39d7b5fc8bf8c4ba095d335ee0a13e2ad19010380896b22dfff`
 - Focused result: 18 passed, 0 failed, 0 skipped, 14 seconds. The raw test output is preserved in [focused-tests.log](m12-e5-8-f-t5-controlled-fixtures-2026-11-29/focused-tests.log), SHA-256 `45d437b7f93ccf3c726dbb26bfc4cba51b584e9c8091b2a23b8c8bc774d2b881`.
+- Qualifying-siege rerun on 2026-11-29: the same focused filter passed 18/18 on candidate `745634018c260a3c120d15d1154f54a655af40e4`. The passing `Powder_backed_cannon_breaches_with_paid_shot_and_captures_after_storm` test runs an actual Fief investment through paid cannon fire, breach, storm, and capture. This is a controlled integrated siege test; it does not establish that ordinary AI matches naturally acquire siege equipment.
 
 Command:
 
