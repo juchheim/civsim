@@ -3,6 +3,8 @@ name: B5-03 streaming shard remerge
 on:
   push:
     branches: ['codex/e5-b5-03-stream-merge-20261129']
+    paths:
+      - 'docs/MVP/balance/b5-03-stream-merge-request.json'
 
 permissions:
   actions: read
