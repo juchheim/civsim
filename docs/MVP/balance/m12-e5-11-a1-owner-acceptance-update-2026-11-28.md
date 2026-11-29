@@ -2,9 +2,9 @@
 
 ## Decision
 
-After Astra's fresh review found no evidence-backed A1 gameplay fix, the owner explicitly accepted an A1 result of **at least 73% as reported** as passing for the E5 release. This supersedes the earlier owner-approved 74% floor recorded in [the original Astra disposition](m12-e5-11-a1-astra-review-2026-11-28.md) and [the near-miss record](m12-e5-11-a1-owner-accepted-near-miss-2026-11-26.md).
+After Astra's fresh review found no evidence-backed A1 gameplay fix, the owner explicitly accepted an A1 result reported as **at least 74%** as passing for the E5 release. The report displays whole-number win percentages: the historical result of 59/80 = 73.75% rounds to 74% and is accepted under this owner instruction. This supersedes the earlier 73% wording in this update and matches the owner-approved 74% floor recorded in [the original Astra disposition](m12-e5-11-a1-astra-review-2026-11-28.md) and [the near-miss record](m12-e5-11-a1-owner-accepted-near-miss-2026-11-26.md).
 
-The harness's nominal **80%** threshold is unchanged. Raw outcomes and nominal gate classifications remain as recorded; this is an owner-approved E5 acceptance criterion, not a statistical reclassification or a change to the harness.
+The harness's nominal **80%** threshold is unchanged. Raw outcomes and nominal gate classifications remain as recorded; this is an owner-approved E5 acceptance criterion, not a statistical reclassification or a change to the harness. Apply the approved floor to the report's rounded whole-number percentage.
 
 ## Current E5 candidate disposition
 
@@ -14,7 +14,7 @@ A fresh, pinned M10 cohort on `07eee0922a4cba624d0c77ea63a8202bc0ef6718` reporte
 
 The measured run is recorded in [the r2 M10 validation report](m12-e5-11-a1-fit-m10-2026-11-28-r2/README.md), with raw-output SHA-256 `810cf2a0b62c4652ffd74a9ec5f696c113957206c0500bdac0b44928d41d8426` and metadata SHA-256 `2a777e9c974fc21bf13f7b9a80a4de0dd30b181e53606d151ac9a32df6a8fe98`.
 
-The historical `c3aa4e063244748ffb1f951050ded4003ce8262a` result remains **59/80 = 73.75%**, rounded and classified by the harness as a nominal failure against 80%. Its recorded E5 owner-approved pass is valid under both the former 74% floor and the newly approved 73% floor. Do not change the historical raw output or label it a nominal pass.
+The historical `c3aa4e063244748ffb1f951050ded4003ce8262a` result remains **59/80 = 73.75%**, displayed as **74%** and classified by the harness as a nominal failure against 80%. Its recorded E5 owner-approved pass is valid under the owner's rounded-74% acceptance. Do not change the historical raw output or label it a nominal pass.
 
 ## Scope
 
