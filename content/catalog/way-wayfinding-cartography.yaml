@@ -138,10 +138,15 @@ projects:
     name: Triangulation Survey
     era: 7
     type: M
-    status: draft
+    status: numeric
     requires: [WAY-10, NUM-11]
     effects:
-      - {kind: prose, text: "National surveys: Reveal: full terrain in own territory; planners place infrastructure optimally."}
+      - {kind: reveal, text: "Full terrain of the civilization own territory; never a rival (no omniscience)."}
+      - {kind: mod, stat: infrastructure_efficiency, op: mult, value: 1.15, note: "Surveyed roads, canals and rail lines: labor /1.15 on top of NUM-07 (P)"}
+      - {kind: planner, text: "Planners place roads, canals and rail lines on surveyed ground at lower cost."}
+    practice: [{action: scout, share: 100}]
+    flavor: "The map is measured, not guessed."
+    moment: "A chain is stretched across a valley and a theodolite checks it."
   - id: WAY-12
     name: "Aerial Survey & Radar"
     era: 8

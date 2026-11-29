@@ -145,10 +145,18 @@ projects:
     name: Canning
     era: 7
     type: M
-    status: draft
+    status: numeric
+    cost: 128000
+    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 64000 x M 1."
     requires: [FOD-10, MET-14]
     effects:
-      - {kind: prose, text: "Preserved food lasts years: famine −50%; army and explorer range ×2."}
+      - {kind: good, id: G-CANNED}
+      - {kind: mod, stat: famine_loss, op: mult, value: 0.5, note: "preserved food lasts years (P)"}
+      - {kind: mod, stat: army_supply_range, op: mult, value: 2.0, note: "armies and explorers carry canned food (P)"}
+      - {kind: cap, cap: food, mult: 1.05, take: 0.6, note: "doc 09 §5 target 1.05^0.6"}
+    practice: [{action: preserve, share: 100}]
+    flavor: "Food that waits for a hungry year."
+    moment: "A tin is opened at sea and the meat is fresh."
   - id: FOD-12
     name: Refrigeration
     era: 8

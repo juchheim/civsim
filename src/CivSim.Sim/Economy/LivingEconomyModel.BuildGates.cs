@@ -49,6 +49,22 @@ public enum BuildWhy : byte
     NeedsOreSupply, ArsenalInProgressElsewhere, ArsenalPreferredElsewhere, ArsenalStoneSupply,
     // Discovery (appended): the atmospheric engine needs a coal supply and a use for its power.
     NeedsCoal, EngineNotNeeded, NeedsCoalCamp, CokeNotNeeded, NeedsPower, AlternativeBuilt, HospitalNotNeeded, NoScholarsHere,
+    // Industry (appended): a mill or converter with no iron to work.
+    MillNotNeeded,
+    // Rail (appended): the line needs rails in store, a bridge over a river on it, and is not wanted near the capital.
+    NeedsRails, NeedsBridge, RailNotNeeded,
+    // Wire (appended): a cable station needs cable in store, a harbor and a colony to link; a telegraph is not wanted near the capital.
+    NeedsCable, WireNotNeeded,
+    // Sea (appended): a coaling station is wanted only at an overseas colony.
+    StationNotNeeded,
+    // The factory town (appended): no new factory starts in a bust year; a terrace block is wanted only in a crowded town.
+    BustNoStart, HousingNotNeeded, GasNotNeeded,
+    // Public health (appended): a sewer or a pump house is wanted where people are packed close.
+    SanitationNotNeeded,
+    // Mind and state (appended): a school or museum is wanted where its people are.
+    InstituteNotNeeded,
+    // War (appended): a battery or an ironclad needs a harbor and, for the ship, steel plate; neither is wanted in a small port.
+    NeedsSteelPlate, PortNotNeeded,
 }
 
 /// <summary>The first rule that stops a structure, with its number (people needed, tiles, routes) and the project that would lift it.</summary>
@@ -295,6 +311,16 @@ public sealed partial class LivingEconomyModel
                 if (WonderOwnerCiv(kind) >= 0) return Stop(BuildCause.Taken, BuildWhy.WonderHeldElsewhere);
                 if (!WonderWanted(s, kind)) return Stop(BuildCause.Taken, BuildWhy.NotLargestTown);
                 return MasterMasonHeads(s.Id) > 0 ? BuildGate.Pass : Stop(BuildCause.Requires, BuildWhy.NeedsMasterMason);
+            case IronStructure.GreatExhibitionHall:
+                // BLD-17 (docs/MVP/41 §5.5): a Wonder of plate glass and wrought iron; master labor (master masons, STN-13); one in the world, in the realm's largest Town.
+                if (!IndustryChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
+                if (!(gate = Built()).Open) return gate;
+                if (!(gate = Town()).Open) return gate;
+                if (!Done(civ, "BLD-17")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "BLD-17");
+                if (!Done(civ, "STN-13")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "STN-13");
+                if (WonderOwnerCiv(kind) >= 0) return Stop(BuildCause.Taken, BuildWhy.WonderHeldElsewhere);
+                if (!WonderWanted(s, kind)) return Stop(BuildCause.Taken, BuildWhy.NotLargestTown);
+                return MasterMasonHeads(s.Id) > 0 ? BuildGate.Pass : Stop(BuildCause.Requires, BuildWhy.NeedsMasterMason);
             case IronStructure.CathedralSchool:
                 if (!FiefChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
                 if (!(gate = Built()).Open) return gate;
@@ -348,9 +374,180 @@ public sealed partial class LivingEconomyModel
                 if (includeAppetite && !ArsenalWantedFor(civ)) return Stop(BuildCause.NotNeeded, BuildWhy.PowderNotNeeded);
                 if (includeAppetite && !IsPreferredArsenalSite(s)) return Stop(BuildCause.NotNeeded, BuildWhy.ArsenalPreferredElsewhere);
                 return BuildGate.Pass;
+            case IronStructure.WattEngine:
+                // NRG-07 (docs/MVP/41 §5.1): an Industry-only engine; with the atmospheric engine at most two to a town in all; wanted like the first engine.
+                if (!IndustryChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
+                if (EngineCount(s) >= MaxEnginesPerTown) return Stop(BuildCause.Cap, BuildWhy.AtLimit, MaxEnginesPerTown);
+                if (!(gate = Town()).Open) return gate;
+                if (!Done(civ, "NRG-07")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "NRG-07");
+                if (!(gate = Size(EngineMinPopulation)).Open) return gate;
+                if (!CoalObtainable(s)) return Stop(BuildCause.Requires, BuildWhy.NeedsCoal);
+                if (includeAppetite && !EngineWanted(s)) return Stop(BuildCause.NotNeeded, BuildWhy.EngineNotNeeded);
+                return BuildGate.Pass;
+            case IronStructure.CoalingStation:
+            {
+                // SEA-18 (docs/MVP/41 §5.2): a bunker at a harbor or an overseas colony, one to a town; a colony is where steamships have none of their own, so it is the one wanted.
+                if (!IndustryChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
+                if (!(gate = Built()).Open) return gate;
+                if (!Done(civ, "SEA-18")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "SEA-18");
+                if (IronWorksCount(s, IronStructure.Harbor) == 0 && !IsColony(s)) return Stop(BuildCause.Requires, BuildWhy.NeedsHarbor);
+                if (includeAppetite && !IsColony(s)) return Stop(BuildCause.NotNeeded, BuildWhy.StationNotNeeded);
+                return BuildGate.Pass;
+            }
+            case IronStructure.TerraceBlock:
+            {
+                // BLD-18 (docs/MVP/41 §5.3): one block of terraced housing to a Town or City; wanted when the town has filled its housing.
+                if (!IndustryChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
+                if (!(gate = Built()).Open) return gate;
+                if (!(gate = Town()).Open) return gate;
+                if (!Done(civ, "BLD-18")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "BLD-18");
+                if (includeAppetite && Population(s.Id) * 10 < HousingCap(s).FloorToInt() * 9) return Stop(BuildCause.NotNeeded, BuildWhy.HousingNotNeeded);
+                return BuildGate.Pass;
+            }
+            case IronStructure.Gasworks:
+            {
+                // FIR-13 (docs/MVP/41 §5.3): one gasworks to a town with coal to burn; wanted in a City or a town that already smokes with mills and factories.
+                if (!IndustryChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
+                if (!(gate = Built()).Open) return gate;
+                if (!(gate = Town()).Open) return gate;
+                if (!Done(civ, "FIR-13")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "FIR-13");
+                if (!CoalObtainable(s)) return Stop(BuildCause.Requires, BuildWhy.NeedsCoal);
+                if (includeAppetite && s.Civic is not { Tier: >= 2 } && FactoryCount(s) + PuddlingCount(s) + ConverterCount(s) == 0) return Stop(BuildCause.NotNeeded, BuildWhy.GasNotNeeded);
+                return BuildGate.Pass;
+            }
+            case IronStructure.SewerSystem:
+            case IronStructure.Waterworks:
+            {
+                // MED-12 and MED-16 (docs/MVP/41 §5.4): one to a Town or City; a pump house also needs an engine with power to spare; both are wanted where people are packed close.
+                if (!IndustryChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
+                bool sewer = kind == IronStructure.SewerSystem;
+                string project = sewer ? "MED-12" : "MED-16";
+                if (!(gate = Built()).Open) return gate;
+                if (!(gate = Town()).Open) return gate;
+                if (!Done(civ, project)) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, project);
+                if (!sewer && (EngineCount(s) == 0 || SteamPowerHours(s) < WaterworksPower)) return Stop(BuildCause.Requires, BuildWhy.NeedsPower);
+                if (includeAppetite && Population(s.Id) < SanitationAppetitePeople) return Stop(BuildCause.NotNeeded, BuildWhy.SanitationNotNeeded);
+                return BuildGate.Pass;
+            }
+            case IronStructure.Polytechnic:
+            case IronStructure.Museum:
+            {
+                // LRN-15 and ART-11 (docs/MVP/41 §5.5): one to a Town (a museum to a City); wanted where there is a school's worth of people, and a polytechnic where engines or factories run.
+                if (!IndustryChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
+                bool museum = kind == IronStructure.Museum;
+                string project = museum ? "ART-11" : "LRN-15";
+                if (!(gate = Built()).Open) return gate;
+                if (!(gate = Town()).Open) return gate;
+                if (!Done(civ, project)) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, project);
+                if (museum && s.Civic is not { Tier: >= 2 }) return Stop(BuildCause.Size, BuildWhy.NeedsCity);
+                if (includeAppetite && (museum ? Population(s.Id) < 200 : EngineCount(s) + FactoryCount(s) == 0)) return Stop(BuildCause.NotNeeded, BuildWhy.InstituteNotNeeded);
+                return BuildGate.Pass;
+            }
+            case IronStructure.CoastalBattery:
+            case IronStructure.Ironclad:
+            {
+                // DEF-11 and SEA-17 (docs/MVP/41 §5.7): one to a harbor Town; the battery needs its four guns manned, the ship its crew of eight and steel plate in store.
+                if (!IndustryChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
+                bool ship = kind == IronStructure.Ironclad;
+                string project = ship ? "SEA-17" : "DEF-11";
+                if (!(gate = Built()).Open) return gate;
+                if (!(gate = Town()).Open) return gate;
+                if (IronWorksCount(s, IronStructure.Harbor) == 0) return Stop(BuildCause.Requires, BuildWhy.NeedsHarbor);
+                if (!Done(civ, project)) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, project);
+                int crew = ship ? IroncladCrew : BatteryCrew;
+                if (s.Metal is not { } wm || wm.IronSoldiersSupplied < crew) return Stop(BuildCause.Requires, BuildWhy.NeedsSoldiers, crew);
+                if (ship && Stock(s, SlotOf("G-STEEL")) < IroncladSteel) return Stop(BuildCause.Materials, BuildWhy.NeedsSteelPlate, IroncladSteel.FloorToInt());
+                if (includeAppetite && Population(s.Id) < 120) return Stop(BuildCause.NotNeeded, BuildWhy.PortNotNeeded);
+                return BuildGate.Pass;
+            }
+            case IronStructure.TelegraphLine:
+            {
+                // COM-12 (docs/MVP/41 §5.2): poles from a town to its capital over land; one to a town, wanted where the walk beats the free Overreach distance.
+                if (!IndustryChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
+                if (!(gate = Built()).Open) return gate;
+                if (!IsMember(s, civ)) return Stop(BuildCause.Taken, BuildWhy.NotMember);
+                if (!Done(civ, "COM-12")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "COM-12");
+                int capital = CapitalOf(civ);
+                if (capital < 0 || capital == s.Id) return Stop(BuildCause.Site, BuildWhy.IsCapital);
+                if (!LandConnected(_settlements[capital].SiteTile, s.SiteTile)) return Stop(BuildCause.Site, BuildWhy.NoLandRoute);
+                if (includeAppetite && WalkingTiles(_settlements[capital].SiteTile, s.SiteTile) <= _civic.OverreachFree) return Stop(BuildCause.NotNeeded, BuildWhy.WireNotNeeded);
+                return BuildGate.Pass;
+            }
+            case IronStructure.CableStation:
+            {
+                // COM-19 (docs/MVP/41 §5.2): a station at the harbor of an overseas colony, paid in cable; one to a town.
+                if (!IndustryChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
+                if (!(gate = Built()).Open) return gate;
+                if (!Done(civ, "COM-19")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "COM-19");
+                if (IronWorksCount(s, IronStructure.Harbor) == 0) return Stop(BuildCause.Requires, BuildWhy.NeedsHarbor);
+                if (!IsColony(s)) return Stop(BuildCause.Site, BuildWhy.WireNotNeeded);
+                if (Stock(s, IndustrySlot(IndustryGood.Cable)) < Fix64.FromInt(CableLengths)) return Stop(BuildCause.Materials, BuildWhy.NeedsCable, CableLengths);
+                return BuildGate.Pass;
+            }
+            case IronStructure.Railway:
+            {
+                // TRN-12 (docs/MVP/41 §5.2): a line from a town to its capital, paid in rails, one to a town.
+                if (!IndustryChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
+                if (!(gate = Built()).Open) return gate;
+                if (!IsMember(s, civ)) return Stop(BuildCause.Taken, BuildWhy.NotMember);
+                if (!Done(civ, "TRN-12")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "TRN-12");
+                int capital = CapitalOf(civ);
+                if (capital < 0 || capital == s.Id) return Stop(BuildCause.Site, BuildWhy.IsCapital);
+                if (!LandConnected(_settlements[capital].SiteTile, s.SiteTile)) return Stop(BuildCause.Site, BuildWhy.NoLandRoute);
+                if (RiversOnLink(s) > 0 && IronWorksCount(s, IronStructure.Bridge) == 0) return Stop(BuildCause.Requires, BuildWhy.NeedsBridge);
+                int tiles = RailTiles(s);
+                if (RealmRails(civ) < Fix64.FromInt(tiles)) return Stop(BuildCause.Materials, BuildWhy.NeedsRails, tiles);
+                if (includeAppetite && !RailWanted(s)) return Stop(BuildCause.NotNeeded, BuildWhy.RailNotNeeded);
+                return BuildGate.Pass;
+            }
+            case IronStructure.PuddlingMill:
+                // MET-14 (docs/MVP/41 §5.1): an Industry-only mill in a Town with a forge, coal and a power source, wanted where iron is smelted or held.
+                if (!IndustryChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
+                if (!(gate = Built()).Open) return gate;
+                if (!(gate = Town()).Open) return gate;
+                if (!Done(civ, "MET-14")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "MET-14");
+                if (!(gate = Size(FactoryMinPopulation)).Open) return gate;
+                if (s.Metal is not { Forges: > 0 }) return Stop(BuildCause.Requires, BuildWhy.NeedsForge);
+                if (!CoalObtainable(s)) return Stop(BuildCause.Requires, BuildWhy.NeedsCoal);
+                if (MillPower(s).Available <= Fix64.Zero) return Stop(BuildCause.Requires, BuildWhy.NeedsPower);
+                if (CivWorksCount(civ, IronStructure.PuddlingMill) >= MaxPuddlingMills) return Stop(BuildCause.Cap, BuildWhy.AtLimit, MaxPuddlingMills);
+                if (includeAppetite && !PuddlingMillWanted(s)) return Stop(BuildCause.NotNeeded, BuildWhy.MillNotNeeded);
+                return BuildGate.Pass;
+            case IronStructure.BessemerConverter:
+                // MET-15 (docs/MVP/41 §5.1): beside a puddling mill, in an Industry match, at most two to a civilization.
+                if (!IndustryChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
+                if (!(gate = Built()).Open) return gate;
+                if (!(gate = Town()).Open) return gate;
+                if (!Done(civ, "MET-15")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "MET-15");
+                if (PuddlingCount(s) == 0) return Stop(BuildCause.Requires, BuildWhy.NeedsMill);
+                if (!CoalObtainable(s)) return Stop(BuildCause.Requires, BuildWhy.NeedsCoal);
+                if (CivWorksCount(civ, IronStructure.BessemerConverter) >= MaxConverters) return Stop(BuildCause.Cap, BuildWhy.AtLimit, MaxConverters);
+                if (includeAppetite && !ConverterWanted(s)) return Stop(BuildCause.NotNeeded, BuildWhy.MillNotNeeded);
+                return BuildGate.Pass;
+            case IronStructure.SteamSawmill:
+                // WOD-11 (docs/MVP/41 §5.1): an Industry-only sawmill driven by steam, so it needs no river; one to a town, wanted where no mill-driven sawmill stands.
+                if (!IndustryChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
+                if (!(gate = Built()).Open) return gate;
+                if (!(gate = Town()).Open) return gate;
+                if (!Done(civ, "WOD-11")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "WOD-11");
+                if (!(gate = Size(EngineMinPopulation)).Open) return gate;
+                if (SteamPowerHours(s) <= Fix64.Zero) return Stop(BuildCause.Requires, BuildWhy.NeedsPower);
+                if (includeAppetite && IronWorksCount(s, IronStructure.Sawmill) > 0) return Stop(BuildCause.NotNeeded, BuildWhy.MillNotNeeded);
+                return BuildGate.Pass;
+            case IronStructure.GeneratorHouse:
+                // NRG-08 (docs/MVP/41 §5.1): a generator beside a fired engine; one to a town, three to a civilization; wanted wherever a running engine can spare the power.
+                if (!IndustryChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
+                if (!(gate = Built()).Open) return gate;
+                if (!(gate = Town()).Open) return gate;
+                if (!Done(civ, "NRG-08")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "NRG-08");
+                if (EngineCount(s) == 0 || SteamPowerHours(s) < GeneratorPowerUnits) return Stop(BuildCause.Requires, BuildWhy.NeedsPower);
+                if (!CoalObtainable(s)) return Stop(BuildCause.Requires, BuildWhy.NeedsCoal);
+                if (CivWorksCount(civ, IronStructure.GeneratorHouse) >= MaxGenerators) return Stop(BuildCause.Cap, BuildWhy.AtLimit, MaxGenerators);
+                return BuildGate.Pass;
             case IronStructure.AtmosphericEngine:
                 // NRG-06 (docs/MVP/38 §5.1): a Discovery-only engine, at most two to a town, wanted where coal can be had and the power or the pumping has a use.
                 if (!DiscoveryChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
+                if (IndustryChain && Done(civ, "NRG-07")) return Stop(BuildCause.NotNeeded, BuildWhy.EngineNotNeeded); // the Watt engine takes over (41 §5.1)
                 if (!(gate = Built(MaxEnginesPerTown)).Open) return gate;
                 if (!(gate = Town()).Open) return gate;
                 if (!Done(civ, "NRG-06")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "NRG-06");
@@ -408,6 +605,7 @@ public sealed partial class LivingEconomyModel
                 if (!(gate = Town()).Open) return gate;
                 if (!Done(civ, "MEC-10")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "MEC-10");
                 if (!(gate = Size(FactoryMinPopulation)).Open) return gate;
+                if (BustYear(civ)) return Stop(BuildCause.NotNeeded, BuildWhy.BustNoStart); // TRD-12: no new factory starts in a bust
                 return MillPower(s).Available > Fix64.Zero ? BuildGate.Pass : Stop(BuildCause.Requires, BuildWhy.NeedsPower);
             case IronStructure.Galleon:
                 // SEA-13 (docs/MVP/38 §5.2): a harbor town with a crew of six fed soldiers lays down a galleon.

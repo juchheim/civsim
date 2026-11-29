@@ -165,10 +165,14 @@ projects:
     name: Secular Humanism
     era: 7
     type: I
-    status: draft
+    status: numeric
     requires: [BEL-12, INQ-08]
     effects:
-      - {kind: prose, text: "Reason-based ethics: Insight +10%; Cohesion less tied to faith."}
+      - {kind: mod, stat: insight_total, op: mult, value: 1.1, note: "reason-based ethics (P)"}
+      - {kind: rule, text: "Secular humanism loosens faith hold on Cohesion both ways: faith gives less and costs less."}
+    practice: [{action: ritual, share: 100}]
+    flavor: "Conscience without a creed."
+    moment: "A lecture hall argues late into the night."
   - id: BEL-14
     name: Human Rights
     era: 8

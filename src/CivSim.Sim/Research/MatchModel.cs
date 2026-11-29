@@ -38,6 +38,8 @@ public sealed class MatchModel : ISimModel
         research.Guidance = Guidance;
         politics.Guidance = Guidance;
         source.FreeFolk = politics;
+        // Only an Industry match carries a Dominion clock (docs/MVP/43 D18): every older chapter keeps its own endings and its bytes.
+        if (research.Rules.IsIndustry) Dominion = new DominionClock(economy.CivilizationCount);
         Legends = new LegendSystem(research.Seed, economy, research);
         politics.Legends = Legends;
         economy.LegendDeedObserver = (figure, deed, points, detail) => Legends.NoteDeed(figure, (LegendDeed)deed, points, detail);
@@ -56,6 +58,8 @@ public sealed class MatchModel : ISimModel
     public AiSystem? Ai { get; }
     /// <summary>The Legends of the match (docs/MVP/40). Scored, recorded, saved (an optional snapshot trailer), hashed into the match checksum, and read by the economy, the fighters and the frame.</summary>
     public LegendSystem Legends { get; }
+    /// <summary>The Dominion clock (docs/MVP/43 §8.1a): the victory by land, for any civilization. Null outside the Industry chapter.</summary>
+    public DominionClock? Dominion { get; }
 
     /// <summary>
     /// A standard four-civilization match on the world generated from <paramref name="seed"/>. Civilization 0 is the
@@ -87,7 +91,7 @@ public sealed class MatchModel : ISimModel
         if (!controls.IsEmpty && controls.Length != profiles.Length) throw new ArgumentException("One control per civilization.", nameof(controls));
         for (int c = 0; c < controls.Length; c++)
             if (controls[c].Kind == ControlKind.Ai) profiles[c] = controls[c].Spec.Archetype;
-        var economy = new LivingEconomyModel(seed, EconomyContent.FromPack(pack), world, profiles, gentleStart, rules.Mode) { MaxEra = rules.EconomyMaxEra, IronChain = rules.IsIron, FiefChain = rules.IsFief, DiscoveryChain = rules.IsDiscovery };
+        var economy = new LivingEconomyModel(seed, EconomyContent.FromPack(pack), world, profiles, gentleStart, rules.Mode) { MaxEra = rules.EconomyMaxEra, IronChain = rules.IsIron, FiefChain = rules.IsFief, DiscoveryChain = rules.IsDiscovery, IndustryChain = rules.IsIndustry };
         var source = new LivingEconomySource(economy, world, generated, catalog, profiles);
         var setups = new ResearchCivSetup[profiles.Length];
         for (int c = 0; c < setups.Length; c++)
@@ -131,7 +135,7 @@ public sealed class MatchModel : ISimModel
     /// KEY-4, or the chapter countdown after the first rival does (there is no year cap; a chapter in which nobody completes the keystone has no end, MatchEnd.Open). Pass the human's civilization, or -1 for a headless match.
     /// A pure function of the checksummed research state, so every replay and restore agrees on it.
     /// </summary>
-    public MatchEnd EndOfMatch(int humanSeat = -1) => MatchEnd.Evaluate(Research, humanSeat);
+    public MatchEnd EndOfMatch(int humanSeat = -1) => MatchEnd.Evaluate(Research, humanSeat, Dominion);
 
     public void Step(long tick, ReadOnlySpan<Command> commands)
     {
@@ -157,6 +161,7 @@ public sealed class MatchModel : ISimModel
             foreach ((int civ, string project) in _wonders) Research.AwardWonderBuilt(civ, Research.Catalog.IndexOf(project));
             Research.OnSeasonEnd(tick);
             Politics.OnSeasonEnd(tick);
+            Dominion?.OnSeasonEnd(Politics.Territory, (int)(tick / ResearchSystem.SeasonTicks));
             Legends.OnSeasonEnd((int)(tick / ResearchSystem.SeasonTicks));
             Economy.InvalidateIronOreSupplierAssignments();
             Ai?.OnSeasonEnd(tick);
@@ -171,6 +176,7 @@ public sealed class MatchModel : ISimModel
         Politics.Hash(ref hasher);
         Ai?.Hash(ref hasher);
         Guidance.Hash(ref hasher);
+        Dominion?.Hash(ref hasher);
         if (Legends.HasState) Legends.Hash(ref hasher); // the Legends change the match from phase L2; a match with none keeps an older checksum
         return hasher.Finish();
     }
@@ -191,6 +197,7 @@ public sealed class MatchModel : ISimModel
             writer.Write((byte)Rules.Mode);
         }
         Legends.WriteOptionalTrailer(writer);
+        Dominion?.WriteTrailer(writer); // Industry only; between the Legends and the guidance trailer, so each older reader meets the bytes it knows
         Guidance.WriteOptionalTrailer(writer);
     }
 
@@ -206,6 +213,7 @@ public sealed class MatchModel : ISimModel
                 throw new InvalidDataException("The snapshot was not written by a match of this chapter mode.");
         }
         Legends.ReadOptionalTrailer(reader);
+        Dominion?.ReadTrailer(reader);
         Guidance.ReadOptionalTrailer(reader);
     }
 }

@@ -75,7 +75,7 @@ public sealed partial class ResearchSystem : IResearchView
     private readonly Fix64 _eraLag, _diffusionStep, _diffusionFloor, _eraBoon, _calibration;
     private readonly int[] _slotWeight = new int[CivResearch.SlotCount];
     private readonly int _statCommons, _statElder, _roleElder, _rolePriest, _roleScribe, _statScribe, _statPriest, _statRoleInsight, _roleScholar, _statScholar, _statScribeLearning, _statMecNrgCost, _statWritingRoleOutput, _statDiffusionDiscount, _wonderLibrary;
-    private readonly int _statProjectCost, _statInqProjectCost, _statInsightTotal; // INQ-08, NUM-11 (Discovery)
+    private readonly int _statProjectCost, _statInqProjectCost, _statInsightTotal, _statSchool, _statChmMetCost; // INQ-08, NUM-11 (Discovery), LRN-10 (Industry)
     private readonly int _lrn09, _dip09;
 
     /// <summary>DIP-09: whether civilization <c>a</c> keeps a resident embassy with <c>b</c> (set by the match from diplomacy; null means every contacted rival counts, as before DIP-09 was modelled).</summary>
@@ -124,6 +124,8 @@ public sealed partial class ResearchSystem : IResearchView
         _statProjectCost = catalog.StatIndex("project_cost");            // INQ-08 (Discovery)
         _statInqProjectCost = catalog.StatIndex("inq_project_cost");     // NUM-11 (Discovery)
         _statInsightTotal = catalog.StatIndex("insight_total");          // INQ-08 (Discovery)
+        _statChmMetCost = catalog.StatIndex("chm_met_research_cost");   // INQ-10 (Industry)
+        _statSchool = catalog.StatIndex("school_commons_insight");       // LRN-10 (Industry): only in towns whose schools have their teachers
         _statWritingRoleOutput = catalog.StatIndex("writing_role_output"); // COM-09
         _statDiffusionDiscount = catalog.StatIndex("diffusion_discount"); // COM-10
         _wonderLibrary = catalog.IndexOf("LRN-06");
@@ -198,6 +200,7 @@ public sealed partial class ResearchSystem : IResearchView
     public int DoneCount(int civ) { int n = 0; foreach (bool d in _civs[civ].Done) if (d) n++; return n; }
     public int DoneInEra(int civ, int era) => _civs[civ].DoneByEra[era];
     public Fix64 Progress(int civ, int project) => _civs[civ].Progress[project];
+    internal void FixtureAddMasteryLegacy(int civ, Fix64 amount) => _civs[civ].MasteryLegacy += amount;
     internal void FixtureAddKnowHow(int civ, int lineage, Fix64 amount) => _civs[civ].KnowHow[lineage] += amount;
     public Fix64 KnowHow(int civ, int lineage) => _civs[civ].KnowHow[lineage];
     public Fix64 KnowHowApplied(int civ, int project) => _civs[civ].KnowHowApplied[project];
@@ -309,6 +312,7 @@ public sealed partial class ResearchSystem : IResearchView
             Fix64 extra = Fix64.One;
             if (_statProjectCost >= 0) extra *= c.ModMult[_statProjectCost];
             if (_statInqProjectCost >= 0 && def.Id.StartsWith("INQ-", StringComparison.Ordinal)) extra *= c.ModMult[_statInqProjectCost];
+            if (_statChmMetCost >= 0 && (def.Id.StartsWith("CHM-", StringComparison.Ordinal) || def.Id.StartsWith("MET-", StringComparison.Ordinal))) extra *= c.ModMult[_statChmMetCost]; // INQ-10
             if (extra != Fix64.One) discount = Fix64.Max(_diffusionFloor, discount * extra);
         }
         if (knowers > 0 || discount != Fix64.One) cost = cost * discount;
@@ -830,6 +834,7 @@ public sealed partial class ResearchSystem : IResearchView
         Fix64 spectacleLift = Fix64.One + (civ.SpectacleElderMult - Fix64.One) * spectacleShare;
         Fix64 effective = (inputs.Adults + _elderCommons * lmElder * spectacleLift * inputs.Elders) * ties;
         Fix64 commons = _commonsCoef * FixMath.Pow(effective, _commonsExp) * lmCommons;
+        if (_statSchool >= 0) commons *= Fix64.One + (civ.ModMult[_statSchool] - Fix64.One) * inputs.TaughtShare;
 
         Fix64 roles = Fix64.Zero;
         for (int r = 0; r < _catalog.Roles.Count; r++)

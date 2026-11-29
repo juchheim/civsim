@@ -1,0 +1,55 @@
+e7-audit seeds 1..2000 (2,000 worlds, 8,000 starts)
+digest da1042163fb7b8115a6528673375194d5bd9048cd78cd9f872d307e85a54c25b
+
+== 1. Denominators and definitions ==
+worlds 2,000; starts 8,000. Static starts only: each start is a lone settlement at its start tile; no expansion, no rivals' growth, no daughter villages.
+coal tile = a land tile whose Deposit is Coal, 6,000 litres (OreLitres, Discovery and later); iron tile = Deposit Iron, 18,000 litres (6,000 x 3, the Fief reserve expansion).
+reach: E6 routine reach 35; E7 routine reach 50 (a civilization past its own KEY-7); claim radius 7 at E7. Hex distance, as the sim measures it.
+uncontested = same continent and strictly nearer this start than any other start. Walk = land tiles on the least-step passable path (a strait is not crossed).
+age = 128 seasons (32 minutes). Burn brackets are civilization-wide litres of coal a season, draft: 50, 100, 200, 400, 800.
+
+== 2. World truth per world ==
+coal tiles on the map: min 24 p10 24 p25 24 median 24 p75 24 p90 24 max 24
+iron tiles on the map: min 64 p10 64 p25 64 median 64 p75 64 p90 64 max 66
+offshore bank tiles on the map: min 8,268 p10 8,278 p25 8,282 median 8,286 p75 8,290 p90 8,294 max 8,304
+land tiles on the map: min 6,396 p10 6,396 p25 6,396 median 6,396 p75 6,396 p90 6,396 max 6,396
+worlds with no coal at all: 0.0%; no iron: 0.0%
+
+== 3. COAL reserve a start can reach (N-T2: does a basin run dry inside the age?) ==
+nearest coal tile, own continent (hex): min 2 p10 3 p25 5 median 8 p75 11 p90 15 max 35
+cumulative share of starts with own-continent coal within: <=8: 55.3%, <=16: 93.2%, <=25: 99.8%, <=35: 100.0%, <=50: 100.0%, <=70: 100.0%
+coal tiles uncontested within 35: min 0 p10 4 p25 5 median 6 p75 6 p90 7 max 12
+coal tiles uncontested within 50: min 0 p10 4 p25 6 median 6 p75 6 p90 8 max 12
+coal litres uncontested within 50 (x 6,000): min 0 p10 24,000 p25 36,000 median 36,000 p75 36,000 p90 48,000 max 72,000
+** NO uncontested coal within 35: 0.5% (38/8,000);  within 50: 0.2% (14/8,000)
+   same continent, contested or not, within 50: none for 0.0% (0/8,000)
+   no coal on the start's own continent at all: 0.0% (0/8,000)
+seasons of cover (reserve litres uncontested within 50 divided by the burn) against the 128-season age; share of starts whose reserve runs out before the age ends:
+  burn   50 L/season (needs 6,400 L over the age): short for 0.8% (66/8,000)
+  burn  100 L/season (needs 12,800 L over the age): short for 2.5% (202/8,000)
+  burn  200 L/season (needs 25,600 L over the age): short for 12.5% (998/8,000)
+  burn  400 L/season (needs 51,200 L over the age): short for 94.9% (7,588/8,000)
+  burn  800 L/season (needs 102,400 L over the age): short for 100.0% (8,000/8,000)
+(A start short at a bracket must trade, import over a contested border, take a rival's seam, or stay a coal-poor Industry civilization: N-T2 asks that it still reaches KEY-8.)
+
+== 4. IRON for wrought iron, steel, rails and rifles ==
+nearest iron tile, own continent (hex): min 2 p10 2 p25 3 median 5 p75 7 p90 9 max 20
+iron tiles uncontested within 50: min 1 p10 11 p25 15 median 16 p75 17 p90 20 max 30
+** NO uncontested iron within 50: 0.0% (0/8,000)
+
+== 5. RAIL geometry (a line is a link structure; cost grows with its length) ==
+walk steps from the start to the nearest own-continent coal tile (unreachable by land -1 excluded): min 2 p10 3 p25 5 median 8 p75 11 p90 15 max 35
+  starts with own-continent coal but no land path to it: 0.0% (0/8,000)
+walk steps to the nearest own-continent iron tile: min 2 p10 2 p25 3 median 5 p75 7 p90 9 max 20
+hex distance to the other start of the pair (mate): min 21 p10 21 p25 22 median 23 p75 24 p90 25 max 27
+  walk steps to the mate (-1 = other continent or no land path excluded): min 21 p10 21 p25 22 median 23 p75 24 p90 25 max 27
+  starts with no land path to their mate: 0.0% (0/8,000)
+cumulative share of starts whose coal is within walking distance: <=10: 69.9%, <=20: 98.0%, <=30: 99.9%, <=40: 100.0%, <=60: 100.0%
+
+== 6. OFFSHORE banks (HNT-13 trawlers) ==
+nearest water tile (hex): min 6 p10 7 p25 8 median 10 p75 13 p90 15 max 20
+bank tiles within 16 / 24 / 36 hex of the start: min 0 p10 0 p25 1 median 29 p75 82 p90 137 max 222 | min 1 p10 113 p25 224 median 340 p75 428 p90 504 max 671 | min 772 p10 1,020 p25 1,144 median 1,219 p75 1,290 p90 1,341 max 1,474
+** NO bank within 24 hex of the start: 0.0% (0/8,000); within 36: 0.0% (0/8,000)
+A bank regrows 4.8 a year to a cap of 7.2 (LivingEconomyModel.Fleet); a bank tile's sustainable yield is its growth, so trawlers at x3 take it down in months. Whether fishing out matters is a live question, not a geography one.
+
+Not measured here (needs live matches): when a Dominion share first becomes reachable; which E7 era rows post-KEY-7 Discovery rivals already read. See the WP-E7-3 report.

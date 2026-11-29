@@ -155,10 +155,20 @@ projects:
     name: Railways
     era: 7
     type: S
-    status: draft
+    status: numeric
+    cost: 153600
+    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 64000 x S 1.2."
     requires: [TRN-11, NRG-07, MET-14]
     effects:
-      - {kind: prose, text: "Build: Railway. ▸ Haul: Rail ×20; ▸ Travel: Rail ×5. *KEY-8 prerequisite.*"}
+      - {kind: build, structure: railway}
+      - {kind: unlock_action, action: lay_track}
+      - {kind: mod, stat: rail_haul, op: mult, value: 20.0, note: "all goods along a built, uncut line (replaces the canal x10 for coal) (P)"}
+      - {kind: mod, stat: rail_travel, op: mult, value: 5.0, note: "armies and parties along the same line (P)"}
+      - {kind: cap, cap: food, mult: 1.5, note: "grain reaches towns from far fields (doc 09 §5 target)"}
+      - {kind: rule, text: "A railway is a link structure from a town to its capital or its coal camp, paid in rails, labor and a coal burn per season; a line through an occupied or besieged tile is cut and carries nothing. KEY-8 prerequisite."}
+    practice: [{action: lay_track, share: 100}]
+    flavor: "Iron roads that run on schedule."
+    moment: "The first train pulls out and the whole town runs beside it."
   - id: TRN-13
     name: "Automobiles & Trucks"
     era: 8

@@ -31,25 +31,25 @@ public class ContentGoldenTests
     public void Counts_match_the_golden_numbers()
     {
         Analysis a = Analysis.Compute(Set);
-        Assert.Equal(509, a.Projects);
+        Assert.Equal(521, a.Projects);
         Assert.Equal(10, a.Keystones);
         Assert.Equal(33, a.Lineages);
-        Assert.Equal(170, a.ByTheme["craft"]);
-        Assert.Equal(161, a.ByTheme["kin"]);
-        Assert.Equal(178, a.ByTheme["reach"]);
-        Assert.Equal(new[] { 34, 59, 52, 65, 56, 49, 41, 43, 60, 50 }, a.ByEra);
+        Assert.Equal(174, a.ByTheme["craft"]);
+        Assert.Equal(165, a.ByTheme["kin"]);
+        Assert.Equal(182, a.ByTheme["reach"]);
+        Assert.Equal(new[] { 34, 59, 52, 65, 56, 49, 41, 55, 60, 50 }, a.ByEra);
         Assert.Equal(new[] { "COM-01", "FIR-01", "FOR-01", "HNT-01", "SOC-01", "STN-01", "WAY-01" }, a.Starters);
     }
 
     [Fact]
-    public void The_first_seven_eras_are_numeric_and_the_rest_are_draft()
+    public void The_first_eight_eras_are_numeric_and_the_rest_are_draft()
     {
         foreach (Project p in Set.Projects)
         {
-            bool numeric = p.Era <= 6; // E0-E4, Faith & Fief with KEY-6 (docs/MVP/27) and Discovery with KEY-7 (docs/MVP/38)
+            bool numeric = p.Era <= 7; // E0-E4, Faith & Fief with KEY-6 (docs/MVP/27), Discovery with KEY-7 (docs/MVP/38) and Industry with KEY-8 (docs/MVP/41, promoted in WP-E7-13)
             Assert.Equal(numeric ? "numeric" : "draft", p.Status);
         }
-        Assert.Equal(363, Set.Projects.Count(p => p.Status == "numeric")); // 271 through E4 + 49 E5 projects + KEY-6 + 41 E6 projects + KEY-7
+        Assert.Equal(419, Set.Projects.Count(p => p.Status == "numeric")); // 271 through E4 + 49 E5 projects + KEY-6 + 41 E6 projects + KEY-7 + 55 E7 projects + KEY-8
     }
 
     [Fact]
@@ -58,7 +58,7 @@ public class ContentGoldenTests
         Analysis a = Analysis.Compute(Set);
         Assert.Equal(new[] { 11, 28, 70, 108, 152, 173, 209, 226, 277, 337 }, a.KeystoneMeasures.Select(m => m.Closure));
         Assert.Equal(new[] { 11, 11, 17, 18, 17, 12, 10, 10, 14, 13 }, a.KeystoneMeasures.Select(m => m.InEraCritical));
-        Assert.Equal(new[] { 13, 14, 20, 21, 21, 16, 14, 14, 18, 17 }, a.KeystoneMeasures.Select(m => m.Breadth));
+        Assert.Equal(new[] { 13, 14, 20, 21, 21, 16, 14, 20, 18, 17 }, a.KeystoneMeasures.Select(m => m.Breadth));
     }
 
     [Fact]
@@ -95,7 +95,7 @@ public class ContentGoldenTests
     {
         var graph = new Graph(Set);
         Assert.Null(graph.FindCycle());
-        Assert.Equal(519, graph.Reachable().Count);
+        Assert.Equal(531, graph.Reachable().Count);
     }
 
     [Fact]
@@ -112,7 +112,7 @@ public class ContentGoldenTests
     [Fact]
     public void Cost_overrides_state_their_reason_and_the_late_project_doublings_are_exactly_twice_the_derived_cost()
     {
-        // Late projects of E0 to E3 (docs/MVP/28 §16), E4 (§7), E5 (docs/MVP/27 §6 D9) and E6 (docs/MVP/38 §6 D9) carry cost =
+        // Late projects of E0 to E3 (docs/MVP/28 §16), E4 (§7), E5 (docs/MVP/27 §6 D9) E6 (docs/MVP/38 §6 D9) and E7 (docs/MVP/41 §12 D5) carry cost =
         // 2 x EraBase x type multiplier, written as a whole number, with a cost_reason that cites the document.
         // The derived cost is the base the doubling is checked against.
         var doubled = new List<Project>();
@@ -120,12 +120,13 @@ public class ContentGoldenTests
         {
             if (p.CostOverride is not { } cost) continue;
             Assert.False(string.IsNullOrWhiteSpace(p.CostReason), $"{p.Id} overrides its cost without a cost_reason");
+            bool lateE7 = p.CostReason!.Contains("docs/MVP/41 §12 D5", StringComparison.Ordinal);
             bool lateE6 = p.CostReason!.Contains("docs/MVP/38 §6 D9", StringComparison.Ordinal);
             bool lateE5 = p.CostReason!.Contains("docs/MVP/27 §6 D9", StringComparison.Ordinal);
-            bool late16 = !lateE5 && !lateE6 && p.CostReason.Contains("docs/MVP/28 §16", StringComparison.Ordinal);
+            bool late16 = !lateE5 && !lateE6 && !lateE7 && p.CostReason.Contains("docs/MVP/28 §16", StringComparison.Ordinal);
             bool late7 = p.CostReason.Contains("docs/MVP/28 §7", StringComparison.Ordinal);
-            if (!late16 && !late7 && !lateE5 && !lateE6) continue;
-            Assert.True(late16 ? p.Era is >= 0 and <= 3 : late7 ? p.Era == 4 : lateE6 ? p.Era == 6 : p.Era == 5,
+            if (!late16 && !late7 && !lateE5 && !lateE6 && !lateE7) continue;
+            Assert.True(late16 ? p.Era is >= 0 and <= 3 : late7 ? p.Era == 4 : lateE7 ? p.Era == 7 : lateE6 ? p.Era == 6 : p.Era == 5,
                 $"{p.Id}: era {p.Era} does not match its reason: {p.CostReason}");
             Fix64 derived = Set.EraBase(p.Era)!.Value * Set.TypeMult(p.Type)!.Value;
             Fix64 twice = derived * 2;
@@ -139,6 +140,7 @@ public class ContentGoldenTests
         Assert.Equal(28, doubled.Count(p => p.CostReason!.Contains("§7", StringComparison.Ordinal)));
         Assert.Equal(7, doubled.Count(p => p.Era == 5 && p.CostReason!.Contains("D9", StringComparison.Ordinal)));
         Assert.Equal(8, doubled.Count(p => p.Era == 6 && p.CostReason!.Contains("D9", StringComparison.Ordinal)));
+        Assert.Equal(22, doubled.Count(p => p.Era == 7 && p.CostReason!.Contains("D5", StringComparison.Ordinal))); // docs/MVP/41 §12 D5
     }
 
     [Fact]
@@ -165,7 +167,7 @@ public class ContentGoldenTests
 
         ContentPack loaded = ContentPack.Load(a.Bytes);
         Assert.Equal(a.HashHex, loaded.HashHex);
-        Assert.Equal(519, loaded.List("projects").Count);
+        Assert.Equal(531, loaded.List("projects").Count);
         Assert.Equal(a.Bytes, CanonicalJson.Write(loaded.Root)); // read then write reproduces the bytes
 
         ContentValue stn01 = loaded.List("projects").First(p => p.GetString("id") == "STN-01");

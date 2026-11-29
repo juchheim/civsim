@@ -80,11 +80,13 @@ public sealed partial class PoliticsSystem
         if (other == civ) return "own harbor";
         if (!_dip.AtWar(civ, other)) return "not at war";
         if (!_economy.HasHarbor(harbor)) return "no harbor";
+        bool battery = _economy.IndustryChain && _economy.GarrisonedBattery(harbor); // DEF-11: only a fleet of ironclads closes a manned battery's harbor
+        if (battery && _economy.IroncladFleet(civ) < LivingEconomyModel.BatteryBreachFleet) return "coastal battery";
         if (IsBlockaded(harbor)) return "already blockaded";
         if (!KnowsTile(civ, _sTile[harbor])) return "unknown harbor";
         for (int s = 0; s < _sCount && origin < 0; s++)
         {
-            if (_sCiv[s] != civ || _free[s] || !_economy.CrewedGalley(s) || BlockadingFrom(s)) continue;
+            if (_sCiv[s] != civ || _free[s] || !_economy.CrewedGalley(s) || BlockadingFrom(s) || battery && !_economy.CrewedIronclad(s)) continue;
             int cost = SailFrom(civ, _sTile[s])[_sTile[harbor]];
             if (cost != int.MaxValue && (cost + 9) / 10 <= BlockadeSailReach) origin = s;
         }
@@ -116,7 +118,7 @@ public sealed partial class PoliticsSystem
         finally { _countSeaCrew = false; }
         fighters.Sort((x, y) => x.Strength != y.Strength ? y.Strength.CompareTo(x.Strength) : x.Id.CompareTo(y.Id));
         Fix64 total = Fix64.Zero;
-        int crew = _economy.CrewedGalleon(settlement) ? LivingEconomyModel.GalleonCrew : Sieges.CrewPerEngine;
+        int crew = _economy.CrewedIronclad(settlement) ? LivingEconomyModel.IroncladCrew : _economy.CrewedGalleon(settlement) ? LivingEconomyModel.GalleonCrew : Sieges.CrewPerEngine;
         for (int i = 0; i < Math.Min(crew, fighters.Count); i++) total += fighters[i].Strength;
         return total;
     }
@@ -127,7 +129,9 @@ public sealed partial class PoliticsSystem
     /// </summary>
     private int SeaDutySoldiers(int settlement)
     {
-        if (!_economy.DiscoveryChain || _countSeaCrew || _blockades.Count == 0 || !BlockadingFrom(settlement) || !_economy.CrewedGalleon(settlement)) return 0;
+        if (!_economy.DiscoveryChain || _countSeaCrew || _blockades.Count == 0 || !BlockadingFrom(settlement)) return 0;
+        if (_economy.CrewedIronclad(settlement)) return LivingEconomyModel.IroncladCrew;
+        if (!_economy.CrewedGalleon(settlement)) return 0;
         return LivingEconomyModel.GalleonCrew;
     }
 
@@ -146,7 +150,8 @@ public sealed partial class PoliticsSystem
         {
             Blockade b = _blockades[i];
             bool standing = !_free[b.Harbor] && _sCiv[b.Harbor] == b.TargetCiv && _dip.AtWar(b.Civ, b.TargetCiv) && _economy.HasHarbor(b.Harbor) &&
-                            !_free[b.Origin] && _sCiv[b.Origin] == b.Civ && _economy.CrewedGalley(b.Origin);
+                            !_free[b.Origin] && _sCiv[b.Origin] == b.Civ && _economy.CrewedGalley(b.Origin) &&
+                            (!_economy.GarrisonedBattery(b.Harbor) || _economy.IroncladFleet(b.Civ) >= LivingEconomyModel.BatteryBreachFleet && _economy.CrewedIronclad(b.Origin)); // a battery lifts a blockade an unarmored fleet holds
             if (!standing) { EndBlockade(i, 0); continue; }
             if (b.BeganSeason >= _season) continue;
 

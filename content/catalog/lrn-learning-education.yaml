@@ -125,10 +125,15 @@ projects:
     name: Public Schooling
     era: 7
     type: I
-    status: draft
+    status: numeric
     requires: [LRN-09, GOV-12]
     effects:
-      - {kind: prose, text: "Literacy for all children: Commons Insight ×1.5."}
+      - {kind: role, id: teacher}
+      - {kind: mod, stat: school_commons_insight, op: mult, value: 1.5, note: "only while each school has its teacher: weighed by the share of people in towns whose schools are taught (P)"}
+      - {kind: rule, text: "Public schooling raises Commons Insight x1.5 only in a town whose school has a teacher; an empty school has no effect."}
+    practice: [{action: teach, share: 100}]
+    flavor: "Every child learns to read."
+    moment: "A bell rings and a room of children opens their books."
   - id: LRN-11
     name: Mass Education
     era: 8
@@ -161,3 +166,17 @@ projects:
     requires: [LRN-13, MEC-15, NUM-14]
     effects:
       - {kind: prose, text: "Researcher Insight ×2; Know-how spills over to *all* slotted projects."}
+  - id: LRN-15
+    name: Polytechnic Institutes
+    era: 7
+    type: I
+    status: numeric
+    requires: [LRN-09, MEC-10]
+    effects:
+      - {kind: build, structure: polytechnic}
+      - {kind: role, id: teacher}
+      - {kind: mod, stat: engine_factory_coverage, op: mult, value: 1.1, note: "engineers and operatives in its town come trained: engine and factory coverage +10% (P)"}
+      - {kind: rule, text: "A staffed institute trains engineers and operatives and adds scholar Insight; an empty institute has no effect."}
+    practice: [{action: teach, share: 100}]
+    flavor: "Hands taught to the theory of their trade."
+    moment: "A lecturer chalks a boiler diagram under a skylight."

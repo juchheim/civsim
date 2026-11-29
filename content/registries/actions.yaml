@@ -49,3 +49,8 @@ actions:
   - {id: colonize, name: Found a colony, class: activity, introduced_era: 6}
   - {id: tend_engine, name: Tend an engine, class: activity, introduced_era: 6}
   - {id: factory_work, name: Factory work, class: activity, introduced_era: 6}
+  # E7 Industry additions (docs/MVP/41 §5).
+  - {id: roll_iron, name: Puddle and roll iron, class: activity, introduced_era: 7}
+  - {id: run_telegraph, name: Run the telegraph, class: activity, introduced_era: 7}
+  - {id: lay_track, name: Lay track, class: activity, introduced_era: 7}
+  - {id: inspect_works, name: Inspect works, class: activity, introduced_era: 7}

@@ -76,6 +76,32 @@ public sealed partial class LivingEconomyModel
         return strength;
     }
 
+    /// <summary>INQ-13's breeding theory (typed for_hus_effects x1.1), read from the effect list like <see cref="NewtonStrength"/>: every FOR and HUS effect is a tenth stronger (Industry only).</summary>
+    private Fix64 BreedingStrength(int civ)
+    {
+        if (!IndustryChain || !HasProject(civ, "INQ-13")) return Fix64.One;
+        Fix64 strength = Fix64.One;
+        for (int i = 0; i < _content.Effects.Length; i++)
+        {
+            EconomyEffect effect = _content.Effects[i];
+            if (effect.Kind == "mod" && effect.Stat == "for_hus_effects" && effect.Value is { } v && _completedProjects[civ][effect.ProjectIndex] && effect.Operation == "mult") strength *= v;
+        }
+        return strength;
+    }
+
+    private static Fix64 BreedingLift(Fix64 strength, string projectId, string? operation, Fix64 value)
+    {
+        if (strength <= Fix64.One || projectId.Length < 4 || projectId[3] != '-') return value;
+        string lineage = projectId.Substring(0, 3);
+        if (lineage is not ("FOR" or "HUS")) return value;
+        return operation switch
+        {
+            "mult" when value > Fix64.One => Fix64.One + (value - Fix64.One) * strength,
+            "pct" when value > Fix64.Zero => value * strength,
+            _ => value,
+        };
+    }
+
     // ---- COM-11: newspapers and pamphlets ------------------------------------------------------------------------------------------------------
 
     /// <summary>A settlement whose civilization has COM-11 and which runs a print shop (Discovery only).</summary>

@@ -122,11 +122,16 @@ keystones:
     era: 7
     enters: 8
     type: K
-    status: draft
+    status: numeric
     requires: [NRG-08, COM-12, TRN-12, MED-11]
-    breadth: {era: 7, min: 14}
+    breadth: {era: 7, min: 20}
     effects:
-      - {kind: prose, text: "Modern era; scale 1:250; night lights on the map."}
+      - {kind: era_advance, era: 8}
+      - {kind: legacy, text: Keystone}
+      - {kind: rule, text: "Normal keystone event and score; no free grid, people or E8 systems; the Modern era opens, with its scale 1:250 and night lights on the map when the Modern chapter exists."}
+    practice: [{action: scribe, share: 50}, {action: build, share: 50}]
+    flavor: "Light from a wire."
+    moment: "A switch is thrown and a city is lit at night."
   - id: KEY-9
     name: Digital Revolution
     era: 8

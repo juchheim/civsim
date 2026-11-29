@@ -328,6 +328,12 @@ public enum ViewEventKind : ushort
     ColonyIndependent = 78,
     /// <summary>The viewer's new settlement across the sea from its capital (TER-11, Discovery only). Settlement = it; Tile = its site.</summary>
     ColonyFounded = 79,
+    /// <summary>The mill hands of one of the viewer's towns walked out (Industry). Settlement = it; A = its run of strikes.</summary>
+    StrikeBegan = 80,
+    /// <summary>Firedamp killed miners at one of the viewer's coal camps (Industry, MIN-11). Settlement = the town; A = miners killed.</summary>
+    FiredampDeaths = 81,
+    /// <summary>A bust year began for the viewer's civilization (TRD-12, Industry). A = the year.</summary>
+    BustBegan = 82,
 }
 
 /// <summary>
@@ -360,6 +366,7 @@ public enum ChronicleKey : ushort
 
     BlockadeBegan = 111, BlockadeEnded = 112, TributeAgreed = 113, TributeEnded = 114, LeagueJoined = 115, LeagueEnded = 116,
     SettlementAbandoned = 117, SettlementRevived = 118, FiefLawIncident = 119, ColonyIndependent = 120, ColonyFounded = 121,
+    StrikeBegan = 122, FiredampDeaths = 123, BustBegan = 124,
 }
 
 /// <summary>Stable dotted names for <see cref="ChronicleKey"/> values: the keys of the front end's localisation table.</summary>
@@ -462,6 +469,9 @@ public static class ViewText
         ChronicleKey.FiefLawIncident => "chronicle.law.crime_or_dispute",
         ChronicleKey.ColonyIndependent => "chronicle.colony.independent",
         ChronicleKey.ColonyFounded => "chronicle.colony.founded",
+        ChronicleKey.StrikeBegan => "chronicle.industry.strike",
+        ChronicleKey.FiredampDeaths => "chronicle.industry.firedamp",
+        ChronicleKey.BustBegan => "chronicle.industry.bust",
         _ => "",
     };
 }

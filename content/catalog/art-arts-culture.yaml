@@ -139,10 +139,15 @@ projects:
     name: "Museums & Concert Halls"
     era: 7
     type: S
-    status: draft
+    status: numeric
     requires: [ART-10, SOC-12]
     effects:
-      - {kind: prose, text: "Build: Museum. City Cohesion +; tourism trade income."}
+      - {kind: build, structure: museum}
+      - {kind: cohesion, value: 2, scope: local_city, note: "a staffed museum (P)"}
+      - {kind: rule, text: "A museum needs staff; tourism raises trade income in a city. An empty museum has no effect."}
+    practice: [{action: teach, share: 100}]
+    flavor: "The past is kept in rooms with a roof."
+    moment: "A curator unlocks a gallery for the public."
   - id: ART-12
     name: "Photography & Cinema"
     era: 8

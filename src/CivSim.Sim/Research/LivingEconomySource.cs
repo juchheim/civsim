@@ -269,6 +269,8 @@ public sealed class LivingEconomySource : IResearchSource
         if (scholarRole >= 0) heads[scholarRole] += _economy.ScholarInsightHeads(civ); // Iron scholars; Fief university scholars receive +50%
         int monkRole = _catalog.RoleIndex("monk");
         if (monkRole >= 0) heads[monkRole] += Fix64.FromInt(_economy.MonkHeads(civ)); // Fief chapter only; zero everywhere else
+        int teacherRole = _catalog.RoleIndex("teacher");
+        if (teacherRole >= 0) heads[teacherRole] += Fix64.FromInt(_economy.TeacherHeads(civ)); // Industry chapter only; zero everywhere else
         Fix64 workers = adults + elders;
         (Fix64 insight, Fix64 roles, Fix64 knowHow) = ArchetypeScales(_archetypes[civ]);
         return new InsightInputs
@@ -280,6 +282,7 @@ public sealed class LivingEconomySource : IResearchSource
             RoleHeads = heads,
             StructureOutput = _cities[civ] * _cityInsight,
             HearthShare = workers.Raw == 0 ? Fix64.Zero : hearthAdults / workers,
+            TaughtShare = _economy.TaughtShare(civ),
             InsightScale = insight,
             RolesScale = roles,
             KnowHowScale = knowHow,
@@ -473,6 +476,12 @@ public sealed class LivingEconomySource : IResearchSource
                 if (points < 40) low++;
             }
             if (live > 0) cohesion = Fix64.FromInt(low) / live;
+        }
+        if (_economy.IndustryChain)
+        {
+            // The factory town's two ills (WP-E7-11): strikes press on Cohesion's answers, smoke on the disease answers.
+            cohesion = Fix64.Max(cohesion, _economy.FactoryUnrestShare(civ));
+            disease = Fix64.Max(disease, _economy.SmokeShare(civ));
         }
         return new UrgencySignals(famine, Fix64.Zero, disease, cohesion);
     }

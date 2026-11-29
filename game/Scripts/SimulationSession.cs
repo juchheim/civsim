@@ -65,6 +65,7 @@ public sealed class SimulationSession : IDisposable
     private int _matchEnded;
     private int _chapterSeasonsLeft = -1;
     private int _endReason;
+    private int _endCiv = -1;
     private int _replayFinished;
     private int _initialStartMinute;
     private string? _replayStatus;
@@ -235,6 +236,8 @@ public sealed class SimulationSession : IDisposable
     public int ChapterSeasonsLeft => Volatile.Read(ref _chapterSeasonsLeft);
     /// <summary>Why the match ended (a <see cref="MatchEndReason"/>), or 0 while it runs.</summary>
     public MatchEndReason EndReason => (MatchEndReason)Volatile.Read(ref _endReason);
+    /// <summary>The civilization whose keystone or Dominion ended the match, or -1 while it runs.</summary>
+    public int EndCiv => Volatile.Read(ref _endCiv);
     /// <summary>How hard the rival peoples think. It decides their behaviour, so saves and replays must carry it.</summary>
     public Difficulty Difficulty => _difficulty;
     public ChapterMode Mode => _match.Rules.Mode;
@@ -488,6 +491,7 @@ public sealed class SimulationSession : IDisposable
         MatchEnd end = Chapter();
         Volatile.Write(ref _chapterSeasonsLeft, end.CountdownRunning ? end.SeasonsLeft(_runner.Tick) : -1);
         Volatile.Write(ref _endReason, end.IsOver(_runner.Tick) ? (int)end.Reason : 0);
+        Volatile.Write(ref _endCiv, end.IsOver(_runner.Tick) ? end.Civ : -1);
     }
 
     private static EconomyArchetype[] StandardArchetypes() => new[]

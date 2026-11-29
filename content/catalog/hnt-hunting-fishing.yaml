@@ -182,10 +182,16 @@ projects:
     name: Steam Trawlers
     era: 7
     type: M
-    status: draft
+    status: numeric
+    cost: 128000
+    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 64000 x M 1."
     requires: [HNT-12, SEA-14]
     effects:
-      - {kind: prose, text: "▸ Fish ×3. Overfishing: fish stocks deplete without management."}
+      - {kind: mod, stat: offshore_fish_yield, op: mult, value: 3.0, note: "steam trawlers on the offshore banks, on top of the E6 fleet (P)"}
+      - {kind: rule, text: "Trawlers fish the E6 offshore banks, which regrow only 4.8 a year to a stock of 7.2 a tile, so a bank can be fished out and then stops paying; a fished-out bank is visible and recovers if left alone (P, docs/MVP/41 §5.2)."}
+    practice: [{action: fish, share: 100}]
+    flavor: "The nets reach what the lines could not."
+    moment: "A trawler hauls a net that spills silver over the deck."
   - id: HNT-14
     name: Aquaculture
     era: 8

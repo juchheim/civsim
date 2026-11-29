@@ -49,7 +49,7 @@ public sealed partial class LivingEconomyModel
     private static class Role
     {
         public const byte None = 0, Priest = 1, Scribe = 2, Administrator = 3, Governor = 4, Soldier = 5, Missionary = 6, Scholar = 7, Monk = 8,
-            Physician = 9, Attendant = 10, MasterMason = 11, Engineer = 12, Operative = 13, Broker = 14, Botanist = 15;
+            Physician = 9, Attendant = 10, MasterMason = 11, Engineer = 12, Operative = 13, Broker = 14, Botanist = 15, Teacher = 16;
     }
 
     private sealed class CivicState
@@ -169,12 +169,14 @@ public sealed partial class LivingEconomyModel
     }
 
     /// <summary>An E3 project's `cohesion` effect as a term of the target (docs/MVP/23 §1.2).</summary>
-    private readonly record struct CohesionTerm(int Project, int Value, string Scope, int Radius, CivicBuild Structure, bool Wonder, bool Iron = false, bool Fief = false, bool Discovery = false);
+    private readonly record struct CohesionTerm(int Project, int Value, string Scope, int Radius, CivicBuild Structure, bool Wonder, bool Iron = false, bool Fief = false, bool Discovery = false, bool Industry = false);
 
     private CivicConstants _civic;
     /// <summary>GOV-12 nation-state (docs/MVP/38 §5.4): Overreach counts no farther than this many tiles past the free radius ("uniform across the realm"), and what is left is cut 40% (the row's x0.6). Needs a living capital; both are provisional.</summary>
     private const int NationStateReach = 6;
     private static readonly Fix64 NationStateOverreach = Fix64.FromRatio(6, 10);
+    /// <summary>BEL-13 secular humanism loosens faith's hold on Cohesion: what the BEL rows give is three quarters of itself (provisional).</summary>
+    private static readonly Fix64 FaithLoosened = Fix64.FromRatio(3, 4);
 
     /// <summary>INQ-07's "challenging dogma" Cohesion cost is cancelled by BEL-12 (the row's text); no other Discovery term is conditional.</summary>
     private bool DiscoveryTermCancelled(int civ, int project)
@@ -204,7 +206,7 @@ public sealed partial class LivingEconomyModel
         var terms = new List<CohesionTerm>();
         foreach (EconomyProject p in _content.Projects)
         {
-            if (p.Era is not (3 or 4 or 5 or 6)) continue; // E4/E5/E6 terms are read only when the matching Iron/Fief/Discovery chapter is active
+            if (p.Era is not (3 or 4 or 5 or 6 or 7)) continue; // E4 to E7 terms are read only when the matching Iron/Fief/Discovery/Industry chapter is active
             CivicBuild structure = CivicBuild.None;
             bool wonder = false;
             for (int i = p.EffectStart; i < p.EffectStart + p.EffectCount; i++)
@@ -220,7 +222,7 @@ public sealed partial class LivingEconomyModel
             {
                 EconomyEffect e = _content.Effects[i];
                 if (e.Kind == "cohesion" && e.Value is { } v)
-                    terms.Add(new CohesionTerm(p.Index, v.RoundToInt(), e.Scope ?? "all", e.Radius ?? 0, structure, wonder, Iron: p.Era == 4, Fief: p.Era == 5, Discovery: p.Era == 6));
+                    terms.Add(new CohesionTerm(p.Index, v.RoundToInt(), e.Scope ?? "all", e.Radius ?? 0, structure, wonder, Iron: p.Era == 4, Fief: p.Era == 5, Discovery: p.Era == 6, Industry: p.Era == 7));
                 if (e.Kind == "tier")
                 {
                     if (e.Tier == "town" && e.Radius is { } tr) _townRadius = tr;
@@ -431,8 +433,9 @@ public sealed partial class LivingEconomyModel
         int operatives = OperativesWanted(s);
         int brokers = BrokersWanted(s);
         int botanists = BotanistsWanted(s);
+        int teachers = TeachersWanted(s);
         int havePriests = 0, haveScribes = 0, haveAdministrators = 0, haveGovernors = 0, haveSoldiers = 0, haveMissionaries = 0,
-            haveScholars = 0, haveMonks = 0, havePhysicians = 0, haveAttendants = 0, haveMasterMasons = 0, haveEngineers = 0, haveOperatives = 0, haveBrokers = 0, haveBotanists = 0;
+            haveScholars = 0, haveMonks = 0, havePhysicians = 0, haveAttendants = 0, haveMasterMasons = 0, haveEngineers = 0, haveOperatives = 0, haveBrokers = 0, haveBotanists = 0, haveTeachers = 0;
         List<FigureState> residents = Residents(s.Id);
         for (int i = residents.Count - 1; i >= 0; i--)
         {
@@ -454,14 +457,15 @@ public sealed partial class LivingEconomyModel
             if (keep && f.Role == Role.Operative && haveOperatives < operatives) { haveOperatives++; continue; }
             if (keep && f.Role == Role.Broker && haveBrokers < brokers) { haveBrokers++; continue; }
             if (keep && f.Role == Role.Botanist && haveBotanists < botanists) { haveBotanists++; continue; }
+            if (keep && f.Role == Role.Teacher && haveTeachers < teachers) { haveTeachers++; continue; }
             f.Role = Role.None;
         }
         int adults = 0;
         foreach (FigureState f in residents) if (f.Age is >= 14 and < 60 && f.Camp < 0) adults++;
-        for (int i = 0; i < residents.Count && (havePriests < priests || haveScribes < scribes || haveAdministrators < administrators || haveGovernors < governors || haveSoldiers < soldiers || haveMissionaries < missionaries || haveScholars < scholars || haveMonks < monks || havePhysicians < physicians || haveAttendants < attendants || haveMasterMasons < masterMasons || haveEngineers < engineers || haveOperatives < operatives || haveBrokers < brokers || haveBotanists < botanists); i++)
+        for (int i = 0; i < residents.Count && (havePriests < priests || haveScribes < scribes || haveAdministrators < administrators || haveGovernors < governors || haveSoldiers < soldiers || haveMissionaries < missionaries || haveScholars < scholars || haveMonks < monks || havePhysicians < physicians || haveAttendants < attendants || haveMasterMasons < masterMasons || haveEngineers < engineers || haveOperatives < operatives || haveBrokers < brokers || haveBotanists < botanists || haveTeachers < teachers); i++)
         {
             // Keep at least four other working adults at home.
-            if (havePriests + haveScribes + haveAdministrators + haveGovernors + haveSoldiers + haveMissionaries + haveScholars + haveMonks + havePhysicians + haveAttendants + haveMasterMasons + haveEngineers + haveOperatives + haveBrokers + haveBotanists + 4 >= adults) break;
+            if (havePriests + haveScribes + haveAdministrators + haveGovernors + haveSoldiers + haveMissionaries + haveScholars + haveMonks + havePhysicians + haveAttendants + haveMasterMasons + haveEngineers + haveOperatives + haveBrokers + haveBotanists + haveTeachers + 4 >= adults) break;
             FigureState f = residents[i];
             if (f.Role != Role.None || f.Age is < 14 or >= 60 || f.Camp >= 0 || f.Id == s.FireKeeperId) continue;
             if (havePriests < priests) { f.Role = Role.Priest; havePriests++; }
@@ -478,7 +482,8 @@ public sealed partial class LivingEconomyModel
             else if (haveEngineers < engineers) { f.Role = Role.Engineer; haveEngineers++; }
             else if (haveOperatives < operatives) { f.Role = Role.Operative; haveOperatives++; }
             else if (haveBrokers < brokers) { f.Role = Role.Broker; haveBrokers++; }
-            else { f.Role = Role.Botanist; haveBotanists++; }
+            else if (haveBotanists < botanists) { f.Role = Role.Botanist; haveBotanists++; }
+            else { f.Role = Role.Teacher; haveTeachers++; }
         }
         Fix64 spent = Fix64.Zero;
         Fix64 administrationWork = Fix64.Zero;
@@ -1230,7 +1235,7 @@ public sealed partial class LivingEconomyModel
             now = Math.Clamp(now + step, 0, 100);
             s.Cohesion = CohesionFactor(now);
             if (c.ConqueredTerm < 0) c.ConqueredTerm = Math.Min(0, c.ConqueredTerm + _civic.ConqueredRecovery);
-            c.LowSeasons = now < _civic.SecessionBelow ? (byte)Math.Min(255, c.LowSeasons + 1) : (byte)0;
+            c.LowSeasons = now < _civic.SecessionBelow || StrikeFeedsSecession(s, now, season) ? (byte)Math.Min(255, c.LowSeasons + 1) : (byte)0;
             if (c.LowSeasons >= _civic.SecessionSeasons && CapitalOf(s.Civilization) != s.Id) Secede(s, c);
             else if (DiscoveryChain && yearEnd && ColonyBreaksAway(s, now, season)) Secede(s, c);
         }
@@ -1283,9 +1288,11 @@ public sealed partial class LivingEconomyModel
             if (!_completedProjects[civ][term.Project]) continue;
             if (term.Iron && !IronChain) continue;
             if (term.Discovery && (!DiscoveryChain || DiscoveryTermCancelled(civ, term.Project))) continue;
+            if (term.Industry && !IndustryChain) continue;
             if (term.Fief && (!FiefChain || IronWorksCount(s, IronStructure.GothicCathedral) == 0)) continue;
             if (term.Wonder && !term.Fief && !CivHasZiggurat(civ)) continue;
             Fix64 value = Fix64.FromInt(term.Value) * (term.Wonder && term.Scope == "radius" ? wonderMult : Fix64.One);
+            if (IndustryChain && value > Fix64.Zero && Done(civ, "BEL-13") && _content.Projects[term.Project].Id.StartsWith("BEL-", StringComparison.Ordinal)) value *= FaithLoosened; // BEL-13: faith gives less
             int radius = term.Wonder ? (Fix64.FromInt(term.Radius) * radiusMult).RoundToInt() : term.Radius;
             bool applies = term.Scope switch
             {
@@ -1296,7 +1303,7 @@ public sealed partial class LivingEconomyModel
                 "capital" => capital == s.Id,
                 // Iron-chapter scopes: ART-08's theatre only lifts a city that has one, and BEL-08's integration bonus only helps a town still carrying the
                 // penalty of being conquered. (Before these were named they fell through to "everywhere".)
-                "local_city" => IronChain && IronWorksCount(s, IronStructure.Theatre) > 0,
+                "local_city" => _content.Projects[term.Project].Id == "ART-11" ? MuseumStaffed(s) && s.Civic is { Tier: >= 2 } : IronChain && IronWorksCount(s, IronStructure.Theatre) > 0, // ART-11: a staffed museum in a City
                 // STN-12's colonnade lifts the Temple town that raised it.
                 "colonnade" => IronChain && IronWorksCount(s, IronStructure.Colonnade) > 0,
                 "diverse_group_integration" => IronChain && c.ConqueredTerm < 0,
@@ -1334,6 +1341,7 @@ public sealed partial class LivingEconomyModel
             t -= Fix64.FromInt(_civic.SpanPenalty * Math.Max(0, MemberCount(civ) - AdminSpanOf(civ))) * SpanStrainFactor(s);
         }
         t += Fix64.FromInt(c.ConqueredTerm);
+        if (IndustryChain) t -= Fix64.FromInt(FactoryDrainOf(s)); // factory work wears on a town (SOC-13 halves it)
         return Math.Clamp(t.RoundToInt(), 0, 100);
     }
 
@@ -1369,6 +1377,7 @@ public sealed partial class LivingEconomyModel
         Fix64 items = m.Goods[(int)MetalGood.FineBronze] + m.Goods[(int)MetalGood.Faience] + m.Goods[(int)MetalGood.Glass] +
                       m.Goods[(int)MetalGood.DyedCloth] + m.Goods[(int)MetalGood.Silk];
         Fix64 goldWeight = HasProject(s.Civilization, "MET-07") ? Fix64.Max(Fix64.One, Modifier(s.Civilization, "gold_luxury_weight")) : Fix64.One;
+        if (IndustryChain) items += m.Goods[(int)MetalGood.DyedCloth] * (Modifier(s.Civilization, "cloth_trade_value") - Fix64.One); // CHM-10: dyed cloth is worth a fifth more
         items += m.Goods[(int)MetalGood.Gold] * 10 * goldWeight;
         // Blown glass, wine and pressed oil are luxuries too in the Iron chapter (a batch of glass makes four).
         if (IronChain) items += IronStock(s, IronGood.BlownGlass) + IronStock(s, IronGood.Wine) + IronStock(s, IronGood.OilPlant);

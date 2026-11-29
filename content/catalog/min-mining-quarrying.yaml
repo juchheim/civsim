@@ -138,18 +138,30 @@ projects:
     name: Steam Pumping
     era: 7
     type: M
-    status: draft
+    status: numeric
     requires: [MIN-10, NRG-07]
     effects:
-      - {kind: prose, text: "Depth tier 3: coal and ore yield ×2."}
+      - {kind: mod, stat: deep_mine_yield, op: mult, value: 2.0, note: "coal and ore at depth tier 3 where an engine pumps the seam (P)"}
+      - {kind: rule, text: "Steam pumping makes the deepest seams work at full yield instead of half; a deep seam also carries a firedamp roll each season (MIN-17 cuts it)."}
+      - {kind: risk, text: "Firedamp: each deep coal camp rolls (seeded, replay-stable) a small chance per season of an explosion that kills part of its crew and idles the camp for a season (P, 1%; docs/MVP/41 §5.1)."}
+    practice: [{action: mine, share: 100}]
+    flavor: "The water goes up and the black seams open."
+    moment: "A beam engine drains a shaft that no bucket could empty."
   - id: MIN-12
     name: "Dynamite & Pneumatic Drills"
     era: 7
     type: M
-    status: draft
+    status: numeric
+    cost: 128000
+    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 64000 x M 1."
     requires: [MIN-11, CHM-11]
     effects:
-      - {kind: prose, text: "▸ Mine ×2; tunnels for rail and canals."}
+      - {kind: good, id: G-DYNAMITE}
+      - {kind: mod, stat: mine_quarry_output, op: mult, value: 2.0, note: "drilled and blasted with dynamite (P)"}
+      - {kind: rule, text: "Dynamite and pneumatic drills double mine and quarry output and let a railway cross hills; a line that crosses a hill needs the town to hold dynamite."}
+    practice: [{action: mine, share: 100}]
+    flavor: "A cartridge of oil and earth moves a mountain."
+    moment: "A fuse is lit and a hillside lifts and settles."
   - id: MIN-13
     name: Oil Drilling
     era: 8
@@ -183,3 +195,18 @@ projects:
     requires: [MIN-15, WAY-13]
     effects:
       - {kind: prose, text: "Reveal: All deposits on the map (not only in your territory)."}
+  - id: MIN-17
+    name: "Safety Lamp & Mine Ventilation"
+    era: 7
+    type: M
+    status: numeric
+    cost: 128000
+    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 64000 x M 1."
+    requires: [MIN-11, INQ-10]
+    effects:
+      - {kind: hazard, cause: injury, mult: 0.9, scope: local, note: "mining injury where the safety lamp is used (P)"}
+      - {kind: mod, stat: firedamp_roll, op: mult, value: 0.2, note: "cuts MIN-11 deep-seam firedamp by 80% (P)"}
+      - {kind: rule, text: "A safety lamp and a ventilation shaft keep deep coal camps working with a full crew; without them a firedamp event is the price of MIN-11."}
+    practice: [{action: mine, share: 100}]
+    flavor: "A gauze between the flame and the gas."
+    moment: "A miner lowers a lamp and its flame stays inside its gauze."

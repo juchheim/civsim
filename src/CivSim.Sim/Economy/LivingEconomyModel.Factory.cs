@@ -49,12 +49,15 @@ public sealed partial class LivingEconomyModel
     /// </summary>
     private Fix64 FactoryCoverage(SettlementState s)
     {
-        if (FactoryCount(s) == 0 || !Done(s.Civilization, "MEC-10")) return Fix64.Zero;
+        if (FactoryCount(s) == 0 || !Done(s.Civilization, "MEC-10") || StrikeOn(s)) return Fix64.Zero; // a strike idles the factory for the season
         Fix64 crew = Fix64.Min(Fix64.One, Fix64.FromInt(OperativesHeld(s)) / FactoryOperatives);
         if (crew <= Fix64.Zero) return Fix64.Zero;
         Fix64 demand = Fix64.FromInt(FactoryOperatives) * FactoryPowerPerOperative;
         Fix64 power = Fix64.Min(Fix64.One, MillPower(s).Unused / demand);
-        return crew * power;
+        Fix64 coverage = crew * power * (IndustryChain ? PolytechnicCoverageFactor(s) : Fix64.One); // LRN-15: a staffed polytechnic trains them
+        if (!IndustryChain) return coverage;
+        coverage = Fix64.Min(coverage, Modifier(s.Civilization, "factory_coverage_cap")); // GOV-16: coverage capped at 0.85
+        return BustYear(s.Civilization) ? coverage * BustCoverage : coverage;                // TRD-12: a bust year runs the works at four fifths
     }
 
     /// <summary>The labor multiplier of the town's recipes: the factory's x2 output per worker, scaled by the power it receives, is <c>1 / (1 + coverage)</c> of the labor.</summary>
@@ -62,7 +65,7 @@ public sealed partial class LivingEconomyModel
     {
         if (!DiscoveryChain || FactoryCount(s) == 0) return Fix64.One;
         Fix64 coverage = FactoryCoverage(s);
-        return coverage <= Fix64.Zero ? Fix64.One : Fix64.One / (Fix64.One + coverage);
+        return coverage <= Fix64.Zero ? Fix64.One : Fix64.One / (Fix64.One + FactoryCeilingGain(s) * coverage);
     }
 
     /// <summary>
@@ -84,13 +87,15 @@ public sealed partial class LivingEconomyModel
     /// <summary>Season step: a working factory (some power and some crew) soots its tile and the tiles beside it, up to a cap.</summary>
     private void EmitSoot(SettlementState s)
     {
-        if (!DiscoveryChain || FactoryCoverage(s) <= Fix64.Zero) return;
+        if (!DiscoveryChain || PollutionOn(s.Civilization)) return; // past its own KEY-7 a civilization writes pollution (WP-E7-7) instead
+        int works = (FactoryCoverage(s) > Fix64.Zero ? FactoryCount(s) : 0) + (IndustryChain ? SootWorks(s) : 0);
+        if (works == 0) return;
         _soot ??= new Fix64[_world.TileCount];
-        _soot[s.SiteTile] = Fix64.Min(SootCap, _soot[s.SiteTile] + SootAtSite * FactoryCount(s));
+        _soot[s.SiteTile] = Fix64.Min(SootCap, _soot[s.SiteTile] + SootAtSite * works);
         foreach (int tile in RangeTiles(s.SiteTile))
         {
             if (tile == s.SiteTile || HexGrid.Distance(s.SiteTile, tile, _world.Width) != 1) continue;
-            _soot[tile] = Fix64.Min(SootCap, _soot[tile] + SootAtNeighbor * FactoryCount(s));
+            _soot[tile] = Fix64.Min(SootCap, _soot[tile] + SootAtNeighbor * works);
         }
     }
 

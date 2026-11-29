@@ -137,10 +137,14 @@ projects:
     name: "Statistics & Probability"
     era: 7
     type: M
-    status: draft
+    status: numeric
     requires: [NUM-11, GOV-12]
     effects:
-      - {kind: prose, text: "Census analysis, insurance and public health: planners predict famine and epidemics."}
+      - {kind: planner, text: "Planners stockpile against a forecast famine or outbreak from census statistics (a planner rule, not a hazard change)."}
+      - {kind: rule, text: "Statistics and probability: insurance spreads losses; the census predicts where hunger and disease will fall."}
+    practice: [{action: count_stores, share: 100}]
+    flavor: "The numbers show where the next sickness will fall."
+    moment: "A clerk tallies deaths by street and a pattern appears."
   - id: NUM-13
     name: "Boolean Logic & Computation"
     era: 8

@@ -44,6 +44,7 @@ public static class Validator
         CheckE4DraftScope(set, report);
         CheckE5DraftScope(set, report);
         CheckE6DraftScope(set, report);
+        CheckE7DraftScope(set, report);
 
         if (cycle is null && !report.HasErrorsOf("V2"))
         {
@@ -613,6 +614,32 @@ public static class Validator
                 report.Error("V23", At(p), $"{p.Id}: E6 draft needs flavor text");
             if (string.IsNullOrWhiteSpace(p.Moment))
                 report.Error("V23", At(p), $"{p.Id}: E6 draft needs Moment text");
+        }
+    }
+
+    // ---- V24 E7 integrity -------------------------------------------------------------------------
+    // E7 follows the E4 and E5 pattern (docs/MVP/41): typed as draft first, then promoted as one body, so a chapter never plays half of the
+    // Industry age. Moments are optional in the game (E7 uses the generic kit) but the rows carry one, so they are required here too.
+    private static void CheckE7DraftScope(ContentSet set, Report report)
+    {
+        int numeric = set.Projects.Count(p => p.Era == 7 && p.Status != "draft");
+        foreach (Project p in set.Projects.Where(p => p.Era == 7))
+        {
+            if (numeric > 0 && p.Status == "draft")
+                report.Error("V24", At(p), $"{p.Id}: E7 rows are promoted together; this one is still draft while {numeric} are numeric");
+            if (numeric == 0 && p.Status != "draft")
+                report.Error("V24", At(p), $"{p.Id}: E7 rows are promoted together; this status is not draft");
+            if (set.CostOf(p) is null)
+                report.Error("V24", At(p), $"{p.Id}: E7 draft has no computed cost");
+            if (p.Effects.Count == 0)
+                report.Error("V24", At(p), $"{p.Id}: E7 draft needs at least one typed effect");
+            foreach (Effect e in p.Effects)
+                if (e.Kind == EffectSpecs.Prose)
+                    report.Error("V24", $"{p.File}:{e.Line}", $"{p.Id}: E7 draft effects must be typed; prose effects are not allowed");
+            if (string.IsNullOrWhiteSpace(p.Flavor))
+                report.Error("V24", At(p), $"{p.Id}: E7 draft needs flavor text");
+            if (string.IsNullOrWhiteSpace(p.Moment))
+                report.Error("V24", At(p), $"{p.Id}: E7 draft needs Moment text");
         }
     }
 

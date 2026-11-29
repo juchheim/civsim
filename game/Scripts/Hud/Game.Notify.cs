@@ -426,7 +426,7 @@ public partial class Game
     private void ShowRivalAgeToast(int civ, int era)
     {
         // KEY-7 (docs/MVP/39 §8.5, A-14): in a Discovery match a rival's Industrial Revolution is a notice in the rival's colour, once per rival, with no place and no clock
-        if (era >= 7 && _session?.Mode == ChapterMode.Discovery)
+        if (era == 7 && _session?.Mode is ChapterMode.Discovery or ChapterMode.Industry)
         {
             ShowRivalIndustryNotice(civ);
             return;
@@ -1239,6 +1239,20 @@ public partial class Game
                 // TER-11 (Discovery): a colony across the sea left; the roll that decides it is yearly and only runs while its Cohesion is low
                 AddChronicle(item, "A colony across the sea broke away and now stands free.", ChronicleClass.Danger, true);
                 ShowAlert("A colony broke away", ToastKind.Warning, "Strained too long and far from home, a colony across the sea declared itself free.", key: "colony-independent");
+                break;
+            case ViewEventKind.StrikeBegan:
+                // Industry (docs/MVP/41 §9): an idle factory with the hands gathered outside; the Chronicle names the town and the season it happened
+                AddChronicle(item, $"The mill hands of {SettlementLabel(item.Settlement)} walked out.", ChronicleClass.Danger, true);
+                ShowAlert("A strike", ToastKind.Warning, $"The mill hands of {SettlementLabel(item.Settlement)} walked out; its factory and mills stand idle this season. Smoke, hunger and a crowded town make strikes; the Labor Movement and the Factory Acts make them rarer.", item.Tile, key: $"strike-{item.Settlement}");
+                break;
+            case ViewEventKind.FiredampDeaths:
+                AddChronicle(item, $"Firedamp killed {item.A} miners at {SettlementLabel(item.Settlement)}.", ChronicleClass.Danger, true);
+                ShowAlert("Firedamp", ToastKind.Critical, $"Firedamp killed {item.A} miners at {SettlementLabel(item.Settlement)}. Safety lamps and a better-ventilated pit make it rarer.", item.Tile, key: $"firedamp-{item.Settlement}");
+                _chronicleUnseenCritical |= !_chronicleOpen;
+                break;
+            case ViewEventKind.BustBegan:
+                AddChronicle(item, "A bust year: the works run at four fifths and no new factory begins.", ChronicleClass.Danger, true);
+                ShowAlert("A bust year", ToastKind.Warning, "Trade turned: this year every factory runs at four fifths of its strength and no new factory starts. It passes.", key: "bust");
                 break;
             case ViewEventKind.AllianceFormed:
                 AddChronicle(item, $"Alliance with the {OtherName(item)}.", ChronicleClass.Rivals, true);

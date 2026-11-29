@@ -29,6 +29,10 @@ public sealed class MatchFrame
     public readonly FiefFrame Fief = new();
     /// <summary>The Discovery-only read model; inactive in every other chapter.</summary>
     public readonly DiscoveryFrame Discovery = new();
+    /// <summary>The Dominion victory's public read model (clock, leader, warning); inactive outside the Industry chapter.</summary>
+    public readonly DominionFrame Dominion = new();
+    /// <summary>The Industry-only read model (smoke, strikes, lines, lamps, institutes); inactive in every other chapter.</summary>
+    public readonly IndustryFrame Industry = new();
 
     // ---- header -------------------------------------------------------------------------------
     /// <summary>Build number from the builder that wrote it (1, 2, 3, ...).</summary>

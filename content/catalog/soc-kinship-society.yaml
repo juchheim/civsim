@@ -164,10 +164,15 @@ projects:
     name: Labor Movement
     era: 7
     type: I
-    status: draft
+    status: numeric
     requires: [SOC-12, MEC-10]
     effects:
-      - {kind: prose, text: "Factory workers organize: Cohesion stabilizes during industrialization (strike events −)."}
+      - {kind: mod, stat: strike_odds, op: mult, value: 0.5, note: "factory-town strike rolls halved (P)"}
+      - {kind: cohesion, value: 3, scope: here, note: "the Cohesion drain from factory work is halved where the movement is organised (P)"}
+      - {kind: rule, text: "Workers organise: strikes are less likely and the drain on Cohesion from factory work is smaller; GOV-16 trades output for peace on top of this."}
+    practice: [{action: socialize, share: 100}]
+    flavor: "A hundred workers stand as one."
+    moment: "A union hall fills for the first time."
   - id: SOC-14
     name: Welfare State
     era: 8

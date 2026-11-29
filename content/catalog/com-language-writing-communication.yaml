@@ -149,10 +149,19 @@ projects:
     name: Telegraph
     era: 7
     type: D
-    status: draft
+    status: numeric
+    cost: 128000
+    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 64000 x D 1."
     requires: [COM-11, INQ-11]
     effects:
-      - {kind: prose, text: "Build: Telegraph lines. Instant messages between settlements: Overreach −40%; coordination of rail and armies. *KEY-8 prerequisite.*"}
+      - {kind: build, structure: telegraph_line}
+      - {kind: role, id: telegraphist}
+      - {kind: unlock_action, action: run_telegraph}
+      - {kind: admin, overreach: 0.40, note: "Overreach -40% between linked towns; combined with GOV-12 under one cap, total at most -60% (P)"}
+      - {kind: rule, text: "Poles between linked towns carry orders on the same season; COM-19 carries them across the sea. A cut line stops them. KEY-8 prerequisite."}
+    practice: [{action: run_telegraph, share: 100}]
+    flavor: "A word sent faster than a horse can run."
+    moment: "A key clicks in one town and a sounder answers in another."
   - id: COM-13
     name: Telephone
     era: 8
@@ -201,3 +210,19 @@ projects:
     requires: [COM-17, ART-14]
     effects:
       - {kind: prose, text: "Viral culture: soft power ×1.5; Cohesion volatility (random swings ±)."}
+  - id: COM-19
+    name: Submarine Telegraph Cable
+    era: 7
+    type: D
+    status: numeric
+    cost: 128000
+    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 64000 x D 1."
+    requires: [COM-12, SEA-14, MET-14]
+    effects:
+      - {kind: build, structure: cable_station}
+      - {kind: good, id: G-CABLE}
+      - {kind: admin, overreach: 0.40, scope: active_staffed_connected_province, note: "COM-12 Overreach relief and colony strain relief reach a cabled overseas town (P)"}
+      - {kind: rule, text: "A cable station at a harbor links overseas towns to the telegraph; a blockade or a cut cable stops it. A cabled colony rolls independence at a lower rate (TER-16)."}
+    practice: [{action: run_telegraph, share: 100}]
+    flavor: "A thread under the sea ties the world."
+    moment: "A cable is paid out from a ship and the far station answers."

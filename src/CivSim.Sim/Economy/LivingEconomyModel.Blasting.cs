@@ -17,7 +17,14 @@ public sealed partial class LivingEconomyModel
     /// <summary>The mine and quarry multiplier a town gets this season: the row's x2 while powder is in store, else 1.</summary>
     private Fix64 BlastingOutput(SettlementState s)
     {
-        if (!DiscoveryChain || s.Metal is null || !Done(s.Civilization, "MIN-10")) return Fix64.One;
+        if (!DiscoveryChain || s.Metal is null) return Fix64.One;
+        // Industry (docs/MVP/41 §5.1): dynamite in store is the blasting agent, and MIN-12's own row multiplies on top of MIN-10's (P).
+        if (DynamiteBlasting(s))
+        {
+            Fix64 dm = Modifier(s.Civilization, "mine_quarry_output");
+            return dm > Fix64.One ? dm : Fix64.One;
+        }
+        if (!Done(s.Civilization, "MIN-10")) return Fix64.One;
         if (Stock(s, FiefSlot(FiefGood.Powder)) < BlastingMinPowder) return Fix64.One;
         Fix64 m = Modifier(s.Civilization, "mine_quarry_output");
         return m > Fix64.One ? m : Fix64.One;
@@ -27,6 +34,7 @@ public sealed partial class LivingEconomyModel
     private void PayBlastingPowder(SettlementState s, Fix64 litres)
     {
         if (litres <= Fix64.Zero) return;
+        if (DynamiteBlasting(s)) { PayBlastingDynamite(s, litres); return; }
         int slot = FiefSlot(FiefGood.Powder);
         Fix64 pay = Fix64.Min(Stock(s, slot), litres * BlastingPowderPerLitre);
         if (pay > Fix64.Zero) AddStock(s, slot, -pay);

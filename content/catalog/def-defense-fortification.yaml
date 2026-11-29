@@ -135,10 +135,16 @@ projects:
     name: Coastal Fortifications
     era: 7
     type: S
-    status: draft
+    status: numeric
+    cost: 153600
+    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 64000 x S 1.2."
     requires: [DEF-10, SEA-14]
     effects:
-      - {kind: prose, text: "Build: Coastal battery. Harbors immune to blockade by unarmored fleets."}
+      - {kind: build, structure: coastal_battery}
+      - {kind: defense, text: "A harbor with a coastal battery is immune to blockade by unarmored fleets; an ironclad is the only ship it does not stop (P)."}
+    practice: [{action: guard, share: 100}]
+    flavor: "The harbor mouth answers back."
+    moment: "A battery of heavy guns is run out to the seawall."
   - id: DEF-12
     name: "Trenches & Wire"
     era: 8

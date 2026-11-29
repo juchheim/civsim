@@ -158,10 +158,16 @@ projects:
     name: Veterinary Science
     era: 7
     type: M
-    status: draft
+    status: numeric
+    cost: 128000
+    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 64000 x M 1."
     requires: [HUS-11, MED-11]
     effects:
-      - {kind: prose, text: "Livestock disease losses −70%."}
+      - {kind: mod, stat: herd_yield, op: mult, value: 1.1, note: "a small herd-yield effect; the sim has no livestock disease to cut, as for E6 HUS-11 (P, decision D12)"}
+      - {kind: rule, text: "Veterinary science keeps flocks healthier; the effect is a small yield gain, not a new disease system."}
+    practice: [{action: herd, share: 100}]
+    flavor: "The herd is cared for, not just counted."
+    moment: "A vet lifts a calf's eyelid and nods."
   - id: HUS-13
     name: "Feedlots & Refrigerated Meat"
     era: 8

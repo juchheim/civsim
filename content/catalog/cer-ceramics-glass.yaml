@@ -149,10 +149,14 @@ projects:
     name: "Optical Glass & Microscopy"
     era: 7
     type: M
-    status: draft
+    status: numeric
     requires: [CER-10, CER-11, CHM-08]
     effects:
-      - {kind: prose, text: "Good: Microscope, camera lens. Required for Germ Theory and photography."}
+      - {kind: good, id: G-MICROSCOPE}
+      - {kind: rule, text: "Optical glass is ground to a fine lens (recipe make_microscope); a microscope is required for germ theory and for photography."}
+    practice: [{action: craft, share: 100}]
+    flavor: "A glass that shows what the eye cannot."
+    moment: "A student bends over a lens and gasps."
   - id: CER-13
     name: Electrical Insulators
     era: 8

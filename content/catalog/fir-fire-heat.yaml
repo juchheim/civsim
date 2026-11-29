@@ -175,10 +175,16 @@ projects:
     name: Gas Lighting
     era: 7
     type: S
-    status: draft
+    status: numeric
     requires: [FIR-12, CHM-08, SOC-12]
     effects:
-      - {kind: prose, text: "Build: Gasworks. City night activity: +10% city Insight and craft output."}
+      - {kind: build, structure: gasworks}
+      - {kind: good, id: G-COALTAR}
+      - {kind: mod, stat: city_night_output, op: mult, value: 1.1, note: "city Insight and craft output +10% at night in a lit city (P)"}
+      - {kind: rule, text: "A gasworks distils coal into gas and coal tar (recipe distil_coal); the tar feeds CHM-10 dyes. It soots its tile."}
+    practice: [{action: tend_fire, share: 100}]
+    flavor: "The streets stay bright after dark."
+    moment: "A lamplighter walks the street and the dark recedes."
   - id: FIR-14
     name: Electric Arc Furnace
     era: 8
@@ -195,3 +201,17 @@ projects:
     requires: [FIR-14, INQ-15]
     effects:
       - {kind: prose, text: "Precision heat processing: advanced-materials output +40%, industrial emissions −20%."}
+  - id: FIR-16
+    name: "Smoke Abatement & Tall Stacks"
+    era: 7
+    type: M
+    status: numeric
+    cost: 128000
+    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 64000 x M 1."
+    requires: [FIR-11, INQ-12]
+    effects:
+      - {kind: mod, stat: pollution_emitted, op: mult, value: 0.6, note: "pollution at a works tile -40% (P)"}
+      - {kind: rule, text: "Tall stacks move part of what remains to tiles two away: moved, not erased (P, docs/MVP/41 §5.3)."}
+    practice: [{action: tend_fire, share: 100}]
+    flavor: "Send the smoke high and far."
+    moment: "A tall chimney draws the haze off the roofs."

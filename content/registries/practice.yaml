@@ -54,3 +54,8 @@ practice:
   - {id: colonize, knowhow: {TER: 50, SEA: 30, GOV: 20}}
   - {id: tend_engine, knowhow: {NRG: 60, MEC: 30, MIN: 10}}
   - {id: factory_work, knowhow: {MEC: 50, FIB: 30, TRD: 20}}
+  # E7 Industry additions (docs/MVP/41 §5).
+  - {id: roll_iron, knowhow: {MET: 60, NRG: 30, MIN: 10}}
+  - {id: run_telegraph, knowhow: {COM: 70, INQ: 20, NRG: 10}}
+  - {id: lay_track, knowhow: {TRN: 60, MET: 20, MIN: 20}}
+  - {id: inspect_works, knowhow: {GOV: 60, MED: 20, MEC: 20}}

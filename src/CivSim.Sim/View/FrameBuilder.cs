@@ -270,7 +270,9 @@ public sealed partial class FrameBuilder
         FillLegends(match, target);
         FillFief(match, target);
         FillDiscovery(match, target);
+        FillIndustry(match, target);
         FillCivs(match, target);
+        FillDominion(match, target);
         FillFocus(match, target);
         FillEconomyCiv(eco, target, season);
         FillAiWhy(match, target);

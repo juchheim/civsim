@@ -206,18 +206,32 @@ projects:
     name: "Puddling & Rolling Mills"
     era: 7
     type: M
-    status: draft
+    status: numeric
     requires: [MET-13, NRG-07]
     effects:
-      - {kind: prose, text: "Wrought iron by the ton: rails, girders, boilers."}
+      - {kind: build, structure: puddling_mill}
+      - {kind: role, id: puddler}
+      - {kind: unlock_action, action: roll_iron}
+      - {kind: good, id: G-RAIL}
+      - {kind: rule, text: "A powered puddling and rolling mill turns cast iron and coal into wrought iron and rolls it into rails, girders and boilers (recipes puddle_iron and roll_rails). It is a staffed works that soots its tile; no power or no puddler idles it. KEY-8 prerequisite."}
+    practice: [{action: roll_iron, share: 100}]
+    flavor: "Iron by the ton, not the pound."
+    moment: "Red bars pass through the rolls and come out as rails."
   - id: MET-15
     name: Bessemer Steel
     era: 7
     type: M
-    status: draft
+    status: numeric
+    cost: 128000
+    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 64000 x M 1."
     requires: [MET-14, INQ-10]
     effects:
-      - {kind: prose, text: "▸ Steel: Converter ×10. Steel replaces iron in everything."}
+      - {kind: build, structure: bessemer_converter}
+      - {kind: mod, stat: steel_throughput, op: mult, value: 10.0, note: "a converter turns a charge of iron into steel in minutes; ten times the crucible (P)"}
+      - {kind: rule, text: "Steel from the converter (recipe bessemer_steel) replaces crucible steel as the arms and tool input; each converter is a staffed works that soots its tile."}
+    practice: [{action: smelt, share: 100}]
+    flavor: "A blast of air turns iron to steel."
+    moment: "A converter tips and a river of sparks fills the shed."
   - id: MET-16
     name: Aluminium Smelting
     era: 8

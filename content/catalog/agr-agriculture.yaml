@@ -163,10 +163,17 @@ projects:
     name: "Seed Drill & Mechanical Reaper"
     era: 7
     type: M
-    status: draft
+    status: numeric
+    cost: 128000
+    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 64000 x M 1."
     requires: [AGR-12, MEC-11]
     effects:
-      - {kind: prose, text: "▸ Sow/Harvest: Machine ×3; farm labor −40%."}
+      - {kind: mod, stat: sow_harvest_output, op: mult, value: 3.0, note: "machine sowing and reaping (P)"}
+      - {kind: mod, stat: farm_labor, op: mult, value: 0.6, note: "farm labor -40%; the freed adults move to town work, they are not erased (P)"}
+      - {kind: cap, cap: food, mult: 1.4, take: 0.9, note: "doc 09 §5 target 1.40^0.9"}
+    practice: [{action: farm, share: 100}]
+    flavor: "A machine does the work of a field of hands."
+    moment: "A reaper cuts a swath no man could scythe in a day."
   - id: AGR-14
     name: "Tractors & Combines"
     era: 8
@@ -199,3 +206,16 @@ projects:
     requires: [AGR-15, INQ-20]
     effects:
       - {kind: prose, text: "Drought and pest resistant: crop failures −50%; marginal biomes farmable."}
+  - id: AGR-18
+    name: "Superphosphate & Guano"
+    era: 7
+    type: M
+    status: numeric
+    requires: [AGR-12, CHM-08, INQ-10]
+    effects:
+      - {kind: good, id: G-FERT}
+      - {kind: mod, stat: field_output, op: mult, value: 1.2, note: "fields where fertilizer is spread; folded inside the doc 09 E7 cap budget (P)"}
+      - {kind: rule, text: "Superphosphate is made from bone and acid (or guano by sea, recipe make_fertilizer); it feeds the towns the machines empty the farms into. The yield gain is part of the E7 food-cap budget, not added to it."}
+    practice: [{action: farm, share: 100}]
+    flavor: "Bones and acid make the soil young again."
+    moment: "A cart of white powder is spread on a tired field."

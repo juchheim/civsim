@@ -166,6 +166,7 @@ public class DiscoveryChapterTests
         ulong bronze = Hash(null), explicitBronze = Hash(ChapterRules.Bronze), iron = Hash(ChapterRules.Iron), fief = Hash(ChapterRules.Fief), discovery = Hash(ChapterRules.Discovery);
         Assert.Equal(bronze, explicitBronze);
         Assert.Equal(4, new[] { bronze, iron, fief, discovery }.Distinct().Count());
+        // Industry (WP-E7-4) is covered with the fifth hash in IndustryChapterTests.
     }
 
     [Fact]
@@ -245,8 +246,8 @@ public class DiscoveryChapterTests
         MatchReplay asFief = MatchReplay.FromRun(seed, TestPack.Pack, seats, runner, fingerprint, ChapterRules.Fief);
         Assert.False(asFief.Verify(TestPack.Pack).Ok);
 
-        // An unknown mode byte is refused, not guessed.
-        raw[8] = 4;
+        // An unknown mode byte is refused, not guessed (4 is Industry since docs/MVP/41; 5 is the first unassigned value).
+        raw[8] = 5;
         Assert.Throws<InvalidDataException>(() => MatchReplay.Read(new MemoryStream(raw)));
     }
 

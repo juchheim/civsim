@@ -34,3 +34,8 @@ roles:
   - {id: engineer, name: Engineer, insight: 0, unlocked_by: NRG-06, staffing: "2 per atmospheric engine; adults taken off other work"}
   - {id: navigator, name: Navigator, insight: 0, unlocked_by: WAY-10, staffing: "1 per ocean-going ship carrying a chronometer"}
   - {id: botanist, name: Botanist, insight: 2, unlocked_by: FOR-09, staffing: "1 per botanical garden"}
+  # E7 Industry additions (docs/MVP/41 §5); staffing and outputs are proposals.
+  - {id: puddler, name: Puddler, insight: 0, unlocked_by: MET-14, staffing: "2 per puddling and rolling mill; adults taken off other work"}
+  - {id: telegraphist, name: Telegraphist, insight: 0, unlocked_by: COM-12, staffing: "1 per end of a telegraph line"}
+  - {id: teacher, name: Teacher, insight: 1, unlocked_by: LRN-10, staffing: "1 per school and 2 per polytechnic institute; a school with no teacher has no effect"}
+  - {id: inspector, name: Factory inspector, insight: 0, unlocked_by: GOV-16, staffing: "1 per factory district; the cap on coverage applies only where an inspector is staffed"}

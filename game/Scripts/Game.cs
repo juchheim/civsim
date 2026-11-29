@@ -338,12 +338,15 @@ public partial class Game : Node3D
 
     /// <summary>
     /// New matches play the whole game: every existing age, Discovery (E6) included, ending with the Industrial Revolution (KEY-7). An earlier chapter can still be
-    /// selected explicitly (<c>--chapter=fief|iron|bronze</c>, or <c>--fief-playtest</c>) for inspection and replays; saves and replays keep the chapter they were made in.
+    /// selected explicitly (<c>--chapter=industry|discovery|fief|iron|bronze</c>, or <c>--fief-playtest</c>) for inspection and replays; saves and replays keep the chapter they were made in.
     /// </summary>
     private static CivSim.Sim.Research.ChapterMode ReadChapter()
     {
         foreach (string arg in OS.GetCmdlineUserArgs())
         {
+            // The Industry chapter (E7, docs/MVP/41) is not the default until it is promoted and approved; until then it is for inspection only.
+            if (string.Equals(arg, "--chapter=industry", StringComparison.OrdinalIgnoreCase))
+                return CivSim.Sim.Research.ChapterMode.Industry;
             if (string.Equals(arg, "--discovery-playtest", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(arg, "--chapter=discovery", StringComparison.OrdinalIgnoreCase))
                 return CivSim.Sim.Research.ChapterMode.Discovery;

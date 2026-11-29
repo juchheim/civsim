@@ -1,0 +1,47 @@
+== Part A: the Watt engine in the shared power ledger (labor break-even, P)
+  atmospheric 10 units on 10 L (1.000 L a unit); Watt 30 units on 10 L (0.333 L a unit, 0.238 with INQ-12); two engineers each; factory workers 15% of adults
+  adults |                 engine | factory mult | engines | crew | coal L/season | miners | freed | NET adults freed
+     300 |       atmospheric (E6) |          2.0 |       5 |   10 |          45.0 |   10.4 |  22.5 |     +2.1
+     300 |                   Watt |          2.0 |       2 |    4 |          15.0 |    3.5 |  22.5 |    +15.0
+     300 |       Watt + MEC-11 x3 |          3.0 |       2 |    4 |          15.0 |    3.5 |  30.0 |    +22.5
+     300 |     Watt + INQ-12 + x3 |          3.0 |       2 |    4 |          10.7 |    2.5 |  30.0 |    +23.5
+     900 |       atmospheric (E6) |          2.0 |      14 |   28 |         135.0 |   31.1 |  67.5 |     +8.4
+     900 |                   Watt |          2.0 |       5 |   10 |          45.0 |   10.4 |  67.5 |    +47.1
+     900 |       Watt + MEC-11 x3 |          3.0 |       5 |   10 |          45.0 |   10.4 |  90.0 |    +69.6
+     900 |     Watt + INQ-12 + x3 |          3.0 |       5 |   10 |          32.1 |    7.4 |  90.0 |    +72.6
+    2400 |       atmospheric (E6) |          2.0 |      36 |   72 |         360.0 |   82.9 | 180.0 |    +25.1
+    2400 |                   Watt |          2.0 |      12 |   24 |         120.0 |   27.6 | 180.0 |   +128.4
+    2400 |       Watt + MEC-11 x3 |          3.0 |      12 |   24 |         120.0 |   27.6 | 240.0 |   +188.4
+    2400 |     Watt + INQ-12 + x3 |          3.0 |      12 |   24 |          85.7 |   19.7 | 240.0 |   +196.3
+  Reading: the shipped E6 engine (10 units, 1 L a unit) is marginal; at one third of a litre a unit the Watt engine frees clearly more labor from a town of
+  300 and pays more as the factory ceiling rises to x3. The cap of two engines a town (60 units) caps a town's powered crew at 60: for a city the cap, not
+  the coal, is what stops growth (41 §5.1; the oracle leaves the cap to the sim fit).
+
+== Part B: one civilization's coal budget a season, by sector (P coefficients; recipes from content/registries/recipes.yaml)
+  reserve a median start can reach uncontested: 36,000 L = 281 L a season over 128 seasons (p10 start: 188);
+  the whole world holds 144,000 L = 1125 L a season over the age for four civilizations; today's live burn is about 65 L a season a civilization.
+  scenario                                                       |  engines | puddling |    steel |   cement |      gas |     rail |    ships |     heat |    total | x median reserve | x live burn | miners
+  light (a few mills, one line)                                  |     42.9 |     16.0 |      3.0 |     10.0 |      1.5 |      2.0 |      8.0 |      5.0 |     88.4 |             0.31 |         1.4 |   20.3
+  typical (factory towns, a rail net)                            |    107.1 |     48.0 |     15.0 |     30.0 |      4.5 |      6.0 |     24.0 |     12.0 |    246.6 |             0.88 |         3.8 |   56.8
+  heavy (every town an engine pair, steel for rifles and rails)  |    200.0 |    112.0 |     48.0 |     60.0 |      9.0 |     12.0 |     60.0 |     25.0 |    526.0 |             1.87 |         8.1 |  121.1
+  Reading: engines and puddling dominate; a typical Industry civilization burns about as much as the median reserve covers, a heavy one about twice,
+  so the age is coal-bound at the heavy end and the median start is the design point. A start in the p10 (24,000 L) runs short at 'typical'. The levers, in
+  order of weight: engines a town (cap 2), INQ-12 (x0.714 on every engine), puddling coal per litre, and a seam's yield (MIN-11 doubles deep seams).
+
+== Part C: what a railway costs (audit geometry: start to coal median 8 steps, p90 15; start to its pair median 23)
+  line                             | tiles | rails | wrought L | iron L | coal L | labor ws | iron tiles used | coal haul gain vs canal
+  to the nearest coal (median)     |     8 |     8 |       9.6 |   11.5 |    7.7 |     24.0 |          0.0006 | x2 on every good, not just coal
+  to coal (p90)                    |    15 |    15 |      18.0 |   21.6 |   14.4 |     45.0 |          0.0012 | x2 on every good, not just coal
+  to the pair start (median)       |    23 |    23 |      27.6 |   33.1 |   22.1 |     69.0 |          0.0018 | x2 on every good, not just coal
+  to the pair start (max)          |    27 |    27 |      32.4 |   38.9 |   25.9 |     81.0 |          0.0022 | x2 on every good, not just coal
+  Reading: a line is cheap in iron (at most 0.2% of one iron tile) and in coal (under 30 L), so geography and iron do not limit rail; labor does
+  (3 ws a tile is the draft). The limit is the puddling and rolling capacity: one mill, two puddlers, a few litres a season, which sets how fast a network grows.
+
+== Part D: steamships and coaling (P)
+  a steamship leg burns 2 L of coal (P) and covers 24 tiles a season against 12 for sail (x2); weather loss halved.
+  legs a season (whole civilization)   | coal L a season | share of the median reserve a season
+                                     4 |             8.0 | 3%
+                                    12 |            24.0 | 9%
+                                    30 |            60.0 | 21%
+                                    60 |           120.0 | 43%
+  Reading: ships are cheap in coal next to engines and mills; the coaling station matters for range and for colonies, not for the budget.

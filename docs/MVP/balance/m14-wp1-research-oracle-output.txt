@@ -1,0 +1,74 @@
+== E7 inventory (catalog YAML, draft rows)
+  55 regular + KEY-8; craft 19, kin 17, reach 19; types M 29, S 10, I 10, D 5, W 1
+  craft list cost     3,278,000 at base 110,000
+  kin   list cost     2,948,000 at base 110,000
+  reach list cost     3,377,000 at base 110,000
+  all regular list cost 9,603,000; KEY-8 275,000; late-project doubling touches 22 of 55: AGR-13, BLD-14, BLD-17, COM-12, COM-19, DEF-11, FIR-16, FOD-11, FOR-11, HNT-13, HUS-12, MEC-11, MED-12, MET-15, MIN-12, MIN-17, NRG-08, SEA-17, SEA-18, TER-16, TRN-12, WAR-14
+  costs match the catalog YAML overrides for the doubled rows: True
+
+== KEY-8 closure: 10 critical E7 projects, 10 free picks (breadth 20)
+  critical: CER-12, COM-12, INQ-10, INQ-11, MED-10, MED-11, MET-14, NRG-07, NRG-08, TRN-12
+  themes on the critical path: craft 4, kin 2, reach 4
+  critical list cost 1,474,000; the 3 late ones on it: COM-12, NRG-08, TRN-12
+
+== Backfill debt: pre-E7 prerequisites of KEY-8 beyond KEY-7's own closure (upper bound; E5 base 6,400, E6 base 18,000)
+  35 projects, 274,991 Insight at EraLag 0.7^n
+    ART-06(E3), BLD-09(E4), BLD-10(E4), CER-08(E4), CER-11(E6), CHM-05(E3), CHM-06(E5), CHM-07(E5), CHM-08(E6), COM-08(E4), COM-09(E5), COM-10(E5), COM-11(E6), FIR-10(E5), FIR-11(E6), FIR-12(E6), GOV-11(E5), INQ-09(E6), LRN-09(E6), MED-02(E1), MED-03(E2), MED-04(E3), MED-05(E4), MED-06(E4), MED-07(E5), MED-08(E5), MED-09(E6), MET-06(E3), MET-13(E6), NUM-10(E6), NUM-11(E6), TRN-07(E4), TRN-08(E4), TRN-10(E6), TRN-11(E6)
+
+== Candidate: cheapest free picks
+  free picks: AGR-18, CHM-09, CHM-10, CHM-11, INQ-12, INQ-13, MIN-11, NUM-12, SEA-14, WAY-11
+  E7 list cost (20 regular + KEY-8) at base 110,000: 2,849,000 = 25.9 base units; themes craft 8, kin 3, reach 9
+
+== Candidate: the answers to the age's prices first (smoke, strikes, disease, housing, mine safety, water, schooling)
+  free picks: BLD-18, CHM-09, FIB-13, FIR-13, FIR-16, GOV-13, INQ-12, MED-16, MIN-11, NUM-12
+  E7 list cost (20 regular + KEY-8) at base 110,000: 3,102,000 = 28.2 base units; themes craft 10, kin 4, reach 6
+
+== Candidate: Craft-only free picks (exercises the coal, mill and rail systems)
+  free picks: BLD-18, CHM-09, CHM-10, CHM-11, FIB-13, FIR-13, FIR-16, INQ-12, MIN-11, WOD-11
+  E7 list cost (20 regular + KEY-8) at base 110,000: 3,047,000 = 27.7 base units; themes craft 13, kin 2, reach 5
+
+== Forward pacing (not a fit: no live E7 exists)
+  E6 bill a seat pays from KEY-6 to KEY-7 at base 18,000: lower bound (cheapest 14 + KEY-7 + backfill) 457,445, upper bound (every E6 project) 1,134,245; backfill 79,445
+  E7 backfill (KEY-8 beyond KEY-7's closure): 274,991
+
+  -- anchor OLD (24.9 min at base 18,000, --grant-e5)
+     E6 spend lower bound r=0.0585: Insight/min at KEY-7    34,891 | 30 min: base    99,535 | 32 min: base   116,065 | 35 min: base   144,786 | minutes at base 110,000: 31.3
+     E6 spend upper bound r=0.0585: Insight/min at KEY-7    86,512 | 30 min: base   262,508 | 32 min: base   303,495 | 35 min: base   374,709 | minutes at base 110,000: 19.4
+
+  -- anchor LIVE (14.5 min, natural play)
+     E6 spend lower bound r=0.0400: Insight/min at KEY-7    41,576 | 30 min: base    82,493 | 32 min: base    93,590 | 35 min: base   111,993 | minutes at base 110,000: 34.7
+     E6 spend lower bound r=0.0585: Insight/min at KEY-7    46,798 | 30 min: base   137,126 | 32 min: base   159,298 | 35 min: base   197,820 | minutes at base 110,000: 27.2
+     E6 spend lower bound r=0.0700: Insight/min at KEY-7    50,222 | 30 min: base   187,891 | 32 min: base   221,885 | 35 min: base   282,689 | minutes at base 110,000: 24.0
+     E6 spend lower bound r=0.0800: Insight/min at KEY-7    53,306 | 30 min: base   247,249 | 32 min: base   296,456 | 35 min: base   386,728 | minutes at base 110,000: 21.7
+     E6 spend upper bound r=0.0400: Insight/min at KEY-7   103,089 | 30 min: base   220,251 | 32 min: base   247,767 | 35 min: base   293,397 | minutes at base 110,000: 19.8
+     E6 spend upper bound r=0.0585: Insight/min at KEY-7   116,036 | 30 min: base   355,716 | 32 min: base   410,690 | 35 min: base   506,207 | minutes at base 110,000: 16.2
+     E6 spend upper bound r=0.0700: Insight/min at KEY-7   124,526 | 30 min: base   481,589 | 32 min: base   565,877 | 35 min: base   716,641 | minutes at base 110,000: 14.5
+     E6 spend upper bound r=0.0800: Insight/min at KEY-7   132,174 | 30 min: base   628,769 | 32 min: base   750,778 | 35 min: base   974,609 | minutes at base 110,000: 13.3
+     measured Insight/min at KEY-7 (median of seats): 45,036; measured growth KEY-6 to KEY-7 r=0.0359
+     candidate                                      r | 30 min: base | 32 min: base | 35 min: base | minutes at the typed base
+     cheapest free picks                       0.0359 |       83,147 |       93,733 |      111,107 | 34.8
+     cheapest free picks                       0.0200 |       60,859 |       67,325 |       77,520 | 43.5
+     cheapest free picks                       0.0300 |       73,983 |       82,799 |       97,055 | 37.5
+     cheapest free picks                       0.0450 |       99,796 |      113,833 |      137,406 | 31.5
+     cheapest free picks                       0.0585 |      131,565 |      152,902 |      189,974 | 27.7
+     the answers to the age's prices first (s  0.0359 |       76,366 |       86,088 |      102,045 | 36.4
+     the answers to the age's prices first (s  0.0200 |       55,896 |       61,833 |       71,198 | 45.8
+     the answers to the age's prices first (s  0.0300 |       67,949 |       76,046 |       89,139 | 39.3
+     the answers to the age's prices first (s  0.0450 |       91,657 |      104,549 |      126,199 | 32.8
+     the answers to the age's prices first (s  0.0585 |      120,834 |      140,431 |      174,479 | 28.8
+     Craft-only free picks (exercises the coa  0.0359 |       77,744 |       87,642 |      103,887 | 36.1
+     Craft-only free picks (exercises the coa  0.0200 |       56,905 |       62,950 |       72,483 | 45.3
+     Craft-only free picks (exercises the coa  0.0300 |       69,176 |       77,418 |       90,748 | 38.9
+     Craft-only free picks (exercises the coa  0.0450 |       93,311 |      106,436 |      128,477 | 32.5
+     Craft-only free picks (exercises the coa  0.0585 |      123,015 |      142,966 |      177,629 | 28.6
+     growth r at which the typed base 110,000 lands E7 at 32 minutes, cheapest free picks: 0.0434
+     growth r at which the typed base 110,000 lands E7 at 32 minutes, the answers to the age's prices first (smoke, st: 0.0474
+     growth r at which the typed base 110,000 lands E7 at 32 minutes, Craft-only free picks (exercises the coal, mill : 0.0465
+
+  Reading: the older 25-minute anchor reproduces doc 41's sizing (about 116,000 for 32 minutes, 100,000 for 30, 145,000 for 35, cheapest picks). The live anchor says
+  the build now runs E6 in 14.5 minutes, not 25, and that a seat earns about 45,000 Insight a minute at KEY-7 (older anchor 35,000). The measured rate matches the model's
+  LOWER-bound reading of what an E6 seat spends (41,600 to 46,800 at r 0.04 to 0.0585), not the every-project upper bound (103,000 and up), so seats pay roughly the cheapest path.
+  What then decides the base is the growth r of Insight through E7: it fell from 0.072 (KEY-5 to KEY-6) to 0.036 (KEY-6 to KEY-7) as the map filled. At the measured 0.036 the typed
+  110,000 runs E7 about 35 minutes for the cheapest set; it lands exactly at 32 minutes at r = 0.043 to 0.047 (the answers-first and Craft sets need r a little higher because they cost more);
+  at r = 0.0585 it would run about 28 minutes, at r = 0.02 about 44. 110,000 is inside the 30 to 35 window for r from about 0.036 to 0.05 and is kept as the draft input; the
+  fit (WP-E7-13) is a live sweep, and the number to watch is the E7 growth rate. Each 10,000 of base is worth about 1.1 minutes near the typed base.

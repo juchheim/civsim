@@ -356,6 +356,13 @@ public sealed partial class LivingEconomyModel
         return true;
     }
 
+    /// <summary>The civilization of a figure who is not a soldier (a civilian caught in a battle), or -1 when there is no such figure or it is a soldier (DIP-11).</summary>
+    public int CivilianCiv(long figureId)
+    {
+        int index = FigureIndex(figureId);
+        return index >= 0 && _figures[index].Role != Role.Soldier ? _figures[index].Civilization : -1;
+    }
+
     /// <summary>Wounds a figure for the given number of seasons: out of work and out of the fight.</summary>
     public void WoundFigure(long figureId, int seasons)
     {
@@ -416,6 +423,7 @@ public sealed partial class LivingEconomyModel
         s.DomesticPigs = Fix64.Zero;
         if (s.FiefGoods is { } bows) Array.Clear(bows);
         if (s.DiscoveryGoods is { } discovery) Array.Clear(discovery);
+        if (s.IndustryGoods is { } industry) Array.Clear(industry);
         s.EngineUnits = Fix64.Zero;
         s.EnginePumping = false;
         if (s.Metal is { } metal)

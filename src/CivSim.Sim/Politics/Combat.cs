@@ -91,6 +91,12 @@ public static class Combat
     /// </summary>
     public static readonly Fix64 MusketStrength = Fix64.FromRatio(28, 10);
 
+    /// <summary>
+    /// WAR-14 rifle weapon strength (docs/MVP/balance/tools/e7_combat_oracle.py Part 1): 3.5, a rifle levy at x1.5 drill is 5.25, about one for one with steel professionals (21 levy against 20) and
+    /// ahead of a drilled musket line (28 against 31). Like a musket it fires before the melee and ignores the shield casualty reduction.
+    /// </summary>
+    public static readonly Fix64 RifleStrength = Fix64.FromRatio(35, 10);
+
     public static Fix64 MilitiaStrength(string weapon) => E3WeaponStrength(weapon) * Fix64.FromRatio(6, 10);
     public static Fix64 ShieldCasualtyFactor(Fix64 shieldedShare)
         => Fix64.One - Fix64.FromRatio(3, 10) * Fix64.Clamp(shieldedShare, Fix64.Zero, Fix64.One);

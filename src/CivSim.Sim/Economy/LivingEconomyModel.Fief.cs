@@ -289,7 +289,8 @@ public sealed partial class LivingEconomyModel
                 if (visited[i] || !Member(b) || HexGrid.Distance(a.SiteTile, b.SiteTile, _world.Width) > reach ||
                     !LandConnected(a.SiteTile, b.SiteTile)) continue;
                 int leg = WalkingTiles(a.SiteTile, b.SiteTile);
-                if (RoadLinked(a) && RoadLinked(b)) leg = Math.Max(1, (leg * 2 + 2) / 3);
+                if (IndustryChain && RailRunning(a) && RailRunning(b)) leg = Math.Max(1, (leg + 4) / 5);
+                else if (RoadLinked(a) && RoadLinked(b)) leg = Math.Max(1, (leg * 2 + 2) / 3);
                 int candidate = distance[next] + leg;
                 if (candidate < distance[i]) distance[i] = candidate;
             }

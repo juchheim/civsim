@@ -13,6 +13,7 @@ public sealed class GameSaveModeTests
     [InlineData(ChapterMode.Iron, 1)]
     [InlineData(ChapterMode.Fief, 2)]
     [InlineData(ChapterMode.Discovery, 3)]
+    [InlineData(ChapterMode.Industry, 4)]
     public void Non_Bronze_save_modes_round_trip_without_changing_their_appended_bytes(ChapterMode mode, byte encoded)
     {
         using var stream = new MemoryStream();
@@ -28,7 +29,7 @@ public sealed class GameSaveModeTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(4)]
+    [InlineData(5)]
     [InlineData(255)]
     public void Bronze_and_unknown_mode_bytes_are_rejected_in_a_non_Bronze_record(byte encoded)
     {
@@ -66,6 +67,17 @@ public sealed class GameSaveModeTests
         Assert.Equal("Year 8.", GameSaveMode.LoadDetail(ChapterMode.Iron, 8));
         Assert.Equal("Faith & Fief · 120 simulated minutes.", GameSaveMode.ReplayDetail(ChapterMode.Fief, "120 simulated minutes."));
         Assert.Equal("120 simulated minutes.", GameSaveMode.ReplayDetail(ChapterMode.Iron, "120 simulated minutes."));
+    }
+
+    [Fact]
+    public void Industry_mode_has_its_own_player_facing_label()
+    {
+        Assert.Equal("Industry mode", GameSaveMode.ChapterLabel(ChapterMode.Industry));
+        Assert.Equal("INDUSTRY MODE · INDUSTRIAL AGE", GameSaveMode.AgeLabel(ChapterMode.Industry, "Industrial"));
+        Assert.Equal("Industry mode · Year 8.", GameSaveMode.LoadDetail(ChapterMode.Industry, 8));
+        Assert.Equal("Industry mode · 25 simulated minutes.", GameSaveMode.ReplayDetail(ChapterMode.Industry, "25 simulated minutes."));
+        Assert.Equal(ChapterMode.Industry, GameSaveMode.Decode((byte)ChapterMode.Industry));
+        Assert.False(GameSaveMode.ShowsRivalCountdown(ChapterMode.Industry));
     }
 
     [Fact]

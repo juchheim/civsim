@@ -602,7 +602,8 @@ public class BronzeChapterTests
     public void The_obsolete_YearCap_reason_keeps_its_number_and_is_never_produced()
     {
         Assert.Equal((byte)3, (byte)MatchEndReason.YearCap);
-        Assert.Equal(new[] { (byte)0, (byte)1, (byte)2, (byte)3 }, Enum.GetValues<MatchEndReason>().Select(r => (byte)r).Order().ToArray());
+        Assert.Equal((byte)4, (byte)MatchEndReason.Dominion); // appended after the obsolete value; Industry only (docs/MVP/43 D18)
+        Assert.Equal(new[] { (byte)0, (byte)1, (byte)2, (byte)3, (byte)4 }, Enum.GetValues<MatchEndReason>().Select(r => (byte)r).Order().ToArray());
         ResearchRig rig = FourCivs();
         Assert.NotEqual(MatchEndReason.YearCap, MatchEnd.Evaluate(rig.Research, 0).Reason);
         Key4At(rig, 1, season: 400);

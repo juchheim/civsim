@@ -1,0 +1,34 @@
+== Part A: epidemic deaths (per mille a year) by the health rows a town holds (P)
+  E6 baseline 3.8 per mille a year = 17% of all deaths (total about 22.4); the E7 target is 0.5 = 3%, so the rows must cut epidemic loss to x0.13 of E6's
+  composition of epidemic loss (P): pox 40%, waterborne 25%, crowding 35%; stacking floor x0.12
+  rows                                 | multiplier | epidemic per mille | share of all deaths (other deaths unchanged)
+  none (E6)                            | x   1.000  |               3.80 | 17.0%
+  MED-10 vaccination                   | x   0.680  |               2.58 | 12.2%
+  MED-11 germ theory                   | x   0.700  |               2.66 | 12.5%
+  MED-10 + MED-11 (the KEY-8 path)     | x   0.476  |               1.81 | 8.9%
+  + MED-12 sewers                      | x   0.276  |               1.05 | 5.4%
+  + MED-16 waterworks                  | x   0.308  |               1.17 | 5.9%
+  all four                             | x   0.188  |               0.72 | 3.7%
+  Reading: the two rows on the KEY-8 path alone take epidemics to x0.48, 1.81 per mille, a 8.9% share against the 3% target (0.5).
+  Only with the optional sewers and waterworks does a town reach x0.19, 0.72 per mille, near the target (the floor of x0.12 is not reached). So under these hypotheses doc 09's 3% is a
+  property of a civilization that also builds sanitation, not of one that only follows the KEY-8 path; the headline needs MED-12 and MED-16 to be researched and built, which is the
+  price-and-answer shape 41 §2 wants. If the target should hold for every civilization, vaccination and germ theory must cut more (open input for the sim fit).
+
+== Part B: pollution on a works tile (steady state), the hazard, and the 10% ceiling (P)
+  a tile fades 10% a season, so steady pollution = ten seasons of emission, capped at 100; hazard multiplier x(1 + 0.3 x p / 100)
+  works on the tile                                          | emission/season | steady p | hazard x | with FIR-16 (x0.6) p | hazard x
+  one factory                                                |             2.0 |     20.0 |    1.060 |                 12.0 | 1.036
+  factory + Watt engine                                      |             3.5 |     35.0 |    1.105 |                 21.0 | 1.063
+  puddling mill + Watt engine                                |             4.5 |     45.0 |    1.135 |                 27.0 | 1.081
+  Bessemer converter + puddling mill                         |             7.0 |     70.0 |    1.210 |                 42.0 | 1.126
+  mill quarter: converter + puddling + factory + engine      |            10.5 |    100.0 |    1.300 |                 63.0 | 1.189
+
+  Pollution deaths as a share of all deaths (adult and elder deaths are 78% of all; exposed = share of the civilization's deaths on the tile):
+  tile pollution | exposed  10% | exposed  25% | exposed  50% | exposed  75% | exposed 100%
+              20 |         0.4% |         1.1% |         2.2% |         3.3% |         4.4%
+              40 |         0.8% |         2.1% |         4.2% |         6.3% |         8.4%
+              60 |         1.2% |         3.0% |         5.9% |         8.9% |        11.9%
+             100 |         1.8% |         4.5% |         9.0% |        13.5% |        18.0%
+  Reading: even a whole civilization living at the cap of 100 adds about 18% to its deaths; a civilization with a quarter of its deaths in mill quarters at 60 adds
+  3.0%. The 10% ceiling holds with room unless most of a civilization lives inside the mill quarters at the cap, which the 'tile and neighbours' rule makes
+  geographically impossible for more than a few towns. FIR-16 cuts the worst tile from the cap to about 60. Field yield falls 20% at 100 (not modelled here).

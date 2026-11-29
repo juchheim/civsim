@@ -350,6 +350,17 @@ public sealed partial class FrameBuilder
                     e.Kind = ViewEventKind.ColonyIndependent; e.Text = ChronicleKey.ColonyIndependent; e.Tier = ViewEventTier.Milestone;
                     e.Settlement = p.A; e.Tile = TileOf(p.A);
                     break;
+                case PoliticsEventKind.IndustryStrike:
+                    e.Kind = ViewEventKind.StrikeBegan; e.Text = ChronicleKey.StrikeBegan; e.Tier = ViewEventTier.Milestone;
+                    e.Settlement = p.A; e.Tile = TileOf(p.A);
+                    break;
+                case PoliticsEventKind.IndustryFiredamp:
+                    e.Kind = ViewEventKind.FiredampDeaths; e.Text = ChronicleKey.FiredampDeaths; e.Tier = ViewEventTier.Critical;
+                    e.Settlement = p.A; e.Tile = TileOf(p.A);
+                    break;
+                case PoliticsEventKind.IndustryBust:
+                    e.Kind = ViewEventKind.BustBegan; e.Text = ChronicleKey.BustBegan; e.Tier = ViewEventTier.Milestone;
+                    break;
                 case PoliticsEventKind.OrderRefused:
                     e.Kind = ViewEventKind.OrderRefused; e.Text = ChronicleKey.OrderRefused;
                     e.Tier = ViewEventTier.Info; e.A = p.A; e.B = p.B;

@@ -170,10 +170,15 @@ projects:
     name: "Power Loom & Cotton Mill"
     era: 7
     type: S
-    status: draft
+    status: numeric
     requires: [FIB-12, NRG-07]
     effects:
-      - {kind: prose, text: "Build: Textile mill. ▸ Weave: Power ×10; cloth becomes cheap for everyone."}
+      - {kind: build, structure: textile_mill}
+      - {kind: mod, stat: weave_output, op: mult, value: 10.0, note: "power loom against the hand loom, in a powered, staffed mill (P)"}
+      - {kind: rule, text: "Cloth becomes cheap for everyone; a mill draws operatives from the countryside and soots its tile. Factory coverage goes through the one coverage rule, never stacked."}
+    practice: [{action: factory_work, share: 100}]
+    flavor: "A thousand threads, one drive shaft."
+    moment: "The shuttle flies a thousand times a minute."
   - id: FIB-14
     name: Synthetic Fibers
     era: 8

@@ -140,10 +140,17 @@ projects:
     name: "Machine Tools & Interchangeable Parts"
     era: 7
     type: M
-    status: draft
+    status: numeric
+    cost: 128000
+    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 64000 x M 1."
     requires: [MEC-10, MET-14]
     effects:
-      - {kind: prose, text: "Lathes and mills cutting metal: factory output ×2; repairs −50% time."}
+      - {kind: mod, stat: factory_output_ceiling, op: set, value: 3.0, note: "the factory craft ceiling rises from x2 to x3 with machine tools (P)"}
+      - {kind: mod, stat: repair_time, op: mult, value: 0.5, note: "interchangeable parts make repair half as long (P)"}
+      - {kind: rule, text: "Lathes and milling machines cut metal to gauge; factory coverage stacks through the one coverage rule, never as a free multiplier."}
+    practice: [{action: factory_work, share: 100}]
+    flavor: "A part made once fits a thousand machines."
+    moment: "A lathe turns a bolt and it threads into a stranger's engine."
   - id: MEC-12
     name: Assembly Line
     era: 8
