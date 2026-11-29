@@ -417,11 +417,16 @@ public partial class Game
                 Shot("disc-town-c");
                 break;
             case "disc-states":
-                // the Discovery work states (use the disc-town flags plus --dev-disc-states): dormant and blocked marks, a flooded pit, a wreck, the independent colony flag
+                // the Discovery work states (use the disc-town flags plus --dev-disc-states; add --dev-disc-pumped for a pumped pit with its pipe and stream): dormant and blocked marks, the reason lines on the town's card, a flooded (or pumped) pit, a wreck, the independent colony flag
                 Step(() => { FrameCapital(); ZoomTo(5.0f); }, 2.5f);
                 Shot("disc-states-a");
+                Step(() => { _pinnedTile = _current!.SettlementTile[0]; RefreshTileCardNow(new Vector2(800.0f, 300.0f)); }, 1.0f);
+                Shot("disc-states-card");
+                Step(() => { _pinnedTile = -1; HideTileCard(); }, 0.4f);
                 Step(() => FocusTileNow(DevPitTile, 2.6f), 2.0f);
                 Shot("disc-states-pit");
+                Step(() => FocusTileNow(DevPitTile, 1.7f), 1.5f);
+                Shot("disc-states-pit-close");
                 Step(() => FocusTileNow(DevWreckTile, 2.6f), 2.0f);
                 Shot("disc-states-wreck");
                 break;
@@ -442,6 +447,49 @@ public partial class Game
                 Shot("disc-more-cane");
                 Step(() => FocusTileNow(DevFoundingTile, 2.6f), 2.0f);
                 Shot("disc-more-founding");
+                break;
+            case "disc-harbor":
+                // the quay, the galleon with its anchor and the free colony's flag (use the disc-more flags plus --dev-sea --dev-harbor --dev-colony=4; --dev-sea turns two tiles beside the start into sea, the start is never coastal)
+                Step(() => { _session?.SetPaused(true); FrameCapital(); ZoomTo(7.0f); }, 2.5f);
+                Shot("disc-harbor-a");
+                for (int i = 0; i < 6; i++)
+                {
+                    float yaw = Mathf.DegToRad(i * 60.0f);
+                    Step(() => { _yawTarget = yaw; ZoomTo(3.6f); }, 1.4f);
+                    Shot($"disc-harbor-yaw{i}");
+                }
+                Step(() => { _yawTarget = 0f; FocusTileNow(_current!.SettlementTile[0], 1.5f); }, 1.8f);
+                Shot("disc-harbor-flag");
+                Step(() => { _yawTarget = Mathf.DegToRad(150.0f); FocusTileNow(_current!.SettlementTile[0], 1.5f); }, 1.8f);
+                Shot("disc-harbor-flag2");
+                Step(() => { _yawTarget = 0f; FocusTileNow(_current!.SettlementTile[0], 0.8f); _target += new Vector3(0.34f, 0f, -0.18f); }, 1.8f);
+                Shot("disc-harbor-flag-close");
+                break;
+            case "disc-night":
+                // the Discovery works and cues after dark (the disc-more flags plus --dev-disc-states for the dormant and blocked contrast): lit windows, furnace and boiler glow, the free colony's flag; a dev-only look, the game has no night
+                Step(() => { _visualRenderer!.Call("set_dev_night", true); FrameCapital(); ZoomTo(7.0f); }, 3.0f);
+                Shot("disc-night-a");
+                Step(() => ZoomTo(4.2f), 1.5f);
+                Shot("disc-night-b");
+                Step(() => { _yawTarget = Mathf.DegToRad(150.0f); ZoomTo(4.2f); }, 1.4f);
+                Shot("disc-night-c");
+                Step(() => { _yawTarget = Mathf.DegToRad(-90.0f); ZoomTo(3.4f); }, 1.4f);
+                Shot("disc-night-d");
+                Step(() => _visualRenderer!.Call("set_dev_night", false), 0.2f);
+                break;
+            case "disc-turnpike":
+                // a turnpike (use the disc flags plus --dev-disc-more --dev-roads and --looks-debug): the toll gate two tiles out from the town and the coach shuttling to it
+                Step(() => { FrameCapital(); ZoomTo(7.0f); }, 2.5f);
+                Shot("disc-turnpike-a");
+                Step(() => { _target = (Vector3)_visualRenderer!.Call("turnpike_focus"); ZoomTo(2.4f); }, 2.0f);
+                Shot("disc-turnpike-b");
+                Step(() => { ZoomTo(3.4f); _session!.SetPaused(false); _session.SetSpeedIndex(3); }, 3.0f);
+                for (int i = 0; i < 6; i++)
+                {
+                    int n = i;
+                    Shot($"disc-turnpike-run{n}");
+                    Step(() => { }, 2.5f);
+                }
                 break;
             case "rival-key7":
                 // a rival's Industrial Revolution (docs/MVP/39 §8.5, A-14): the notice in the rival's colour, once each, for two rivals, with no place and no clock

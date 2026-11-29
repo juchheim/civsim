@@ -147,8 +147,6 @@ public partial class Game : Node3D
             _session = new SimulationSession(seed, pack, startMinute, viewerCiv, CivSim.Game.Ui.UiSettings.Load().Difficulty, ReadChapter());
             if (_session.Mode == CivSim.Sim.Research.ChapterMode.Fief)
                 DisplayServer.WindowSetTitle($"CivSim — {_look.Name} · Faith & Fief");
-            else if (_session.Mode == CivSim.Sim.Research.ChapterMode.Discovery)
-                DisplayServer.WindowSetTitle($"CivSim — {_look.Name} · DISCOVERY PLAYTEST");
             _width = _session.WorldView.Width;
             _height = _session.WorldView.Height;
             _terrainHeights = MakeHeights(_session.WorldView);
@@ -163,6 +161,11 @@ public partial class Game : Node3D
                 }
             }
             if (_current is null) throw new InvalidOperationException("Simulation did not publish its initial MatchFrame.");
+            if (OS.IsDebugBuild() && HasArgument("--dev-sea"))
+            {
+                ApplyDevSea(_session, _current);
+                _terrainHeights = MakeHeights(_session.WorldView);   // the shore sits lower: heights follow the new water
+            }
             RebuildVisualRenderer(_current, _session);
             UpdateSettlementMapLabels(_current);
             _resourceNode = CreateMultiMeshNode(_look.CreateSphere(), "KnownResourceDeposits", _look.LitVertexMaterial());
@@ -333,14 +336,17 @@ public partial class Game : Node3D
         return 0;
     }
 
-    /// <summary>New matches play the full Faith &amp; Fief chapter unless a chapter is selected explicitly.</summary>
+    /// <summary>
+    /// New matches play the whole game: every existing age, Discovery (E6) included, ending with the Industrial Revolution (KEY-7). An earlier chapter can still be
+    /// selected explicitly (<c>--chapter=fief|iron|bronze</c>, or <c>--fief-playtest</c>) for inspection and replays; saves and replays keep the chapter they were made in.
+    /// </summary>
     private static CivSim.Sim.Research.ChapterMode ReadChapter()
     {
-#if DEBUG
-        if (HasArgument("--discovery-playtest")) return CivSim.Sim.Research.ChapterMode.Discovery;
-#endif
         foreach (string arg in OS.GetCmdlineUserArgs())
         {
+            if (string.Equals(arg, "--discovery-playtest", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(arg, "--chapter=discovery", StringComparison.OrdinalIgnoreCase))
+                return CivSim.Sim.Research.ChapterMode.Discovery;
             if (string.Equals(arg, "--fief-playtest", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(arg, "--chapter=fief", StringComparison.OrdinalIgnoreCase))
                 return CivSim.Sim.Research.ChapterMode.Fief;
@@ -349,7 +355,7 @@ public partial class Game : Node3D
             if (string.Equals(arg, "--chapter=bronze", StringComparison.OrdinalIgnoreCase))
                 return CivSim.Sim.Research.ChapterMode.Bronze;
         }
-        return CivSim.Sim.Research.ChapterMode.Fief;
+        return CivSim.Sim.Research.ChapterMode.Discovery;
     }
 
     private static int ReadViewerCiv()
@@ -498,7 +504,7 @@ public partial class Game : Node3D
             }
             figures[o + 9] = px;
             figures[o + 10] = py;
-            if (LegendDebug && i % 3 == 1) { figures[o + 5] |= (int)FigureFlags.Legend; legendNames[figures[o + 8]] = "Test Legend"; }
+            if (LegendDebug && i % 3 == 1) { figures[o + 5] |= (int)FigureFlags.Legend; legendNames[figures[o + 8]] = "Yoketa · First discoverer"; }
         }
         // The viewer's living Legends, by figure id: "Ama · Founder" (docs/MVP/40 §6). The renderer draws a plate for each flagged figure that has one.
         for (int k = 0; k < frame.LegendCount; k++)
@@ -771,7 +777,7 @@ public partial class Game : Node3D
                     settlement["discColony"] = HasArgument("--dev-colony=4") ? 4 : HasArgument("--dev-colony=3") ? 3 : HasArgument("--dev-colony=1") ? 1 : 2; // a colony in a state, to see the overlay
                     if (HasArgument("--dev-disc-more"))
                     {
-                        settlement["discCargo"] = 1023; settlement["discCrop"] = 1;   // every crate and the maize staple, to see them
+                        settlement["discCargo"] = 1023; settlement["discCrop"] = OS.GetCmdlineUserArgs().Contains("--dev-disc-tobacco") ? 3 : 1;   // every crate and the maize staple, to see them
                         settlement["discWorks"] = new byte[] { 1, 1, 1, 1, 1, 1, 1, 1 };   // every work reads working, so a crewed galleon wears its anchor
                     }
                     if (ArgumentValue("--dev-disc-site=") is { } siteName && IronKindIndex(siteName) is >= 0 and int siteAt)
@@ -904,6 +910,21 @@ public partial class Game : Node3D
                 metaList.AddRange(new[] { i, tileList.Count, steps + 1, 1 });
                 for (int k = 0; k <= steps; k++) tileList.Add(CivSim.Sim.World.HexGrid.Index(fx + (tx - fx) * k / steps, fy + (ty - fy) * k / steps, frame.Width, frame.Height));
             }
+            if (metaList.Count == 0 && capitalAt >= 0 && frame.Discovery.Active)
+            {
+                // dev aid: a straight road, capital end first, to the first settlement's tile from a land tile eight hexes away, so the turnpike's gate and coach show
+                int home = frame.SettlementTile[capitalAt], far = -1;
+                for (int tile = 0; tile < frame.Width * frame.Height && far < 0; tile++)
+                    if (world.Biome[tile] > 1 && HexLayout.Distance(tile, home, frame.Width) == 8) far = tile;
+                if (far >= 0)
+                {
+                    CivSim.Sim.World.HexGrid.Coordinates(far, frame.Width, out int fx, out int fy);
+                    CivSim.Sim.World.HexGrid.Coordinates(home, frame.Width, out int tx, out int ty);
+                    metaList.AddRange(new[] { capitalAt, 0, 9, 1 });
+                    for (int k = 0; k <= 8; k++) tileList.Add(CivSim.Sim.World.HexGrid.Index(fx + (tx - fx) * k / 8, fy + (ty - fy) * k / 8, frame.Width, frame.Height));
+                    DevRoadFarTile = tileList[6];   // the gate tile: two out from the town
+                }
+            }
             roadMeta = metaList.ToArray();
             roadTiles = tileList.ToArray();
         }
@@ -981,6 +1002,7 @@ public partial class Game : Node3D
             int viewerCivDev = Math.Max(0, frame.ViewerCiv), nextCiv = (viewerCivDev + 1) % 4;
             if (HasArgument("--dev-tribute")) tributes = new[] { nextCiv, viewerCivDev };
             if (HasArgument("--dev-league")) leagues = new[] { (1 << viewerCivDev) | (1 << nextCiv) };
+            if (HasArgument("--dev-roads") && frame.Discovery.Active && viewerCivDev < ironLooks.Length) ironLooks[viewerCivDev] |= IronFrame.LookTurnpike;   // the viewer holds TRN-10, to see the gate and coach
         }
 #endif
 
@@ -1128,23 +1150,21 @@ public partial class Game : Node3D
 
     /// <summary>Viewer-fair E3 map layers: known deposits, mine status, settlement Cohesion bands and compact routes.</summary>
     /// <summary>The Discovery frame's ocean lanes flattened for the renderer: from tile, to tile, civilization, volume in permille, four ints a lane (docs/MVP/39 §7.2).</summary>
-#if DEBUG
-    /// <summary>Tiles the dev work-state aid (<c>--dev-disc-states</c>) picked, so the capture scenario can frame them.</summary>
-    internal static int DevPitTile = -1, DevWreckTile = -1, DevCaneTile = -1, DevFoundingTile = -1;
-#endif
+    /// <summary>Tiles the dev work-state aid (<c>--dev-disc-states</c>) picked, so the capture scenario can frame them. Always declared (the scenarios compile in every build); only a Debug run sets them.</summary>
+    internal static int DevPitTile = -1, DevWreckTile = -1, DevCaneTile = -1, DevFoundingTile = -1, DevRoadFarTile = -1;
 
     /// <summary>The viewer's worked deep coal pits, two ints each: tile, state (1 flooded, 2 pumped).</summary>
     private static int[] DiscoveryPits(MatchFrame frame, WorldView world)
     {
         DiscoveryFrame d = frame.Discovery;
 #if DEBUG
-        if (d.Active && d.PitCount == 0 && frame.SettlementCount > 0 && OS.GetCmdlineUserArgs().Contains("--dev-disc-states"))
+        if (d.Active && d.PitCount == 0 && frame.SettlementCount > 0 && (OS.GetCmdlineUserArgs().Contains("--dev-disc-states") || OS.GetCmdlineUserArgs().Contains("--dev-disc-pumped")))
         {
             // dev aid: the coal tile nearest the first settlement shows as a flooded pit
             int home = frame.SettlementTile[0], coal = -1;
             for (int tile = 0; tile < frame.Width * frame.Height; tile++)
                 if (world.Deposit[tile] == (byte)DepositKind.Coal && (coal < 0 || HexLayout.Distance(tile, home, frame.Width) < HexLayout.Distance(coal, home, frame.Width))) coal = tile;
-            if (coal >= 0) { DevPitTile = coal; return new[] { coal, 1 }; }
+            if (coal >= 0) { DevPitTile = coal; return new[] { coal, OS.GetCmdlineUserArgs().Contains("--dev-disc-pumped") ? 2 : 1 }; }
         }
 #endif
         if (!d.Active || d.PitCount == 0) return Array.Empty<int>();
@@ -1250,9 +1270,9 @@ public partial class Game : Node3D
             if (frame.KnownDeposits[tile] != 0 && world.DepositDepth[tile] >= 2) mine |= 4;
             data[tile * stride + 1] = (byte)mine;
         }
-        // Discovery: a worked deep coal seam no engine pumps is flooded (docs/MVP/39 §4.1); the bit rides the mine byte so the pit is redrawn when its state changes
+        // Discovery: a worked deep coal seam no engine pumps is flooded (16), one an engine drains is pumped (32) (docs/MVP/39 §4.1); the bit rides the mine byte so the pit is redrawn when its state changes
         for (int i = 0; i < frame.Discovery.PitCount; i++)
-            if (frame.Discovery.PitState[i] == 1 && (uint)frame.Discovery.PitTile[i] < (uint)tiles) data[frame.Discovery.PitTile[i] * stride + 1] |= 16;
+            if (frame.Discovery.PitState[i] is 1 or 2 && (uint)frame.Discovery.PitTile[i] < (uint)tiles) data[frame.Discovery.PitTile[i] * stride + 1] |= (byte)(frame.Discovery.PitState[i] == 1 ? 16 : 32);
 #if DEBUG
         if (frame.Discovery.Active && OS.GetCmdlineUserArgs().Contains("--dev-disc-works") && frame.SettlementCount > 0)
         {
@@ -1265,7 +1285,7 @@ public partial class Game : Node3D
                 if (first < 0 || d < HexLayout.Distance(first, home, frame.Width)) { second = first; first = tile; }
                 else if (second < 0 || d < HexLayout.Distance(second, home, frame.Width)) second = tile;
             }
-            if (first >= 0) { data[first * stride] = (byte)(DepositKind.Coal + 1); data[first * stride + 1] = (byte)(OS.GetCmdlineUserArgs().Contains("--dev-disc-states") ? 1 | 16 : 1); }
+            if (first >= 0) { data[first * stride] = (byte)(DepositKind.Coal + 1); data[first * stride + 1] = (byte)(OS.GetCmdlineUserArgs().Contains("--dev-disc-pumped") ? 1 | 32 : OS.GetCmdlineUserArgs().Contains("--dev-disc-states") ? 1 | 16 : 1); }
             if (second >= 0) { data[second * stride] = (byte)(DepositKind.Coal + 1); data[second * stride + 1] = 1 | 8; }
         }
         if (frame.Discovery.Active && OS.GetCmdlineUserArgs().Contains("--dev-disc-more") && frame.SettlementCount > 0)
@@ -2174,6 +2194,28 @@ public partial class Game : Node3D
         AddChild(_borderNode);
     }
 
+
+    /// <summary>
+    /// Dev aid (<c>--dev-sea</c>, Debug builds): the human's start is never beside the sea, so the harbor, quay, galleon and anchor cannot be photographed there. This turns the town's front tile and one more neighbouring
+    /// land tiles of the start into shallow coast water in the view's own copy of the map (the simulation never sees it), so <c>--dev-harbor</c> finds a coast. For captures only.
+    /// </summary>
+    private static void ApplyDevSea(SimulationSession session, MatchFrame frame)
+    {
+        WorldView view = session.WorldView;
+        foreach (WorldStart start in session.World.Starts)
+        {
+            if (start.Civilization != 0) continue;
+            int row = -1;
+            for (int i = 0; i < frame.SettlementCount; i++) if (frame.SettlementTile[i] == start.Tile) row = i;
+            // the town's front is the side the sim says it faces (the layout builds the quay there); with none given the renderer falls back to tile % 6
+            int front = row >= 0 && frame.SettlementCoreFront.Length > row && frame.SettlementCoreFront[row] < 6 ? frame.SettlementCoreFront[row] : start.Tile % 6;
+            for (int k = 0; k < 2; k++)
+            {
+                int tile = CivSim.Sim.World.HexGrid.Step(start.Tile, (front + k * 2) % 6, view.Width, view.Height);
+                if (tile >= 0) view.Biome[tile] = (byte)Biome.Coast;   // shallow water, as a real shore is: the quay and the ship sit at the right height
+            }
+        }
+    }
 
     private static float[] MakeHeights(WorldView world)
     {
