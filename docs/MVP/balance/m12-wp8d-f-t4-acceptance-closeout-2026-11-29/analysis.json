@@ -1,0 +1,179 @@
+{
+  "bootstrap": {
+    "draws": 10000,
+    "seed": 20261114
+  },
+  "checks": {
+    "combined_plus12_completeness": true,
+    "core_80_plus12_completeness": true,
+    "plus12_capacity_ci_lower": true,
+    "plus12_capacity_mean": true,
+    "plus12_capacity_p05p95": true,
+    "plus12_foodCap_ci_lower": true,
+    "plus12_foodCap_mean": true,
+    "plus12_foodCap_p05p95": true,
+    "plus12_population_mean": true,
+    "plus240_capacity_ci": true,
+    "plus240_capacity_mean": true,
+    "plus240_completeness": true,
+    "plus240_population_ci": true,
+    "plus240_population_mean": true,
+    "plus320_capacity_ci": true,
+    "plus320_capacity_mean": true,
+    "plus320_completeness": true,
+    "plus320_population_ci": true,
+    "plus320_population_mean": true
+  },
+  "completeByOffset": {
+    "12": 87,
+    "240": 87,
+    "320": 79
+  },
+  "coreSeats": 80,
+  "incompleteByOffset": {
+    "12": [
+      {
+        "reason": "no_key5_by_horizon",
+        "seed": 52431175
+      }
+    ],
+    "240": [
+      {
+        "reason": "no_key5_by_horizon",
+        "seed": 52431175
+      }
+    ],
+    "320": [
+      {
+        "reason": "censored_horizon",
+        "seed": 52234301
+      },
+      {
+        "reason": "censored_horizon",
+        "seed": 52391506
+      },
+      {
+        "reason": "censored_horizon",
+        "seed": 52412999
+      },
+      {
+        "reason": "no_key5_by_horizon",
+        "seed": 52431175
+      },
+      {
+        "reason": "censored_horizon",
+        "seed": 52575062
+      },
+      {
+        "reason": "censored_horizon",
+        "seed": 52780359
+      },
+      {
+        "reason": "censored_horizon",
+        "seed": 52826597
+      },
+      {
+        "reason": "censored_horizon",
+        "seed": 52978488
+      },
+      {
+        "reason": "censored_horizon",
+        "seed": 52981875
+      }
+    ]
+  },
+  "minutes": 180,
+  "overall": true,
+  "packSha256": "1908e42624b73bd246a65d174db513bfec5180ac7cdfdb3692e6e921021a292b",
+  "rawSha256": "7467559ada23972ebfa681685285c540b1077e7217ac896e5eaef30ccb6a17b4",
+  "schema": "civsim.f-t4.acceptance-analysis/v1",
+  "seats": 88,
+  "summaries": {
+    "12": {
+      "capacity": {
+        "bootstrap95": [
+          1.099212672089729,
+          1.1075547650609945
+        ],
+        "mean": 1.1037600135134913,
+        "n": 87,
+        "weightedP05P95": [
+          1.070523065642418,
+          1.1265123259533416
+        ]
+      },
+      "foodCap": {
+        "bootstrap95": [
+          1.0933626021566438,
+          1.1016072738060885
+        ],
+        "mean": 1.0978593301005626,
+        "n": 87,
+        "weightedP05P95": [
+          1.0697012194079116,
+          1.1219370772039086
+        ]
+      },
+      "population": {
+        "bootstrap95": [
+          1.0180553484850512,
+          1.0214285863757122
+        ],
+        "mean": 1.0197341449595778,
+        "n": 87
+      }
+    },
+    "240": {
+      "capacity": {
+        "bootstrap95": [
+          0.9951510897256646,
+          1.0014567485233192
+        ],
+        "mean": 0.9983322638546784,
+        "n": 87
+      },
+      "foodCap": {
+        "bootstrap95": [
+          0.9956585823340364,
+          1.0031583565175186
+        ],
+        "mean": 0.999439853683243,
+        "n": 87
+      },
+      "population": {
+        "bootstrap95": [
+          0.9919382809847492,
+          1.0048968640461795
+        ],
+        "mean": 0.9983729483926573,
+        "n": 87
+      }
+    },
+    "320": {
+      "capacity": {
+        "bootstrap95": [
+          0.9979137644737379,
+          1.004500840350387
+        ],
+        "mean": 1.0012312292231367,
+        "n": 79
+      },
+      "foodCap": {
+        "bootstrap95": [
+          0.9999917462363467,
+          1.0084807204079007
+        ],
+        "mean": 1.0042461127534976,
+        "n": 79
+      },
+      "population": {
+        "bootstrap95": [
+          0.9928078789292604,
+          1.0075611228654813
+        ],
+        "mean": 1.0002938995695596,
+        "n": 79
+      }
+    }
+  }
+}
