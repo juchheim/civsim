@@ -1,0 +1,79 @@
+{
+  "acceptanceRule": "Retain the frozen numeric tolerances. Require at least 72 matched observations at each of +12, +240 and +320 seasons; report all missing/censored observations. If any offset remains below 72, keep F-T4 open and preregister any further extension before running it.",
+  "candidatePins": {
+    "harnessDllSha256": "6460e1bccdc25caf8fe790f4a8cfcffa7dc0858b7529f7058eab61ba983e9182",
+    "headCommit": "745634018c260a3c120d15d1154f54a655af40e4",
+    "packSha256": "1908e42624b73bd246a65d174db513bfec5180ac7cdfdb3692e6e921021a292b",
+    "runnerSha256": "b16be3327a297bd468539f2bbffd5bf9bcfb2713ab9caf64c1155557fcc1d31c",
+    "simDllSha256": "7963c29269e759e17d8c6f1e989644955ac1302bdd26b3de18429e4ff0c316de",
+    "sourceAggregateSha256": "311630afbf6552319d27835d7a2feec145f842c780e5869fdfa0e70920d4d0b8"
+  },
+  "initialCoverageDiagnostic": {
+    "analysisRawSha256": "4d96401b4dc915a1359e28edda1e71f287bad86fd46636b0a1055f6b4d37f087",
+    "completePairs": 72,
+    "rosterPairs": 80,
+    "usableByOffset": {
+      "12": 71,
+      "240": 71,
+      "320": 63
+    }
+  },
+  "purpose": "Repair horizon-data coverage after the registered base cohort reached 72 runner-complete pairs but only 71 had usable +12/+240 samples and 63 had usable +320 samples. This extension tests eight additional unfiltered matched seeds; no observations are imputed.",
+  "registeredUtc": "2026-11-29T10:26:24Z",
+  "run": {
+    "arms": [
+      "agr11",
+      "control_no_agr11"
+    ],
+    "launcherSha256": "557fd786c7455dbd65a303de99ad69cc693e95e54de77221e0036a4618b71ca1",
+    "manifest": "manifest.json",
+    "manifestSha256": "9ba1fb1d6959b15d83457f33001aa12c45ff04b517b958cbb7811a14d07e4a87",
+    "minutes": 180,
+    "outputRoot": "/private/tmp/e5-ft4-coverage-extension-20261129",
+    "workers": 4
+  },
+  "schema": "civsim.wp-e5-5-ft4-coverage-extension/v1",
+  "selection": {
+    "algorithm": "sorted(random.Random(20261129).sample(range(53000000,54000000), 8))",
+    "baseRosterFallbackSeedsAlreadyRegistered": [
+      52281266,
+      52394570,
+      52483324,
+      52629670,
+      52730633,
+      52829133,
+      52919571,
+      52999930
+    ],
+    "collisionAudit": {
+      "exactSeedHits": 0,
+      "registrationFilesScanned": 3593,
+      "scanRoots": [
+        "/private/tmp",
+        "current closeout balance docs"
+      ]
+    },
+    "focusAssignmentAlgorithm": "Random.Random(20261130).shuffle([0,0,1,1,2,2,3,3]) in ascending seed order; two focus seats per civilization.",
+    "focusCivBySeed": {
+      "53024543": 1,
+      "53047337": 2,
+      "53164760": 0,
+      "53309873": 3,
+      "53413953": 3,
+      "53445547": 0,
+      "53704592": 2,
+      "53896645": 1
+    },
+    "screening": "No geography, map, gameplay outcome, metric, or progress screening. Run all eight pairs.",
+    "seeds": [
+      53024543,
+      53047337,
+      53164760,
+      53309873,
+      53413953,
+      53445547,
+      53704592,
+      53896645
+    ]
+  }
+}
