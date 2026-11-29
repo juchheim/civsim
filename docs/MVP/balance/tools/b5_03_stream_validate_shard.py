@@ -111,9 +111,35 @@ def main() -> int:
     metadata["testArtifacts"]["runner"]["path"] = str(tools_dir / "run_b5_03_determinism.py")
     for source in metadata["testArtifacts"].get("sources", []):
         source["path"] = str(tools_dir / "test_run_b5_03_determinism.py")
-    recorded_root = Path(metadata.get("paths", {}).get("outputRoot", ""))
+    recorded_output = metadata.get("paths", {}).get("outputRoot")
+    if not recorded_output:
+        # The original B5-03 runner did not include paths.outputRoot in its
+        # metadata. replayIndex is an absolute path inside the same output
+        # directory and is present in every completed shard.
+        replay_index = metadata.get("artifacts", {}).get("replayIndex")
+        if not isinstance(replay_index, str) or not replay_index:
+            raise ValueError("shard metadata has neither paths.outputRoot nor artifacts.replayIndex")
+        recorded_output = str(Path(replay_index).parent)
+    recorded_root = Path(recorded_output)
     if not recorded_root.is_absolute():
         raise ValueError("shard metadata has no absolute recorded output root")
+
+    # parse_continuation resolves snapshot paths under the downloaded shard
+    # root, while the frozen metadata records the original runner's path. Keep
+    # the actual file/hash verification, then express parsed paths under the
+    # recorded root so the frozen merger's full metadata comparison remains
+    # portable across artifact relocation.
+    parse_continuation = runner.parse_continuation
+
+    def parse_relocated_continuation(path: Path, continuation_root: Path, seed: int, ticks: int) -> dict[str, Any]:
+        parsed = parse_continuation(path, continuation_root, seed, ticks)
+        for snapshot in parsed["snapshots"]:
+            local_path = Path(snapshot["path"])
+            relative = local_path.relative_to(root.resolve())
+            snapshot["path"] = str(recorded_root / relative)
+        return parsed
+
+    runner.parse_continuation = parse_relocated_continuation
 
     def within(path: Path, artifact_root: Path, label: str, recorded: str | None = None) -> Path:
         artifact_root = artifact_root.resolve()
