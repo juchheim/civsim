@@ -2,7 +2,7 @@
 
 > This document defines **how research works**: the anatomy of a project, the focus-slot math, costs, prerequisites, learning by doing, adoption on the map, and era progression.
 > The **actual projects** are in [03-research-catalog.md](03-research-catalog.md) and its three theme files. Their **paths** are mapped in [04-research-paths.md](04-research-paths.md).
-> All numbers are **provisional**. The Insight, EraBase, breadth and Know-how constants below are the first balance-model pass ([07-balance-findings.md](07-balance-findings.md)); later tuning is tracked in [06-next-steps.md](06-next-steps.md).
+> The formulas and early-era constants below are the original balance-model baseline ([07-balance-findings.md](07-balance-findings.md)); live acceptance status varies by era. E5 is complete with all 50 rows numeric and a fitted 7,900 EraBase ([final E5 closeout](balance/m12-e5-nonhuman-closeout-status-2026-11-29.md)). Discovery E6 is also numeric and in the default game; E7–E9 remain draft.
 
 ---
 
@@ -158,11 +158,11 @@ Cost = EraBase[era] × TypeMult[type] × DiffusionMult × EraLagMult × GateMult
 
 | Era | E0 | E1 | E2 | E3 | E4 | E5 | E6 | E7 | E8 | E9 |
 |-----|----|----|----|----|----|----|----|----|----|----|
-| **EraBase** | 22 | 50 | **150** | **400** | **1,200** | **6,400** | **32,000** | **280,000** | **1,700,000** | **9,000,000** |
+| **EraBase** | 22 | 50 | **150** | **400** | **1,200** | **7,900** | **18,000** | **280,000** | **1,700,000** | **9,000,000** |
 
-E5's 6,400 base is a draft F-T1 fit hypothesis from 15 of 20 completed calibration worlds on source `a7ad158`; it uses the observed completed-seat median and does not qualify acceptance. The distinct-source 5ee calibration's 6,700 fit is historical and is not pooled into this estimate. See [the partial calibration record](balance/m12-e5-ft1-partial-calibration-fit-2026-11-16.md). Keep the E5 project rows in `draft` status until the fresh 80-world holdout and WP-E5-11 acceptance.
+E5's accepted EraBase is 7,900. The 80-world held-out cohort reached KEY-6 in 298/320 seats, with a 23.9-minute median KEY-5→KEY-6 interval among completed seats (range 16.1–32.8), inside the accepted 22.5–27.5-minute band. See the [final E5 closeout](balance/m12-e5-nonhuman-closeout-status-2026-11-29.md). The E6 EraBase shown here is 18,000 per the current registry.
 
-*The WS-H fit ([09 §11.1](09-population-and-health.md#111-re-fit)) is historical. The current cadence for E2–E9 is the follow-up in [07c §10.1](07c-e0-e2-checks.md#101-roots-and-bronze-still-finish-too-quickly-2026-10-24); those longer-era projections still need fresh live acceptance runs.*
+*The WS-H fit ([09 §11.1](09-population-and-health.md#111-re-fit)) is historical. E5 and E6 have later whole-match acceptance evidence; the E7–E9 projections remain planning values and need live acceptance runs as those ages are built.*
 
 The original EraBase fit was done era by era to the pacing targets below ([07](07-balance-findings.md) F2), not as a flat ratio. v0.1's flat ×2.5 per era (20 · 50 · 125 · … · 75,000) ran the early eras 4–7× too long and the late eras 1.4–2× too short, because Insight compounds faster than ×2.5 once population growth and the late LRN multipliers stack. The current curve deliberately exceeds several earlier per-era windows to slow project cadence, especially from Roots onward. Re-fit with `balance/tools/fit.py` whenever the Insight multipliers or demography change.
 
@@ -180,8 +180,8 @@ The original EraBase fit was done era by era to the pacing targets below ([07](0
 | E2 | 11–13 min | 20–23 | 145 |
 | E3 | 12–14 min | 22–25 | 210 |
 | E4 | 14–16 min | 21–24 | 266 |
-| E5 | 16–18 min | 16–19 | 315 |
-| E6 | 18–20 min | 14–17 | 356 |
+| E5 | 22.5–27.5 min (accepted KEY-5→KEY-6 median band; measured median 23.9) | 16–19 (planning estimate) | 315 |
+| E6 | 24.6 min fitted; held-out mean 25.4 min | 14–17 (planning estimate) | 356 |
 | E7 | 22–24 min | 14–17 | 399 |
 | E8 | 26–28 min | 18–21 | 459 |
 | E9 | 28–32 min | 17–20 (+ Apex) | 509 |

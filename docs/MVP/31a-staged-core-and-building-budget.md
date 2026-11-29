@@ -1,8 +1,8 @@
 # 31a. The growing core and the building budget: room for every building the game will ever have
 
-Status: plan, renderer prototype and WP6a simulation implementation (2026-11-11), an addendum to
-[31](31-settlement-core-reserve-plan.md). WP6b and WP6c remain open. Numbers marked (M) were measured, (E) are estimates, (P) are
-proposals. How each was measured is in §7 and [31b §5.6](31b-outer-hex-growth-spec.md#56-wp6a-enforced-rule-check).
+> **Current status — 2026-11-29:** the outer-core simulation and renderer integration (WP6a–c) are implemented; the old `--core-v1` switch was removed and the simulation-claimed layout is the default. E5 is complete with 11 typed structures. This document remains a dated 2026-11-11 building-budget audit: its source counts and live-game measurements describe that audit snapshot, not the current catalog. E5 acceptance is tracked in the [final E5 closeout](balance/m12-e5-nonhuman-closeout-status-2026-11-29.md).
+
+Numbers marked (M) were measured, (E) are estimates, (P) are proposals. How the original audit was measured is in §7 and [31b §5.6](31b-outer-hex-growth-spec.md#56-wp6a-enforced-rule-check).
 
 ## 0. In plain words
 
@@ -46,8 +46,8 @@ What still looks wrong is listed in §5.3.
 | Source | What it gave | Reliability |
 |---|---|---|
 | `content/registries/structures.yaml` on main (0cc3ea0) | 60 entries, E0 to E4, all with simulation behaviour | complete for what exists |
-| `codex/e5-fief` (worktree `civsim-e5`), `structures.yaml` and doc 27 | 11 E5 structures with provisional costs | complete for E5 as typed; E5 is paused |
-| `content/catalog/*.yaml` | E5 to E9 rows are `draft` and carry no `build` effects (except the 10 E5 rows on `codex/e5-fief`) | not usable for E6 to E9 |
+| Current `content/registries/structures.yaml` and doc 27 | 11 E5 structures with fitted/accepted costs | E5 structures are typed; E5 closeout is complete |
+| Current `content/catalog/*.yaml` | E5 and E6 rows are numeric; E7 to E9 remain draft | E5/E6 are playable; later ages are not yet built |
 | docs 03a, 03b, 03c ("**Build:**" and "**Wonder:**" in the effect column) | 27 more named buildings for E6 to E9 | the only list for E6 to E9; it is a design sketch, never typed |
 | docs 03a to 03c effects without a "Build:" tag | 15 implied buildings (bank, guildhall, courthouse, museum's concert hall and so on) | guesses: the docs name an institution, not a building |
 | `codex/e4-iron` | nothing ahead of main | |
@@ -71,7 +71,7 @@ by perhaps ±10 items. The size classes below are proposals; nothing in content 
 
 ### 1.3 The table
 
-Impl. = the simulation has it (✔), typed on `codex/e5-fief` only (E5), named in docs 03 only (doc), implied by an effect (imp.).
+Impl. = the simulation has it (✔), typed in the catalog (E5/E6), named in docs 03 only (doc), implied by an effect (imp.).
 **Bold** chain names are upgrade chains (only the highest tier is drawn); *italic* names are districts (several buildings share one hex).
 
 | Building | Era | Impl. | Size | Chain or district | Note |
@@ -470,8 +470,8 @@ prototype, `after_*` the grown core (`_wide`, `_wideangle`, `_top`, `_close` and
   Grower, Warlord and Sage AIs at Warlord level, omniscient frame), seeds 1 to 4, minutes 80, 100 and 120. Tiers come from
   `LivingEconomyModel.Tier`, Iron works from the frame, temples, palaces and ziggurats from `Civic()`. The ring-2 reservation is the
   §3.3 order with the Front taken as the first water, then river, neighbour (no trail term; E). Field yield is the base
-  `FieldYieldPerYear` only. Not measured: Faith & Fief and later (no such games exist), frame time, coastal and mountain cities in the
-  renderer.
+  `FieldYieldPerYear` only. At the time of this 2026-11-11 audit, Faith & Fief and later eras had not yet been measured. This audit
+  also did not measure frame time or coastal and mountain cities in the renderer; those are outside the E5 balance closeout.
 * Renderer: one Godot capture of the dev gallery, checked by eye and by `check_core_layout.py`.
 
 ## Owner decisions (2026-11-10)
@@ -488,10 +488,9 @@ The owner approved all six recommendations above:
 Earlier decisions that still stand (doc 31 §10): keep gathering on core hexes; drop the extra ring; new villages avoid
 undiscovered deposits; draw only what a village built; walls are one evolving line (picture only); old saves keep loading.
 
-Status (2026-11-11): WP6a is implemented on `codex/wp6a-outer-hex`: districts and City homes are derived from saved building and
-population state, `OuterCoreHexes` exposes the sim's deterministic answer, plots are released at the next season boundary, and new
-seasonal camps avoid claimed tiles. The simulation keeps no extra save data. Build, strict validation, all 1,177 tests including the
-four-seed slow gate, and the toy, research, politics, worldgen, Bronze and content-pack golden checks pass. The four-seed enforced
-audit is in [31b §5.6](31b-outer-hex-growth-spec.md#56-wp6a-enforced-rule-check). Next: WP6b (append frame data and have the renderer
-read the sim's result); WP6c then makes that layout the default. The renderer prototype and gallery checker remain in the separate
-renderer worktrees listed above.
+Historical status (2026-11-11): WP6a was implemented on `codex/wp6a-outer-hex`: districts and City homes were derived from saved
+building and population state, `OuterCoreHexes` exposed the simulation's deterministic answer, plots were released at the next season
+boundary, and new seasonal camps avoided claimed tiles. At that point WP6b and WP6c were still planned. The later integration added
+frame data and renderer use of the simulation-claimed layout, removed the `--core-v1` switch, and made the integrated layout the
+default; the current implementation is reflected in the status note at the top. The original four-seed enforced audit is in
+[31b §5.6](31b-outer-hex-growth-spec.md#56-wp6a-enforced-rule-check).

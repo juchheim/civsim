@@ -235,7 +235,7 @@ def forward(projects):
     e6_cand = era_cost(projects, e6_sel, 6) + bf
     e6_all = whole_age(projects, 6, {})
     T5, r0 = a["key5_to_key6_median_minutes"], a["growth_per_minute"]
-    print("\n== Forward pacing estimate from the live E5 rate (not a fit; E5 is still being balanced)")
+    print("\n== E6 forward pacing scenario from the accepted E5 anchor (not an E6 acceptance result)")
     print(f"  Live anchor: {a['label']}; median {T5} min (p10-p90 {a['key5_to_key6_p10_p90'][0]}-{a['key5_to_key6_p10_p90'][1]}); E5 era base {base5:,}.")
     print(f"  E5 whole-age list cost at base {base5:,}: {e5_all:,.0f}; the 12-project critical set plus KEY-6: {e5_cand:,.0f} (a lower bound on what a seat spent).")
     print(f"  E6 whole age at base {E6_ERA_BASE:,}: {whole_age(projects, 6, {}):,.0f} ({whole_age(projects, 6, {}) / e5_all:.2f}x E5's whole age); "
@@ -253,9 +253,9 @@ def forward(projects):
         i_end = spend_to_minutes(e5_all, T5, r) * math.exp(r * T5)
         need = i_end * (math.exp(r * E6_TARGET_MINUTES) - 1) / r
         print(f"     r={r:.2f}: needs a whole-age cost of {need:,.0f} = x{need / e6_all:.2f} the typed cost (base ~{E6_ERA_BASE * need / e6_all:,.0f})")
-    print("  Reading: E6's era base of 32,000 is 4.4x E5's 7,300; the whole-age cost ratio is printed above. If the ratio is well above the growth in")
-    print("  Insight over E5's own length, E6 runs long; the base is the lever, as it was for E5, and it should be refit on the first live E6 run.")
-    print("  Sensitivity to the still-moving E5 base: rerun with a different e6_anchors.LIVE_E5['e5_era_base'] and median.")
+    print(f"  Reading: E6's planning era base of {E6_ERA_BASE:,} is {E6_ERA_BASE / LIVE_E5['e5_era_base']:.2f}x E5's accepted {LIVE_E5['e5_era_base']:,}; the whole-age cost ratio is printed above. If the ratio is well above the growth in")
+    print("  Insight over E5's own length, the scenario runs long; its assumed growth rate and cost estimate should be checked against the accepted E6 holdout.")
+    print("  Sensitivity: vary the accepted E5 anchor only for explicit what-if scenarios; it is not a production E5 tuning input.")
 
 
 def check(projects):

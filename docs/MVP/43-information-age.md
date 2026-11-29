@@ -229,7 +229,7 @@ Sensitivity at breadth 19: r 0.02 → ~880,000; r 0.05 → ~1,420,000; 22 minute
 
 | Stretch | Minutes | Source |
 |---|---|---|
-| Start to KEY-6 (E0 to E5) | ~105 | KEY-6 median near minute 100 to 110 in the E5 readiness audits of 2026-11-15/16 *(assumed; E5 has been rebalanced since)* |
+| Start to KEY-6 (E0 to E5) | ~105 (historical estimate) | Earlier readiness-audit estimate; it predates the accepted E5 holdout and remains a whole-arc planning estimate, not an E5 acceptance metric |
 | E6 Discovery | 25 | measured, held out 25.4 ([38](38-discovery-age.md)) |
 | E7 Industry | 32 | planned ([41](41-industry-age.md)) |
 | E8 Modern | 32 | planned ([42](42-modern-age.md)) |
@@ -410,7 +410,7 @@ Own worktree (`civsim-e9`, `codex/e9-information`), after E8's mode plumbing exi
 | E2 Roots | **Built**, 52 + KEY-3 numeric | [17](17-vertical-slice.md) | Balance only |
 | E3 Bronze | **Built**, 65 + KEY-4 numeric | [22](22-bronze-age.md), [23](23-e3-bronze-specs.md) | Balance only |
 | E4 Iron | **Built**, 56 + KEY-5 numeric | [25](25-iron-age.md), [26](26-e4-iron-specs.md) | Balance only |
-| E5 Faith & Fief | **Built**, 49 + KEY-6 numeric (some gates passed by owner exception) | [27](27-faith-and-fief-age.md) | Open acceptance gates, the snapshot-restore defect |
+| E5 Faith & Fief | **Built and complete**, all 50 rows numeric; human study owner-reported pass | [27](27-faith-and-fief-age.md), [final closeout](balance/m12-e5-nonhuman-closeout-status-2026-11-29.md) | None. B5-03 closed by owner-approved partial cohort (180/1,000 Mac; 310/1,000 Windows); full matrices were not run |
 | E6 Discovery | **Built**, 41 + KEY-7 numeric, **the base game's default**, hand playtest approved | [38](38-discovery-age.md), [39](39-discovery-art-pass.md) | A-5 rerun, figure budget, 80-match sample |
 | E7 Industry | Nothing built; 43 + KEY-8 draft | [41](41-industry-age.md) (approved) | Everything: 12 new rows, pollution, rail, unrest; Dominion victory [A3] |
 | E8 Modern | Nothing built; 60 + KEY-9 draft | [42](42-modern-age.md) (nuclear decision taken; some questions open) | Everything: 5 new rows, Charter, blocs, climate stress, the usable nuclear arsenal |
@@ -429,5 +429,5 @@ Own worktree (`civsim-e9`, `codex/e9-information`), after E8's mode plumbing exi
 - **A usable bomb can end a match abruptly and feel unfair [A6].** Answers: warning at every step (the public test when a rival gets the bomb, a hostile-and-able alert, the launch itself, answerable in the same season); counterplay (spread towns, radar against bombers, DEF-14 and the retaliation order, arms-control caps, a Concord umbrella, assembly pressure); a strike hits one town, so it never eliminates a realm at a stroke; and a first user pays so much that an AI does it only when it would otherwise lose (§6.5.4, X-T11). The AI avoids pointless suicide by pricing retaliation into every war and strike and by never striking a second-strike holder first unless facing elimination. If playtests still find it unfair, the lever is the strike's size (D13), not a return to a hollow deterrent.
 - **Nuclear rules touch many systems** (war, Relations, Legacy, climate, fallout, the Apex). Keep them to the seven rules of §6.5 and test each with seeded fixtures before the AI is allowed to use them.
 - **Climate stress shared by all** can punish a clean civilization for a dirty rival; keep it bounded and visible from E8.
-- **The whole match is long** (about 3 h 40 min). Saves and resume must be solid; the existing snapshot-restore defect ([38](38-discovery-age.md)) matters more the longer the game runs.
+- **The whole match is long** (about 3 h 40 min). Saves and resume must be solid; the Fief/Discovery research-cache continuation defect was fixed and validated on 2026-11-27 ([fix report](balance/m12-e5-11-b5-03-research-cache-continuation-fix-2026-11-27.md)); broader B5-03 host parity is closed by the owner-approved partial-cohort disposition, not by a completed 1,000-seed matrix.
 - **Performance at E9 populations** (the balance model peaks near 145,000 a civilization) on a 1:1 simulation; measure early, and keep 1:500 for the view ready.
