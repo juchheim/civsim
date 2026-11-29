@@ -169,6 +169,11 @@ def evaluate(path: Path, seats: dict[int, int], core_seeds: set[int], draws: int
                     raise ValueError(f"missing horizon sample without censor record: seed={pair_seed}, {missing}")
                 incomplete[offset].append({"seed": pair_seed, "reason": "censored_horizon"})
                 continue
+            for row, expected_offset in ((t0, 0), (c0, 0), (t, offset), (c, offset)):
+                if int(row["civ"]) != focus or int(row["focusCiv"]) != focus:
+                    raise ValueError(f"sample focus identity differs for seed={pair_seed}, offset={expected_offset}")
+                if int(row["offsetSeasons"]) != expected_offset:
+                    raise ValueError(f"sample offset differs for seed={pair_seed}, expected={expected_offset}")
             expected_tick_t = int(t0["tick"]) + offset * TICKS_PER_SEASON
             expected_tick_c = int(c0["tick"]) + offset * TICKS_PER_SEASON
             if int(t["tick"]) != expected_tick_t or int(c["tick"]) != expected_tick_c or t["tick"] != c["tick"]:
