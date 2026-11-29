@@ -114,3 +114,34 @@ The current fitted candidate `07eee0922a4cba624d0c77ea63a8202bc0ef6718` has no A
 ## Exact fitted-candidate confirmation — 2026-11-28
 
 A1 has now been measured on exact candidate `07eee0922a4cba624d0c77ea63a8202bc0ef6718` in the registered 40-seed / 80-match M10 run: **82%, PASS**. This clears the nominal 80% target as well as the owner-approved 74% acceptance floor. The raw run and pins are in [`m12-e5-11-a1-fit-m10-2026-11-28-r2`](m12-e5-11-a1-fit-m10-2026-11-28-r2/README.md). B29 failed on one missing forecast at capture; A6/A8 remain separate. A1's pass is independent of those outcomes.
+
+## Final Astra re-review for frozen closeout candidate `7456340` — 2026-11-29
+
+**A1 disposition: PASS by source-equivalent current-candidate evidence.** Astra found no evidence-backed low-risk A1 gameplay adjustment. The final candidate's A1 evidence is stronger than the near-miss premise: registered M10 r2 measured **82% over 80 mirrored matches** on `07eee0922a4cba624d0c77ea63a8202bc0ef6718`, clearing the nominal 80% target as well as the owner-approved 74% floor.
+
+This is not represented as an exact-commit `7456340` run. The verified `content/` trees match; the only `src/` difference is `ResearchSpark.B29ReportHorizonSeasons` changing from 180 to 360. That value is consumed only by the report-only B29 forecast. `B29ForecastDiagnostic` enables that optional diagnostic explicitly; ordinary A1 duel matches do not enable it, so the change does not affect A1 decisions or outcomes. No A1-targeted runtime changes separate the measured A1 cohort from candidate `7456340`.
+
+- Frozen closeout candidate: `745634018c260a3c120d15d1154f54a655af40e4` (tree `4b4024c002a7708c16b122dc6cf47beab65dec48`)
+- Measured r2 candidate: `07eee0922a4cba624d0c77ea63a8202bc0ef6718`
+- Measured cohort: 40 registered worlds / 80 mirrored matches, seeds `1803141515`–`1803141554`, 64 minutes
+- Raw output SHA-256: `810cf2a0b62c4652ffd74a9ec5f696c113957206c0500bdac0b44928d41d8426`
+- Run metadata SHA-256: `2a777e9c974fc21bf13f7b9a80a4de0dd30b181e53606d151ac9a32df6a8fe98`
+- Numeric pack SHA-256: `1908e42624b73bd246a65d174db513bfec5180ac7cdfdb3692e6e921021a292b`
+- The r2 M10 run's separate B29 missing-forecast failure remains a failure. This A1 disposition does not pass the integrated M10 command or waive B29, A6, A8, or any other gate.
+
+The owner's explicit instruction to accept a 73% near miss is not needed to pass A1 on this candidate: the source-equivalent current A1 result is 82%. Historical 73.75% results remain labeled as owner-approved exceptions for their own measured candidates only.
+
+## Final Astra review for candidate `7456340` — 2026-11-29
+
+**A1 is officially a PASS for the frozen closeout candidate by source-equivalent evidence.** Astra found no evidence-backed, low-risk A1 gameplay adjustment. The registered M10 r2 cohort measured **82% over 80 mirrored matches** on `07eee0922a4cba624d0c77ea63a8202bc0ef6718`, clearing the nominal 80% target and the owner-approved 74% floor.
+
+This is not claimed as an exact-commit `7456340` run. The verified `content/` trees are identical; the only `src/` difference is `ResearchSpark.B29ReportHorizonSeasons`, 180 versus 360. That value is read only by the report-only B29 forecast. `B29ForecastDiagnostic` explicitly enables that diagnostic, while ordinary A1 duel matches do not enable it, so the changed horizon does not affect A1 decisions or results. No A1-targeted runtime change separates the measured cohort from `7456340`.
+
+- Frozen closeout candidate: `745634018c260a3c120d15d1154f54a655af40e4` (tree `4b4024c002a7708c16b122dc6cf47beab65dec48`)
+- Measured M10 r2 candidate: `07eee0922a4cba624d0c77ea63a8202bc0ef6718`
+- Cohort: 40 registered worlds / 80 mirrored matches, seeds `1803141515`–`1803141554`, 64 minutes
+- Raw-output SHA-256: `810cf2a0b62c4652ffd74a9ec5f696c113957206c0500bdac0b44928d41d8426`
+- Run-metadata SHA-256: `2a777e9c974fc21bf13f7b9a80a4de0dd30b181e53606d151ac9a32df6a8fe98`
+- Numeric-pack SHA-256: `1908e42624b73bd246a65d174db513bfec5180ac7cdfdb3692e6e921021a292b`
+
+The same M10 run separately failed B29 for one missing forecast. Preserve that failure; this A1 disposition does not pass the integrated M10 result or waive B29, A6, A8, or any other gate. The owner's 73% near-miss acceptance is not needed for candidate `7456340`, whose source-equivalent current A1 result is 82%. Historical 73.75% results remain owner-approved exceptions for their measured candidates only.
