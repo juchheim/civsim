@@ -1,0 +1,49 @@
+{
+  "schema": "civsim.wp-e5-12-preflight-recovery-replacement/v1",
+  "registeredUtc": "2026-11-29T08:27:15Z",
+  "status": "registered-before-replacement-run",
+  "purpose": "Replace one of the original 80 WP-E5-12 seeds that deterministically failed world-generation M2 acceptance before a match or seat existed.",
+  "candidate": {
+    "headCommit": "745634018c260a3c120d15d1154f54a655af40e4",
+    "headTree": "4b4024c002a7708c16b122dc6cf47beab65dec48",
+    "sourceAggregateSha256": "311630afbf6552319d27835d7a2feec145f842c780e5869fdfa0e70920d4d0b8",
+    "packSha256": "1908e42624b73bd246a65d174db513bfec5180ac7cdfdb3692e6e921021a292b",
+    "harnessDllSha256": "6460e1bccdc25caf8fe790f4a8cfcffa7dc0858b7529f7058eab61ba983e9182",
+    "simDllSha256": "7963c29269e759e17d8c6f1e989644955ac1302bdd26b3de18429e4ff0c316de"
+  },
+  "parentRegistration": {
+    "path": "/private/tmp/e5-wp12-rerun-20261128/registration.json",
+    "manifest": "/private/tmp/e5-wp12-rerun-20261128/natural-seeds.txt",
+    "manifestSha256": "89e96333489765f9f78c4ee067b66f3e43f942924f65811fb6ef99c9933e4ea4",
+    "seedCount": 80
+  },
+  "invalidSeed": {
+    "seed": 1700736327,
+    "reason": "world generator rejected the seed at M2 acceptance: no oil seep exists away from an oil deposit",
+    "countedAsMatchOrSeat": false
+  },
+  "replacement": {
+    "seed": 1701024543,
+    "seedManifest": "seeds.txt",
+    "seedManifestSha256": "2ba0475fe9461c0d46d48589b537a197bc68e11d81679a660b51dc2358a9f3f3",
+    "selection": "random.Random(20261129).randint(1_701_000_000, 1_701_999_999); chosen before replacement execution, with no geography/progress/outcome screening",
+    "collisionAudit": "Exact-token search across balance documentation and /private/tmp text manifests, registrations, provenance, and run metadata found no prior occurrence."
+  },
+  "run": {
+    "minutes": 130,
+    "grantE5": false,
+    "traceFlags": [
+      "--fief-power-ledger",
+      "--fief-health-trace",
+      "--fief-arms-lifecycle-trace",
+      "--fief-institution-trace",
+      "--fief-siege-trace",
+      "--fief-siege-strategist-trace",
+      "--fief-wp7-paired",
+      "--fief-territory-trace",
+      "--fief-sea10-trace"
+    ],
+    "runnerSha256": "0be806d74b748416afb7cadaf0749678180502e7e477558f29840772bc17a473",
+    "provenanceHelperSha256": "496f1064b4b02f3e28c8aaff33140a8b2e13d7f8e1a785a68a8cd32f0138a10a"
+  }
+}
