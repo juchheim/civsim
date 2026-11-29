@@ -1,0 +1,20 @@
+B5-11 late-Fief renderer diagnostic — 2026-11-29
+
+Frozen inputs
+- Candidate HEAD: 745634018c260a3c120d15d1154f54a655af40e4
+- Numeric pack SHA-256: 1908e42624b73bd246a65d174db513bfec5180ac7cdfdb3692e6e921021a292b
+- Godot: 4.7.2 stable mono, Metal 3.2, Apple M4 (Apple9)
+- Isolated renderer worktree: /private/tmp/e5-b5-11-renderer-20261129/game
+- Godot import scan and Debug build completed before measuring.
+- Invocation: CIVSIM_PACK=/private/tmp/e5-technical-diagnostics-20261128-r1/numeric-e5.pack godot-mono --path /private/tmp/e5-b5-11-renderer-20261129/game -- --seed=31220586 --viewer=1 --start-minute=130 --benchmark-seconds=15 --benchmark-zoom=2
+
+Sample
+M7A benchmark ready: Z2, overlay=none, 9428 figures, live 1x simulation (paused=True), 2s warm-up + 15s measurement.
+M7A_PERF zoom=Z2 overlay=none sample=1 figures=9428 rendered_figures=9428 simulation_paused=True tick_advance=0 seconds=15.02 frames=310 avg_fps=20.6 min_1s_fps=19.8 min_1s_max_process_ms=9.10 min_1s_max_frame_gap_ms=72.56 min_1s_max_apply_ms=0.00 min_1s_max_render_tick_ms=8.98 min_1s_max_hud_ms=0.02 min_1s_max_session_ms=0.00 render_objects=4098 render_primitives=4545322 draw_calls=2772 frame_updates=1 avg_frame_update_ms=217.42 max_frame_update_ms=217.42
+M7A_RENDER_TICK_PROFILE tick_us=9531 parts={ "monument": 39, "burn_sync": 124, "burn_update": 3945, "feast_sync": 4192, "feast_update": 114, "dog_update": 1, "farm_update": 1 }
+
+Disposition
+- This confirms the numeric cohort's p95 view-figure diagnostic has a large late-game rendering counterpart: 9,428 rendered figures is over the diagnostic budget of 600.
+- Tick time and GC acceptance thresholds already pass in the two 20-seed cohorts.
+- B5-11 remains open under the protocol until the observed view-budget excess is addressed. The benchmark does not define or certify a minimum FPS threshold.
+- Godot printed RID/resource cleanup and removed shader-global warnings at shutdown. They occurred after the timed sample and are recorded here; they do not change the measured values.

@@ -1,6 +1,6 @@
 # B5-11 performance cohort — current closeout candidate
 
-**Result:** both 20-seed cohorts meet the measured tick-time and GC-pause limits. The 600-figure p95 diagnostic is exceeded by a wide margin, so the B5-11 performance closeout remains open pending the late-Fief renderer check.
+**Result:** both 20-seed cohorts meet the measured tick-time and GC-pause limits. The late-Fief renderer check completed on the frozen candidate and confirms a substantial view-budget excess (9,428 rendered figures at Z2, 20.6 average FPS, 9.53 ms render tick). B5-11 remains open until that excess is addressed.
 
 ## Frozen inputs and evidence
 
@@ -24,4 +24,4 @@ The respective tick limits are 4 ms and GC limits are 16 ms per measured tick. T
 
 ## Next validation
 
-The natural cohort's maximum observed view had 10,935 figures at seed `31220586`, civilization 1, season 519. Run the late-Fief renderer benchmark in an isolated Godot worktree with that seed, viewer 1, start minute 130, zoom Z2, and a 15-second sample after the local simulation host is idle. Use the result to decide whether actor rendering or frame updates need optimization. This cohort alone does not close the view-budget concern.
+The natural cohort's maximum observed view had 10,935 figures at seed `31220586`, civilization 1, season 519. The late-Fief renderer benchmark was run in an isolated Godot worktree with that seed, viewer 1, start minute 130, zoom Z2, and a 15-second sample. The result and shutdown diagnostics are recorded in [`renderer-benchmark-2026-11-29.txt`](renderer-benchmark-2026-11-29.txt). The sample confirms the view-budget excess and leaves B5-11 open for a view-only rendering optimization and remeasurement. The 600-figure value remains a diagnostic rather than an automated threshold.
