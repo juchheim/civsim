@@ -1,5 +1,10 @@
 {
   "acceptanceRule": "docs/MVP/balance/m12-wp8d-f-t4-acceptance-tolerances-2026-11-28.md; minimum 72/80 complete matched pairs; all frozen population and capacity tolerances unchanged.",
+  "auditCorrection": {
+    "correctedUtc": "2026-11-29T08:54:43Z",
+    "originalEnteredUtc": "2026-11-29T14:30:00Z",
+    "reason": "The original registration timestamp was mistakenly entered as 14:30Z. The file creation time was 08:39:58.199206Z and the pinned runner records its first start at 08:41:05.825844Z, confirming registration preceded execution."
+  },
   "candidate": {
     "harnessDllSha256": "6460e1bccdc25caf8fe790f4a8cfcffa7dc0858b7529f7058eab61ba983e9182",
     "headCommit": "745634018c260a3c120d15d1154f54a655af40e4",
@@ -9,7 +14,7 @@
     "sourceAggregateSha256": "311630afbf6552319d27835d7a2feec145f842c780e5869fdfa0e70920d4d0b8"
   },
   "purpose": "Complete the frozen F-T4 minimum of 72 valid matched pairs without screening by outcome or world geography.",
-  "registeredUtc": "2026-11-29T14:30:00Z",
+  "registeredUtc": "2026-11-29T08:39:58.199206Z",
   "run": {
     "arms": [
       "agr11",
