@@ -1,0 +1,83 @@
+{
+  "arms": {
+    "control": "fief-low-wood-no-furnace",
+    "treatment": "fief-low-wood-furnace"
+  },
+  "fixture": {
+    "people": 200,
+    "seasons": 64
+  },
+  "gate": {
+    "mature_window_rule": "Every rolling 12-season window from first kit output plus 12 seasons through season 64.",
+    "metal_work_share_max": 0.15,
+    "no_exposure": "Incomplete, never a pass."
+  },
+  "pins": {
+    "adjacent_sim_sha256": "7963c29269e759e17d8c6f1e989644955ac1302bdd26b3de18429e4ff0c316de",
+    "pack_sha256": "1908e42624b73bd246a65d174db513bfec5180ac7cdfdb3692e6e921021a292b",
+    "release_harness_sha256": "6460e1bccdc25caf8fe790f4a8cfcffa7dc0858b7529f7058eab61ba983e9182",
+    "runner_sha256": "8bc5676a1f74549e0373cdf2b0eb5e0db52ecfcb8f586982c7ad4df2b7d498d1",
+    "source_commit": "745634018c260a3c120d15d1154f54a655af40e4",
+    "source_tree_sha256": "1cc3b918ea2a21810a4ba3ca2071fdc18f60358ded3b1a99973fcf8d6194ef5b"
+  },
+  "preregistered_at_utc": "2026-11-29T05:56:43Z",
+  "preregistration_id": "F-T3-e5-closeout-40-2026-11-29",
+  "protocol": "WP-E5-5/F-T3",
+  "sampling": {
+    "candidate_frame": {
+      "inclusive_max": 37999999,
+      "inclusive_min": 37000000
+    },
+    "collision_scan": {
+      "distinct_eight_digit_tokens": 3589,
+      "sample_collisions": 0,
+      "tracked_seed_or_manifest_files": 68
+    },
+    "method": "Simple random sample without replacement, sorted ascending for execution.",
+    "rng": "Python random.Random",
+    "rng_seed": 20261129,
+    "screening": "No outcome/geography screening; exact eight-digit token collisions against tracked seed/manifest files were checked before execution."
+  },
+  "seeds": [
+    37004893,
+    37024543,
+    37027904,
+    37047337,
+    37055531,
+    37055710,
+    37082255,
+    37092125,
+    37152344,
+    37164760,
+    37166744,
+    37203770,
+    37250843,
+    37253355,
+    37309873,
+    37321176,
+    37396451,
+    37413953,
+    37445547,
+    37445764,
+    37462023,
+    37505989,
+    37540513,
+    37555541,
+    37591262,
+    37638335,
+    37644193,
+    37645503,
+    37650018,
+    37656063,
+    37672589,
+    37704592,
+    37754219,
+    37806408,
+    37821605,
+    37824180,
+    37870313,
+    37896645,
+    37950195,
+    37973676
+  ]
+}

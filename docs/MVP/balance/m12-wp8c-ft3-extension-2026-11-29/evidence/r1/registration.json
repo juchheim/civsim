@@ -1,0 +1,17 @@
+{
+  "collision_count": 0,
+  "manifest": "/private/tmp/e5-ft3-current-20261129/manifest.json",
+  "manifest_sha256": "0b6dfd0bd7baba49f4507344588554ef8c624f4dd59f4f9b786295a8e5dea8eb",
+  "pins": {
+    "adjacent_sim_sha256": "7963c29269e759e17d8c6f1e989644955ac1302bdd26b3de18429e4ff0c316de",
+    "pack_sha256": "1908e42624b73bd246a65d174db513bfec5180ac7cdfdb3692e6e921021a292b",
+    "release_harness_sha256": "6460e1bccdc25caf8fe790f4a8cfcffa7dc0858b7529f7058eab61ba983e9182",
+    "runner_sha256": "8bc5676a1f74549e0373cdf2b0eb5e0db52ecfcb8f586982c7ad4df2b7d498d1",
+    "source_commit": "745634018c260a3c120d15d1154f54a655af40e4",
+    "source_tree_sha256": "1cc3b918ea2a21810a4ba3ca2071fdc18f60358ded3b1a99973fcf8d6194ef5b"
+  },
+  "scan_files": 68,
+  "scanned_token_count": 3589,
+  "seeds_path": "/private/tmp/e5-ft3-current-20261129/seeds.txt",
+  "seeds_sha256": "10624b1905e6c6430171a0fc8ffc77c70078cdabf6f9e28204679580a22a36d6"
+}
