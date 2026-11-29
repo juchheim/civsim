@@ -1,6 +1,7 @@
 {
-  "source_run_id": "46171244129",
-  "candidate_head": "0020cc1cd06f6a1b5779e06eda31ec343323a3a8",
+  "source_run_id": "46248687616",
+  "windows_source_run_id": "46249720140",
+  "candidate_head": "745634018c260a3c120d15d1154f54a655af40e4",
   "preflight_only": true,
-  "preflight_platform": "macos-15"
+  "preflight_platform": "windows-2025"
 }
