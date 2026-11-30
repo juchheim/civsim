@@ -94,11 +94,14 @@ public sealed class SimulationSession : IDisposable
         World = WorldGenerator.Generate(seed);
         WorldView = CivSim.Sim.View.WorldView.FromGenerated(World);
         var archetypes = StandardArchetypes();
+        // Developer aid (--autoplay-start with --start-minute): the player's civilization is played by the stock AI during the skip-ahead, and handed back at the end of it.
+        bool autoplay = startMinute > 0 && saveData is null && replay is null && Array.IndexOf(Godot.OS.GetCmdlineUserArgs(), "--autoplay-start") >= 0;
         var controls = StandardControls(difficulty);
+        if (autoplay) controls[0] = CivControl.Ai(Difficulty.Warlord, EconomyArchetype.Builder);
         _match = MatchModel.Create(seed, pack, World, archetypes, controls, playerCouncil: false, gentleStart: true,
             rules: ChapterRules.For(saveData?.Mode ?? mode));
         // Civilization 0 is the human seat: political orders come from the front end.
-        _match.Politics.SetExternalMind(0, true);
+        if (!autoplay) _match.Politics.SetExternalMind(0, true);
 
         if (saveData is not null)
         {
@@ -144,6 +147,7 @@ public sealed class SimulationSession : IDisposable
             else if (startMinute > 0)
             {
                 _runner.Advance((long)startMinute * 60 * TicksPerSecond);
+                if (autoplay) HandBackToPlayer(startMinute);
 #if DEBUG
                 if (Array.IndexOf(Godot.OS.GetCmdlineUserArgs(), "--dev-island-colony") >= 0) DevIslandColony();
 #endif
@@ -499,6 +503,16 @@ public sealed class SimulationSession : IDisposable
         EconomyArchetype.Balanced, EconomyArchetype.Grower,
         EconomyArchetype.Builder, EconomyArchetype.Wanderer,
     };
+
+    /// <summary>The end of an autoplay skip-ahead: the AI lets go of civilization 0 and the player takes over a grown realm.</summary>
+    private void HandBackToPlayer(int minute)
+    {
+        _match.Ai?.ReleaseSeat(0, _match.Research, _match.Politics);
+        int towns = 0, projects = 0;
+        for (int s = 0; s < _match.Economy.SettlementCount; s++) if (_match.Economy.SettlementLite(s).Civilization == 0) towns++;
+        foreach (ProjectDef p in _match.Research.Catalog.Projects) if (_match.Research.IsDone(0, p.Index)) projects++;
+        Godot.GD.Print($"autoplay: civilization 0 handed back at minute {minute}: {towns} settlements, {projects} projects researched, era {_match.Research.Era(0)}.");
+    }
 
     private static CivControl[] StandardControls(Difficulty difficulty) => new[]
     {

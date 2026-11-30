@@ -17,7 +17,7 @@ dotnet build game/CivSim.Game.csproj -c Debug
 
 **Getting to the age without playing two hours.** KEY-7 (the Industrial Revolution) falls near minute 124 for the stock AI, so there are two ways in; saves and replays of either are for inspection, not for play:
 
-- **A realistic realm (recommended):** `--start-minute=125` runs the world forward 125 simulated minutes before you take over (a few minutes of waiting in a Debug build), so you land in a grown civilization at the door of E7 and research KEY-7 yourself: `... -- --chapter=industry --seed=20261019 --start-minute=125`.
+- **A realistic realm (recommended):** `--autoplay-start --start-minute=125` lets the stock AI play your civilization for 125 simulated minutes and then hands it to you (about **7 to 8 minutes of waiting** in a Debug build, with a blank window), so you land in a grown civilization at the door of E7 and research KEY-7 yourself: `... -- --chapter=industry --seed=20261019 --autoplay-start --start-minute=125`. At minute 120 on that seed the realm has 22 settlements and 329 projects done (era 6); the console prints a line starting `autoplay:` when the hand-over happens. **`--start-minute` alone does not work:** without `--autoplay-start` nobody plays your civilization during the skip, and you open on an empty realm.
 - **Only the research web:** `--research-era=7` hands you every earlier project at once, as in the Discovery kit. You get the age's research and cards but a start-sized realm with no coal works, so use it only to read the web and the text.
 
 `--seed=` repeats the world (a normal launch gets a fresh one). Other seeds the sample used: 20261100 to 20261139.
