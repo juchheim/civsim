@@ -193,8 +193,8 @@ projects:
     era: 6
     type: M
     status: numeric
-    cost: 36000
-    cost_reason: "docs/MVP/38 §6 D9 and docs/MVP/28 §16: depth-3 non-keystone E6 project; 2x EraBase 18000 x M 1.0."
+    cost: 61000
+    cost_reason: "docs/MVP/38 §6 D9 and docs/MVP/28 §16: depth-3 non-keystone E6 project; 2x EraBase 30500 x M 1.0."
     requires: [MET-12, FIR-12]
     effects:
       - {kind: mod, stat: furnace_iron_output, op: mult, value: 3.0, note: "a coke-fed blast furnace; iron per furnace-season, no charcoal (P)"}
@@ -222,8 +222,8 @@ projects:
     era: 7
     type: M
     status: numeric
-    cost: 128000
-    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 64000 x M 1."
+    cost: 136000
+    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 68000 x M 1."
     requires: [MET-14, INQ-10]
     effects:
       - {kind: build, structure: bessemer_converter}

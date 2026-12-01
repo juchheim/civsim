@@ -98,8 +98,8 @@ projects:
     era: 7
     type: D
     status: numeric
-    cost: 128000
-    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 64000 x D 1."
+    cost: 136000
+    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 68000 x D 1."
     requires: [NRG-07, INQ-11]
     effects:
       - {kind: build, structure: generator_house}

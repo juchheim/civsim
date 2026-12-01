@@ -184,8 +184,8 @@ projects:
     era: 7
     type: I
     status: numeric
-    cost: 192000
-    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 64000 x I 1.5."
+    cost: 204000
+    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 68000 x I 1.5."
     requires: [TER-11, GOV-12, SEA-14]
     effects:
       - {kind: mod, stat: colony_sea_strain, op: mult, value: 0.5, note: "colony Overreach strain -50% (P)"}
