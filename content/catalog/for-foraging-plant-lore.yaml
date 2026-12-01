@@ -154,8 +154,8 @@ projects:
     era: 7
     type: M
     status: numeric
-    cost: 128000
-    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 64000 x M 1."
+    cost: 136000
+    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 68000 x M 1."
     requires: [FOR-10, INQ-13]
     effects:
       - {kind: mod, stat: crop_yield, op: mult, value: 1.3, note: "selected cultivars (P)"}

@@ -147,8 +147,8 @@ projects:
     era: 6
     type: M
     status: numeric
-    cost: 36000
-    cost_reason: "docs/MVP/38 §6 D9 and docs/MVP/28 §16: depth-3 non-keystone E6 project; 2x EraBase 18000 x M 1.0."
+    cost: 61000
+    cost_reason: "docs/MVP/38 §6 D9 and docs/MVP/28 §16: depth-3 non-keystone E6 project; 2x EraBase 30500 x M 1.0."
     requires: [FIR-10, MIN-09, TRN-11]
     effects:
       - {kind: mod, stat: heat_wood_demand, op: mult, value: 0.5, note: "wood burned for heat and kilns, only in a settlement that holds coal (P)"}
@@ -161,8 +161,8 @@ projects:
     era: 6
     type: M
     status: numeric
-    cost: 36000
-    cost_reason: "docs/MVP/38 §6 D9 and docs/MVP/28 §16: depth-3 non-keystone E6 project; 2x EraBase 18000 x M 1.0."
+    cost: 61000
+    cost_reason: "docs/MVP/38 §6 D9 and docs/MVP/28 §16: depth-3 non-keystone E6 project; 2x EraBase 30500 x M 1.0."
     requires: [FIR-11, CHM-06]
     effects:
       - {kind: build, structure: coke_oven}
@@ -206,8 +206,8 @@ projects:
     era: 7
     type: M
     status: numeric
-    cost: 128000
-    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 64000 x M 1."
+    cost: 136000
+    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 68000 x M 1."
     requires: [FIR-11, INQ-12]
     effects:
       - {kind: mod, stat: pollution_emitted, op: mult, value: 0.6, note: "pollution at a works tile -40% (P)"}

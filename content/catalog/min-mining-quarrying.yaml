@@ -152,8 +152,8 @@ projects:
     era: 7
     type: M
     status: numeric
-    cost: 128000
-    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 64000 x M 1."
+    cost: 136000
+    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 68000 x M 1."
     requires: [MIN-11, CHM-11]
     effects:
       - {kind: good, id: G-DYNAMITE}
@@ -200,8 +200,8 @@ projects:
     era: 7
     type: M
     status: numeric
-    cost: 128000
-    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 64000 x M 1."
+    cost: 136000
+    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 68000 x M 1."
     requires: [MIN-11, INQ-10]
     effects:
       - {kind: hazard, cause: injury, mult: 0.9, scope: local, note: "mining injury where the safety lamp is used (P)"}

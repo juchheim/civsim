@@ -145,8 +145,8 @@ projects:
     era: 7
     type: S
     status: numeric
-    cost: 153600
-    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 64000 x S 1.2."
+    cost: 163200
+    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 68000 x S 1.2."
     requires: [MED-11, BLD-13]
     effects:
       - {kind: build, structure: sewer_system}
