@@ -1311,8 +1311,8 @@ public partial class Game
     {
         OutbreakClass.Fever => ("Fever", "It passes in about two seasons. Soap, sewers and waterworks make it rarer."),
         OutbreakClass.Flux => ("Flux", "Foul water. It passes in two seasons; sewers, waterworks and soap prevent it."),
-        OutbreakClass.Pox => ("Pox", "Deadly, but survivors never catch it again. Keep sick towns apart."),
-        OutbreakClass.Plague => ("Plague", "Very deadly and it travels trade routes. Keep sick towns apart."),
+        OutbreakClass.Pox => ("Pox", "Deadly, but survivors never catch it again. Inoculation research cuts it by 80%."),
+        OutbreakClass.Plague => ("Plague", "Very deadly and it spreads along trade routes. Hospitals, Quarantine and Germ Theory research blunt it."),
         _ => ("Sickness", "It passes in about two seasons."),
     };
 
