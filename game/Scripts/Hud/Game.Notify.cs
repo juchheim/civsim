@@ -1241,10 +1241,25 @@ public partial class Game
                 ShowAlert("A colony broke away", ToastKind.Warning, "Strained too long and far from home, a colony across the sea declared itself free.", key: "colony-independent");
                 break;
             case ViewEventKind.StrikeBegan:
-                // Industry (docs/MVP/41 §9): an idle factory with the hands gathered outside; the Chronicle names the town and the season it happened
-                AddChronicle(item, $"The mill hands of {SettlementLabel(item.Settlement)} walked out.", ChronicleClass.Danger, true);
-                ShowAlert("A strike", ToastKind.Warning, $"The mill hands of {SettlementLabel(item.Settlement)} walked out; its factory and mills stand idle this season. Smoke, hunger and a crowded town make strikes; the Labor Movement and the Factory Acts make them rarer.", item.Tile, key: $"strike-{item.Settlement}");
-                break;
+                {
+                    // Industry (docs/MVP/41 §9): an idle factory with the hands gathered outside. The toast says in a line what caused it and what to do; the Chronicle keeps the cause.
+                    (string cause, string fix) = StrikeAdvice(item.B);
+                    string town = SettlementLabel(item.Settlement);
+                    AddChronicle(item, $"The mill hands of {town} walked out ({cause}).", ChronicleClass.Danger, true);
+                    ShowAlert($"Strike at {town}", ToastKind.Warning, $"Cause: {cause}. {fix}", item.Tile, key: $"strike-{item.Settlement}");
+                    break;
+                }
+            case ViewEventKind.OutbreakBegan:
+                {
+                    // Sickness in one of the viewer's towns: a toast that names it and says what to do, a Chronicle line, and a yellow-green stain on the map round the town while it lasts
+                    (string name, string note) = OutbreakAdvice(item.A);
+                    string town = SettlementLabel(item.Settlement);
+                    bool plague = item.A == (int)OutbreakClass.Plague;
+                    AddChronicle(item, $"{name} broke out in {town}.", ChronicleClass.Danger, true);
+                    ShowAlert($"{name} in {town}", plague ? ToastKind.Critical : ToastKind.Warning, note, item.Tile, key: $"outbreak-{item.Settlement}");
+                    _chronicleUnseenCritical |= plague && !_chronicleOpen;
+                    break;
+                }
             case ViewEventKind.FiredampDeaths:
                 AddChronicle(item, $"Firedamp killed {item.A} miners at {SettlementLabel(item.Settlement)}.", ChronicleClass.Danger, true);
                 ShowAlert("Firedamp", ToastKind.Critical, $"Firedamp killed {item.A} miners at {SettlementLabel(item.Settlement)}. Safety lamps and a better-ventilated pit make it rarer.", item.Tile, key: $"firedamp-{item.Settlement}");
@@ -1279,6 +1294,27 @@ public partial class Game
         }
         _ = mine;
     }
+
+    /// <summary>A strike's cause (<c>IndustryTownReadout.UnrestWhy</c>) and the one thing to do about it, each short enough for a toast.</summary>
+    private static (string Cause, string Fix) StrikeAdvice(int why) => why switch
+    {
+        1 => ("too many hands in the factory", "Grow the town: more food and housing."),
+        2 => ("smoke over the town", "Build fewer works here; the Factory Acts help."),
+        3 => ("overcrowding", "Build terrace blocks or found a new town."),
+        4 => ("hunger", "Bring in grain or add farms."),
+        5 => ("low Cohesion", "Raise it: a temple, a market, fair rule."),
+        _ => ("unrest", "The Labor Movement and the Factory Acts make strikes rarer."),
+    };
+
+    /// <summary>What a sickness is called and the one thing worth knowing about it, short enough for a toast.</summary>
+    private static (string Name, string Note) OutbreakAdvice(int cls) => (OutbreakClass)cls switch
+    {
+        OutbreakClass.Fever => ("Fever", "It passes in about two seasons. Soap, sewers and waterworks make it rarer."),
+        OutbreakClass.Flux => ("Flux", "Foul water. It passes in two seasons; sewers, waterworks and soap prevent it."),
+        OutbreakClass.Pox => ("Pox", "Deadly, but survivors never catch it again. Keep sick towns apart."),
+        OutbreakClass.Plague => ("Plague", "Very deadly and it travels trade routes. Keep sick towns apart."),
+        _ => ("Sickness", "It passes in about two seasons."),
+    };
 
     private void ClearPendingFor(int slot)
     {

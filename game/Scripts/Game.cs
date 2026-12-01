@@ -507,7 +507,7 @@ public partial class Game : Node3D
             }
             figures[o + 9] = px;
             figures[o + 10] = py;
-            if (LegendDebug && i % 3 == 1) { figures[o + 5] |= (int)FigureFlags.Legend; legendNames[figures[o + 8]] = "Test Legend"; }
+            if (LegendDebug && i % 3 == 1) { figures[o + 5] |= (int)FigureFlags.Legend; legendNames[figures[o + 8]] = "Yoketa · First discoverer"; }
         }
         // The viewer's living Legends, by figure id: "Ama · Founder" (docs/MVP/40 §6). The renderer draws a plate for each flagged figure that has one.
         for (int k = 0; k < frame.LegendCount; k++)
@@ -1113,6 +1113,7 @@ public partial class Game : Node3D
             ["terraceTiles"] = terraceTiles,
             ["blockades"] = blockades,
             ["viewerCiv"] = frame.ViewerCiv,
+            ["outbreaks"] = Outbreaks(frame),
             ["fiefActive"] = frame.Fief.Active,
             ["discoveryActive"] = frame.Discovery.Active,
             ["discLanes"] = DiscoveryLanes(frame, world),
@@ -1183,6 +1184,22 @@ public partial class Game : Node3D
     internal static void NoteColonyFounded(int tile) => ColonyFoundings.Add((tile, Time.GetTicksMsec()));
 
     /// <summary>The tiles of the foundings still on show: a beached caravel and settlers stand there for a few seconds, then the list empties.</summary>
+    /// <summary>The viewer's sick towns for the map: (tile, strength in permille, flags) a town. Fever is mild, plague worst; the second and last season of one is fainter.</summary>
+    private static int[] Outbreaks(MatchFrame frame)
+    {
+        var list = new List<int>();
+        for (int i = 0; i < frame.SettlementCount; i++)
+        {
+            int packed = frame.SettlementOutbreak[i];
+            int sick = packed & 0x0F;
+            if (sick == 0) continue;
+            int strength = sick switch { 1 => 450, 2 => 600, 3 => 800, _ => 1000 };
+            if ((packed & 0x10) != 0) strength = strength * 7 / 10;
+            list.Add(frame.SettlementTile[i]); list.Add(strength); list.Add(0);
+        }
+        return list.ToArray();
+    }
+
     private static int[] DiscoveryFoundings(MatchFrame frame, WorldView world)
     {
         ulong now = Time.GetTicksMsec();

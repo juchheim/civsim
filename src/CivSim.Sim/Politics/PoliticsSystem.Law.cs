@@ -55,7 +55,7 @@ public sealed partial class PoliticsSystem
         foreach (IndustryNote n in _noteScratch)
         {
             if ((uint)n.Settlement >= (uint)_sCount) continue;
-            _events.Add(new PoliticsEvent(_tick, (byte)_sCiv[n.Settlement], n.Kind == IndustryNoteKind.Strike ? PoliticsEventKind.IndustryStrike : PoliticsEventKind.IndustryFiredamp, -1, n.Settlement, n.Count));
+            _events.Add(new PoliticsEvent(_tick, (byte)_sCiv[n.Settlement], n.Kind == IndustryNoteKind.Strike ? PoliticsEventKind.IndustryStrike : PoliticsEventKind.IndustryFiredamp, -1, n.Settlement, n.Kind == IndustryNoteKind.Strike ? n.Count | n.Why << 16 : n.Count)); // a strike packs its run (low 16 bits) and its cause (above)
         }
     }
 

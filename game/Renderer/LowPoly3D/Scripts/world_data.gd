@@ -315,6 +315,8 @@ func load_frame_data(value: Variant, include_world: bool = false) -> bool:
 	viewer_civ = int(d.viewerCiv) if d.has("viewerCiv") else -1
 	fief_active = bool(d.get("fiefActive", false))
 	discovery_active = bool(d.get("discoveryActive", false))
+	if d.has("outbreaks"):
+		outbreaks = d.outbreaks
 	disc_lanes = d.get("discLanes", PackedInt32Array())
 	disc_capital_tile = int(d.get("discCapitalTile", -1))
 	disc_pits.clear()

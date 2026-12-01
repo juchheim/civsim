@@ -40,6 +40,23 @@ public partial class Game
         _ => "did something that will be remembered",
     };
 
+    /// <summary>What a living Legend gives their settlement, in plain words (docs/MVP/40 §4): the numbers are the sim's own constants.</summary>
+    private string LegendGrant(int settlement)
+        => $"While they live, {SettlementLabel(settlement)} gains +{LegendSystem.CohesionPointsEach} Cohesion and its people learn skills 10% faster, and any fighters they join hold the line 10 points longer.";
+
+    /// <summary>The deed in a short line for a toast ("First in the world to learn Cooking").</summary>
+    private string LegendDeedShort(LegendDeed deed, int detail, int settlement) => deed switch
+    {
+        LegendDeed.Innovator => $"First of your people to practise {ProjectName(detail)}.",
+        LegendDeed.First => $"First in the world to learn {ProjectName(detail)}.",
+        LegendDeed.Founder => $"Led the founding of {SettlementLabel(detail)}.",
+        LegendDeed.Battle => $"Held the field at {SettlementLabel(detail)}.",
+        LegendDeed.Famine => $"Held {SettlementLabel(settlement)} through {detail} hungry seasons.",
+        LegendDeed.Wonder => $"Raised a Wonder at {SettlementLabel(detail)}.",
+        LegendDeed.LongLife => $"Lived to a great age ({detail}).",
+        _ => "Did something that will be remembered.",
+    };
+
     private string LegendFullName(MatchFrame frame, int k) => $"{LegendNames.Compose(frame.LegendName[k])} of the {UiText.CivName(Math.Max(0, frame.ViewerCiv))}";
 
     private static int SettlementTileOf(MatchFrame frame, int settlement)
@@ -98,10 +115,10 @@ public partial class Game
             string name = LegendFullName(frame, k);
             if (_legendsAnnounced.Add(id) && _legendsPrimed)
             {
-                string line = $"{name} {LegendDeedPhrase(deed, frame.LegendDetail[k], settlement)}, and is now told of as a Legend.";
-                AddChronicle(LegendEvent(frame, viewer, settlement, tile, id), line, ChronicleClass.People, true);
-                ShowToast("A Legend is told of", ToastKind.Milestone, $"{name} {LegendDeedPhrase(deed, frame.LegendDetail[k], settlement)}.", tile,
-                    tile >= 0 ? "Show" : "", tile >= 0 ? () => FocusTile(tile) : null, key: $"legend-{id}");
+                string deedLine = $"{name} {LegendDeedPhrase(deed, frame.LegendDetail[k], settlement)}";
+                AddChronicle(LegendEvent(frame, viewer, settlement, tile, id), $"{deedLine}, and is now told of as a Legend. {LegendGrant(settlement)}", ChronicleClass.People, true);
+                ShowToast($"{LegendNames.Compose(frame.LegendName[k])} becomes a Legend", ToastKind.Milestone, $"{LegendDeedShort(deed, frame.LegendDetail[k], settlement)}\n{SettlementLabel(settlement)} gains +{LegendSystem.CohesionPointsEach} Cohesion and 10% faster skills; fighters hold longer.", tile,
+                    tile >= 0 ? "Show" : "", tile >= 0 ? () => FocusTile(tile) : null, key: $"legend-{id}", sticky: true);
             }
             if (frame.LegendDied[k] >= 0 && _legendDeathsAnnounced.Add(id) && _legendsPrimed)
             {

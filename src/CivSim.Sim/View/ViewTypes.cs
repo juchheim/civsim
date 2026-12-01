@@ -334,6 +334,8 @@ public enum ViewEventKind : ushort
     FiredampDeaths = 81,
     /// <summary>A bust year began for the viewer's civilization (TRD-12, Industry). A = the year.</summary>
     BustBegan = 82,
+    /// <summary>Sickness broke out in one of the viewer's towns. Settlement = it; A = <see cref="CivSim.Sim.Economy.OutbreakClass"/> (1 fever, 2 flux, 3 pox, 4 plague).</summary>
+    OutbreakBegan = 83,
 }
 
 /// <summary>
@@ -366,7 +368,7 @@ public enum ChronicleKey : ushort
 
     BlockadeBegan = 111, BlockadeEnded = 112, TributeAgreed = 113, TributeEnded = 114, LeagueJoined = 115, LeagueEnded = 116,
     SettlementAbandoned = 117, SettlementRevived = 118, FiefLawIncident = 119, ColonyIndependent = 120, ColonyFounded = 121,
-    StrikeBegan = 122, FiredampDeaths = 123, BustBegan = 124,
+    StrikeBegan = 122, FiredampDeaths = 123, BustBegan = 124, OutbreakBegan = 125,
 }
 
 /// <summary>Stable dotted names for <see cref="ChronicleKey"/> values: the keys of the front end's localisation table.</summary>
@@ -472,6 +474,7 @@ public static class ViewText
         ChronicleKey.StrikeBegan => "chronicle.industry.strike",
         ChronicleKey.FiredampDeaths => "chronicle.industry.firedamp",
         ChronicleKey.BustBegan => "chronicle.industry.bust",
+        ChronicleKey.OutbreakBegan => "chronicle.health.outbreak",
         _ => "",
     };
 }

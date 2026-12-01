@@ -59,7 +59,7 @@ Tick each as you go; note anything surprising even if it is not on the list. The
 Rail lines and trains, steamships with funnels, telegraph poles, brown-grey haze near industry, gaslight dots at night, the idle factory with figures outside, the fished-out bank marker and the KEY-8 night-lights Moment are **not on the map yet**; the data is in the frame and cards, and the art is a separate job. The Chronicle is plain text, not newsprint.
 
 **H. Feel and speed**
-16. Frame rate at normal and regional zoom in a late-game city; hitching when a season turns (the sim runs about 2.8 ms a tick alone).
+16. Frame rate at normal and regional zoom in a late-game city; hitching when a season turns (the sim runs about 2.8 ms a tick alone; the editor build now optimizes the sim, which took the season-end step from 1.2-2.5 s to about 0.3-0.5 s, see `balance/m14-wp14-playtest-fixes.md`).
 17. Anything that looks like a ghost: a machine drawn that the sim does not hold.
 
 **I. Comprehension (B7-13)**

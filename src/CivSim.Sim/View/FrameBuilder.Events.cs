@@ -29,6 +29,9 @@ public sealed partial class FrameBuilder
     private bool[] _prevFire = Array.Empty<bool>();
     private int[] _prevPopulation = Array.Empty<int>();
     private byte[] _prevFood = Array.Empty<byte>(), _prevForecast = Array.Empty<byte>();
+    /// <summary>Last frame's sickness class per settlement. Not saved: a restored match tells a sickness already raging once more, nothing else.</summary>
+    private byte[] _prevOutbreak = Array.Empty<byte>();
+    private bool _outbreakBaselineMissing;
     private const int MaxAnnounced = 32;
     private readonly int[] _announcedKey = new int[MaxAnnounced];
     private readonly int[] _announcedArrive = new int[MaxAnnounced];
@@ -58,7 +61,7 @@ public sealed partial class FrameBuilder
     {
         _birthsByCiv = new int[_civs];
         _deathsByCivCause = new int[_civs * 8];
-        _prevFire = new bool[128]; _prevFood = new byte[128]; _prevForecast = new byte[128]; _prevPopulation = new int[128];
+        _prevFire = new bool[128]; _prevOutbreak = new byte[128]; _prevFood = new byte[128]; _prevForecast = new byte[128]; _prevPopulation = new int[128];
         _prevStructures = new byte[128 * MatchFrame.StructureKinds];
         _fromResearch = new ViewEvent[256];
         _fromPolitics = new ViewEvent[128];
@@ -353,6 +356,7 @@ public sealed partial class FrameBuilder
                 case PoliticsEventKind.IndustryStrike:
                     e.Kind = ViewEventKind.StrikeBegan; e.Text = ChronicleKey.StrikeBegan; e.Tier = ViewEventTier.Milestone;
                     e.Settlement = p.A; e.Tile = TileOf(p.A);
+                    e.A = p.B & 0xFFFF; e.B = p.B >> 16; // A the run of strikes, B the cause (1 hands, 2 smoke, 3 crowding, 4 hunger, 5 loose hold)
                     break;
                 case PoliticsEventKind.IndustryFiredamp:
                     e.Kind = ViewEventKind.FiredampDeaths; e.Text = ChronicleKey.FiredampDeaths; e.Tier = ViewEventTier.Critical;
@@ -459,7 +463,7 @@ public sealed partial class FrameBuilder
         if (_prevFire.Length < n)
         {
             int size = Math.Max(n, Math.Max(16, _prevFire.Length * 2));
-            Array.Resize(ref _prevFire, size); Array.Resize(ref _prevFood, size); Array.Resize(ref _prevForecast, size); Array.Resize(ref _prevPopulation, size);
+            Array.Resize(ref _prevFire, size); Array.Resize(ref _prevOutbreak, size); Array.Resize(ref _prevFood, size); Array.Resize(ref _prevForecast, size); Array.Resize(ref _prevPopulation, size);
             Array.Resize(ref _prevStructures, size * kinds);
         }
         bool primed = _eventsPrimed;
@@ -502,6 +506,7 @@ public sealed partial class FrameBuilder
             var lite = eco.SettlementLite(s);
             bool fire = eco.SettlementFireLit(s);
             byte food = (byte)FoodBandOf(lite.LastFoodSecurity), forecast = (byte)FoodBandOf(lite.LateWinterFoodForecast);
+            OutbreakClass sick = eco.OutbreakAt(s).Class;
             bool fresh = s >= _prevSettlements;
             bool reports = primed && Reports(_sCiv[s], _sFree[s]);
             if (fresh)
@@ -559,11 +564,20 @@ public sealed partial class FrameBuilder
                     Append(Famine(tick, s, food, 0));
                 if (_sPop[s] > 0 && forecast == (byte)FoodBand.Famine && _prevForecast[s] != (byte)FoodBand.Famine)
                     Append(Famine(tick, s, forecast, 1));
+                if (_sPop[s] > 0 && sick != OutbreakClass.None && _prevOutbreak[s] == 0 && !_outbreakBaselineMissing)
+                {
+                    ViewEvent outbreak = New(tick, ViewEventKind.OutbreakBegan, ChronicleKey.OutbreakBegan,
+                        sick == OutbreakClass.Plague ? ViewEventTier.Critical : ViewEventTier.Milestone, _sCiv[s], -1);
+                    outbreak.Settlement = s; outbreak.Tile = _sTile[s]; outbreak.A = (int)sick;
+                    Append(outbreak);
+                }
             }
             for (int k = 0; k < kinds; k++) _prevStructures[s * kinds + k] = (byte)Math.Min(255, eco.StructureCount(s, k));
             _prevFire[s] = fire;
             _prevFood[s] = food;
             _prevForecast[s] = forecast;
+            _prevOutbreak[s] = (byte)sick;
+            if (s == n - 1) _outbreakBaselineMissing = false;
             _prevPopulation[s] = _sPop[s];
         }
         _prevSettlements = n;

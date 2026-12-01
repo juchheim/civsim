@@ -33,7 +33,10 @@ internal static class DiscoveryMatchCommand
     private static bool _councilCiv0;
 
     /// <summary>Diagnostic (WP-E7-14): the Industry sample's acceptance readout (deaths by cause and the pollution share, strikes, busts, secessions, coal, land, figures, tick time). Reads only.</summary>
-    private static bool _e7Stats;
+    private static bool _e7Stats, _tickTimes;
+    private static readonly List<(double Ms, long Tick)> SlowTicks = new();
+    private static readonly double[] MsByOffset = new double[150];
+    private static long _timedTicks;
 
     public static int Run(string[] args)
     {
@@ -60,6 +63,7 @@ internal static class DiscoveryMatchCommand
                 case "--trace-civ": _traceCiv = int.Parse(args[++i]); break;
                 case "--council-civ0": _councilCiv0 = true; break;
                 case "--e7-stats": _e7Stats = true; break;
+                case "--tick-times": _tickTimes = true; break;
                 default: Console.Error.WriteLine($"Unknown option '{args[i]}'."); return 2;
             }
         }
@@ -264,6 +268,19 @@ internal static class DiscoveryMatchCommand
                         } }
                 }
             }
+            else if (_tickTimes)
+            {
+                for (int t = 0; t < 150; t++)
+                {
+                    long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+                    runner.Advance(1);
+                    double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+                    MsByOffset[(int)(runner.Tick % 150)] += ms;
+                    _timedTicks++;
+                    if (ms > 4) { SlowTicks.Add((ms, runner.Tick)); }
+                    if (_e7Stats) e7.Observe(match);
+                }
+            }
             else if (_e7Stats) { for (int t = 0; t < 150; t++) { runner.Advance(1); twinRunner?.Advance(1); e7.Observe(match); } }
             else { runner.Advance(150); twinRunner?.Advance(150); }
             if (twin is not null && !diverged && twin.ComputeChecksum() != match.ComputeChecksum()) { diverged = true; Console.WriteLine($"  first divergence after tick {runner.Tick}: {Parts(match)} vs {Parts(twin)}"); }
@@ -331,6 +348,17 @@ internal static class DiscoveryMatchCommand
                 if (e.Civ == _traceCiv || e.Other == _traceCiv) Console.WriteLine($"  event s{e.Tick / 150} civ{e.Civ} {e.Kind} other={e.Other} a={e.A} b={e.B}");
         if (twin is not null) Console.WriteLine($"  resume check: {(twin.ComputeChecksum() == match.ComputeChecksum() ? "IDENTICAL" : "DIVERGED")} at tick {runner.Tick}: {match.ComputeChecksum():x16} vs {twin.ComputeChecksum():x16}");
         if (_e7Stats) e7.Print(match, civs, runner.Tick, clock.Elapsed.TotalMilliseconds);
+        if (_tickTimes)
+        {
+            double total = 0; foreach (double v in MsByOffset) total += v;
+            Console.WriteLine($"  tick times: {_timedTicks:N0} ticks, mean {total / Math.Max(1, _timedTicks):F2} ms, {SlowTicks.Count:N0} over 4 ms");
+            SlowTicks.Sort((a, b) => b.Ms.CompareTo(a.Ms));
+            for (int i = 0; i < Math.Min(12, SlowTicks.Count); i++) Console.WriteLine($"    {SlowTicks[i].Ms,8:F1} ms at tick {SlowTicks[i].Tick} (offset {SlowTicks[i].Tick % 150})");
+            var byOffset = new List<(double Ms, int Off)>();
+            for (int o = 0; o < 150; o++) byOffset.Add((MsByOffset[o], o));
+            byOffset.Sort((a, b) => b.Ms.CompareTo(a.Ms));
+            Console.WriteLine("    heaviest season offsets (sum over run): " + string.Join(", ", byOffset.Take(6).Select(x => $"{x.Off}:{x.Ms:F0}ms")));
+        }
         Console.WriteLine($"seed={seed} ticks={runner.Tick} over={end.IsOver(runner.Tick)} reason={end.Reason} winner={end.Civ} final={match.ComputeChecksum():x16}");
         for (int c = 0; c < civs; c++)
             Console.WriteLine($"  civ{c} {Archetypes[c]}: KEY-5 s{seasonOf[c, 0]} KEY-6 s{seasonOf[c, 1]} KEY-7 s{seasonOf[c, 2]} KEY-8 s{seasonOf[c, 3]} projects={research.Catalog.Projects.Count(p => research.IsDone(c, p.Index))} era={research.Era(c)} insight/yr={research.InsightPerYear(c)} KEY-6 progress={research.Progress(c, key6)} of {research.EffectiveCost(c, key6)}");

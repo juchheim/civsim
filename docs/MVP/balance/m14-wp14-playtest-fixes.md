@@ -1,0 +1,19 @@
+# M14 WP-E7-14: fixes from the first Industry playtest (2026-12-01)
+
+**Status:** built on branch `codex/e7-industry` (worktree `civsim-e7`), uncommitted. Five notes from the owner's first playtest; none changes the simulation's rules or any golden.
+
+| # | Note | Cause | Fix |
+|---|---|---|---|
+| 1 | The research tree opened but did not expand the Industry age | The map only refreshes while it is shown. After KEY-7 the new-age report's Continue opens the tree; the lens was still parked on Discovery (the age the player last looked at) and the "slide to the new age" only runs when the tree is already up | `ResearchRadialMap.SetLooks`: when the tree is being opened (`BeginOpen`) or is hidden and the age changed, the lens snaps to the player's current age instead of waiting for the slide |
+| 2 | A ~3 s freeze at every season end that grew to ~5 s | The season-end step (economy labor plan, AI decisions, politics) is ~0.5 s of work with four civilizations and 47 towns, and the editor build ran `CivSim.Sim` **unoptimized** (Debug): about 4.3 times slower | `Optimize=true` in `CivSim.Sim.csproj` (overflow checking stays on). Same run: worst season-end 1.2-2.5 s before, 0.3-0.56 s after. Release was already ~0.5 s. See "Where the season-end time goes" |
+| 3 | The Legend's updated UI was missing | Commit `c22a839` ("Redesign the Legend name plate and tell the player what a Legend grants") sits on `codex/e6-discovery` and `main` but was made after this branch was cut; the HUD toast and people sheet (`01fc17b`) were already in | Cherry-picked `c22a839` (clean: `world_builder.gd`, `Game.cs`, `Game.Legends.cs`) |
+| 4 | The strike toast was cut off and did not say what to do | One long sentence in a three-line toast | The strike carries its cause from the economy (`IndustryNote.Why`, packed into the politics event's B above 16 bits, unpacked into the view event's A = run, B = cause). The toast is now "Strike at *Town*" with "Cause: *x*. *one fix*." (hands: grow the town; smoke: fewer works, Factory Acts; crowding: terrace blocks or a new town; hunger: grain and farms; loose hold: raise Cohesion). The Chronicle line names the cause |
+| 5 | No warning of sickness | The sim already ran outbreaks (fever, flux, pox, plague) but nothing in the view said so; the renderer's outbreak stain existed only in the Fief gallery | New view data: `MatchFrame.SettlementOutbreak` (own towns), a derived `ViewEventKind.OutbreakBegan` (once per outbreak; not told again after a load), a toast and Chronicle line with the sickness and what helps, the plate caption ("Flux here · ..."), and the map stain: the payload's `outbreaks` array drives the existing `M7FiefOverlay` (yellow-green, stronger for pox and plague, fainter in the last season) |
+
+## Where the season-end time goes (Release, seed 20261019, four AI civs, 100 minutes)
+
+Measured with new `discovery-match --tick-times` (harness only): mean 1.25 ms a tick, but every 150th tick costs ~0.5 s late in the match. Of ~72 s total: economy labor plan `PlanAndWork` 19 s, AI Spark 9 s and Strategist 6 s, the Council/Strategist decree proposals 6.7 s, military goods sharing 3.6 s, civic start 3.7 s, fission 2 s, contact detection 1.7 s. Industry adds about 13% over the same match in Discovery (decree proposals and Strategist mostly). None of this is Industry-specific, so the editor-build optimizer was the cheap fix. If a ~0.5 s hitch per season still bothers a player, the next step is to run the season-end work on a worker thread or to cache the AI's whole-map scans (`NearestMineSite`, `ChooseFoundSite`), both larger changes.
+
+## Tests
+
+`IndustryFrameTests`: the strike event carries a cause 1-5 and a run; a sickness in an own town is told once, marked in the frame, and invisible to a rival. The full suite and goldens are run before commit.

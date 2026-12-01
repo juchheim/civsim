@@ -139,6 +139,12 @@ public sealed class IndustryFrameTests
             runner.Advance(150);
             mine.Build(match, frame);
             theirs.Build(match, rivalFrame);
+            for (int e = 0; e < frame.EventCount; e++)
+                if (frame.Events[e].Kind == ViewEventKind.StrikeBegan)
+                {
+                    Assert.InRange(frame.Events[e].B, 1, 5);          // the cause rides with the strike so the toast can say what to do
+                    Assert.True(frame.Events[e].A >= 1, "and the run of strikes");
+                }
             strike |= Told(frame, ViewEventKind.StrikeBegan);
             bust |= Told(frame, ViewEventKind.BustBegan);
             rivalSaw |= Told(rivalFrame, ViewEventKind.StrikeBegan) || Told(rivalFrame, ViewEventKind.BustBegan);
@@ -146,6 +152,42 @@ public sealed class IndustryFrameTests
         Assert.True(strike, "the town's strike reached its Chronicle");
         Assert.True(bust, "the bust year reached the Chronicle");
         Assert.False(rivalSaw, "a rival's Chronicle does not carry our strikes or busts");
+    }
+
+    [Fact]
+    public void A_sickness_in_an_own_town_is_told_once_and_marked_in_the_frame_and_a_rival_does_not_see_it()
+    {
+        MatchModel match = Match(ChapterRules.Industry);
+        var runner = new SimRunner(match);
+        runner.Advance(5);
+        int home = Home(match, 0);
+        var mine = new FrameBuilder(match, 0);
+        var theirs = new FrameBuilder(match, 1);
+        var frame = new MatchFrame();
+        var rival = new MatchFrame();
+        mine.Build(match, frame);
+        theirs.Build(match, rival);                                                    // the quiet baseline
+        Assert.Equal(0, frame.SettlementOutbreak[Row(frame, home)]);
+
+        match.Economy.FixtureSetOutbreak(home, OutbreakClass.Flux);
+        runner.Advance(1);
+        mine.Build(match, frame);
+        theirs.Build(match, rival);
+        int row = Row(frame, home);
+        Assert.Equal((int)OutbreakClass.Flux, frame.SettlementOutbreak[row] & 0x0F);
+        int told = 0;
+        for (int e = 0; e < frame.EventCount; e++)
+            if (frame.Events[e].Kind == ViewEventKind.OutbreakBegan && frame.Events[e].Settlement == home) { told++; Assert.Equal((int)OutbreakClass.Flux, frame.Events[e].A); }
+        Assert.Equal(1, told);
+        Assert.False(Told(rival, ViewEventKind.OutbreakBegan), "a rival's Chronicle does not carry our sickness");
+        for (int w = 0; w < rival.SettlementCount; w++) Assert.Equal(0, rival.SettlementOutbreak[w] & 0x0F);
+
+        runner.Advance(1);                                                             // still sick next frame: not told again
+        mine.Build(match, frame);
+        int again = 0;                                                                 // the Chronicle window still holds the first telling, and no second one
+        for (int e = 0; e < frame.EventCount; e++) if (frame.Events[e].Kind == ViewEventKind.OutbreakBegan && frame.Events[e].Settlement == home) again++;
+        Assert.Equal(1, again);
+        Assert.Equal((int)OutbreakClass.Flux, frame.SettlementOutbreak[Row(frame, home)] & 0x0F);
     }
 
     [Fact]

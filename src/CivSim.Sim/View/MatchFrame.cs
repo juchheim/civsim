@@ -160,6 +160,8 @@ public sealed class MatchFrame
     public short[] SettlementOverreach = Array.Empty<short>();
     /// <summary>Current target penalty from settlements beyond Admin span, in Cohesion points; own settlements only.</summary>
     public short[] SettlementSpanPenalty = Array.Empty<short>();
+    /// <summary>Own settlements only (zero elsewhere): the sickness now raging there. Low nibble: <see cref="CivSim.Sim.Economy.OutbreakClass"/> (0 none, 1 fever, 2 flux, 3 pox, 4 plague); bit 4 set in the second and last season of it.</summary>
+    public byte[] SettlementOutbreak = Array.Empty<byte>();
     /// <summary><see cref="SettlementViewFlags"/>.</summary>
     public ushort[] SettlementFlags = Array.Empty<ushort>();
     /// <summary>
@@ -528,7 +530,7 @@ public sealed class MatchFrame
         {
             Ensure(ref SettlementIndex, n); Ensure(ref SettlementCiv, n); Ensure(ref SettlementTile, n); Ensure(ref SettlementPopulation, n);
             Ensure(ref SettlementScoutPolicy, n);
-            Ensure(ref SettlementFood, n); Ensure(ref SettlementWinterForecast, n); Ensure(ref SettlementCohesion, n);
+            Ensure(ref SettlementFood, n); Ensure(ref SettlementWinterForecast, n); Ensure(ref SettlementCohesion, n); Ensure(ref SettlementOutbreak, n);
             Ensure(ref SettlementOverreach, n); Ensure(ref SettlementSpanPenalty, n);
             Ensure(ref SettlementFlags, n); Ensure(ref SettlementBuildKind, n); Ensure(ref SettlementBuildPermille, n);
             Ensure(ref SettlementSmallStock, n); Ensure(ref SettlementCattle, n); Ensure(ref SettlementPigs, n);

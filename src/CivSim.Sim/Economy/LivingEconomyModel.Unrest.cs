@@ -17,7 +17,8 @@ namespace CivSim.Sim.Economy;
 public enum IndustryNoteKind : byte { Strike = 1, Firedamp = 2 }
 
 /// <summary>Something the Industry economy wants told: its kind, the town, and a count (the strike run, the miners killed).</summary>
-public readonly record struct IndustryNote(IndustryNoteKind Kind, int Settlement, int Count);
+/// <summary><see cref="Why"/> is a strike's main cause, read at the moment it began (<c>UnrestWhyOf</c>: 1 hands, 2 smoke, 3 crowding, 4 hunger, 5 loose hold; 0 for other notes).</summary>
+public readonly record struct IndustryNote(IndustryNoteKind Kind, int Settlement, int Count, int Why = 0);
 
 public sealed partial class LivingEconomyModel
 {
@@ -110,7 +111,7 @@ public sealed partial class LivingEconomyModel
         }
         else _strikeRun[s.Id] = 0;
         _struck[s.Id] = struck;
-        if (struck && !was) _notes.Add(new IndustryNote(IndustryNoteKind.Strike, s.Id, StrikeRunOf(s))); // the mill hands walked out (a Chronicle line)
+        if (struck && !was) _notes.Add(new IndustryNote(IndustryNoteKind.Strike, s.Id, StrikeRunOf(s), UnrestWhyOf(s))); // the mill hands walked out (a Chronicle line)
     }
 
     /// <summary>The Cohesion target a factory's work takes off a town (SOC-13 halves it; zero without a crewed factory or outside Industry).</summary>
