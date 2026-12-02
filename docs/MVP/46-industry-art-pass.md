@@ -1,6 +1,6 @@
 # 46 — Industry (E7): the art pass
 
-Status (2026-12-02): **slices 1 and 2 committed (f1cd105, 5007038); slice 3 built (steamships, ironclad, coaling and cable stations, coastal battery, Great Exhibition Hall, the KEY-8 night Moment), uncommitted** on `codex/e7-art` (worktree `civsim-e7-art`, cut from `origin/main` 1a0682e). Not done anywhere: the converter's flame flicker, the sewer outfall, a rival's works.
+Status (2026-12-02): **slices 1 to 3 are on `main` (f1cd105, 5007038, 86ac2b1); the polish slice (§7a: rival chimneys, stronger haze, converter flame flicker, steamship funnel smoke, draw cost) is built, uncommitted** on `codex/e7-art` (worktree `civsim-e7-art`). Not done anywhere: the sewer outfall, the battery and ironclad at a real harbor, a natural-match check.
 
 Sources: [41](41-industry-age.md) §9 (what the player sees, the P0 and P1 silhouette lists), [39](39-discovery-art-pass.md) (the E6 pass this one copies: kit conventions, placement, work states, the `DiscoveryFrame` plumbing), `IndustryFrame` (`src/CivSim.Sim/View/IndustryFrame.cs`), and the kit in `game/Renderer/LowPoly3D/Scripts/art_*.gd`.
 
@@ -87,6 +87,14 @@ Every slice-1 works is an outer work (31a): `_fief_outer_site` in `core_layout.g
 
 **Not done:** the converter's flame is static (no flicker); the sewer outfall; steamships have no funnel smoke (the lane tokens are instanced meshes); the battery and ironclad were seen only in the gallery, because the dev sea hack puts the quay in odd terrain; the hall in a natural match.
 
+## 7a. Polish slice (built 2026-12-02)
+
+- **A rival's chimneys and lamps.** The sim publishes one new public byte per town the viewer sees now, own or rival (`IndustryFrame.Chimneys`: one bit each for a working Watt engine, puddling mill, converter, generator house, and gaslight). It carries no counts, pollution, unrest or strike, and a remembered town (out of sight) gets none, so the privacy test that hides a rival's pollution and strikes still holds. `Game.cs` turns the bits into a working works, a lit town and a modest haze (pollution 30) for a town whose own readout is empty, so a rival's works smoke and glow instead of standing cold. A rival's rail and telegraph are still not shown. View-only: no sim state, hash or golden changes. Test: `Chimneys_and_lamps_carry_across_the_land_but_a_rivals_counts_and_pollution_do_not`.
+- **Converter flame flicker.** The flame is its own mesh (`converter_flame`, based at `CONVERTER_SMOKE`); the rig scales it in height and width from three sine beats per works (seeded per works so two converters do not pulse together). The converter mesh itself is now only the tower, pit and gantry, hot or idle.
+- **Haze.** Cloud opacity was 0.10 + 0.0028 per point of pollution (0.30 at 70, capped 0.38); it is now 0.16 + 0.0036 per point (0.41 at 70, capped 0.42), and the clouds are larger (0.75 quad, 0.9 spread). A first try at 0.2 + 0.0045 per point was too heavy. At pollution 70 the town carries a clear brown veil without hiding the ground.
+- **Steamship funnel smoke.** `lane_overlay.gd` gives each steamship token (at most 8 at once) a soot emitter that follows its funnel top (`STEAM_SMOKE`) and trails behind in world space. The Industry gallery now also drives the rig (every working works smokes and spins, a haze patch stands over the first rows) and carries a steamship lane (`--industry-only=lane,flame,haze`).
+- **Draw cost** (`--scenario=ind-cost`, forced town at zoom 7 / 4.2 / 15; draw calls, emitters): Industry match with `--dev-ind-works` 693 / 687 / 778 and 22-23 emitters; the same match without the forced works 642 / 626 / 766 and 11-12; a Discovery town with `--dev-disc-works` 662 / 678 / 763 and 16. Frame rate holds 60 at game zoom. The forced town is the worst case: nine works, three trains, haze, poles and lamps.
+
 ## 8. Acceptance
 
 | # | Check | Result |
@@ -96,11 +104,11 @@ Every slice-1 works is an outer work (31a): `_fief_outer_site` in `core_layout.g
 | A-6 | Rail, wire, lamps, smoke, flywheel and haze read in a forced town; a cut line shows its flag and halted train | seen in `ind-town` (2026-12-02) |
 | A-7 | The wide zoom prints thousands of `uniform_set is null` render errors | **not ours**: the same run in a Discovery match with none of this art prints 924 of them; cause not investigated |
 | A-3 | Earlier chapters render unchanged (no Industry mesh built, no call) | by construction (`ensure_industry` only runs when `industry_active`); to confirm with a Bronze and an Iron capture |
-| A-4 | Draw cost with a full Industry town | not measured |
+| A-4 | Draw cost with a full Industry town | measured (§7a): about +50 draw calls and +10 emitters over the same match without works, 60 fps at game zoom |
 | A-8 | Sea works, the Hall (four stages), steamship and the night look read in the gallery; the coaling and cable stations stand at a quay; the Moment dims and restores the map | seen (2026-12-02); battery and ironclad at a real harbor not seen |
 | A-5 | A natural Industry match shows the works as they are built (the dev aid forces them) | not yet captured; needs a long run or a save past KEY-7 |
 
 ## 9. Decisions
 
-- **Rival towns:** `IndustryFrame` is the viewer's own towns only, so a rival's factory draws from its structure counts (the Iron frame), alive without a working/idle reading. Revisit if the playtest wants rivals' strikes visible (it would need the sim to publish them).
+- **Rival towns:** `IndustryFrame` is the viewer's own towns only, plus the public `Chimneys` byte (§7a) for any town in sight. A rival's works draw from the Iron frame's structure counts and smoke when its chimney bit is set; its strikes, pollution and lines stay private. Revisit if the playtest wants a rival's strike visible (the sim would have to publish it).
 - **Chimney smoke is the rig's job**, not the mesh's, as in doc 39.

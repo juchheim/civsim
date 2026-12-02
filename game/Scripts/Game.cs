@@ -762,6 +762,17 @@ public partial class Game : Node3D
                 settlement["indWaterworks"] = At(ind.Waterworks, i);
                 settlement["indPolytechnic"] = At(ind.Polytechnic, i);
                 settlement["indMuseum"] = At(ind.Museum, i);
+                // a rival town in sight shows only what carries across the land: chimneys at work, a haze over them, and lamps at night (no counts, no strike)
+                int chim = At(ind.Chimneys, i);
+                if (chim != 0 && At(ind.Pollution, i) == 0 && At(ind.WattEngines, i) + At(ind.Mills, i) + At(ind.Converters, i) + At(ind.Generators, i) == 0)
+                {
+                    if ((chim & IndustryFrame.ChimneyWatt) != 0) settlement["indWatt"] = 1;
+                    if ((chim & IndustryFrame.ChimneyMill) != 0) settlement["indMills"] = 1;
+                    if ((chim & IndustryFrame.ChimneyConverter) != 0) settlement["indConverters"] = 1;
+                    if ((chim & IndustryFrame.ChimneyGenerator) != 0) settlement["indGenerators"] = 1;
+                    if ((chim & IndustryFrame.ChimneyLit) != 0) settlement["indLit"] = 1;
+                    if ((chim & ~IndustryFrame.ChimneyLit) != 0) settlement["indPollution"] = 30;
+                }
             }
 #if DEBUG
             if (forcedInd && frame.Industry.Active && frame.SettlementCiv[i] == Math.Max(0, frame.ViewerCiv) && (frame.SettlementFlags[i] & (ushort)SettlementViewFlags.Remembered) == 0)

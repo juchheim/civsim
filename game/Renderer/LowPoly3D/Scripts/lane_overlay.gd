@@ -26,6 +26,9 @@ const WATERLINE := -0.02             # a ship sits this far under its origin so 
 const TOKEN_SCALE := 0.75
 const TOKEN_SPEED := 0.22            # world units per second
 const WRECK_SCALE := 1.3
+const MAX_FUNNELS := 8               # steamships that trail funnel smoke at once (docs/MVP/46): one particle emitter each, so a busy sea stays cheap
+const Sea := preload("res://Renderer/LowPoly3D/Scripts/art_ind_sea.gd")        # where a steamship's funnel top is in its own frame
+const Rig := preload("res://Renderer/LowPoly3D/Scripts/discovery_rig.gd")      # the soot column the funnel smoke is drawn with
 
 var b                                # the M7WorldBuilder
 var holder: Node3D
@@ -34,6 +37,8 @@ var materials: Array = []
 var lanes: Array = []                # {pts, cum, length, civ, volume, age}
 var tokens: Array = []               # {lane, phase, dir, kind}
 var wrecks: Array = []               # {node, base}: the wreck meshes and where they float, scaled with the camera like the tokens
+var smoke_factory: Callable          # makes a smoke emitter (the view sets it); without one no steamship smokes
+var funnels := {}                    # token index -> the GPUParticles3D at that steamship's funnel
 var token_mm := {}                   # kind -> MultiMeshInstance3D
 var sea_y := 0.0
 var demo := false                    # the gallery drives the tokens from the wall clock, the game from the render tick
@@ -56,6 +61,7 @@ func _clear() -> void:
 	tokens.clear()
 	wrecks.clear()
 	token_mm.clear()
+	funnels.clear()
 
 static func _length(pts: PackedVector2Array) -> float:
 	var total := 0.0
@@ -161,6 +167,17 @@ func sync(lane_list: Array, token_list: Array, wreck_list: Array, water_y: float
 			continue
 		tokens.append(t)
 		counts[String(t.kind)] = int(counts.get(String(t.kind), 0)) + 1
+		if String(t.kind) == "steamship" and smoke_factory.is_valid() and funnels.size() < MAX_FUNNELS:
+			var smoke: GPUParticles3D = smoke_factory.call()
+			Rig.soot(smoke, 0.035, 12, 3.0)
+			var soot := (b.mats.smoke as ShaderMaterial).duplicate() as ShaderMaterial
+			soot.set_shader_parameter("smoke_col", Color(0.42, 0.41, 0.42))
+			(smoke.draw_pass_1 as QuadMesh).material = soot
+			(smoke.draw_pass_1 as QuadMesh).size = Vector2(0.2, 0.2)
+			smoke.visibility_aabb = AABB(Vector3(-2, -0.5, -2), Vector3(4, 3, 4))
+			holder.add_child(smoke)
+			built.append(smoke)
+			funnels[tokens.size() - 1] = smoke
 	for kind in counts:
 		token_mm[kind] = _multimesh(String(kind), int(counts[kind]))
 	# the wrecks: a floating mesh each, bobbing a little (placed once; the bob is in update)
@@ -217,7 +234,8 @@ func update(seconds: float) -> void:
 	if tokens.is_empty():
 		return
 	var index := {}
-	for t in tokens:
+	for ti in tokens.size():
+		var t: Dictionary = tokens[ti]
 		var kind := String(t.kind)
 		var mm: MultiMeshInstance3D = token_mm[kind]
 		var n := int(index.get(kind, 0))
@@ -235,6 +253,8 @@ func update(seconds: float) -> void:
 		var grow := 1.0 + (boost - 1.0) * 0.55        # ships grow a little with the camera's distance so they still read at region zoom
 		var xf := Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.y)).scaled(Vector3.ONE * TOKEN_SCALE * grow), Vector3(pos.x, sea_y + WATERLINE + bob, pos.y))
 		mm.multimesh.set_instance_transform(n, xf)
+		if funnels.has(ti):
+			(funnels[ti] as GPUParticles3D).position = xf.origin + xf.basis * Sea.STEAM_SMOKE
 		var tint := M7MeshBuilder.lin(M7WorldData.civ_color(int(lane.civ)), 0.5)
 		mm.multimesh.set_instance_custom_data(n, Color(tint.r, tint.g, tint.b, 0.5))
 		index[kind] = n + 1
@@ -267,4 +287,6 @@ func load_demo(at: Vector3) -> void:
 		{"lane": 2, "phase": 0.5, "dir": -1, "kind": "caravel"},
 	]
 	var wreck_list := [{"pos": o + Vector2(0.6, -34.3), "seed": 7}]
+	if b.kit.industry_built:   # the Industry gallery adds a steamship on the busy lane, trailing its funnel smoke
+		token_list.append({"lane": 0, "phase": 0.32, "dir": 1, "kind": "steamship"})
 	sync(lane_list, token_list, wreck_list, at.y + 0.02)

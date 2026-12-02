@@ -36,6 +36,7 @@ var wheels: Array = []             # {node, base, hub, rot, spin}
 var beams: Array = []              # {node, pivot, rot, scale, phase}
 var coaches: Array = []            # {node, path, length, phase}: a stage coach shuttling along a turnpike road
 var barges: Array = []             # {node, man, path, length, phase}: a coal barge and its bargeman poled along a navigation canal
+var flames: Array = []             # {node, pos, rot, scale, seed}: a converter's flame, flickering in height and width (docs/MVP/46 §4)
 var trains: Array = []             # {nodes, smoke, path, length, phase, moving}: a locomotive and three wagons shuttling along a railway (docs/MVP/46 §6)
 var haze_material: ShaderMaterial  # the smoke shader set to a brown-grey, for the haze that hangs near industry
 var columns: Array = []            # {smoke, work}
@@ -95,7 +96,7 @@ static func soot(smoke: GPUParticles3D, lift: float, amount: int, lifetime: floa
 static func haze(smoke: GPUParticles3D, amount: int, strength: float) -> void:
 	M7SignalRig.thicken_smoke(smoke, 0.012, amount, 16.0)
 	var pm := (smoke.process_material as ParticleProcessMaterial).duplicate() as ParticleProcessMaterial
-	var a := clampf(0.1 + strength * 0.0028, 0.1, 0.38)
+	var a := clampf(0.16 + strength * 0.0036, 0.16, 0.42)
 	var ramp := Gradient.new()
 	ramp.set_color(0, Color(0.5, 0.42, 0.34, 0.0))
 	ramp.set_color(1, Color(0.5, 0.42, 0.34, 0.0))
@@ -105,11 +106,11 @@ static func haze(smoke: GPUParticles3D, amount: int, strength: float) -> void:
 	tex.gradient = ramp
 	pm.color_ramp = tex
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	pm.emission_box_extents = Vector3(0.7, 0.04, 0.7)
+	pm.emission_box_extents = Vector3(0.9, 0.04, 0.9)
 	pm.scale_min = 2.6
 	pm.scale_max = 4.2
 	smoke.process_material = pm
-	(smoke.draw_pass_1 as QuadMesh).size = Vector2(0.55, 0.55)
+	(smoke.draw_pass_1 as QuadMesh).size = Vector2(0.75, 0.75)
 	smoke.visibility_aabb = AABB(Vector3(-2, -0.5, -2), Vector3(4, 3, 4))
 
 func _clear() -> void:
@@ -123,6 +124,7 @@ func _clear() -> void:
 	barges.clear()
 	coaches.clear()
 	trains.clear()
+	flames.clear()
 	columns.clear()
 
 ## Rebuilds the moving parts for a list of works. `works` entries: {kind, pos: Vector3, yaw: float, scale: float, state: String}.
@@ -187,6 +189,11 @@ func sync(works: Array) -> void:
 					_column(pos + rot * (Works.MILL_SMOKE * scale), 0.09, 24, 6.0, false, scale)
 			"bessemer_converter":
 				if working:
+					var flame := MeshInstance3D.new()
+					flame.mesh = b.kit.get_mesh("converter_flame")
+					flame.material_override = b.mats.prop
+					holder.add_child(flame)
+					flames.append({"node": flame, "pos": pos, "rot": rot, "scale": scale, "seed": float(absi(String(w.get("seed", 0)).hash()) % 100) / 100.0})
 					_column(pos + rot * ((Works.CONVERTER_SMOKE + Vector3(0.0, 0.06, 0.02)) * scale), 0.1, 22, 5.0, false, scale)
 			"generator_house":
 				if working:
@@ -345,6 +352,14 @@ func update(seconds: float) -> void:
 			(tn[k + 1] as MeshInstance3D).transform = Transform3D(Basis(Vector3.UP, atan2(wdir.x, wdir.z)), wa[0])
 		if tr.smoke != null:
 			(tr.smoke as GPUParticles3D).position = (head[0] as Vector3) + Basis(Vector3.UP, atan2(hdir.x, hdir.z)) * Land.LOCO_SMOKE
+	for fl in flames:
+		var fs: float = fl.scale
+		var ph: float = float(fl.seed) * TAU
+		# two beats and a fast shimmer, so the plume gutters rather than pulses
+		var tall := 1.0 + 0.28 * sin(seconds * 9.0 + ph) + 0.16 * sin(seconds * 23.0 + ph * 2.3) + 0.1 * sin(seconds * 4.1 + ph * 0.7)
+		var wide := 1.0 - 0.12 * sin(seconds * 9.0 + ph) + 0.08 * sin(seconds * 17.0 + ph)
+		var rot3: Basis = fl.rot
+		(fl.node as MeshInstance3D).transform = Transform3D(rot3 * Basis.from_scale(Vector3(wide, tall, wide) * fs), (fl.pos as Vector3) + rot3 * (Works.CONVERTER_SMOKE * fs))
 	for bm in beams:
 		var rot2: Basis = bm.rot
 		var s2: float = bm.scale

@@ -89,6 +89,7 @@ func setup_frame(frame_data: Dictionary) -> void:
 	fief_overlay = M7FiefOverlay.new(builder, world_root)
 	fief_overlay.sync()
 	lane_overlay = M7LaneOverlay.new(builder, world_root)
+	lane_overlay.smoke_factory = Callable(self, "_make_smoke")
 	colony_overlay = M7ColonyOverlay.new(builder, world_root)
 	skirmish_rig = M7SkirmishRig.new(builder, world_root)
 	zig_rig = M7ZigguratRig.new(builder, world_root, Callable(self, "_make_smoke"))
@@ -718,6 +719,7 @@ func show_industry_gallery() -> Vector3:
 	stage.add_child(floor_mesh)
 	var batch := M7Batcher.new()
 	batch.chunk_size = 100.0
+	var rig_works: Array = []
 	# [mesh, width it needs, scale]
 	var rows := [
 		[["watt_engine", 0.75, 1.5], ["watt_engine_idle", 0.75, 1.5], ["puddling_mill", 0.85, 1.4], ["puddling_mill_idle", 0.85, 1.4]],
@@ -748,8 +750,18 @@ func show_industry_gallery() -> Vector3:
 			if name.begins_with("person"):
 				custom = Color(float(i % 4) + 0.5 * 0.98, 0.0, 0.0, 0.0)
 			batch.add(name, Transform3D(Basis(Vector3.UP, 0.0).scaled(Vector3.ONE * float(item[2])), Vector3(x, 0.0, z)), custom, false)
+			# the working works smoke, spin and flicker as they do in a town: the rig is fed one entry each (the idle meshes stay cold)
+			if name in ["watt_engine", "puddling_mill", "bessemer_converter", "generator_house", "gasworks", "waterworks"]:
+				rig_works.append({"kind": name, "pos": centre + Vector3(x, 0.0, z), "yaw": 0.0, "scale": float(item[2]), "state": "work", "seed": "%s%d" % [name, r]})
 			x += float(item[1]) * 0.5
 	batch.build(stage, kit, Callable(builder, "_material_for"))
+	# a thick haze over the first rows (pollution 70), a steamship lane off to the side of the sea row
+	rig_works.append({"kind": "haze", "pos": centre + Vector3(0.0, 0.0, 0.6), "yaw": 0.0, "scale": 1.0, "state": "work", "strength": 70, "seed": "gallery-haze"})
+	if discovery_rig != null:
+		discovery_rig.demo = true
+		discovery_rig.sync(rig_works)
+	if lane_overlay != null:
+		lane_overlay.load_demo(centre + Vector3(6.5, 0.0, 45.0))
 	return centre
 
 func show_discovery_gallery() -> Vector3:

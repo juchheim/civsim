@@ -457,6 +457,29 @@ public partial class Game
                     Shot($"ind-town-train{k}");
                 }
                 break;
+            case "ind-cost":
+                // renderer counters for the town on screen (docs/MVP/46 §10): run once with --dev-ind-works and once with --dev-disc-works (Discovery chapter) at the same zoom to compare
+                foreach (float costZoom in new[] { 7.0f, 4.2f, 15.0f })
+                {
+                    float cz = costZoom;
+                    Step(() => { FrameCapital(); ZoomTo(cz); }, 3.0f);
+                    Step(() =>
+                    {
+                        int emitters = 0;
+                        var stack = new System.Collections.Generic.Stack<Node>();
+                        stack.Push(GetTree().Root);
+                        while (stack.Count > 0)
+                        {
+                            Node n = stack.Pop();
+                            if (n is GpuParticles3D) emitters++;
+                            foreach (Node c in n.GetChildren()) stack.Push(c);
+                        }
+                        GD.Print($"COST zoom={cz} drawCalls={Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} objects={Performance.GetMonitor(Performance.Monitor.RenderTotalObjectsInFrame)} "
+                            + $"primitives={Performance.GetMonitor(Performance.Monitor.RenderTotalPrimitivesInFrame)} emitters={emitters} fps={Performance.GetMonitor(Performance.Monitor.TimeFps)} "
+                            + $"processMs={Performance.GetMonitor(Performance.Monitor.TimeProcess) * 1000.0:F2}");
+                    }, 0.5f);
+                }
+                break;
             case "ind-night":
                 // the Industry town after dark (the ind-town flags): lamps, windows, furnaces, the converter's flame, the hall's glow; a dev look, the game plays it as the KEY-8 Moment
                 Step(() => { _visualRenderer!.Call("set_dev_night", true); FrameCapital(); ZoomTo(7.0f); }, 3.0f);
@@ -1051,7 +1074,8 @@ public partial class Game
                     ("land", 0.0f, -12.6f, 2.6f, 32.0f, 0.0f), ("land-loco", -1.5f, -12.6f, 1.2f, 22.0f, 0.0f), ("land-loco-side", -1.5f, -12.6f, 1.2f, 20.0f, 70.0f), ("land-track", 0.2f, -12.6f, 1.2f, 26.0f, 0.0f), ("land-wire", 1.1f, -12.6f, 1.3f, 24.0f, 40.0f),
                     ("sea", 0.0f, 5.6f, 3.6f, 34.0f, 0.0f), ("sea-steam", -2.0f, 5.6f, 1.5f, 26.0f, 70.0f), ("sea-steam-front", -2.0f, 5.6f, 1.5f, 28.0f, 20.0f), ("sea-iron", -1.25f, 5.6f, 1.5f, 28.0f, 60.0f),
                     ("sea-coal", 0.55f, 5.6f, 1.8f, 30.0f, 0.0f), ("sea-cable", 1.3f, 5.6f, 1.7f, 30.0f, 0.0f), ("sea-battery", 2.0f, 5.6f, 1.8f, 30.0f, 0.0f),
-                    ("hall", 0.0f, 9.4f, 5.0f, 40.0f, 0.0f), ("hall-4", 1.65f, 9.4f, 2.4f, 30.0f, 0.0f), ("hall-4-side", 1.65f, 9.4f, 2.4f, 30.0f, 55.0f), ("hall-3", 0.55f, 9.4f, 2.4f, 30.0f, 0.0f),
+                    ("lane", 8.2f, 10.8f, 3.2f, 38.0f, 0.0f), ("lane-close", 8.6f, 11.0f, 1.3f, 26.0f, 40.0f),
+                    ("flame", -1.2f, -0.6f, 0.9f, 20.0f, 0.0f), ("haze", 0.0f, 0.6f, 6.0f, 45.0f, 0.0f), ("hall", 0.0f, 9.4f, 5.0f, 40.0f, 0.0f), ("hall-4", 1.65f, 9.4f, 2.4f, 30.0f, 0.0f), ("hall-4-side", 1.65f, 9.4f, 2.4f, 30.0f, 55.0f), ("hall-3", 0.55f, 9.4f, 2.4f, 30.0f, 0.0f),
                     ("hall-2", -0.55f, 9.4f, 2.4f, 30.0f, 0.0f), ("hall-1", -1.65f, 9.4f, 2.4f, 30.0f, 0.0f),
                 })
                 {

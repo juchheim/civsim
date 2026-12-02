@@ -25,6 +25,13 @@ public sealed class IndustryFrame
     /// <summary>Works at work in the town: Watt engines, puddling mills, converters, generator houses, and its teachers in post.</summary>
     public byte[] WattEngines = Array.Empty<byte>(), Mills = Array.Empty<byte>(), Converters = Array.Empty<byte>(), Generators = Array.Empty<byte>(), Teachers = Array.Empty<byte>();
 
+    /// <summary>
+    /// What anyone in sight can see of a town's industry from outside: one bit per kind of works at work (<see cref="ChimneyWatt"/>, <see cref="ChimneyMill"/>, <see cref="ChimneyConverter"/>, <see cref="ChimneyGenerator"/>)
+    /// and <see cref="ChimneyLit"/> for lamps. Filled for every town the viewer sees now, its own or a rival's; never for one it only remembers. Carries no counts, pollution, unrest or strike.
+    /// </summary>
+    public const byte ChimneyWatt = 1, ChimneyMill = 2, ChimneyConverter = 4, ChimneyGenerator = 8, ChimneyLit = 16;
+    public byte[] Chimneys = Array.Empty<byte>();
+
     /// <summary>The viewer's civilization: a bust year is on (TRD-12), and the civilization that leads in Legacy (DIP-10's balance of power leans against it; -1 when none leads alone).</summary>
     public bool BustYear;
     public int LegacyLeader = -1;
@@ -37,7 +44,7 @@ public sealed class IndustryFrame
     {
         if (Pollution.Length >= n) return;
         int size = Math.Max(n, Math.Max(4, Pollution.Length * 2));
-        UnrestWhy = new byte[size];
+        UnrestWhy = new byte[size]; Chimneys = new byte[size];
         Pollution = new byte[size]; Unrest = new byte[size]; Strike = new byte[size]; StrikeRun = new byte[size];
         Rail = new byte[size]; Telegraph = new byte[size]; Cable = new byte[size]; Lit = new byte[size]; Sewer = new byte[size]; Terrace = new byte[size];
         Waterworks = new byte[size]; Polytechnic = new byte[size]; Museum = new byte[size];

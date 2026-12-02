@@ -92,6 +92,33 @@ public sealed class IndustryFrameTests
     }
 
     [Fact]
+    public void Chimneys_and_lamps_carry_across_the_land_but_a_rivals_counts_and_pollution_do_not()
+    {
+        MatchModel match = Match(ChapterRules.Industry);
+        new SimRunner(match).Advance(5);
+        int home = Home(match, 0), rivalHome = Home(match, 1);
+        match.Economy.FixtureSetIronWork(home, "watt_engine", 1);
+        match.Economy.FixtureSetIronWork(rivalHome, "watt_engine", 1);
+        match.Economy.FixtureSetPollution(match.Economy.SettlementLite(rivalHome).SiteTile, Fix64.FromInt(60));
+        MatchFrame own = Frame(match, 0);
+        // the viewer's own town: the chimney bit follows its working Watt engine
+        Assert.Equal(IndustryFrame.ChimneyWatt, own.Industry.Chimneys[Row(own, home)] & IndustryFrame.ChimneyWatt);
+        // a rival town: only the chimney bit, and only while it is in sight now; never its count, pollution or strike
+        int r = own.IndexOfSettlement(rivalHome);
+        if (r >= 0)
+        {
+            bool seen = (own.SettlementFlags[r] & (ushort)SettlementViewFlags.Remembered) == 0;
+            Assert.Equal(seen ? IndustryFrame.ChimneyWatt : 0, own.Industry.Chimneys[r] & IndustryFrame.ChimneyWatt);
+            Assert.Equal(0, own.Industry.WattEngines[r]);
+            Assert.Equal(0, own.Industry.Pollution[r]);
+            Assert.Equal(0, own.Industry.Strike[r]);
+        }
+        // a spectator is given no readout at all
+        MatchFrame spectator = Frame(match, -1);
+        for (int w = 0; w < spectator.SettlementCount; w++) Assert.Equal(0, spectator.Industry.Chimneys[w]);
+    }
+
+    [Fact]
     public void The_civilization_block_names_a_bust_year_and_the_Legacy_leader()
     {
         MatchModel match = Match(ChapterRules.Industry);

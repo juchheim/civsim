@@ -9,8 +9,9 @@
 ##                                        the roof, a boiler house, a tall octagonal chimney (`WATT_SMOKE`); working: windows and firebox lit
 ##   puddling_mill / puddling_mill_idle   a long shed with a row of furnace doors and three stacks (`MILL_SMOKE`), a rolling-mill annex with a roll stand and a rack of bars,
 ##                                        a slag heap; working: the doors glow white
+##   converter_flame                      the flame alone (base at the origin), scaled in height by the Industry rig
 ##   bessemer_converter / _idle           a brick tower with two cast standards, the pear-shaped vessel tilted on its trunnions, a ladle gantry and a row of ingot moulds;
-##                                        working: a white-orange flame stands out of the mouth (`CONVERTER_SMOKE`)
+##                                        working: a white-orange flame stands out of the mouth; it is its own mesh, `converter_flame`, based at `CONVERTER_SMOKE` and flickered by the rig
 ##   generator_house / generator_house_idle  a brick hall with a lit lantern roof, the dynamo's belt through the wall, a stack, and a short pole line of crossarms and
 ##                                        insulators leaving it; working: windows and the lantern lit
 ##   gasworks / gasworks_idle             a round gasholder inside a frame of cast columns and a brick retort house with a stack (`GAS_SMOKE`), a coke heap, a tar tank;
@@ -65,6 +66,7 @@ static func build(kit) -> void:
 	kit.meshes["watt_flywheel"] = _flywheel(kit)
 	kit.meshes["puddling_mill"] = _mill(kit, true)
 	kit.meshes["puddling_mill_idle"] = _mill(kit, false)
+	kit.meshes["converter_flame"] = _flame(kit)
 	kit.meshes["bessemer_converter"] = _converter(kit, true)
 	kit.meshes["bessemer_converter_idle"] = _converter(kit, false)
 	kit.meshes["generator_house"] = _generator(kit, true)
@@ -216,6 +218,14 @@ static func _mill(kit, hot: bool) -> ArrayMesh:
 
 # ------------------------------------------------------------------ Bessemer converter
 
+## The plume of white-orange flame that stands out of the converter's mouth, on its own so the rig can make it flicker: its base sits at the origin, which the rig places at `CONVERTER_SMOKE`.
+static func _flame(kit) -> ArrayMesh:
+	var b: M7MeshBuilder = kit._b(2123)
+	b.tag = EMISSIVE
+	b.blob(Vector3(0.0, 0.03, 0.012), Vector3(0.022, 0.055, 0.022), 6, 3, FIRE, 0.18, WHITE_HOT)
+	b.blob(Vector3(0.002, 0.06, 0.014), Vector3(0.012, 0.035, 0.012), 5, 3, WHITE_HOT, 0.12)
+	return b.commit()
+
 static func _converter(kit, hot: bool) -> ArrayMesh:
 	var b: M7MeshBuilder = kit._b(2121 if hot else 2122)
 	b.tag = PLAIN
@@ -233,12 +243,6 @@ static func _converter(kit, hot: bool) -> ArrayMesh:
 	b.pole(Vector3(0.0, 0.1, -0.012), Vector3(0.0, 0.088, -0.014), 0.04, CAST, 8)
 	for k in 3:
 		b.pole(Vector3(-0.036, 0.11 + 0.025 * k, -0.01 + 0.005 * k), Vector3(0.036, 0.11 + 0.025 * k, -0.01 + 0.005 * k), 0.0028, CAST_LIGHT, 4)
-	if hot:
-		# a plume of white-orange flame standing out of the mouth, and the glow along the lip
-		b.tag = EMISSIVE
-		b.blob(CONVERTER_SMOKE + Vector3(0.0, 0.03, 0.012), Vector3(0.022, 0.055, 0.022), 6, 3, FIRE, 0.18, WHITE_HOT)
-		b.blob(CONVERTER_SMOKE + Vector3(0.002, 0.06, 0.014), Vector3(0.012, 0.035, 0.012), 5, 3, WHITE_HOT, 0.12)
-		b.tag = PLAIN
 	# the ladle gantry beside the pit: two uprights, a beam, a chain and a ladle, and a row of ingot moulds with ingots in them
 	for z in [-0.08, 0.08]:
 		var gz: float = z
