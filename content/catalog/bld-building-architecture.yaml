@@ -191,8 +191,8 @@ projects:
     era: 7
     type: M
     status: numeric
-    cost: 136000
-    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 68000 x M 1."
+    cost: 144000
+    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 72000 x M 1."
     requires: [BLD-13, CHM-09, MET-14]
     effects:
       - {kind: mod, stat: large_build_labor, op: mult, value: 0.7, note: "large and infrastructure works: dams, bridges, factories (P)"}
@@ -236,8 +236,8 @@ projects:
     era: 7
     type: W
     status: numeric
-    cost: 272000
-    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 68000 x W 2."
+    cost: 288000
+    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 72000 x W 2."
     requires: [CER-11, MET-14, ART-11]
     effects:
       - {kind: wonder, structure: great_exhibition_hall}

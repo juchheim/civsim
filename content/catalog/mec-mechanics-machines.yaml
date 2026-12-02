@@ -141,8 +141,8 @@ projects:
     era: 7
     type: M
     status: numeric
-    cost: 136000
-    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 68000 x M 1."
+    cost: 144000
+    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 72000 x M 1."
     requires: [MEC-10, MET-14]
     effects:
       - {kind: mod, stat: factory_output_ceiling, op: set, value: 3.0, note: "the factory craft ceiling rises from x2 to x3 with machine tools (P)"}

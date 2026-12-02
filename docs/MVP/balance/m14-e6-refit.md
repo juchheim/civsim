@@ -57,3 +57,14 @@ Minutes, mean (median, p10 to p90, min to max):
 1. The unit is the stock AI on nine seeds (35 seats). The range is wide (15.5 to 31.5) as in earlier E6 fits; a larger cohort would tighten the mean, which here is within a minute of the target.
 2. The earlier 29,000 and 30,500 steps were interpolated at 0.8 minutes per 1,000; the cohort confirmed it (23.8 and 25.2).
 3. Industry now begins at about minute 137 of a match instead of 127.
+
+## Addendum: after merging main's E5 re-fit (2026-12-01)
+
+Main independently re-fitted E5 (base 6,400 to 7,900). On the merged tree the same nine-seed cohort (215 minutes) read E5 25.4, E6 24.8 and **E7 29.8** (just under the 30 to 35 band), because slower E5 means civilizations arrive carrying more Insight. The E7 base was raised **68,000 to 72,000** (22 late rows rescaled by 18/17; the keystone follows the base).
+
+| E7 base | E5 | E6 | E7 KEY-7 to KEY-8 |
+|---|---|---|---|
+| 68,000 | 25.4 | 24.8 | 29.8 (median 29.2) |
+| **72,000** | 25.4 | 24.8 | **33.5** (median 33.2; p10 27.5, p90 39.8; 25.0 to 45.8; 44% in 30 to 35, 91% in 25 to 40) |
+
+34 of 36 seats finished (2 unfinished at the 215-minute cap). Epidemics 8.04% of deaths, pollution deaths 0.86%, no coal camps ran dry. Sensitivity here was about 0.9 minutes per 1,000 of base. Content-pack golden regenerated; toy, research and politics goldens unchanged; 1869 of 1869 tests pass.

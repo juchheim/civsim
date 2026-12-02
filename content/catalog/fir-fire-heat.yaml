@@ -206,8 +206,8 @@ projects:
     era: 7
     type: M
     status: numeric
-    cost: 136000
-    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 68000 x M 1."
+    cost: 144000
+    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 72000 x M 1."
     requires: [FIR-11, INQ-12]
     effects:
       - {kind: mod, stat: pollution_emitted, op: mult, value: 0.6, note: "pollution at a works tile -40% (P)"}

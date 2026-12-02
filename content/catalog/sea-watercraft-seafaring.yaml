@@ -216,8 +216,8 @@ projects:
     era: 7
     type: S
     status: numeric
-    cost: 163200
-    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 68000 x S 1.2."
+    cost: 172800
+    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 72000 x S 1.2."
     requires: [SEA-14, TER-11, MIN-09]
     effects:
       - {kind: build, structure: coaling_station}
@@ -230,8 +230,8 @@ projects:
     era: 7
     type: M
     status: numeric
-    cost: 136000
-    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 68000 x M 1."
+    cost: 144000
+    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 72000 x M 1."
     requires: [SEA-13, SEA-14, MET-14]
     effects:
       - {kind: combat, text: "An armored steam warship (a ship, not a structure; steel and wrought-iron plate from a harbor yard): blockades through galleons and is the only ship a coastal battery does not stop; a fixed-ratio row fitted against the force tables (P)."}

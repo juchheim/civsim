@@ -136,8 +136,8 @@ projects:
     era: 7
     type: S
     status: numeric
-    cost: 163200
-    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 68000 x S 1.2."
+    cost: 172800
+    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 72000 x S 1.2."
     requires: [DEF-10, SEA-14]
     effects:
       - {kind: build, structure: coastal_battery}
