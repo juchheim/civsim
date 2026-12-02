@@ -132,9 +132,11 @@ func _sync_ocean_lanes() -> void:
 		var volume := clampf(float(flat[i + 3]) / 1000.0, 0.15, 1.0)
 		var lane_index := lanes.size()
 		lanes.append({"from": world.tile_center(int(flat[i])), "to": world.tile_center(int(flat[i + 1])), "civ": int(flat[i + 2]), "volume": volume, "age": 0, "bulge": 0.8})
-		tokens.append({"lane": lane_index, "phase": fposmod(0.37 * lane_index, 1.0), "dir": 1, "kind": "caravel"})
+		# SEA-14 (docs/MVP/46): a realm that holds steamships sails them on its lanes
+		var ship := "steamship" if world.industry_active and world.has_iron_look(int(flat[i + 2]), M7WorldData.IRON_STEAM) else "caravel"
+		tokens.append({"lane": lane_index, "phase": fposmod(0.37 * lane_index, 1.0), "dir": 1, "kind": ship})
 		if volume > 0.6:
-			tokens.append({"lane": lane_index, "phase": fposmod(0.37 * lane_index + 0.5, 1.0), "dir": -1, "kind": "caravel"})
+			tokens.append({"lane": lane_index, "phase": fposmod(0.37 * lane_index + 0.5, 1.0), "dir": -1, "kind": ship})
 	# a wreck where the viewer's voyage was lost in the last season (docs/MVP/39 §7.1): the frame lists the tile and how many ticks ago
 	var wrecks: Array = []
 	var wr := world.disc_wrecks
@@ -725,6 +727,10 @@ func show_industry_gallery() -> Vector3:
 		[["terrace_block", 0.8, 1.4], ["strike_placard", 0.3, 2.4], ["person_operative", 0.3, 2.4], ["person_operative", 0.3, 2.4], ["factory", 0.8, 1.3], ["factory_cold", 0.8, 1.3]],
 		# lines and vehicles: a locomotive with two wagons, three pieces of track, the cut, a telegraph span, a gas lamp, the engine's flywheel
 		[["locomotive", 0.45, 2.0], ["wagon_coal", 0.3, 2.0], ["wagon_goods", 0.3, 2.0], ["rail_seg", 0.25, 2.0], ["rail_seg", 0.25, 2.0], ["rail_cut", 0.3, 2.0], ["tel_span", 0.6, 2.0], ["gas_lamp", 0.3, 3.0], ["watt_flywheel", 0.3, 2.0]],
+		# harbor and sea works: a steamship and an ironclad (a galleon beside them for scale), the coaling station, the cable station, the coastal battery
+		[["steamship", 0.7, 1.4], ["ironclad", 0.7, 1.4], ["galleon", 0.8, 1.4], ["coaling_station", 0.6, 1.4], ["cable_station", 0.5, 1.4], ["coastal_battery", 0.6, 1.4]],
+		# the Great Exhibition Hall at its four stages
+		[["great_exhibition_hall_1", 1.1, 0.9], ["great_exhibition_hall_2", 1.1, 0.9], ["great_exhibition_hall_3", 1.1, 0.9], ["great_exhibition_hall_4", 1.1, 0.9]],
 	]
 	for r in rows.size():
 		var row: Array = rows[r]
@@ -732,7 +738,7 @@ func show_industry_gallery() -> Vector3:
 		for item in row:
 			total += float(item[1])
 		var x := -total * 0.5
-		var z: float = [2.4, -0.6, -3.6, -6.6, -9.6, -12.6][r]
+		var z: float = [2.4, -0.6, -3.6, -6.6, -9.6, -12.6, 5.6, 9.4][r]
 		for i in row.size():
 			var item: Array = row[i]
 			x += float(item[1]) * 0.5
@@ -893,6 +899,7 @@ func feast_focus() -> Vector3:
 	return Vector3.ZERO
 
 func _process(_delta: float) -> void:
+	_tick_night_moment(_delta)
 	if builder != null:
 		builder.update_herds()
 	if skirmish_rig != null and not skirmish_rig.fights.is_empty():
@@ -1311,6 +1318,24 @@ func set_dev_night(on: bool) -> void:
 		day.sky_horizon_color = Color("#cfe0e6")
 		day.ground_horizon_color = Color("#b9cbd0")
 		day.ground_bottom_color = Color("#56707a")
+
+## The KEY-8 night-lights Moment (docs/MVP/41 §9, 46 §8): when a civilization completes Electrification dusk falls for `seconds` over its map, so the gas lamps, lit windows and
+## furnace glow can be seen, then the day comes back. It borrows the dev night look; a scenario that already holds the night on is left as it was.
+var night_moment_left := 0.0
+
+func play_night_moment(seconds: float) -> void:
+	if dev_night and night_moment_left <= 0.0:
+		return      # a capture is holding the night itself
+	night_moment_left = seconds
+	set_dev_night(true)
+
+func _tick_night_moment(delta: float) -> void:
+	if night_moment_left <= 0.0:
+		return
+	night_moment_left -= delta
+	if night_moment_left <= 0.0:
+		night_moment_left = 0.0
+		set_dev_night(false)
 
 func _apply_season(season: int) -> void:
 	if season == last_season:

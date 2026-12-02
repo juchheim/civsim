@@ -51,6 +51,7 @@ const IRON_FLEETS := 4096   # HNT-12 offshore fleets: a lugger at the harbor and
 const IRON_CANE := 8192     # FOD-10 sugar: cane fields
 const IRON_CROPS := 16384   # FOR-10 the Columbian Exchange: new staples
 const IRON_CHRONO := 32768  # WAY-10 chronometer: a navigator on the quay
+const IRON_STEAM := 65536   # SEA-14 steamships: the lanes carry steamships (docs/MVP/46)
 
 const FLAG_RIVER := 1
 const FLAG_LAKE := 2

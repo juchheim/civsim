@@ -457,6 +457,25 @@ public partial class Game
                     Shot($"ind-town-train{k}");
                 }
                 break;
+            case "ind-night":
+                // the Industry town after dark (the ind-town flags): lamps, windows, furnaces, the converter's flame, the hall's glow; a dev look, the game plays it as the KEY-8 Moment
+                Step(() => { _visualRenderer!.Call("set_dev_night", true); FrameCapital(); ZoomTo(7.0f); }, 3.0f);
+                Shot("ind-night-a");
+                Step(() => ZoomTo(4.2f), 1.5f);
+                Shot("ind-night-b");
+                Step(() => { _yawTarget = Mathf.DegToRad(150.0f); ZoomTo(4.2f); }, 1.4f);
+                Shot("ind-night-c");
+                Step(() => _visualRenderer!.Call("set_dev_night", false), 0.2f);
+                break;
+            case "ind-moment":
+                // the KEY-8 Moment as the game plays it: dusk falls for a few seconds and the day comes back
+                Step(() => { FrameCapital(); ZoomTo(5.0f); }, 2.5f);
+                Shot("ind-moment-0-day");
+                Step(() => _visualRenderer!.Call("play_night_moment", 5.0f), 2.0f);
+                Shot("ind-moment-1-dusk");
+                Step(() => { }, 5.5f);
+                Shot("ind-moment-2-day-again");
+                break;
             case "disc-states":
                 // the Discovery work states (use the disc-town flags plus --dev-disc-states; add --dev-disc-pumped for a pumped pit with its pipe and stream): dormant and blocked marks, the reason lines on the town's card, a flooded (or pumped) pit, a wreck, the independent colony flag
                 Step(() => { FrameCapital(); ZoomTo(5.0f); }, 2.5f);
@@ -968,7 +987,7 @@ public partial class Game
                     ("civic-small", 0.9f, -12.8f, 2.0f, 30.0f, 0.0f), ("civic-small-side", 0.9f, -12.8f, 2.0f, 30.0f, 50.0f),
                     ("industry", 0.0f, -15.0f, 3.6f, 40.0f, 0.0f), ("industry-saw", 0.0f, -15.0f, 2.4f, 34.0f, 25.0f), ("industry-powder", 1.3f, -15.0f, 2.2f, 32.0f, 25.0f),
                     ("works", 0.0f, -17.2f, 3.4f, 38.0f, 0.0f), ("works-a", -0.8f, -17.2f, 2.2f, 30.0f, 0.0f), ("works-b", 0.8f, -17.2f, 2.2f, 30.0f, 0.0f),
-                    ("people", 0.0f, -19.4f, 2.8f, 34.0f, 0.0f), ("people-close", -0.3f, -19.4f, 2.7f, 24.0f, 0.0f), ("people-side", -0.3f, -19.4f, 2.7f, 24.0f, 70.0f),
+                    ("people", 0.0f, 9.4f, 2.8f, 34.0f, 0.0f), ("people-close", -0.3f, 9.4f, 2.7f, 24.0f, 0.0f), ("people-side", -0.3f, 9.4f, 2.7f, 24.0f, 70.0f),
                     ("levy", 0.0f, -21.6f, 2.8f, 34.0f, 0.0f), ("levy-close", -0.1f, -21.6f, 2.7f, 24.0f, 0.0f), ("levy-side", -0.1f, -21.6f, 2.7f, 24.0f, 70.0f),
                     ("levy-back", -0.1f, -21.6f, 2.7f, 26.0f, 160.0f),
                     ("drilled", 0.0f, -23.8f, 2.8f, 34.0f, 0.0f), ("drilled-close", -0.1f, -23.8f, 2.7f, 24.0f, 0.0f), ("drilled-side", -0.1f, -23.8f, 2.7f, 24.0f, 70.0f),
@@ -1030,6 +1049,10 @@ public partial class Game
                     ("terrace", -1.5f, -9.6f, 2.1f, 30.0f, 0.0f), ("terrace-side", -1.5f, -9.6f, 2.1f, 28.0f, 70.0f),
                     ("strike", -0.2f, -9.6f, 1.2f, 24.0f, 0.0f), ("factory", 1.7f, -9.6f, 2.0f, 30.0f, 0.0f),
                     ("land", 0.0f, -12.6f, 2.6f, 32.0f, 0.0f), ("land-loco", -1.5f, -12.6f, 1.2f, 22.0f, 0.0f), ("land-loco-side", -1.5f, -12.6f, 1.2f, 20.0f, 70.0f), ("land-track", 0.2f, -12.6f, 1.2f, 26.0f, 0.0f), ("land-wire", 1.1f, -12.6f, 1.3f, 24.0f, 40.0f),
+                    ("sea", 0.0f, 5.6f, 3.6f, 34.0f, 0.0f), ("sea-steam", -2.0f, 5.6f, 1.5f, 26.0f, 70.0f), ("sea-steam-front", -2.0f, 5.6f, 1.5f, 28.0f, 20.0f), ("sea-iron", -1.25f, 5.6f, 1.5f, 28.0f, 60.0f),
+                    ("sea-coal", 0.55f, 5.6f, 1.8f, 30.0f, 0.0f), ("sea-cable", 1.3f, 5.6f, 1.7f, 30.0f, 0.0f), ("sea-battery", 2.0f, 5.6f, 1.8f, 30.0f, 0.0f),
+                    ("hall", 0.0f, 9.4f, 5.0f, 40.0f, 0.0f), ("hall-4", 1.65f, 9.4f, 2.4f, 30.0f, 0.0f), ("hall-4-side", 1.65f, 9.4f, 2.4f, 30.0f, 55.0f), ("hall-3", 0.55f, 9.4f, 2.4f, 30.0f, 0.0f),
+                    ("hall-2", -0.55f, 9.4f, 2.4f, 30.0f, 0.0f), ("hall-1", -1.65f, 9.4f, 2.4f, 30.0f, 0.0f),
                 })
                 {
                     string itemName = item;

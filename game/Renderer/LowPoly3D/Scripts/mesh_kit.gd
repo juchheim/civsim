@@ -101,6 +101,7 @@ var discovery_built := false
 const INDUSTRY_PASSES := [
 	preload("res://Renderer/LowPoly3D/Scripts/art_ind_works.gd"),
 	preload("res://Renderer/LowPoly3D/Scripts/art_ind_land.gd"),
+	preload("res://Renderer/LowPoly3D/Scripts/art_ind_sea.gd"),
 ]
 var industry_built := false
 

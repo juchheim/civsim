@@ -2734,6 +2734,26 @@ func _harbor(s: Dictionary, t: int, c0: Vector2, seed: float, cc: Color, front_o
 						var qp := c0 + dir * 0.82 + tangent * (-0.2 + 0.14 * qk)
 						props.add(String(qc[1]), Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.y) + 0.4 * qk).scaled(Vector3.ONE * 1.5), Vector3(qp.x, 0.02, qp.y)), Color(cc.r, cc.g, cc.b, seed))
 						qk += 1
+			if w.industry_active:
+				# the Industry age's harbor works (docs/MVP/46 §7): the ironclad lies out beyond the galleon's berth, the coaling station, the cable station and the coastal battery
+				# stand on the shore beside the quay; each only where the sim holds it and only on ground that is land (or, for the ship, water)
+				kit.ensure_industry()
+				var face := atan2(dir.x, dir.y)
+				if w.iron_works(s, "ironclad") > 0:
+					var ip2 := c0 + dir * 1.95
+					var it2 := w.tile_at(ip2)
+					if it2 >= 0 and w.is_water(it2):
+						props.add("ironclad", Transform3D(Basis(Vector3.UP, atan2(tangent.x, tangent.y)) * Basis.from_scale(Vector3.ONE * 1.0), Vector3(ip2.x, -0.02, ip2.y)),
+							Color(cc.r, cc.g, cc.b, seed))
+				for shore in [["coaling_station", 0.62, 0.62, 1.0], ["cable_station", 0.5, -0.66, 1.0], ["coastal_battery", 0.34, 0.95, 1.0]]:
+					if w.iron_works(s, String(shore[0])) <= 0:
+						continue
+					var sp := c0 + dir * float(shore[1]) + tangent * float(shore[2])
+					var st2 := w.tile_at(sp)
+					if st2 >= 0 and w.is_land(st2):
+						props.add(String(shore[0]), Transform3D(Basis(Vector3.UP, face) * Basis.from_scale(Vector3.ONE * float(shore[3])), Vector3(sp.x, maxf(w.height_at(sp), 0.0), sp.y)),
+							Color(cc.r, cc.g, cc.b, seed))
+						_record_visual_occupancy(sp, 0.3)
 			var enemy := w.blockaders_of(int(s.get("index", -1)))
 			for k in enemy.size():
 				var civ_b := int(enemy[k])

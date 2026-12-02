@@ -804,6 +804,15 @@ func settlement(si: int, s: Dictionary, c: Vector2, flagship: Dictionary) -> voi
 				wb.civic_sites.append({"kind": "renaissance_palace", "p": palace[1], "y": w.height_at(palace[1]), "yaw": _face(palace[1]), "civ": _civ, "seed": _seed, "tile": _t})
 				if build_id == "renaissance_palace" and build_pm > 0:
 					_door_figures("person_master_mason", palace[1], 2, 0.34)   # masons on the site while it goes up (the E5 Wonders' masons are the same figure)
+		if w.industry_active and (w.iron_works(s, "great_exhibition_hall") > 0 or (build_id == "great_exhibition_hall" and build_pm > 0)):
+			# BLD-17 (docs/MVP/46 §7): the Great Exhibition Hall, a Wonder on its own hex in four stages
+			wb.kit.ensure_industry()
+			var hall_stage := clampi(1 + build_pm * 3 / 1000, 1, 4) if build_id == "great_exhibition_hall" and build_pm > 0 else 4
+			var hall = _whole([Q.WONDER_B, Q.WONDER_C, Q.WONDER_A] + big, "great_exhibition_hall", "great_exhibition_hall_%d" % hall_stage, 0.9)
+			if hall != null:
+				wb.civic_sites.append({"kind": "great_exhibition_hall", "p": hall[1], "y": w.height_at(hall[1]), "yaw": _face(hall[1]), "civ": _civ, "seed": _seed, "tile": _t})
+				if build_id == "great_exhibition_hall" and build_pm > 0:
+					_door_figures("person_master_mason", hall[1], 2, 0.34)
 	if build_pm > 0 and build_id in ["academy", "theatre_arena", "bathhouse"]:
 		_whole(big, "site", site_mesh, 1.3)
 

@@ -1,6 +1,6 @@
 # 46 — Industry (E7): the art pass
 
-Status (2026-12-02): **slice 1 committed (f1cd105); slice 2 built (rails, trains, telegraph, smoke, haze, gas lamps), uncommitted** on `codex/e7-art` (worktree `civsim-e7-art`, cut from `origin/main` 1a0682e). Slice 3 is not started; night-time lighting and steamships moved to it.
+Status (2026-12-02): **slices 1 and 2 committed (f1cd105, 5007038); slice 3 built (steamships, ironclad, coaling and cable stations, coastal battery, Great Exhibition Hall, the KEY-8 night Moment), uncommitted** on `codex/e7-art` (worktree `civsim-e7-art`, cut from `origin/main` 1a0682e). Not done anywhere: the converter's flame flicker, the sewer outfall, a rival's works.
 
 Sources: [41](41-industry-age.md) §9 (what the player sees, the P0 and P1 silhouette lists), [39](39-discovery-art-pass.md) (the E6 pass this one copies: kit conventions, placement, work states, the `DiscoveryFrame` plumbing), `IndustryFrame` (`src/CivSim.Sim/View/IndustryFrame.cs`), and the kit in `game/Renderer/LowPoly3D/Scripts/art_*.gd`.
 
@@ -16,10 +16,12 @@ Rules (the same five as doc 39, restated): draw only what the sim holds; show id
 |---|---|---|
 | **P0** | Watt engine house, puddling and rolling mill, Bessemer converter, generator house, terrace block, strike scene (idle factory, hands and placards outside) | 1 (**built**) |
 | **P0** | railway line and locomotive, telegraph pole line, pollution haze, works' smoke | 2 (**built**) |
-| **P0** | steamship, KEY-8 night-lights Moment | 3 |
+| **P0** | steamship, KEY-8 night-lights Moment | 3 (**built**) |
 | **P1** | gas lamps along the road into a lit town | 2 (**built**; the lamps glow all day, a night look is slice 3) |
 | **P1** | gasworks, waterworks, polytechnic, museum | 1 (**built**) |
-| **P1** | coaling heap, cable station, coastal battery, ironclad, sewer outfall, textile mill, Great Exhibition Hall (Wonder, staged), lamp posts | 3 |
+| **P1** | coaling station, cable station, coastal battery, ironclad, Great Exhibition Hall (Wonder, four stages) | 3 (**built**) |
+| **P1** | sewer outfall, converter flame flicker | not done |
+| dropped | textile mill: the sim has no such structure (`IronStructure` has no mill beyond the puddling mill) | — |
 | **Card only** | most E7 projects: numbers on a card, no map object | — |
 
 ## 2. Kit conventions
@@ -71,9 +73,19 @@ Every slice-1 works is an outer work (31a): `_fief_outer_site` in `core_layout.g
 | **Steamship and coaling** | sea routes of the Discovery frame | a funnelled hull on the lanes once the realm holds SEA-14; a coaling heap at the quay for SEA-18 |
 | **Terrace at the town edge** | `IndustryFrame.Terrace` and the sim's terrace-block count | already placed as an outer work; slice 2 may move it to the town edge once doc 44 (town layout) lands |
 
-## 7. Slice 3: the rest of P1
+## 7. Slice 3: sea works, the Hall and the night Moment (built 2026-12-02)
 
-Textile mill, coastal battery, ironclad, sewer outfall, coaling heap, cable station, Great Exhibition Hall (a four-stage Wonder placed like the Renaissance Palace), lamp posts, newsprint typography in the Chronicle (a UI skin job, not a map one).
+**Built** (`art_ind_sea.gd`): `steamship` (black iron hull with a white band, a tall funnel with a civ band, two masts with fore-and-aft sails, deckhouse and bridge), `ironclad` (a low iron hull, an armoured casemate with gun ports, a ram, one funnel and a stub mast), `coaling_station`, `cable_station`, `coastal_battery`, and `great_exhibition_hall_1..4` (a glass-and-iron nave with a transept: plinth and column stubs; columns, ribs and a scaffold; half glazed; the whole hall glazed and lit, with flags).
+
+**Wiring**
+- **Steamships on the lanes:** `IronFrame.LookSteam` (65536, view only, set by SEA-14 in `FrameBuilder.Iron.cs`) turns a civilization's lane tokens from `caravel` into `steamship` (`LowPoly3DView._sync_ocean_lanes`; `M7WorldData.IRON_STEAM`). The 247 frame, source-rule and Iron tests pass with it.
+- **Harbor works** (`world_builder.gd`, inside the harbor placement): the ironclad lies out on the axis beyond the galleon's berth (water only); the coaling station, cable station and battery stand on the shore at fixed offsets from the quay (land only, each only where `iron_works` holds it). A work whose spot is water or off-map is silently left out.
+- **The Hall** (`core_layout.gd`): a whole-hex Wonder placed like the Renaissance Palace, stage 1 to 4 by build progress, masons on the site while it goes up.
+- **The KEY-8 night Moment:** `Game.Notify.cs` calls `play_night_moment(9 s)` on the viewer's own `EraAdvanced` with `A == 8`; `LowPoly3DView` borrows the dev night look for those seconds (lamps, windows and furnaces glow) and restores the day. A capture that already holds the night is left alone.
+- Dev: `--dev-ind-works` also gives the town the four sea works and the Hall and the viewer SEA-14; the harbor works need `--dev-harbor --dev-sea` (`--scenario=disc-harbor`). `--scenario=ind-night` and `--scenario=ind-moment` photograph the night look and the Moment; `--industry-only=sea,hall` photographs the gallery rows (the new rows sit at z 5.6 and 9.4: the camera cannot go further north).
+- Capture tip: on a busy desktop the game window can stall after two frames when something covers it; run it with `--always-on-top --position 0,0`.
+
+**Not done:** the converter's flame is static (no flicker); the sewer outfall; steamships have no funnel smoke (the lane tokens are instanced meshes); the battery and ironclad were seen only in the gallery, because the dev sea hack puts the quay in odd terrain; the hall in a natural match.
 
 ## 8. Acceptance
 
@@ -85,6 +97,7 @@ Textile mill, coastal battery, ironclad, sewer outfall, coaling heap, cable stat
 | A-7 | The wide zoom prints thousands of `uniform_set is null` render errors | **not ours**: the same run in a Discovery match with none of this art prints 924 of them; cause not investigated |
 | A-3 | Earlier chapters render unchanged (no Industry mesh built, no call) | by construction (`ensure_industry` only runs when `industry_active`); to confirm with a Bronze and an Iron capture |
 | A-4 | Draw cost with a full Industry town | not measured |
+| A-8 | Sea works, the Hall (four stages), steamship and the night look read in the gallery; the coaling and cable stations stand at a quay; the Moment dims and restores the map | seen (2026-12-02); battery and ironclad at a real harbor not seen |
 | A-5 | A natural Industry match shows the works as they are built (the dev aid forces them) | not yet captured; needs a long run or a save past KEY-7 |
 
 ## 9. Decisions

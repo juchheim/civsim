@@ -832,7 +832,7 @@ public partial class Game : Node3D
                 {
                     var indWorks = new int[IronWorkKindCount()];
                     if (settlement.ContainsKey("ironWorks")) ((int[])settlement["ironWorks"]).CopyTo(indWorks, 0);
-                    foreach (string id in new[] { "watt_engine", "puddling_mill", "bessemer_converter", "generator_house", "gasworks", "waterworks", "polytechnic", "museum", "terrace_block", "factory" })
+                    foreach (string id in new[] { "watt_engine", "puddling_mill", "bessemer_converter", "generator_house", "gasworks", "waterworks", "polytechnic", "museum", "terrace_block", "factory", "ironclad", "coaling_station", "cable_station", "coastal_battery", "great_exhibition_hall" })
                         if (IronKindIndex(id) is >= 0 and int indAt) indWorks[indAt] = id == "terrace_block" ? 2 : 1;
                     settlement["ironWorks"] = indWorks;
                     settlement["indWatt"] = 1; settlement["indMills"] = 1; settlement["indConverters"] = 1; settlement["indGenerators"] = 1; settlement["indLit"] = 1;
@@ -1047,7 +1047,8 @@ public partial class Game : Node3D
             int viewerCivDev = Math.Max(0, frame.ViewerCiv), nextCiv = (viewerCivDev + 1) % 4;
             if (HasArgument("--dev-tribute")) tributes = new[] { nextCiv, viewerCivDev };
             if (HasArgument("--dev-league")) leagues = new[] { (1 << viewerCivDev) | (1 << nextCiv) };
-            if (HasArgument("--dev-roads") && frame.Discovery.Active && viewerCivDev < ironLooks.Length) ironLooks[viewerCivDev] |= IronFrame.LookTurnpike;   // the viewer holds TRN-10, to see the gate and coach
+            if (HasArgument("--dev-roads") && frame.Discovery.Active && viewerCivDev < ironLooks.Length) ironLooks[viewerCivDev] |= IronFrame.LookTurnpike;
+            if (HasArgument("--dev-ind-works") && frame.Industry.Active && viewerCivDev < ironLooks.Length) ironLooks[viewerCivDev] |= IronFrame.LookSteam;   // the viewer holds SEA-14: its lanes carry steamships   // the viewer holds TRN-10, to see the gate and coach
         }
 #endif
 
