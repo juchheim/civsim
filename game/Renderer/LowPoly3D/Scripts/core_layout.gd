@@ -1587,6 +1587,8 @@ func _outer(s: Dictionary, si: int, st: Array, decor: Array, aqueduct_at) -> voi
 				var dstate := int(dread.state)
 				if dstate != 0:
 					dworking = dstate == 1
+				if dwork == "factory" and w.industry_active and int(w.industry_settlement(s).get("strike", 0)) == 1:
+					dworking = false   # the hands have walked out (docs/MVP/41 §9)
 				var dmesh := dwork
 				if dwork == "atmospheric_engine":
 					dmesh = "atmospheric_engine_body" if dworking else "atmospheric_engine_idle"
@@ -1642,6 +1644,17 @@ func _outer(s: Dictionary, si: int, st: Array, decor: Array, aqueduct_at) -> voi
 						var cpp := Vector2(dp.x + coff.x, dp.y + coff.z)
 						wb.props.add(String(crates[ck]), wb._xf(cpp, w.height_at(cpp), cyaw + 0.3 * ck, 1.5), tint)
 					_work_mark(dp, dstate, float(dw[3]) * float(dw[5]))
+					if dwork == "factory" and w.industry_active and int(w.industry_settlement(s).get("strike", 0)) == 1:
+						# the idle factory with its hands gathered outside, two holding placards (docs/MVP/41 §9)
+						wb.kit.ensure_industry()
+						var syaw := atan2((_c0 - dp).x, (_c0 - dp).y)
+						for sk in 6:
+							var soff: Vector3 = M7WorldBuilder.rot_y(syaw) * (Vector3((sk - 2.5) * 0.055, 0.0, 0.27 + 0.03 * (sk % 2)) * float(dw[3]))
+							var sp := Vector2(dp.x + soff.x, dp.y + soff.z)
+							wb.props.add("person_operative", wb._xf(sp, w.height_at(sp), syaw + PI * 0.9 + 0.2 * sk, 1.0), Color(float(_civ) + 0.5 * 0.98, 0.0, 0.0, 0.0))
+							if sk == 1 or sk == 4:
+								var pp := Vector2(sp.x + 0.02, sp.y)
+								wb.props.add("strike_placard", wb._xf(pp, w.height_at(pp), syaw, 1.0), tint)
 			# the small cues the age's projects leave (docs/MVP/39 §4.10): each stands only where the sim holds its thing and the realm knows the project
 			var cues := []
 			if w.iron_works(s, "learned_society") > 0 and w.disc_society_staffed and w.disc_telescope and w.has_iron_look(_civ, M7WorldData.IRON_SCOPE):
@@ -1681,6 +1694,29 @@ func _outer(s: Dictionary, si: int, st: Array, decor: Array, aqueduct_at) -> voi
 					var fcc := M7MeshBuilder.lin(M7WorldData.civ_color(guest), 0.5)
 					wb.props.add("embassy_flag", wb._xf(fp, w.height_at(fp), 0.0, 1.0), Color(fcc.r, fcc.g, fcc.b, 0.5))
 					ek += 1
+		if w.industry_active:
+			# The Industry age's works (docs/MVP/46 §4): each stands only where the sim holds it, alive while the sim says it is at work, cold while its hands are on strike
+			wb.kit.ensure_industry()
+			var ind := w.industry_settlement(s)
+			var on_strike := int(ind.get("strike", 0)) == 1
+			for iw in [["watt_engine", "watt_engine", "watt_engine_idle", 1.25, int(ind.get("watt", 0)) > 0],
+					["puddling_mill", "puddling_mill", "puddling_mill_idle", 1.15, int(ind.get("mills", 0)) > 0],
+					["bessemer_converter", "bessemer_converter", "bessemer_converter_idle", 1.15, int(ind.get("converters", 0)) > 0],
+					["generator_house", "generator_house", "generator_house_idle", 1.15, int(ind.get("generators", 0)) > 0],
+					["gasworks", "gasworks", "gasworks_idle", 1.15, int(ind.get("lit", 0)) > 0],
+					["waterworks", "waterworks", "waterworks_idle", 1.1, int(ind.get("waterworks", 0)) == 2],
+					["polytechnic", "polytechnic", "polytechnic_idle", 1.1, int(ind.get("polytechnic", 0)) == 2],
+					["museum", "museum", "museum_idle", 1.1, int(ind.get("museum", 0)) == 2],
+					["terrace_block", "terrace_block", "terrace_block", 1.05, true]]:
+				var iwork := String(iw[0])
+				var held := w.iron_works(s, iwork)
+				if held <= 0:
+					continue
+				var alive := bool(iw[4]) and not (on_strike and iwork in ["watt_engine", "puddling_mill", "bessemer_converter", "generator_house"])
+				for rep in mini(held, 2 if iwork == "terrace_block" else 1):
+					var iplaced = _fief_outer_site(outer_fief_sites, taken, iwork, String(iw[1]) if alive else String(iw[2]), float(iw[3]), tint)
+					if iplaced != null:
+						taken[int(iplaced[0])] = true
 		var build_k := int(s.get("ironBuildKind", -1))
 		var build_id := String(w.iron_work_ids[build_k]) if build_k >= 0 and build_k < w.iron_work_ids.size() else ""
 		if w.iron_works(s, "monastery") > 0:

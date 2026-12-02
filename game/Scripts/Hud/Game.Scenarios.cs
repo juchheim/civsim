@@ -431,6 +431,15 @@ public partial class Game
                 Step(() => { _yawTarget = Mathf.DegToRad(150.0f); ZoomTo(4.2f); }, 1.4f);
                 Shot("disc-town-c");
                 break;
+            case "ind-town":
+                // an Industry town at three distances (--chapter=industry --research-era=7 --start-minute=20 --viewer=0 --dev-ind-works; add =strike to idle the works, --looks-debug for the hex looks): docs/MVP/46
+                Step(() => { FrameCapital(); ZoomTo(7.0f); }, 2.5f);
+                Shot("ind-town-a");
+                Step(() => ZoomTo(4.2f), 1.2f);
+                Shot("ind-town-b");
+                Step(() => { _yawTarget = Mathf.DegToRad(150.0f); ZoomTo(4.2f); }, 1.4f);
+                Shot("ind-town-c");
+                break;
             case "disc-states":
                 // the Discovery work states (use the disc-town flags plus --dev-disc-states; add --dev-disc-pumped for a pumped pit with its pipe and stream): dormant and blocked marks, the reason lines on the town's card, a flooded (or pumped) pit, a wreck, the independent colony flag
                 Step(() => { FrameCapital(); ZoomTo(5.0f); }, 2.5f);
@@ -966,6 +975,60 @@ public partial class Game
                         UpdateCamera();
                     }, 3.0f);
                     Shot($"fief-{itemName}");
+                }
+                break;
+            case "industry-gallery":
+                // the Industry meshes (docs/MVP/46) on a stage above the map (LowPoly3DView.show_industry_gallery): rows z 2.4 engine and mill, -0.6 converter and generator,
+                // -3.6 gasworks and waterworks, -6.6 polytechnic and museum, -9.6 terrace, placard, hands and the factory for scale; each in its working and idle state
+                Vector3 indOrigin = Vector3.Zero;
+                Step(() =>
+                {
+                    if (_hudLayer is not null) _hudLayer.Visible = false;
+                    if (_scrimLayer is not null) _scrimLayer.Visible = false;
+                    _visualRenderer!.Call("lock_season", 0);
+                    _session!.SetPaused(true);
+                    FrameCapital(true);
+                }, 1.5f);
+                Step(() =>
+                {
+                    indOrigin = (Vector3)_visualRenderer!.Call("show_industry_gallery");
+                    _moveAnimating = false;
+                    _target = indOrigin;
+                    _yaw = _yawTarget = Mathf.DegToRad(0.0f);
+                    _pitch = Mathf.DegToRad(52.0f);
+                    ZoomTo(11.0f);
+                    UpdateCamera();
+                }, 1.5f);
+                Shot("ind-all");
+                foreach (var (item, dx, dz, zoom, pitchDeg, yawDeg) in new[]
+                {
+                    ("engine", -1.15f, 2.4f, 2.0f, 28.0f, 0.0f), ("engine-side", -1.15f, 2.4f, 2.0f, 28.0f, 60.0f), ("engine-back", -1.15f, 2.4f, 2.0f, 30.0f, 150.0f),
+                    ("mill", 0.8f, 2.4f, 2.1f, 30.0f, 0.0f), ("mill-side", 0.8f, 2.4f, 2.1f, 30.0f, 60.0f), ("mill-back", 0.8f, 2.4f, 2.1f, 32.0f, 150.0f),
+                    ("converter", -1.15f, -0.6f, 2.0f, 28.0f, 0.0f), ("converter-side", -1.15f, -0.6f, 2.0f, 28.0f, 70.0f),
+                    ("generator", 0.8f, -0.6f, 2.1f, 30.0f, 0.0f), ("generator-side", 0.8f, -0.6f, 2.1f, 30.0f, 60.0f),
+                    ("gas", -1.2f, -3.6f, 2.1f, 30.0f, 0.0f), ("gas-side", -1.2f, -3.6f, 2.1f, 30.0f, 60.0f),
+                    ("water", 0.8f, -3.6f, 2.0f, 28.0f, 0.0f), ("water-side", 0.8f, -3.6f, 2.0f, 28.0f, 60.0f),
+                    ("poly", -1.15f, -6.6f, 2.0f, 28.0f, 0.0f), ("poly-side", -1.15f, -6.6f, 2.0f, 28.0f, 60.0f),
+                    ("museum", 0.7f, -6.6f, 2.0f, 28.0f, 0.0f), ("museum-side", 0.7f, -6.6f, 2.0f, 28.0f, 60.0f),
+                    ("terrace", -1.5f, -9.6f, 2.1f, 30.0f, 0.0f), ("terrace-side", -1.5f, -9.6f, 2.1f, 28.0f, 70.0f),
+                    ("strike", -0.2f, -9.6f, 1.2f, 24.0f, 0.0f), ("factory", 1.7f, -9.6f, 2.0f, 30.0f, 0.0f),
+                })
+                {
+                    string itemName = item;
+                    string? indOnly = ArgumentValue("--industry-only=");
+                    if (indOnly is not null && !Array.Exists(indOnly.Split(','), o => itemName.StartsWith(o))) continue;
+                    float x = dx, z = dz, zm = zoom, pitch = pitchDeg, yaw = yawDeg;
+                    Step(() =>
+                    {
+                        _pitch = Mathf.DegToRad(pitch);
+                        _yaw = _yawTarget = Mathf.DegToRad(yaw);
+                        _moveAnimating = false;
+                        _target = new Vector3(indOrigin.X + x, indOrigin.Y, indOrigin.Z + z);
+                        ZoomTo(zm);
+                        UpdateCamera();
+                    }, 3.5f);
+                    Step(() => GD.Print($"SCN {itemName} target={_target} yaw={_yaw} zoom={_zoom} pitch={_pitch} animating={_moveAnimating}"));
+                    Shot($"ind-{itemName}");
                 }
                 break;
             case "discovery-gallery":

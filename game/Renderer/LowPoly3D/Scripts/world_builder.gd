@@ -576,6 +576,12 @@ func _settlement_layout_digest(si: int, s: Dictionary, flagships: Dictionary, en
 			h = h * 31 + (1 if int(disc.get("factory_coverage_raw", 0)) > 0 else 0)
 			h = h * 31 + (1 if bool(disc.get("garden_staffed", false)) else 0) + (2 if w.disc_society_staffed else 0) + (4 if w.disc_exchange_staffed else 0)
 			h = h * 31 + int(disc.get("cargo", 0)) * 7 + int(disc.get("crop", 0)) * 13 + hash(disc.get("works", PackedByteArray()))
+		if w.industry_active:
+			for wid in ["watt_engine", "puddling_mill", "bessemer_converter", "generator_house", "gasworks", "waterworks", "polytechnic", "museum", "terrace_block"]:
+				h = h * 31 + w.iron_works(s, wid)
+			var ind := w.industry_settlement(s)
+			h = h * 31 + int(ind.get("watt", 0)) * 3 + int(ind.get("mills", 0)) * 5 + int(ind.get("converters", 0)) * 7 + int(ind.get("generators", 0)) * 11
+			h = h * 31 + int(ind.get("strike", 0)) * 13 + int(ind.get("lit", 0)) * 17 + int(ind.get("waterworks", 0)) * 19 + int(ind.get("polytechnic", 0)) * 23 + int(ind.get("museum", 0)) * 29
 		h = h * 31 + int(s.get("ironBuildKind", -1)) * 3 + mini(2, int(s.get("ironBuildPermille", 0)) * 3 / 1000)
 		h = h * 31 + int(s.get("faithForeign", 0)) / 150 + int(s.get("faithOur", 0)) / 150 * 7 + int(s.get("faithCiv", -1)) * 11
 		h = h * 31 + int(s.get("provinceSeat", -1)) * 13 + int(s.get("contract", 0)) * 17

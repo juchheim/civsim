@@ -582,6 +582,9 @@ public partial class Game : Node3D
         // --dev-works: it also has an academy, a theatre or arena, a bathhouse, a crane and an aqueduct; --dev-site=1..3: and a press going up (stage 1 to 3)
         bool forcedWorks = HasArgument("--dev-works");
         bool forcedDisc = HasArgument("--dev-disc-works"); // Discovery industry on the biggest town: engine, oven and factory, coal in store, power on
+        // --dev-ind-works[=strike]: Industry works on the biggest town (engine, mills, converter, generator, gasworks, pump house, polytechnic, museum, terraces), at work; =strike idles them
+        bool forcedInd = HasArgument("--dev-ind-works") || HasArgument("--dev-ind-works=strike");
+        bool forcedStrike = HasArgument("--dev-ind-works=strike");
         // --dev-wonders: the biggest town has the Great Dome and the Great Library, and the biggest town with the sea beside it the Great Lighthouse
         bool forcedWonders = HasArgument("--dev-wonders");
         // --dev-faith=PERMILLE: a rival's faith holds that share of the biggest town; --dev-province: it is a province seat under the feudal contract
@@ -594,7 +597,7 @@ public partial class Game : Node3D
         bool forcedTerraces = HasArgument("--dev-terraces");
         int forcedSite = ArgumentValue("--dev-site=") is { } siteArg && int.TryParse(siteArg, out int siteStage) ? siteStage : -1;
         int forcedWorkAt = -1;
-        if (forcedForge >= 0 || forcedSoldiers >= 0 || forcedWorks || forcedDisc || forcedSite > 0 || forcedWonders || forcedFaith >= 0 || forcedProvince || forcedTrades)
+        if (forcedForge >= 0 || forcedSoldiers >= 0 || forcedWorks || forcedDisc || forcedInd || forcedSite > 0 || forcedWonders || forcedFaith >= 0 || forcedProvince || forcedTrades)
             for (int i = 0; i < frame.SettlementCount; i++)
                 if (frame.SettlementCiv[i] == Math.Max(0, frame.ViewerCiv) && (frame.SettlementFlags[i] & (ushort)SettlementViewFlags.Remembered) == 0
                     && (forcedWorkAt < 0 || frame.SettlementPopulation[i] > frame.SettlementPopulation[forcedWorkAt])) forcedWorkAt = i;
@@ -737,6 +740,29 @@ public partial class Game : Node3D
                 if ((i + 1) * DiscoveryFrame.WorkKinds <= frame.Discovery.Work.Length)
                     settlement["discWorks"] = frame.Discovery.Work.AsSpan(i * DiscoveryFrame.WorkKinds, DiscoveryFrame.WorkKinds).ToArray();
             }
+            if (frame.Industry.Active)
+            {
+                // the Industry readout of the viewer's own towns (docs/MVP/46 §9): counts of works at work, the pump house, institutes and lines, smoke, strikes and lamps
+                IndustryFrame ind = frame.Industry;
+                static int At(byte[] a, int k) => k < a.Length ? a[k] : 0;
+                settlement["indWatt"] = At(ind.WattEngines, i);
+                settlement["indMills"] = At(ind.Mills, i);
+                settlement["indConverters"] = At(ind.Converters, i);
+                settlement["indGenerators"] = At(ind.Generators, i);
+                settlement["indTeachers"] = At(ind.Teachers, i);
+                settlement["indPollution"] = At(ind.Pollution, i);
+                settlement["indUnrest"] = At(ind.Unrest, i);
+                settlement["indStrike"] = At(ind.Strike, i);
+                settlement["indRail"] = At(ind.Rail, i);
+                settlement["indTelegraph"] = At(ind.Telegraph, i);
+                settlement["indCable"] = At(ind.Cable, i);
+                settlement["indLit"] = At(ind.Lit, i);
+                settlement["indSewer"] = At(ind.Sewer, i);
+                settlement["indTerrace"] = At(ind.Terrace, i);
+                settlement["indWaterworks"] = At(ind.Waterworks, i);
+                settlement["indPolytechnic"] = At(ind.Polytechnic, i);
+                settlement["indMuseum"] = At(ind.Museum, i);
+            }
 #if DEBUG
             if (i == forcedWorkAt)
             {
@@ -796,6 +822,17 @@ public partial class Game : Node3D
                         settlement["discWorks"] = new byte[] { 1, 4 | 2 << 3, 1, 3 | 5 << 3, 3 | 7 << 3, 3 | 8 << 3, 3 | 9 << 3, 4 | 10 << 3 };
                         settlement["discCoal"] = 0L;
                     }
+                }
+                if (forcedInd && frame.Industry.Active)
+                {
+                    var indWorks = new int[IronWorkKindCount()];
+                    if (settlement.ContainsKey("ironWorks")) ((int[])settlement["ironWorks"]).CopyTo(indWorks, 0);
+                    foreach (string id in new[] { "watt_engine", "puddling_mill", "bessemer_converter", "generator_house", "gasworks", "waterworks", "polytechnic", "museum", "terrace_block", "factory" })
+                        if (IronKindIndex(id) is >= 0 and int indAt) indWorks[indAt] = id == "terrace_block" ? 2 : 1;
+                    settlement["ironWorks"] = indWorks;
+                    settlement["indWatt"] = 1; settlement["indMills"] = 1; settlement["indConverters"] = 1; settlement["indGenerators"] = 1; settlement["indLit"] = 1;
+                    settlement["indWaterworks"] = 2; settlement["indPolytechnic"] = 2; settlement["indMuseum"] = 2; settlement["indStrike"] = forcedStrike ? 1 : 0;
+                    settlement["discOperatives"] = 3; settlement["discFactoryCoverage"] = 1L << 32; settlement["discSoot"] = 6L << 32;
                 }
                 if (forcedWorks || forcedSite > 0)
                 {
@@ -1116,6 +1153,7 @@ public partial class Game : Node3D
             ["outbreaks"] = Outbreaks(frame),
             ["fiefActive"] = frame.Fief.Active,
             ["discoveryActive"] = frame.Discovery.Active,
+            ["industryActive"] = frame.Industry.Active,
             ["discLanes"] = DiscoveryLanes(frame, world),
             ["discCapitalTile"] = frame.Discovery.CapitalTile,
             ["discPits"] = DiscoveryPits(frame, world),

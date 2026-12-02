@@ -696,6 +696,54 @@ func show_fief_gallery() -> Vector3:
 ## Dev aid for scenarios (discovery-gallery, docs/MVP/39): the Discovery meshes on a plain stage, rows 2.4 apart from the nearest (+z): the coal mine working,
 ## idle, flooded and as a site, the engine working and banked, the factory lit, cold and as a site, the bastion fort in its four stages and idle, the ships
 ## (the galley and the cog beside them for scale), the four-course fields beside the three-field one, and the state marks. Returns the stage centre.
+## Dev aid for scenarios (industry-gallery, docs/MVP/46): the Industry meshes on a stage above the map, each in its states, in rows from +Z (near) to -Z. Returns the stage centre.
+func show_industry_gallery() -> Vector3:
+	kit.ensure_industry()
+	var stage := Node3D.new()
+	stage.name = "IndustryGallery"
+	var centre := Vector3(-5.0, 0.25, world.height * M7WorldData.S * 0.5)
+	stage.position = centre
+	world_root.add_child(stage)
+	var floor_mesh := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(14.0, 40.0)
+	floor_mesh.mesh = plane
+	floor_mesh.position = Vector3(0.0, -0.01, -6.0)
+	var floor_material := StandardMaterial3D.new()
+	floor_material.albedo_color = Color("#7a9a52")
+	floor_material.roughness = 1.0
+	floor_mesh.material_override = floor_material
+	stage.add_child(floor_mesh)
+	var batch := M7Batcher.new()
+	batch.chunk_size = 100.0
+	# [mesh, width it needs, scale]
+	var rows := [
+		[["watt_engine", 0.75, 1.5], ["watt_engine_idle", 0.75, 1.5], ["puddling_mill", 0.85, 1.4], ["puddling_mill_idle", 0.85, 1.4]],
+		[["bessemer_converter", 0.75, 1.4], ["bessemer_converter_idle", 0.75, 1.4], ["generator_house", 0.85, 1.4], ["generator_house_idle", 0.85, 1.4]],
+		[["gasworks", 0.8, 1.4], ["gasworks_idle", 0.8, 1.4], ["waterworks", 0.7, 1.4], ["waterworks_idle", 0.7, 1.4]],
+		[["polytechnic", 0.7, 1.4], ["polytechnic_idle", 0.7, 1.4], ["museum", 0.7, 1.4], ["museum_idle", 0.7, 1.4]],
+		[["terrace_block", 0.8, 1.4], ["strike_placard", 0.3, 2.4], ["person_operative", 0.3, 2.4], ["person_operative", 0.3, 2.4], ["factory", 0.8, 1.3], ["factory_cold", 0.8, 1.3]],
+	]
+	for r in rows.size():
+		var row: Array = rows[r]
+		var total := 0.0
+		for item in row:
+			total += float(item[1])
+		var x := -total * 0.5
+		var z: float = [2.4, -0.6, -3.6, -6.6, -9.6][r]
+		for i in row.size():
+			var item: Array = row[i]
+			x += float(item[1]) * 0.5
+			var name: String = item[0]
+			var tint := M7MeshBuilder.lin(M7WorldData.civ_color(i % 4), 0.5)
+			var custom := Color(tint.r, tint.g, tint.b, 0.5)
+			if name.begins_with("person"):
+				custom = Color(float(i % 4) + 0.5 * 0.98, 0.0, 0.0, 0.0)
+			batch.add(name, Transform3D(Basis(Vector3.UP, 0.0).scaled(Vector3.ONE * float(item[2])), Vector3(x, 0.0, z)), custom, false)
+			x += float(item[1]) * 0.5
+	batch.build(stage, kit, Callable(builder, "_material_for"))
+	return centre
+
 func show_discovery_gallery() -> Vector3:
 	kit.ensure_discovery()
 	var stage := Node3D.new()

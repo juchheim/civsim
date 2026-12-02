@@ -115,6 +115,7 @@ var ghosts := PackedInt32Array()        # stride 8: people who just left; fade o
 var herds := PackedInt32Array()         # stride 7: x, y, species, animals, id, prev x, prev y (-1 = new)
 var settlements: Array = []
 var viewer_civ := -1                    # the civilization whose view this is (-1 sees everything)
+var industry_active := false            # whether this frame carries the Industry-only settlement readout (docs/MVP/46 §9)
 var discovery_active := false           # whether this frame carries the Discovery-only settlement readout (a Discovery match is also a Fief one)
 var disc_lanes := PackedInt32Array()        # Discovery ocean lanes, four ints each: from tile, to tile, civilization, volume permille (docs/MVP/39 §7.2)
 var disc_capital_tile := -1               # the viewer's capital tile: where a colony's tether leads (docs/MVP/39 §7.3)
@@ -185,6 +186,18 @@ const CARGO_SUGAR := 256
 const CARGO_COD := 512
 
 ## Discovery-only, viewer-filtered settlement values; returns an empty dictionary outside a Discovery frame.
+## The Industry readout of one town (docs/MVP/46 §9): works at work, the pump house, institutes and lines, smoke, strikes and lamps. Empty outside an Industry match.
+func industry_settlement(s: Dictionary) -> Dictionary:
+	if not industry_active:
+		return {}
+	return {
+		"watt": int(s.get("indWatt", 0)), "mills": int(s.get("indMills", 0)), "converters": int(s.get("indConverters", 0)), "generators": int(s.get("indGenerators", 0)),
+		"teachers": int(s.get("indTeachers", 0)), "pollution": int(s.get("indPollution", 0)), "unrest": int(s.get("indUnrest", 0)), "strike": int(s.get("indStrike", 0)),
+		"rail": int(s.get("indRail", 0)), "telegraph": int(s.get("indTelegraph", 0)), "cable": int(s.get("indCable", 0)), "lit": int(s.get("indLit", 0)),
+		"sewer": int(s.get("indSewer", 0)), "terrace": int(s.get("indTerrace", 0)), "waterworks": int(s.get("indWaterworks", 0)),
+		"polytechnic": int(s.get("indPolytechnic", 0)), "museum": int(s.get("indMuseum", 0)),
+	}
+
 func discovery_settlement(s: Dictionary) -> Dictionary:
 	if not discovery_active:
 		return {}
@@ -315,6 +328,7 @@ func load_frame_data(value: Variant, include_world: bool = false) -> bool:
 	viewer_civ = int(d.viewerCiv) if d.has("viewerCiv") else -1
 	fief_active = bool(d.get("fiefActive", false))
 	discovery_active = bool(d.get("discoveryActive", false))
+	industry_active = bool(d.get("industryActive", false))
 	if d.has("outbreaks"):
 		outbreaks = d.outbreaks
 	disc_lanes = d.get("discLanes", PackedInt32Array())

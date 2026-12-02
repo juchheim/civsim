@@ -97,6 +97,19 @@ const DISCOVERY_PASSES := [
 ]
 var discovery_built := false
 
+## Industry (E7) art, docs/MVP/46: new meshes only, built on first use (`ensure_industry`) so no earlier chapter pays for them.
+const INDUSTRY_PASSES := [
+	preload("res://Renderer/LowPoly3D/Scripts/art_ind_works.gd"),
+]
+var industry_built := false
+
+func ensure_industry() -> void:
+	if industry_built:
+		return
+	industry_built = true
+	for art in INDUSTRY_PASSES:
+		art.build(self)
+
 func ensure_discovery() -> void:
 	if discovery_built:
 		return
@@ -107,6 +120,8 @@ func ensure_discovery() -> void:
 func get_mesh(name: String) -> ArrayMesh:
 	if not meshes.has(name) and not discovery_built:
 		ensure_discovery()
+	if not meshes.has(name) and not industry_built:
+		ensure_industry()
 	return meshes[name]
 
 func _b(seed: int = 1) -> M7MeshBuilder:
