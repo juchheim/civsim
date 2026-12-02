@@ -579,7 +579,7 @@ func _settlement_layout_digest(si: int, s: Dictionary, flagships: Dictionary, en
 			h = h * 31 + (1 if bool(disc.get("garden_staffed", false)) else 0) + (2 if w.disc_society_staffed else 0) + (4 if w.disc_exchange_staffed else 0)
 			h = h * 31 + int(disc.get("cargo", 0)) * 7 + int(disc.get("crop", 0)) * 13 + hash(disc.get("works", PackedByteArray()))
 		if w.industry_active:
-			for wid in ["watt_engine", "puddling_mill", "bessemer_converter", "generator_house", "gasworks", "waterworks", "polytechnic", "museum", "terrace_block"]:
+			for wid in ["watt_engine", "puddling_mill", "bessemer_converter", "generator_house", "gasworks", "waterworks", "polytechnic", "museum", "terrace_block", "sewer_system"]:
 				h = h * 31 + w.iron_works(s, wid)
 			var ind := w.industry_settlement(s)
 			h = h * 31 + int(ind.get("watt", 0)) * 3 + int(ind.get("mills", 0)) * 5 + int(ind.get("converters", 0)) * 7 + int(ind.get("generators", 0)) * 11

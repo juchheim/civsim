@@ -21,6 +21,7 @@
 ##   polytechnic / polytechnic_idle       a three-storey brick institute with stone dressings, a glazed workshop roof, a clock cupola and a banner; working: lit
 ##   museum / museum_idle                 a stone hall with a six-column portico and a pediment, a low dome behind and steps; working: lit
 ##   terrace_block                        a row of six narrow brick houses under one slate roof, stepped on the slope, two pots on every stack, doors alternating colour
+##   sewer_outfall                        a stone headwall in a bank with a brick pipe mouth and an iron grating, murky water running out over a stone sill into a pool; faces +Z, the water side
 ##   strike_placard                       a pole with a board, held up by the hands outside an idle factory (docs/MVP/41 §9)
 extends RefCounted
 
@@ -80,6 +81,7 @@ static func build(kit) -> void:
 	kit.meshes["museum"] = _museum(kit, true)
 	kit.meshes["museum_idle"] = _museum(kit, false)
 	kit.meshes["terrace_block"] = _terrace_block(kit)
+	kit.meshes["sewer_outfall"] = _outfall(kit)
 	kit.meshes["strike_placard"] = _placard(kit)
 
 # ------------------------------------------------------------------ shared helpers
@@ -364,6 +366,45 @@ static func _waterworks(kit, live: bool) -> ArrayMesh:
 		# the outfall at the foot of the tower: a thin stream into a stone basin
 		b.pole(Vector3(tx + 0.04, 0.02, 0.0), Vector3(tx + 0.07, 0.014, 0.01), 0.004, Color("#6aa3c4"), 4)
 		b.box(Vector3(tx + 0.08, 0.012, 0.012), Vector3(0.04, 0.012, 0.03), Color("#3a5a74"), Color("#4a7090"))
+	return b.commit()
+
+# ------------------------------------------------------------------ sewer outfall
+
+## Where a town's sewer comes out (MED-12, `sewer_system`): the pipe through a stone headwall set into the bank, a grating across its mouth, and a murky stream over a stone sill into a pool.
+## Faces +Z (the water side), the bank behind it at -Z. A town stands it where its ground runs down to the river (docs/MVP/46 §7b).
+static func _outfall(kit) -> ArrayMesh:
+	var b: M7MeshBuilder = kit._b(2171)
+	b.tag = PLAIN
+	var below := Vector3(0.0, -0.5, 0.0)
+	# the bank: a low earth mound the headwall is set into, a stone apron at its foot
+	b.blob(Vector3(0.0, 0.03, -0.075), Vector3(0.17, 0.052, 0.08), 8, 3, Color("#6a5a40"), 0.12, Color("#55482f"))
+	b.box(Vector3(0.0, 0.004, 0.02), Vector3(0.22, 0.008, 0.16), STONE_DARK, STONE)
+	# the headwall: dressed stone with a coping, wing walls splaying out to either side
+	b.box(Vector3(0.0, 0.008 + 0.03, -0.05), Vector3(0.18, 0.06, 0.036), STONE, STONE_LIGHT)
+	b.box(Vector3(0.0, 0.008 + 0.063, -0.05), Vector3(0.19, 0.008, 0.044), STONE_LIGHT, STONE)
+	for sx in [-1.0, 1.0]:
+		var x: float = sx
+		b.box(Vector3(x * 0.1, 0.008 + 0.02, -0.025), Vector3(0.018, 0.04, 0.07), STONE_DARK, STONE)
+	# the pipe: a brick barrel standing out of the wall, a dark mouth, a stone ring round it
+	b.pole(Vector3(0.0, 0.052, -0.055), Vector3(0.0, 0.052, 0.014), 0.03, BRICK, 10)
+	b.pole(Vector3(0.0, 0.052, 0.012), Vector3(0.0, 0.052, 0.0145), 0.036, STONE_LIGHT, 10)
+	b.pole(Vector3(0.0, 0.052, 0.0135), Vector3(0.0, 0.052, 0.0152), 0.025, COAL_DARK, 10)
+	# the grating across the mouth: five iron bars and a cross rail
+	for k in 5:
+		var gx := -0.02 + 0.01 * k
+		b.pole(Vector3(gx, 0.03, 0.019), Vector3(gx, 0.074, 0.019), 0.0016, CAST, 4)
+	b.pole(Vector3(-0.026, 0.052, 0.019), Vector3(0.026, 0.052, 0.019), 0.0016, CAST, 4)
+	# the stream: murky green-brown over the sill, widening into a pool; a paler thread down its middle
+	var murk := Color("#6a6452")
+	var murk_light := Color("#8d8570")
+	b.box(Vector3(0.0, 0.008 + 0.004, 0.034), Vector3(0.07, 0.008, 0.016), STONE_LIGHT, STONE)
+	b.quad(Vector3(-0.018, 0.0095, 0.03), Vector3(0.018, 0.0095, 0.03), Vector3(0.05, 0.0095, 0.115), Vector3(-0.05, 0.0095, 0.115), murk, below)
+	b.quad(Vector3(-0.007, 0.0105, 0.03), Vector3(0.007, 0.0105, 0.03), Vector3(0.012, 0.0105, 0.1), Vector3(-0.012, 0.0105, 0.1), murk_light, below)
+	b.blob(Vector3(0.0, 0.006, 0.125), Vector3(0.075, 0.004, 0.04), 9, 2, murk, 0.0, Color("#4f4a3c"))
+	# stones in the pool and a stained patch on the wall under the pipe
+	b.blob(Vector3(0.055, 0.012, 0.1), Vector3(0.016, 0.011, 0.014), 6, 3, STONE_DARK, 0.2)
+	b.blob(Vector3(-0.06, 0.012, 0.13), Vector3(0.018, 0.012, 0.016), 6, 3, STONE, 0.2)
+	b.quad(Vector3(-0.016, 0.0085, -0.031), Vector3(0.016, 0.0085, -0.031), Vector3(0.012, 0.022, -0.031), Vector3(-0.012, 0.022, -0.031), STONE_DARK, Vector3(0.0, 0.03, -0.5))
 	return b.commit()
 
 # ------------------------------------------------------------------ polytechnic

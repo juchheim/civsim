@@ -1,32 +1,28 @@
 # Industry hand playtest: launch and checklist
 
-Status: 2026-11-29. For the owner to play; nothing here changes the game. Industry (E7) is **not** the default chapter yet (D1: the base game switches only after your playtest); you select it on the command line.
+Status: 2026-12-02 (updated). For the owner to play; nothing here changes the game. Industry (E7) is **not** the default chapter yet (D1: the base game switches only after your playtest); the script below selects it. Everything is on `main` (3e54708 or later) and in the worktree `/Users/ejuchheim/Projects/CivSim/civsim-e7-art`.
 
 ## Launch
 
-From `/Users/ejuchheim/Projects/CivSim/civsim-e7` (branch `codex/e7-industry`; everything is uncommitted in that worktree, so use that folder, not the main checkout):
+One script rebuilds the content pack and the game and starts Godot in Industry mode:
 
 ```bash
-export DOTNET_ROOT=/opt/homebrew/opt/dotnet/libexec
-dotnet run --project src/CivSim.Cli -c Release -- build-pack --out civsim.pack      # the pack already has the 56 E7 rows numeric
-dotnet build game/CivSim.Game.csproj -c Debug
-/Applications/Godot_mono.app/Contents/MacOS/Godot --path game -- --chapter=industry --seed=20261019
+/Users/ejuchheim/Projects/CivSim/civsim-e7-art/playtest/industry-playtest.sh          # a realistic realm: the AI plays you to minute 135, then it is yours
+/Users/ejuchheim/Projects/CivSim/civsim-e7-art/playtest/industry-playtest.sh look     # the map art only: every Industry work forced onto your towns (a fake realm)
+/Users/ejuchheim/Projects/CivSim/civsim-e7-art/playtest/industry-playtest.sh web      # the research web and text only (a start-sized realm)
 ```
 
-(A first launch in this worktree needs the assets imported once: `Godot --headless --path game --import`; it has already been done here. A headless boot in Industry mode ran clean.)
+`SEED=` repeats a world (default 20261019; the sample used 20261100 to 20261139), `MINUTE=` sets the hand-over minute, `SKIP_BUILD=1` skips the rebuild. The script's header says the rest.
 
-**Getting to the age without playing two hours.** KEY-7 (the Industrial Revolution) falls near minute 124 for the stock AI, so there are two ways in; saves and replays of either are for inspection, not for play:
+**Getting to the age without playing two hours.** KEY-7 (the Industrial Revolution) falls near **minute 137** for the stock AI now (it was 124 before the Discovery refit), so realm mode hands you the civilization at minute 135: a grown realm in the last stretch of Discovery that researches KEY-7 itself. Expect **8 to 10 minutes of waiting** with a blank window (a Debug build); the console prints a line starting `autoplay:` when the hand-over happens. `--start-minute` alone does not work: without `--autoplay-start` nobody plays your civilization during the skip. Saves and replays of either are for inspection, not for play.
 
-- **A realistic realm (recommended):** `--autoplay-start --start-minute=125` lets the stock AI play your civilization for 125 simulated minutes and then hands it to you (about **7 to 8 minutes of waiting** in a Debug build, with a blank window), so you land in a grown civilization at the door of E7 and research KEY-7 yourself: `... -- --chapter=industry --seed=20261019 --autoplay-start --start-minute=125`. At minute 120 on that seed the realm has 22 settlements and 329 projects done (era 6); the console prints a line starting `autoplay:` when the hand-over happens. **`--start-minute` alone does not work:** without `--autoplay-start` nobody plays your civilization during the skip, and you open on an empty realm.
-- **Only the research web:** `--research-era=7` hands you every earlier project at once, as in the Discovery kit. You get the age's research and cards but a start-sized realm with no coal works, so use it only to read the web and the text.
+Research auto-fill (the toggle at the bottom left) will happily finish KEY-8 for you and end the match; switch it off if you want to stay in the age.
 
-`--seed=` repeats the world (a normal launch gets a fresh one). Other seeds the sample used: 20261100 to 20261139.
-
-**Dev aids** (Debug only) from earlier ages still exist (`--dev-disc-works` puts an engine, coke oven and factory with coal on your biggest town); none was added for E7.
+**Dev aids** (Debug only): `look` mode uses `--dev-ind-works` (the biggest town gets every Industry work, linked by rail and wire to your other towns, pollution 70; `=strike` cuts the line and idles the works) and `--dev-ind-coast` (the harbor, ironclad, coaling and cable stations and the coastal battery go to a town that really stands on a coast). They change only what is drawn, never the simulation.
 
 ## What to look at
 
-Tick each as you go; note anything surprising even if it is not on the list. The age is about **32 minutes** from KEY-7 to KEY-8 (Electrification, which ends the match for you).
+Tick each as you go; note anything surprising even if it is not on the list. The age is about **33 minutes** from KEY-7 to KEY-8 (Electrification, which ends the match for you).
 
 **A. Getting in and out**
 1. The top bar says **Industry mode**, and KEY-8 / Electrification is named only here. Is the road to it clear (the People sheet's "age of industry" shows N of 20 discoveries)?
@@ -55,8 +51,8 @@ Tick each as you go; note anything surprising even if it is not on the list. The
 14. After WAR-14 your levy fires rifles; do they look and count right in the arms panel? A coastal battery stops galleon blockades; four ironclads open it.
 15. FOD-11 canned food widens how far a siege can be supplied.
 
-**G. Not drawn yet (known gaps; tell me which hurt most)**
-Rail lines and trains, steamships with funnels, telegraph poles, brown-grey haze near industry, gaslight dots at night, the idle factory with figures outside, the fished-out bank marker and the KEY-8 night-lights Moment are **not on the map yet**; the data is in the frame and cards, and the art is a separate job. The Chronicle is plain text, not newsprint.
+**G. The map art (new since the first kit)**
+Drawn now: the works of the age (Watt engine, puddling mill, Bessemer converter with a flickering flame, generator house, gasworks, pump house, polytechnic, museum, terrace blocks, the sewer outfall), railway lines with a train shuttling and a cut line with a flag, telegraph poles, gas lamps, brown-grey haze near industry, chimney smoke on every working works, steamships with funnel smoke, the ironclad, coaling and cable stations and coastal battery at a harbor, the Great Exhibition Hall in four stages, the idle factory with figures and placards outside during a strike, and the night look of the KEY-8 Moment. A rival's works smoke and glow when you see their town (their strikes, pollution and lines stay private). Still missing: the fished-out bank marker, a rival's rail, a coal-camp train, and the Chronicle as newsprint. Tell me what reads wrong, looks like a ghost (item 17), or is too faint or too loud (the haze is the likeliest).
 
 **H. Feel and speed**
 16. Frame rate at normal and regional zoom in a late-game city; hitching when a season turns (the sim runs about 2.8 ms a tick alone; the editor build now optimizes the sim, which took the season-end step from 1.2-2.5 s to about 0.3-0.5 s, see `balance/m14-wp14-playtest-fixes.md`).
@@ -67,4 +63,4 @@ Rail lines and trains, steamships with funnels, telegraph poles, brown-grey haze
 
 ## What to send back
 
-For each item: **ok**, **wrong** (what you saw and what you expected), or **missing**. A screenshot of anything wrong helps most. If something crashes, the Godot console output (the terminal you launched from) is the useful part. Three decisions I need from you after playing: **(1)** accept the age's pace (stock AI mean 31 to 34 minutes) or move it; **(2)** accept epidemics at 8% of deaths (the doc said 3%) or deepen vaccination and germ theory; **(3)** whether to refit E6 (it now runs about 16 minutes against the 25 it was fitted to).
+For each item: **ok**, **wrong** (what you saw and what you expected), or **missing**. A screenshot of anything wrong helps most. If something crashes, the Godot console output (the terminal you launched from) is the useful part. Three decisions I need from you after playing: **(1)** accept the age's pace (about 33 minutes for the stock AI, base 72,000) or move it; **(2)** accept epidemics at 8% of deaths (the doc said 3%) or deepen vaccination and germ theory; **(3)** approve the Industry map art as drawn, or name what to change first (the order of 'what hurts most').

@@ -291,6 +291,9 @@ public partial class Game : Node3D
         }
     }
 
+    private System.Collections.Generic.List<int> _natural = new();   // --scenario=ind-natural: the tiles of the most industrial own towns
+    private static int _devCoastTile = -1;   // --dev-ind-coast: the tile of the town given the Industry sea works
+
     private string? FindPackPath()
     {
         string projectDir = ProjectSettings.GlobalizePath("res://");
@@ -603,7 +606,8 @@ public partial class Game : Node3D
                     && (forcedWorkAt < 0 || frame.SettlementPopulation[i] > frame.SettlementPopulation[forcedWorkAt])) forcedWorkAt = i;
         // --dev-harbor: the biggest settlement (the viewer's first) with the sea beside it has a harbor
         int forcedHarborAt = -1;
-        if (HasArgument("--dev-harbor") || forcedWonders || forcedBlockade || forcedTrades)
+        bool forcedIndCoast = HasArgument("--dev-ind-coast");   // --dev-ind-coast: the Industry sea works (harbor, ironclad, coaling and cable stations, coastal battery) go to a town that really stands on a coast (docs/MVP/46 §7b)
+        if (HasArgument("--dev-harbor") || forcedWonders || forcedBlockade || forcedTrades || forcedIndCoast)
         {
             Span<int> neighbours = stackalloc int[6];
             for (int pass = 0; pass < 2 && forcedHarborAt < 0; pass++)
@@ -843,11 +847,11 @@ public partial class Game : Node3D
                 {
                     var indWorks = new int[IronWorkKindCount()];
                     if (settlement.ContainsKey("ironWorks")) ((int[])settlement["ironWorks"]).CopyTo(indWorks, 0);
-                    foreach (string id in new[] { "watt_engine", "puddling_mill", "bessemer_converter", "generator_house", "gasworks", "waterworks", "polytechnic", "museum", "terrace_block", "factory", "ironclad", "coaling_station", "cable_station", "coastal_battery", "great_exhibition_hall" })
+                    foreach (string id in new[] { "watt_engine", "puddling_mill", "bessemer_converter", "generator_house", "gasworks", "waterworks", "polytechnic", "museum", "terrace_block", "sewer_system", "factory", "ironclad", "coaling_station", "cable_station", "coastal_battery", "great_exhibition_hall" })
                         if (IronKindIndex(id) is >= 0 and int indAt) indWorks[indAt] = id == "terrace_block" ? 2 : 1;
                     settlement["ironWorks"] = indWorks;
                     settlement["indWatt"] = 1; settlement["indMills"] = 1; settlement["indConverters"] = 1; settlement["indGenerators"] = 1; settlement["indLit"] = 1;
-                    settlement["indWaterworks"] = 2; settlement["indPolytechnic"] = 2; settlement["indMuseum"] = 2; settlement["indStrike"] = forcedStrike ? 1 : 0;
+                    settlement["indSewer"] = 1; settlement["indWaterworks"] = 2; settlement["indPolytechnic"] = 2; settlement["indMuseum"] = 2; settlement["indStrike"] = forcedStrike ? 1 : 0;
                     settlement["discOperatives"] = 3; settlement["discFactoryCoverage"] = 1L << 32; settlement["discSoot"] = 6L << 32;
                 }
                 if (forcedWorks || forcedSite > 0)
@@ -870,7 +874,14 @@ public partial class Game : Node3D
                 var harborWorks = new int[IronWorkKindCount()];
                 if (settlement.ContainsKey("ironWorks")) ((int[])settlement["ironWorks"]).CopyTo(harborWorks, 0);
                 int harborAt = IronKindIndex("harbor"), lighthouseAt = IronKindIndex("great_lighthouse");
-                if (harborAt >= 0 && (HasArgument("--dev-harbor") || forcedBlockade || forcedTrades)) harborWorks[harborAt] = 1;
+                if (harborAt >= 0 && (HasArgument("--dev-harbor") || forcedBlockade || forcedTrades || forcedIndCoast)) harborWorks[harborAt] = 1;
+                if (forcedIndCoast && frame.Industry.Active)
+                {
+                    foreach (string id in new[] { "ironclad", "coaling_station", "cable_station", "coastal_battery" })
+                        if (IronKindIndex(id) is >= 0 and int coastAt) harborWorks[coastAt] = 1;
+                    _devCoastTile = frame.SettlementTile[i];
+                    GD.Print($"DEVCOAST row={i} tile={frame.SettlementTile[i]} civ={frame.SettlementCiv[i]} pop={frame.SettlementPopulation[i]}");
+                }
                 if (forcedTrades && IronKindIndex("galley") is >= 0 and int galleyAt) harborWorks[galleyAt] = 1;
                 if (lighthouseAt >= 0 && forcedWonders) harborWorks[lighthouseAt] = 1;
                 settlement["ironWorks"] = harborWorks;

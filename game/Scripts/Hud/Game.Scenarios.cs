@@ -457,6 +457,53 @@ public partial class Game
                     Shot($"ind-town-train{k}");
                 }
                 break;
+            case "ind-natural":
+                // a natural Industry match (--chapter=industry --autoplay-start --start-minute=N, no dev flags): print what the realm has built, then photograph its three most industrial own towns (docs/MVP/46 §7b)
+                Step(() =>
+                {
+                    var f = _current!;
+                    int viewerCiv = Math.Max(0, f.ViewerCiv);
+                    var ind = f.Industry;
+                    var ranked = new System.Collections.Generic.List<(int score, int tile)>();
+                    int watt = 0, mills = 0, conv = 0, gen = 0, strike = 0, lit = 0, sewer = 0, rail = 0, tele = 0, water = 0, poly = 0, museum = 0, terrace = 0;
+                    for (int r = 0; r < f.SettlementCount; r++)
+                    {
+                        if (f.SettlementCiv[r] != viewerCiv || (f.SettlementFlags[r] & (ushort)SettlementViewFlags.Remembered) != 0) continue;
+                        int w2 = ind.WattEngines[r], m2 = ind.Mills[r], c2 = ind.Converters[r], g2 = ind.Generators[r];
+                        watt += w2; mills += m2; conv += c2; gen += g2; strike += ind.Strike[r]; lit += ind.Lit[r]; sewer += ind.Sewer[r]; rail += ind.Rail[r] > 0 ? 1 : 0; tele += ind.Telegraph[r] > 0 ? 1 : 0;
+                        water += ind.Waterworks[r] > 0 ? 1 : 0; poly += ind.Polytechnic[r] > 0 ? 1 : 0; museum += ind.Museum[r] > 0 ? 1 : 0; terrace += ind.Terrace[r];
+                        ranked.Add((w2 * 3 + m2 * 3 + c2 * 3 + g2 * 3 + ind.Strike[r] * 6 + ind.Lit[r] * 2 + ind.Sewer[r] + ind.Waterworks[r] + ind.Rail[r] + ind.Terrace[r], f.SettlementTile[r]));
+                    }
+                    ranked.Sort((a, b) => b.score.CompareTo(a.score));
+                    _natural = ranked.Count > 0 ? ranked.GetRange(0, Math.Min(3, ranked.Count)).ConvertAll(x => x.tile) : new System.Collections.Generic.List<int>();
+                    GD.Print($"NATCENSUS own={ranked.Count} watt={watt} mills={mills} converters={conv} generators={gen} strikes={strike} lit={lit} sewers={sewer} railTowns={rail} telegraphTowns={tele} waterworks={water} polytechnics={poly} museums={museum} terraces={terrace} top={string.Join(',', _natural)}");
+                    FrameCapital(); ZoomTo(9.0f);
+                }, 3.0f);
+                Shot("ind-natural-realm");
+                for (int k = 0; k < 3; k++)
+                {
+                    int kk = k;
+                    Step(() => { if (kk < _natural.Count) FocusTileNow(_natural[kk], 3.4f); }, 3.5f);
+                    Shot($"ind-natural-town{kk}");
+                    Step(() => { if (kk < _natural.Count) { _yawTarget = Mathf.DegToRad(140.0f); FocusTileNow(_natural[kk], 2.6f); } }, 3.0f);
+                    Shot($"ind-natural-town{kk}b");
+                }
+                break;
+            case "ind-coast":
+                // the Industry sea works at a town that really stands on a coast (--dev-ind-coast, docs/MVP/46 §7b): the quay, the ironclad out on the water, the coaling and cable stations and the battery on the shore
+                foreach (var (shotName, zoom, pitchDeg, yawDeg) in new[] { ("a", 4.5f, 38.0f, 0.0f), ("b", 3.0f, 30.0f, 60.0f), ("c", 3.0f, 30.0f, 180.0f), ("d", 3.0f, 30.0f, 300.0f), ("wide", 8.0f, 45.0f, 0.0f) })
+                {
+                    string nm = shotName; float zm2 = zoom, pt = pitchDeg, yw = yawDeg;
+                    Step(() =>
+                    {
+                                int focusTile = ArgumentValue("--focus-tile=") is { } ft && int.TryParse(ft, out int ftv) ? ftv : _devCoastTile;   // --focus-tile=N: photograph that tile instead of the coastal town
+                        if (focusTile >= 0) FocusTileNow(focusTile, zm2);
+                        _pitch = Mathf.DegToRad(pt); _yaw = _yawTarget = Mathf.DegToRad(yw);
+                        UpdateCamera();
+                    }, 3.5f);
+                    Shot($"ind-coast-{nm}");
+                }
+                break;
             case "ind-cost":
                 // renderer counters for the town on screen (docs/MVP/46 §10): run once with --dev-ind-works and once with --dev-disc-works (Discovery chapter) at the same zoom to compare
                 foreach (float costZoom in new[] { 7.0f, 4.2f, 15.0f })
@@ -1070,7 +1117,7 @@ public partial class Game
                     ("poly", -1.15f, -6.6f, 2.0f, 28.0f, 0.0f), ("poly-side", -1.15f, -6.6f, 2.0f, 28.0f, 60.0f),
                     ("museum", 0.7f, -6.6f, 2.0f, 28.0f, 0.0f), ("museum-side", 0.7f, -6.6f, 2.0f, 28.0f, 60.0f),
                     ("terrace", -1.5f, -9.6f, 2.1f, 30.0f, 0.0f), ("terrace-side", -1.5f, -9.6f, 2.1f, 28.0f, 70.0f),
-                    ("strike", -0.2f, -9.6f, 1.2f, 24.0f, 0.0f), ("factory", 1.7f, -9.6f, 2.0f, 30.0f, 0.0f),
+                    ("sewer", -0.85f, -9.6f, 1.3f, 26.0f, 0.0f), ("sewer-side", -0.85f, -9.6f, 1.3f, 24.0f, 50.0f), ("strike", -0.3f, -9.6f, 1.2f, 24.0f, 0.0f), ("factory", 0.7f, -9.6f, 2.0f, 30.0f, 0.0f),
                     ("land", 0.0f, -12.6f, 2.6f, 32.0f, 0.0f), ("land-loco", -1.5f, -12.6f, 1.2f, 22.0f, 0.0f), ("land-loco-side", -1.5f, -12.6f, 1.2f, 20.0f, 70.0f), ("land-track", 0.2f, -12.6f, 1.2f, 26.0f, 0.0f), ("land-wire", 1.1f, -12.6f, 1.3f, 24.0f, 40.0f),
                     ("sea", 0.0f, 5.6f, 3.6f, 34.0f, 0.0f), ("sea-steam", -2.0f, 5.6f, 1.5f, 26.0f, 70.0f), ("sea-steam-front", -2.0f, 5.6f, 1.5f, 28.0f, 20.0f), ("sea-iron", -1.25f, 5.6f, 1.5f, 28.0f, 60.0f),
                     ("sea-coal", 0.55f, 5.6f, 1.8f, 30.0f, 0.0f), ("sea-cable", 1.3f, 5.6f, 1.7f, 30.0f, 0.0f), ("sea-battery", 2.0f, 5.6f, 1.8f, 30.0f, 0.0f),

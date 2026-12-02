@@ -1530,6 +1530,54 @@ func _fief_outer_site(candidates: Array, taken: Dictionary, kind: String, mesh: 
 	_dropped.append(kind)
 	return null
 
+## The sewer outfall (docs/MVP/46 §7b): it stands where the town's ground runs down to water, its pipe mouth turned to the river (or, with no river near, down the slope; failing that, away
+## from the hearth). Takes the free outer tile nearest a river, else the lowest one. Returns [tile, position] like `_fief_outer_site`, or null (and notes it dropped) when no tile is free.
+func _outfall_site(candidates: Array, taken: Dictionary, scale: float, tint: Color) -> Variant:
+	var best := -1
+	var best_score := 1e9
+	for tile in candidates:
+		if taken.has(tile) or not w.is_land(tile) or w.plot_kind[tile] >= 0 or w.biome[tile] >= M7WorldData.Biome.PEAK:
+			continue
+		var c := w.tile_center(tile)
+		var d := wb._river_dist(c)
+		var score := d if d < 1.2 else 10.0 + w.height_at(c)
+		if score < best_score:
+			best_score = score
+			best = int(tile)
+	if best < 0:
+		_dropped.append("sewer_system")
+		return null
+	var p := w.tile_center(best)
+	var want := Vector2.ZERO
+	if best_score < 10.0:
+		# step toward the river until the mouth is a short way off the bank, and face it
+		var lowest := 1e9
+		for k in 12:
+			var dir := Vector2(sin(TAU * k / 12.0), cos(TAU * k / 12.0))
+			var dd := wb._river_dist(p + dir * 0.12)
+			if dd < lowest:
+				lowest = dd
+				want = dir
+		# a tile centre on the river itself is stepped back onto the bank (a negative nudge), one off it is stepped up to the water's edge
+		var nudge := clampf(wb._river_dist(p) - 0.2, -0.3, 0.3)
+		p += want * nudge
+	else:
+		var lowest_h := w.height_at(p) - 0.01
+		for k in 12:
+			var dir := Vector2(sin(TAU * k / 12.0), cos(TAU * k / 12.0))
+			var hh := w.height_at(p + dir * 0.2)
+			if hh < lowest_h:
+				lowest_h = hh
+				want = dir
+		if want == Vector2.ZERO:
+			want = (p - _c0).normalized()
+	var yaw := atan2(want.x, want.y)
+	wb.props.add("sewer_outfall", wb._xf(p, w.height_at(p), yaw, scale), tint)
+	var footprint := _foot("sewer_outfall")
+	_record({"kind": "sewer_system", "mesh": "sewer_outfall", "quarter": "outer", "slot": "outer", "chain": "fief", "tier": "sewer_system",
+		"slot_hex": best, "x": p.x, "z": p.y, "r": float(footprint[0]) * scale, "outer": true})
+	return [best, p]
+
 ## The plots (farmed tiles) within `rings` hexes of the settlement's, nearest first, for the few things that stand on a town's fields.
 func _plot_tiles_near(rings: int) -> Array:
 	var out := []
@@ -1711,7 +1759,9 @@ func _outer(s: Dictionary, si: int, st: Array, decor: Array, aqueduct_at) -> voi
 			wb.kit.ensure_industry()
 			var ind := w.industry_settlement(s)
 			var on_strike := int(ind.get("strike", 0)) == 1
-			for iw in [["watt_engine", "watt_engine", "watt_engine_idle", 1.25, int(ind.get("watt", 0)) > 0],
+			# the sewer outfall is first: it takes the tile by the water before the big works fill the ring, and it is small
+			for iw in [["sewer_system", "sewer_outfall", "sewer_outfall", 1.1, true],
+					["watt_engine", "watt_engine", "watt_engine_idle", 1.25, int(ind.get("watt", 0)) > 0],
 					["puddling_mill", "puddling_mill", "puddling_mill_idle", 1.15, int(ind.get("mills", 0)) > 0],
 					["bessemer_converter", "bessemer_converter", "bessemer_converter_idle", 1.15, int(ind.get("converters", 0)) > 0],
 					["generator_house", "generator_house", "generator_house_idle", 1.15, int(ind.get("generators", 0)) > 0],
@@ -1726,12 +1776,12 @@ func _outer(s: Dictionary, si: int, st: Array, decor: Array, aqueduct_at) -> voi
 					continue
 				var alive := bool(iw[4]) and not (on_strike and iwork in ["watt_engine", "puddling_mill", "bessemer_converter", "generator_house"])
 				for rep in mini(held, 2 if iwork == "terrace_block" else 1):
-					var iplaced = _fief_outer_site(outer_fief_sites, taken, iwork, String(iw[1]) if alive else String(iw[2]), float(iw[3]), tint)
+					var iplaced = _outfall_site(outer_fief_sites, taken, float(iw[3]), tint) if iwork == "sewer_system" else _fief_outer_site(outer_fief_sites, taken, iwork, String(iw[1]) if alive else String(iw[2]), float(iw[3]), tint)
 					if iplaced != null:
 						taken[int(iplaced[0])] = true
 						var ip: Vector2 = iplaced[1]
 						var iyaw := atan2((_c0 - ip).x, (_c0 - ip).y)
-						if iwork != "terrace_block":
+						if iwork != "terrace_block" and iwork != "sewer_system":
 							wb.disc_works.append({"kind": iwork, "pos": Vector3(ip.x, w.height_at(ip), ip.y), "yaw": iyaw, "scale": float(iw[3]),
 								"state": "work" if alive else "idle", "seed": "%s%d" % [iwork, si]})
 							if ind_anchor == null:

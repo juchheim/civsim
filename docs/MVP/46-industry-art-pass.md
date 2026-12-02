@@ -1,6 +1,6 @@
 # 46 — Industry (E7): the art pass
 
-Status (2026-12-02): **slices 1 to 3 are on `main` (f1cd105, 5007038, 86ac2b1); the polish slice (§7a: rival chimneys, stronger haze, converter flame flicker, steamship funnel smoke, draw cost) is built, uncommitted** on `codex/e7-art` (worktree `civsim-e7-art`). Not done anywhere: the sewer outfall, the battery and ironclad at a real harbor, a natural-match check.
+Status (2026-12-02): **slices 1 to 3 are on `main` (f1cd105, 5007038, 86ac2b1); the polish slice (§7a: rival chimneys, stronger haze, converter flame flicker, steamship funnel smoke, draw cost) is built, uncommitted** on `codex/e7-art` (worktree `civsim-e7-art`). The follow-up slice (§7b: sewer outfall, the sea works at a real coast, a natural-match check) is built and uncommitted too.
 
 Sources: [41](41-industry-age.md) §9 (what the player sees, the P0 and P1 silhouette lists), [39](39-discovery-art-pass.md) (the E6 pass this one copies: kit conventions, placement, work states, the `DiscoveryFrame` plumbing), `IndustryFrame` (`src/CivSim.Sim/View/IndustryFrame.cs`), and the kit in `game/Renderer/LowPoly3D/Scripts/art_*.gd`.
 
@@ -20,7 +20,7 @@ Rules (the same five as doc 39, restated): draw only what the sim holds; show id
 | **P1** | gas lamps along the road into a lit town | 2 (**built**; the lamps glow all day, a night look is slice 3) |
 | **P1** | gasworks, waterworks, polytechnic, museum | 1 (**built**) |
 | **P1** | coaling station, cable station, coastal battery, ironclad, Great Exhibition Hall (Wonder, four stages) | 3 (**built**) |
-| **P1** | sewer outfall, converter flame flicker | not done |
+| **P1** | sewer outfall, converter flame flicker | **built** (§7b, §7a) |
 | dropped | textile mill: the sim has no such structure (`IronStructure` has no mill beyond the puddling mill) | — |
 | **Card only** | most E7 projects: numbers on a card, no map object | — |
 
@@ -85,7 +85,7 @@ Every slice-1 works is an outer work (31a): `_fief_outer_site` in `core_layout.g
 - Dev: `--dev-ind-works` also gives the town the four sea works and the Hall and the viewer SEA-14; the harbor works need `--dev-harbor --dev-sea` (`--scenario=disc-harbor`). `--scenario=ind-night` and `--scenario=ind-moment` photograph the night look and the Moment; `--industry-only=sea,hall` photographs the gallery rows (the new rows sit at z 5.6 and 9.4: the camera cannot go further north).
 - Capture tip: on a busy desktop the game window can stall after two frames when something covers it; run it with `--always-on-top --position 0,0`.
 
-**Not done:** the converter's flame is static (no flicker); the sewer outfall; steamships have no funnel smoke (the lane tokens are instanced meshes); the battery and ironclad were seen only in the gallery, because the dev sea hack puts the quay in odd terrain; the hall in a natural match.
+**Not done at slice 3** (all closed in §7a and §7b except the Hall and a steamship in a natural match): the converter's flicker, the sewer outfall, steamship funnel smoke, the battery and ironclad at a real harbor.
 
 ## 7a. Polish slice (built 2026-12-02)
 
@@ -94,6 +94,13 @@ Every slice-1 works is an outer work (31a): `_fief_outer_site` in `core_layout.g
 - **Haze.** Cloud opacity was 0.10 + 0.0028 per point of pollution (0.30 at 70, capped 0.38); it is now 0.16 + 0.0036 per point (0.41 at 70, capped 0.42), and the clouds are larger (0.75 quad, 0.9 spread). A first try at 0.2 + 0.0045 per point was too heavy. At pollution 70 the town carries a clear brown veil without hiding the ground.
 - **Steamship funnel smoke.** `lane_overlay.gd` gives each steamship token (at most 8 at once) a soot emitter that follows its funnel top (`STEAM_SMOKE`) and trails behind in world space. The Industry gallery now also drives the rig (every working works smokes and spins, a haze patch stands over the first rows) and carries a steamship lane (`--industry-only=lane,flame,haze`).
 - **Draw cost** (`--scenario=ind-cost`, forced town at zoom 7 / 4.2 / 15; draw calls, emitters): Industry match with `--dev-ind-works` 693 / 687 / 778 and 22-23 emitters; the same match without the forced works 642 / 626 / 766 and 11-12; a Discovery town with `--dev-disc-works` 662 / 678 / 763 and 16. Frame rate holds 60 at game zoom. The forced town is the worst case: nine works, three trains, haze, poles and lamps.
+
+## 7b. Sewer outfall, real coast, natural match (built 2026-12-02)
+
+- **Sewer outfall** (`sewer_outfall`, in `art_ind_works.gd`): a stone headwall set into an earth bank, a brick pipe mouth with a grating, a murky brown-grey stream over a stone sill into a pool, a stained patch under the pipe. It stands once for each `sewer_system` the sim holds (MED-12, Town or City). `core_layout.gd` `_outfall_site` takes the free outer tile nearest a river (else the lowest ground), steps toward the water and faces it; with no river near it faces downhill, and failing that away from the hearth. A tile centre that falls on the river itself is stepped back onto the bank (the first version stood in the water and was hidden), and the outfall is first in the works list so the big works cannot crowd it out of the outer ring. Seen in a forced town at the river's edge beside the railway and telegraph poles; small at game zoom but readable. It is static (the sim reads sewer as present or not, with no working state). Gallery row 5 shows it; `--dev-ind-works` grants it.
+- **The sea works at a real coast.** The dev sea hack bent the terrain, so the ironclad, coaling station, cable station and coastal battery were only seen in the gallery. `--dev-ind-coast` now gives them (and a harbor) to a town that really stands on a coast; `--scenario=ind-coast` photographs it (four turns and a wide shot; `--focus-tile=N` photographs any tile instead). In the seed-20261101 match one of the viewer's own towns is on a coast. Seen there: the ironclad lies on the water beyond the quay, the coaling station (a bunker on a plinth with a derrick) and the cable station (a hut with a mast and drum) stand on the quay's ends, and the battery is an earth mound behind a parapet with gun ports facing the water. Nothing overlaps the quay; the territory border line drawn through the ironclad is the claim outline, not the ship.
+- **Playtest script.** `playtest/industry-playtest.sh` rebuilds the pack and the game and starts Godot in Industry mode (`realm`, `look` or `web`); see the kit.
+- **Natural match** (`--chapter=industry --autoplay-start --start-minute=N --seed=20261019`, no dev flags; `--scenario=ind-natural` prints a census and photographs the most industrial towns). The stock AI reaches KEY-7 near minute 137 and, on this seed, KEY-8 before minute 165, so a window of about 140 to 160 shows the age. At minute 150 (era 7, 26 settlements, about 4,000 people) it had researched Puddling and Rolling Mills but built no Industry works yet; at minute 158 the census read 2 Watt engines, 1 puddling mill, 0 converters, 0 generator houses, 6 lit towns, 9 towns on rail, 14 on the telegraph, 6 with terraces, no strikes and no sewers. Seen at game zoom in that realm: rail track beside the paved road (the road carries telegraph poles and wires), smoke and steam columns over working works, the Discovery factory and coke oven as before, and no ghost buildings (everything drawn matched a frame count). The 150 and 158 runs used the human seat's auto-fill research, which finished Electrification during the tour at minute 159 and ended the match, so the later shots sit under the end screen; capture earlier or switch auto-fill off. Not yet seen naturally: a converter, a generator house, a sewer outfall, the Great Exhibition Hall and a steamship, because the AI had not built them by minute 158. The `uniform_set is null` render errors are still printed (886 in this run) and still predate this art.
 
 ## 8. Acceptance
 
@@ -105,8 +112,8 @@ Every slice-1 works is an outer work (31a): `_fief_outer_site` in `core_layout.g
 | A-7 | The wide zoom prints thousands of `uniform_set is null` render errors | **not ours**: the same run in a Discovery match with none of this art prints 924 of them; cause not investigated |
 | A-3 | Earlier chapters render unchanged (no Industry mesh built, no call) | by construction (`ensure_industry` only runs when `industry_active`); to confirm with a Bronze and an Iron capture |
 | A-4 | Draw cost with a full Industry town | measured (§7a): about +50 draw calls and +10 emitters over the same match without works, 60 fps at game zoom |
-| A-8 | Sea works, the Hall (four stages), steamship and the night look read in the gallery; the coaling and cable stations stand at a quay; the Moment dims and restores the map | seen (2026-12-02); battery and ironclad at a real harbor not seen |
-| A-5 | A natural Industry match shows the works as they are built (the dev aid forces them) | not yet captured; needs a long run or a save past KEY-7 |
+| A-8 | Sea works, the Hall (four stages), steamship and the night look read in the gallery; the coaling and cable stations stand at a quay; the Moment dims and restores the map | seen (2026-12-02); battery and ironclad at a real harbor seen 2026-12-02 (§7b) |
+| A-5 | A natural Industry match shows the works as they are built (the dev aid forces them) | **seen in part** (§7b): rail, wire, smoke and the first engines and mill at minute 150 to 158 of an AI-played realm, no ghosts; converters, generators, sewers, the Hall and steamships not yet built by the AI by then |
 
 ## 9. Decisions
 

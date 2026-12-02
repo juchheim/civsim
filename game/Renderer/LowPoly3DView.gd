@@ -726,7 +726,7 @@ func show_industry_gallery() -> Vector3:
 		[["bessemer_converter", 0.75, 1.4], ["bessemer_converter_idle", 0.75, 1.4], ["generator_house", 0.85, 1.4], ["generator_house_idle", 0.85, 1.4]],
 		[["gasworks", 0.8, 1.4], ["gasworks_idle", 0.8, 1.4], ["waterworks", 0.7, 1.4], ["waterworks_idle", 0.7, 1.4]],
 		[["polytechnic", 0.7, 1.4], ["polytechnic_idle", 0.7, 1.4], ["museum", 0.7, 1.4], ["museum_idle", 0.7, 1.4]],
-		[["terrace_block", 0.8, 1.4], ["strike_placard", 0.3, 2.4], ["person_operative", 0.3, 2.4], ["person_operative", 0.3, 2.4], ["factory", 0.8, 1.3], ["factory_cold", 0.8, 1.3]],
+		[["terrace_block", 0.8, 1.4], ["sewer_outfall", 0.5, 1.6], ["strike_placard", 0.3, 2.4], ["person_operative", 0.3, 2.4], ["person_operative", 0.3, 2.4], ["factory", 0.8, 1.3], ["factory_cold", 0.8, 1.3]],
 		# lines and vehicles: a locomotive with two wagons, three pieces of track, the cut, a telegraph span, a gas lamp, the engine's flywheel
 		[["locomotive", 0.45, 2.0], ["wagon_coal", 0.3, 2.0], ["wagon_goods", 0.3, 2.0], ["rail_seg", 0.25, 2.0], ["rail_seg", 0.25, 2.0], ["rail_cut", 0.3, 2.0], ["tel_span", 0.6, 2.0], ["gas_lamp", 0.3, 3.0], ["watt_flywheel", 0.3, 2.0]],
 		# harbor and sea works: a steamship and an ironclad (a galleon beside them for scale), the coaling station, the cable station, the coastal battery
