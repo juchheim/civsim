@@ -1196,7 +1196,7 @@ public sealed partial class LivingEconomyModel
     internal int FixtureCivicBuildKind(int settlementIndex) => (int)(_settlements[settlementIndex].Civic?.BuildKind ?? CivicBuild.None);
     internal static int FixtureCivicKindCount => (int)CivicBuild.Ziggurat + 1;
     /// <summary>The structure kinds this chapter can build: the engine counts only in a Discovery match.</summary>
-    internal int FixtureIronKindCount => DiscoveryChain ? (int)IronStructure.Count : (int)IronStructure.AtmosphericEngine;
+    internal int FixtureIronKindCount => IndustryChain ? (int)IronStructure.Count : DiscoveryChain ? (int)IronStructure.WattEngine : (int)IronStructure.AtmosphericEngine;
     internal Fix64 FixtureWood(int settlementIndex) => _settlements[settlementIndex].Stores[(int)Good.Wood];
     /// <summary>Lays fields until the settlement is at its allowance or the ground runs out (so the planner's field rule is satisfied in a fixture).</summary>
     internal int FixtureFillFields(int settlementIndex)

@@ -119,7 +119,7 @@ public sealed partial class PoliticsSystem
             int[] distances = WalkFrom(_sTile[t]);
             bool inSupply = false;
             for (int s = 0; s < _sCount && !inSupply; s++)
-                if (_sCiv[s] == civ && !_free[s] && distances[_sTile[s]] <= Sieges.SupplyReach(true)) inSupply = true;
+                if (_sCiv[s] == civ && !_free[s] && distances[_sTile[s]] <= SupplyReachOf(civ, s, true)) inSupply = true;
             if (!inSupply) continue;
             if (!haveForce) { force = FieldStrength(civ) * Fix64.FromRatio(6, 10); haveForce = true; }
             Fix64 defence = UnwalledDefenseStrength(t) * Fix64.FromRatio(11, 10);
@@ -135,7 +135,7 @@ public sealed partial class PoliticsSystem
     {
         int[] distances = WalkFrom(_sTile[target]);
         for (int s = 0; s < _sCount; s++)
-            if (_sCiv[s] == civ && !_free[s] && distances[_sTile[s]] <= Sieges.SupplyReach(_economy.FiefChain)) return true;
+            if (_sCiv[s] == civ && !_free[s] && distances[_sTile[s]] <= SupplyReachOf(civ, s, _economy.FiefChain)) return true;
         return false;
     }
 
@@ -324,9 +324,9 @@ public sealed partial class PoliticsSystem
                 StormBreach(i, investment, besiegers);
                 continue;
             }
-            _economy.AdjustCohesion(investment.Settlement, Fix64.FromRatio(-5, 100));
+            _economy.AdjustCohesion(investment.Settlement, WarCohesion(_sCiv[investment.Settlement], Fix64.FromRatio(-5, 100)));
             if ((uint)investment.HomeSettlement < (uint)_sCount)
-                _economy.AdjustCohesion(investment.HomeSettlement, Fix64.FromRatio(-2, 100));
+                _economy.AdjustCohesion(investment.HomeSettlement, WarCohesion(_sCiv[investment.HomeSettlement], Fix64.FromRatio(-2, 100)));
 
             if (result == SiegeResult.Sally)
             {

@@ -186,6 +186,12 @@ public sealed partial class LivingEconomyModel
                 foreach (int slot in alternatives)
                     touchesDiscovery |= slot >= DiscoverySlotBase;
             if (touchesDiscovery && !_discoveryChain) enabled = false;
+            // Recipes that touch rails, dynamite or cement (docs/MVP/41 §5.1) exist only in an Industry match.
+            bool touchesIndustry = output >= IndustrySlotBase;
+            foreach (int[] alternatives in slots)
+                foreach (int slot in alternatives)
+                    touchesIndustry |= slot >= IndustrySlotBase;
+            if (touchesIndustry && !_industryChain) enabled = false;
             if (output == NoSlot || output < (int)Good.Count) enabled = false; // the craft step stocks E3 goods only
             var entry = new CompiledRecipe
             {
@@ -257,12 +263,15 @@ public sealed partial class LivingEconomyModel
             if (BowGoodId((BowGood)g) == goodId) return BowSlot((BowGood)g);
         for (int g = 0; g < (int)DiscoveryGood.Count; g++)
             if (DiscoveryGoodId((DiscoveryGood)g) == goodId) return DiscoverySlot((DiscoveryGood)g);
+        for (int g = 0; g < (int)IndustryGood.Count; g++)
+            if (IndustryGoodId((IndustryGood)g) == goodId) return IndustrySlot((IndustryGood)g);
         return NoSlot;
     }
 
     private static Fix64 Stock(SettlementState s, int slot)
     {
         if (slot < (int)Good.Count) return s.Stores[slot];
+        if (slot >= IndustrySlotBase) return s.IndustryGoods is { Length: > 0 } industry ? industry[slot - IndustrySlotBase] : Fix64.Zero;
         if (slot >= DiscoverySlotBase) return s.DiscoveryGoods is { Length: > 0 } discovery ? discovery[slot - DiscoverySlotBase] : Fix64.Zero;
         if (slot >= BowSlotBase) return s.FiefGoods is { Length: > 0 } bows ? bows[slot - BowSlotBase] : Fix64.Zero;
         if (slot >= FiefSlotBase) return s.Metal is { FiefGoods.Length: > 0 } metal ? metal.FiefGoods[slot - FiefSlotBase] : Fix64.Zero;
@@ -278,6 +287,11 @@ public sealed partial class LivingEconomyModel
         {
             if (slot == (int)Good.Wood && amount < Fix64.Zero) RecordLocalWoodUse(s, -amount, "metal");
             s.Stores[slot] = Fix64.Max(Fix64.Zero, s.Stores[slot] + amount);
+        }
+        else if (slot >= IndustrySlotBase)
+        {
+            Fix64[] industry = s.IndustryGoods ??= new Fix64[(int)IndustryGood.Count];
+            industry[slot - IndustrySlotBase] = Fix64.Max(Fix64.Zero, industry[slot - IndustrySlotBase] + amount);
         }
         else if (slot >= DiscoverySlotBase)
         {
@@ -1004,6 +1018,8 @@ public sealed partial class LivingEconomyModel
             if (id == "forge" && m is not null && m.Forges > 0) return true;
             if (id == "press" && IronWorksCount(s, IronStructure.Press) > 0) return true;
             if (id == "blast_furnace" && FiefChain && IronWorksCount(s, IronStructure.BlastFurnace) > 0) return true;
+            if ((id == "puddling_mill" || id == "bessemer_converter") && IndustryWorksRunning(s, id)) return true;
+            if (id == "gasworks" && GasworksCount(s) > 0) return true;
             if (id == "arsenal" && HasArsenal(s)) return true; // the powder mill is retired (docs/MVP/37): a legacy one no longer runs recipes
             if (id == "monastery" && MonasteryStaffed(s)) return true;
             if (id == "print_shop" && FiefChain && IronWorksCount(s, IronStructure.PrintShop) > 0 && RoleHeads(s.Id).Scribes > 0) return true;
@@ -1077,6 +1093,7 @@ public sealed partial class LivingEconomyModel
                 bool sawing = id == "saw_planks";
                 Fix64 poweredLabor = sawing && IronWorksCount(s, IronStructure.Sawmill) > 0 && Done(s.Civilization, "WOD-09")
                     ? SawmillLaborMult : _civic.MillLabor;
+                if (sawing && SteamSawmillWorking(s)) poweredLabor = SawmillLaborMult / 2; // WOD-11: x2 over the water mill, anywhere there is steam
                 labor *= MillPoweredLaborFactor(s, sawing ? MillPowerJob.Sawing : MillPowerJob.Craft, poweredLabor);
             }
             else if (MillLaborFactor(s) is var millFactor && millFactor != Fix64.One)
@@ -1120,6 +1137,7 @@ public sealed partial class LivingEconomyModel
         // Kits and arms come first; the other goods get what is left of the push cap (docs/MVP/23 §7.3).
         PrimaryWants(s, m, plan, pop, needKits);
         if (DiscoveryChain) EngineCoalWants(s, plan);
+        if (IndustryChain) IndustryWants(s, plan);
         var primaryTerminalUnscaled = (Fix64[])plan.Terminal.Clone();
         SecondaryWants(s, m, plan, pop);
         // Exports are secondary to equipping the supplier's own people. They still use residual chain capacity and are
@@ -1480,7 +1498,7 @@ public sealed partial class LivingEconomyModel
         foreach (string id in new[]
         {
             "G-ARMS1", "G-ARMS2A", "G-ARMS2T", "G-ARMS3", "G-ARMS4", "G-ARMS5",
-            "G-WHEEL", "G-CROSSBOW", "G-LONGBOW", "G-CHARIOT", "G-ENGINE", "G-CANNON", "G-POWDER", "G-MUSKET",
+            "G-WHEEL", "G-CROSSBOW", "G-LONGBOW", "G-CHARIOT", "G-ENGINE", "G-CANNON", "G-POWDER", "G-MUSKET", "G-RIFLE",
         })
             if (SlotOf(id) == outputSlot) return true;
         return false;
@@ -1625,6 +1643,7 @@ public sealed partial class LivingEconomyModel
         if (Done(civ, "MIN-06")) Want(MetalGood.Salt, Fix64.One);
         FiefBowWants(s, m, plan);
         DiscoveryMusketWants(s, plan);
+        IndustryRifleWants(s, plan);
         FiefLearningWants(s, plan);
         // Food, fuel, tools and transport maintenance above keep their normal priority. Military readiness is a
         // secondary target: cover the fighting-age population with ordinary arms, then separately upgrade posts.
@@ -2633,6 +2652,7 @@ public sealed partial class LivingEconomyModel
             inputActual = actual.ToString();
         }
         AddStock(s, recipe.OutputSlot, batches * OutputQuantity(s, recipe));
+        if (IndustryChain && recipe.Def.Id == "distil_coal") AddStock(s, DiscoverySlot(DiscoveryGood.Coke), batches * DistilledCokePerBatch); // the second output (a recipe makes one slot): FIR-13's coke
         SpendLabor(batches * labor, recipe.Def.Order < CraftOrder, ref metalPool, ref craftPool);
         if (wp7Observer is not null && wp7TraceRow is not null && inputActual is not null)
             wp7Observer(wp7TraceRow + " inputActual=" + inputActual);
@@ -2978,11 +2998,13 @@ public sealed partial class LivingEconomyModel
             FiefGood? fiefGood = FiefChain ? FiefOreGood(_world.Deposit(camp.Tile).Kind) : null;
             DiscoveryGood? discoveryGood = DiscoveryChain ? DiscoveryOreGood(_world.Deposit(camp.Tile).Kind) : null;
             if (good is null && fiefGood is null && discoveryGood is null) continue;
+            if (IndustryChain && FiredampStrikes(s, camp, season)) continue; // docs/MVP/41 §5.1: the camp is idle this season and part of its crew is lost
             int goodSlot = good is { } metalGood ? MetalSlot(metalGood) : fiefGood is { } fiefSlotGood ? FiefSlot(fiefSlotGood) : DiscoverySlot(discoveryGood!.Value);
             Fix64 want = plan.Want[goodSlot];
             Fix64 net = want * 2 - Stock(s, goodSlot);
             Fix64 haulDivisor = Done(civ, "TRN-05") ? Fix64.FromInt(5) : Fix64.One;
             if (discoveryGood is not null) haulDivisor = CoalHaulDivisor(s, haulDivisor);
+            if (IndustryChain && RailRunning(s)) haulDivisor = Fix64.Max(haulDivisor, RailHaulDivisor); // docs/MVP/41 §5.2: x20 on everything a linked town hauls
             Fix64 haul = HaulPerLitreTile * camp.Distance / haulDivisor * FiefHorseHaulFactor(s);
             Fix64 idle = Fix64.Zero;
             int crewCount = 0;
@@ -3532,7 +3554,7 @@ public sealed partial class LivingEconomyModel
     private Fix64 MetalFoodStores(SettlementState s)
     {
         if (s.Metal is not { } m) return Fix64.Zero;
-        Fix64 food = m.Goods[(int)MetalGood.Cheese] + m.Goods[(int)MetalGood.Salted] + m.Goods[(int)MetalGood.Milk];
+        Fix64 food = m.Goods[(int)MetalGood.Cheese] + m.Goods[(int)MetalGood.Salted] + m.Goods[(int)MetalGood.Milk] + CannedStock(s); // FOD-11's canned food is a ration a unit
         return food <= Fix64.Zero ? Fix64.Zero : food * FoodValue(Good.DriedFood, s);
     }
 
@@ -3547,6 +3569,11 @@ public sealed partial class LivingEconomyModel
             m.Goods[(int)good] -= take;
             amount -= take * value;
             if (amount <= Fix64.Zero) break;
+        }
+        if (IndustryChain && amount > Fix64.Zero)
+        {
+            Fix64 take = Fix64.Min(amount / value, CannedStock(s));
+            if (take > Fix64.Zero) { AddStock(s, IndustrySlot(IndustryGood.Canned), -take); amount -= take * value; }
         }
         return amount;
     }

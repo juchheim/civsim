@@ -97,7 +97,7 @@ public partial class ResearchRadialMap : Control
     // the era lens: one age full size, the rest thin bands (docs/MVP/research-tree-era-focus-design.md)
     private ResearchEraLens? _lens, _probe;
     private float _lensF, _lensTarget;
-    private bool _lensReady, _snapLens;
+    private bool _lensReady, _snapLens, _openPending;
     // drawn (lensed) positions and edge polylines, rebuilt only when the focus moves
     private float[] _lx = Array.Empty<float>(), _ly = Array.Empty<float>();
     private float[][] _edgeWorld = Array.Empty<float[]>();
@@ -340,12 +340,21 @@ public partial class ResearchRadialMap : Control
             // the first frame: the lens opens on the current age
             _lensReady = true;
             SnapLens(RingFor(focusEra));
+            _openPending = false;
         }
         else
         {
             if (_lensTarget > MaxRing()) FocusRing(MaxRing(), true, false);
+            // An age that opened while the tree was shut (the new-age report's Continue opens it): the lens was left on the age before, so it
+            // goes straight to the new one. Without this the tree opened on Discovery on the first day of Industry.
+            if (_openPending || !IsVisibleInTree())
+            {
+                if (focusEra != previousAge || ViewedEra() != focusEra) SnapLens(RingFor(focusEra));
+                _advanceTimer = -1;
+                _openPending = false;
+            }
             // an age opened while the tree is up: after a beat, slide to it, but only if the player was looking at the age they were in
-            if (previousAge >= 0 && focusEra > previousAge && ViewedEra() == previousAge && IsVisibleInTree())
+            else if (previousAge >= 0 && focusEra > previousAge && ViewedEra() == previousAge)
             {
                 _advanceTimer = 0.6f;
                 _advanceFrom = previousAge;
@@ -545,6 +554,7 @@ public partial class ResearchRadialMap : Control
     public void BeginOpen()
     {
         _snapLens = true;
+        _openPending = true;
         _advanceTimer = -1;
         _lensScrubbing = false;
         if (_lensReady && _currentAge >= 0) SnapLens(RingFor(_currentAge));

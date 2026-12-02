@@ -41,11 +41,33 @@ public sealed partial class LivingEconomyModel
     private const uint SteamSnapshotMagic = 0x4D41_4554; // "TEAM" little-endian
     private const ulong SteamTag = 0x5354_4541_4D45_4E47; // "STEAMENG"
 
-    private int EngineCount(SettlementState s) => DiscoveryChain ? IronWorksCount(s, IronStructure.AtmosphericEngine) : 0;
+    /// <summary>Power units one fired Watt engine delivers in a season (docs/MVP/41 §5.1, e7_power_oracle: 30 units on the 10 L an atmospheric engine burns).</summary>
+    private const int WattUnitsPerEngine = 30;
+
+    /// <summary>Litres of coal a Watt engine burns a season: the same 10 L as an atmospheric engine, so a third of a litre a unit.</summary>
+    private const int WattCoalPerEngine = 10;
+
+    /// <summary>INQ-12 thermodynamics: every engine burns 1/1.4 the coal per unit (docs/MVP/41 §5.1).</summary>
+    private static readonly Fix64 ThermodynamicsCoalFactor = Fix64.FromRatio(5, 7);
+
+    private int AtmosphericCount(SettlementState s) => DiscoveryChain ? IronWorksCount(s, IronStructure.AtmosphericEngine) : 0;
+
+    private int WattCount(SettlementState s) => IndustryChain ? IronWorksCount(s, IronStructure.WattEngine) : 0;
+
+    private int EngineCount(SettlementState s) => AtmosphericCount(s) + WattCount(s);
+
+    /// <summary>Coal a season for these fired engines at full burn: a Watt engine burns 10 L (times INQ-12's factor), an atmospheric engine 10 units at 1 L a unit.</summary>
+    private Fix64 EngineCoalFor(SettlementState s, int atmospheric, int watt)
+    {
+        Fix64 coal = Fix64.FromInt(atmospheric * EngineUnitsPerEngine) * EngineCoalPerUnit;
+        Fix64 wattCoal = Fix64.FromInt(watt * WattCoalPerEngine);
+        if (watt > 0 && Done(s.Civilization, "INQ-12")) wattCoal *= ThermodynamicsCoalFactor;
+        return coal + wattCoal;
+    }
 
     /// <summary>Engineers a town should hold: two per engine once NRG-06 is learned, and only while coal can be had (an engine with no coal idles and takes nobody off other work).</summary>
     private int EngineersWanted(SettlementState s)
-        => DiscoveryChain && Done(s.Civilization, "NRG-06") && CoalObtainable(s) ? EngineCount(s) * EngineersPerEngine : 0;
+        => (DiscoveryChain && Done(s.Civilization, "NRG-06") && CoalObtainable(s) ? EngineCount(s) * EngineersPerEngine : 0) + MillCrewsWanted(s) * MillCrewSize + WireCrewsWanted(s);
 
     private int EngineersHeld(SettlementState s)
     {
@@ -68,9 +90,19 @@ public sealed partial class LivingEconomyModel
         return false;
     }
 
-    /// <summary>Yield factor of a coal seam: one while it is dry or pumped, the flooded share while a deep seam has no pumping engine.</summary>
+    /// <summary>Yield of a pumped deep seam once MIN-11 steam pumping is learned: coal and ore at depth tier 3 yield twice (docs/MVP/41 §5.1, P).</summary>
+    private static readonly Fix64 DeepPumpedYield = Fix64.FromInt(2);
+
+    /// <summary>
+    /// Yield factor of a coal seam: one while it is dry or pumped, the flooded share while a deep seam has no pumping engine, and in an Industry match twice
+    /// that of a dry seam where a deep seam is pumped and MIN-11 is learned (the engine opens the deepest seams to full work).
+    /// </summary>
     private Fix64 FloodedSeamFactor(SettlementState s, int tile)
-        => !s.EnginePumping && _world.Deposit(tile).Depth >= FloodDepth ? FloodedSeamYield : Fix64.One;
+    {
+        if (_world.Deposit(tile).Depth < FloodDepth) return Fix64.One;
+        if (!s.EnginePumping) return FloodedSeamYield;
+        return IndustryChain && Done(s.Civilization, "MIN-11") ? DeepPumpedYield : Fix64.One;
+    }
 
     /// <summary>
     /// The first engine is wanted where a deep coal seam floods or where the town's power budget falls short of its work; a second only where the shortfall
@@ -99,11 +131,26 @@ public sealed partial class LivingEconomyModel
         {
             int staffed = Math.Min(engines, EngineersHeld(s) / EngineersPerEngine);
             int slot = DiscoverySlot(DiscoveryGood.Coal);
-            Fix64 burn = Fix64.Min(Fix64.FromInt(staffed * EngineUnitsPerEngine) * EngineCoalPerUnit, Stock(s, slot));
+            int watt = WattCount(s);
+            Fix64 burn, delivered;
+            if (watt == 0)
+            {
+                burn = Fix64.Min(Fix64.FromInt(staffed * EngineUnitsPerEngine) * EngineCoalPerUnit, Stock(s, slot));
+                delivered = burn / EngineCoalPerUnit;
+            }
+            else
+            {
+                // Industry (docs/MVP/41 §5.1): the Watt engines are fired first. Coal short of the full burn cuts the units in the same proportion.
+                int wattStaffed = Math.Min(watt, staffed), atmosphericStaffed = Math.Min(AtmosphericCount(s), staffed - wattStaffed);
+                Fix64 demand = EngineCoalFor(s, atmosphericStaffed, wattStaffed);
+                Fix64 fullUnits = Fix64.FromInt(atmosphericStaffed * EngineUnitsPerEngine + wattStaffed * WattUnitsPerEngine);
+                burn = Fix64.Min(demand, Stock(s, slot));
+                delivered = demand > Fix64.Zero ? (burn == demand ? fullUnits : fullUnits * burn / demand) : Fix64.Zero;
+            }
             if (burn > Fix64.Zero)
             {
                 AddStock(s, slot, -burn);
-                units = burn / EngineCoalPerUnit;
+                units = delivered;
                 if (units >= Fix64.FromInt(EnginePumpUnits) && HasFloodedCoalCamp(s))
                 {
                     pumping = true;
@@ -121,7 +168,8 @@ public sealed partial class LivingEconomyModel
         int engines = EngineCount(s);
         int slot = DiscoverySlot(DiscoveryGood.Coal);
         Fix64 target = Fix64.Zero;
-        if (engines > 0 && Done(s.Civilization, "NRG-06")) target += Fix64.FromInt(engines * EngineUnitsPerEngine * 2) * EngineCoalPerUnit;
+        if (engines > 0 && Done(s.Civilization, "NRG-06"))
+            target += WattCount(s) == 0 ? Fix64.FromInt(engines * EngineUnitsPerEngine * 2) * EngineCoalPerUnit : EngineCoalFor(s, AtmosphericCount(s), WattCount(s)) * 2;
         target += CoalHeatNeed(s, winter: true) * 2;                // FIR-11 coal firing: two winter seasons of heat coal on hand
         Fix64 have = Stock(s, slot);
         if (target > have) plan.Terminal[slot] += target - have;
@@ -174,7 +222,7 @@ public sealed partial class LivingEconomyModel
             if (index <= previous || index >= _settlements.Count) throw new InvalidDataException("Invalid Discovery steam settlement index.");
             previous = index;
             Fix64 units = Fix64.FromRaw(reader.ReadInt64());
-            if (units < Fix64.Zero || units > Fix64.FromInt(EngineUnitsPerEngine * MaxEnginesPerTown)) throw new InvalidDataException("Invalid Discovery engine output.");
+            if (units < Fix64.Zero || units > Fix64.FromInt((IndustryChain ? WattUnitsPerEngine : EngineUnitsPerEngine) * MaxEnginesPerTown)) throw new InvalidDataException("Invalid Discovery engine output.");
             _settlements[index].EngineUnits = units;
             _settlements[index].EnginePumping = reader.ReadBoolean();
         }
@@ -189,7 +237,9 @@ public sealed partial class LivingEconomyModel
         SettlementState s = _settlements[settlementIndex];
         int engines = EngineCount(s);
         int staffed = Math.Min(engines, EngineersHeld(s) / EngineersPerEngine);
-        return (engines, staffed, s.EngineUnits, s.EnginePumping, Fix64.FromInt(staffed * EngineUnitsPerEngine) * EngineCoalPerUnit);
+        int wattStaffed = Math.Min(WattCount(s), staffed);
+        Fix64 coal = WattCount(s) == 0 ? Fix64.FromInt(staffed * EngineUnitsPerEngine) * EngineCoalPerUnit : EngineCoalFor(s, Math.Min(AtmosphericCount(s), staffed - wattStaffed), wattStaffed);
+        return (engines, staffed, s.EngineUnits, s.EnginePumping, coal);
     }
 
     /// <summary>Tests only: give a settlement's adults the engineer role, then run the engine burn once.</summary>

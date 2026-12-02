@@ -186,10 +186,15 @@ projects:
     name: Steamships
     era: 7
     type: M
-    status: draft
+    status: numeric
     requires: [SEA-12, NRG-07]
     effects:
-      - {kind: prose, text: "Wind-independent: sea speed ×2, schedules reliable."}
+      - {kind: mod, stat: sea_speed, op: mult, value: 2.0, note: "against sail (P)"}
+      - {kind: mod, stat: voyage_weather_risk, op: mult, value: 0.5, note: "the weather part of the voyage loss roll is halved (P)"}
+      - {kind: rule, text: "A steamship is a ship, not a structure (as the galleon is): it is crewed at a harbor, burns coal for each leg and needs a harbor; out of coaling range (SEA-18) it falls back to E6 sail speed."}
+    practice: [{action: sail, share: 100}]
+    flavor: "A ship that does not wait for the wind."
+    moment: "A funnel smokes and a hull leaves the harbor against the breeze."
   - id: SEA-15
     name: Steel Hulls
     era: 8
@@ -206,3 +211,30 @@ projects:
     requires: [SEA-15, TRD-14]
     effects:
       - {kind: prose, text: "Global shipping: trade volume ×5 at minimal cost."}
+  - id: SEA-18
+    name: Coaling Stations
+    era: 7
+    type: S
+    status: numeric
+    cost: 163200
+    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 68000 x S 1.2."
+    requires: [SEA-14, TER-11, MIN-09]
+    effects:
+      - {kind: build, structure: coaling_station}
+      - {kind: rule, text: "A stocked coaling station at a harbor or a colony extends steamship range; beyond it ships sail at E6 speed. Each steamship leg burns coal from the stock (P, docs/MVP/41 §5.2)."}
+    practice: [{action: sail, share: 100}]
+    flavor: "A ship is only as far as its coal."
+    moment: "Baskets of coal are carried up a plank into a black hold."
+  - id: SEA-17
+    name: Ironclad Warships
+    era: 7
+    type: M
+    status: numeric
+    cost: 136000
+    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 68000 x M 1."
+    requires: [SEA-13, SEA-14, MET-14]
+    effects:
+      - {kind: combat, text: "An armored steam warship (a ship, not a structure; steel and wrought-iron plate from a harbor yard): blockades through galleons and is the only ship a coastal battery does not stop; a fixed-ratio row fitted against the force tables (P)."}
+    practice: [{action: naval_blockade, share: 100}]
+    flavor: "Iron over oak, steam under sail."
+    moment: "A grey hull ignores a broadside and rams on."

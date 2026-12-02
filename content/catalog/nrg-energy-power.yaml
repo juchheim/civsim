@@ -84,18 +84,29 @@ projects:
     name: Watt Engine
     era: 7
     type: M
-    status: draft
+    status: numeric
     requires: [NRG-06, MEC-09]
     effects:
-      - {kind: prose, text: "Rotary steam power: factories, mills and ships run anywhere; output ×3 on powered work."}
+      - {kind: build, structure: watt_engine}
+      - {kind: mod, stat: engine_power_units, op: set, value: 30, note: "a Watt engine delivers 30 power units on the 10 L of coal an atmospheric engine burns a season, so one third of a litre a unit and three times the power per litre (P, docs/MVP/41 §5.1; e7_power_oracle Part A)"}
+      - {kind: rule, text: "A Watt engine needs two engineers and coal and works anywhere: it has no pumping-site rule. It draws from the same shared power ledger as water, wind and the atmospheric engine; with no coal or no crew it is idle and shown so. At most two engines a town. KEY-8 prerequisite."}
+    practice: [{action: tend_engine, share: 100}]
+    flavor: "Power that turns instead of nods."
+    moment: "A flywheel spins up and the whole shed hums."
   - id: NRG-08
     name: Electric Generator
     era: 7
     type: D
-    status: draft
+    status: numeric
+    cost: 136000
+    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 68000 x D 1."
     requires: [NRG-07, INQ-11]
     effects:
-      - {kind: prose, text: "Good: Electricity (local). *KEY-8 prerequisite.*"}
+      - {kind: build, structure: generator_house}
+      - {kind: rule, text: "A generator converts steam power units into local electricity at a loss (P: 10 in, 8 out) for arc lights, the telegraph and the night lights of KEY-8; it has no grid, which is E8. It needs an engineer and a running engine. KEY-8 prerequisite."}
+    practice: [{action: tend_engine, share: 100}]
+    flavor: "Motion becomes a current."
+    moment: "A coil spins and a lamp in the window of the works catches."
   - id: NRG-09
     name: Electric Grid
     era: 8

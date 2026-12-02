@@ -122,8 +122,8 @@ public sealed partial class LivingEconomyModel
         Fix64 available = Fix64.FromInt(waterSources) * WaterMillPowerHours +
                           Fix64.FromInt(windSources) * WindmillPowerHours * WindAvailability + SteamPowerHours(s);
         Fix64 grindingDemand = adults * GrindingWorkShare / GrindingMultiplier;
-        bool hasPoweredSawmill = (waterSources > 0 || windSources > 0 || SteamPowerHours(s) > Fix64.Zero) &&
-                                 IronWorksCount(s, IronStructure.Sawmill) > 0 && Done(s.Civilization, "WOD-09");
+        bool hasPoweredSawmill = ((waterSources > 0 || windSources > 0 || SteamPowerHours(s) > Fix64.Zero) &&
+                                 IronWorksCount(s, IronStructure.Sawmill) > 0 && Done(s.Civilization, "WOD-09")) || SteamSawmillWorking(s);
         Fix64 sawingDemand = hasPoweredSawmill ? adults * SawingWorkShare / SawingMultiplier : Fix64.Zero;
         Fix64 craftDemand = adults * PoweredCraftWorkShare / PoweredCraftMultiplier;
 
@@ -242,6 +242,7 @@ public sealed partial class LivingEconomyModel
         if (id == "weave_cloth" && Done(civ, "MEC-07") && HasMill(s))
             labor *= MillPoweredLaborFactor(s, MillPowerJob.Craft, _civic.MillLabor);                        // a fulling mill shares the craft budget
         if (DiscoveryChain && Done(civ, "FIB-12")) labor *= ShuttleAndJennyLaborFactor(s, id);
+        if (IndustryChain) labor /= GasLightFactor(s, r);
         if (FurnaceActive(s, r)) labor *= FurnaceLaborFactor(s);
         // SOC-11 applies to recipes assigned to craft-role labor (order >= CraftOrder); the research stat is
         // a speed factor, so a value above one reduces work required per batch. Metal-chain recipes and kits stay separate.

@@ -7,7 +7,7 @@ namespace CivSim.Game;
 internal static class GameSaveMode
 {
     /// <summary>The chapters that name themselves in labels and details (Bronze and Iron stay unlabelled).</summary>
-    private static bool Labelled(ChapterMode mode) => mode is ChapterMode.Fief or ChapterMode.Discovery;
+    private static bool Labelled(ChapterMode mode) => mode is ChapterMode.Fief or ChapterMode.Discovery or ChapterMode.Industry;
 
     public static bool ShowsRivalCountdown(ChapterMode mode)
         => ChapterRules.For(mode).HasRivalCountdown;
@@ -19,6 +19,7 @@ internal static class GameSaveMode
             ChapterMode.Iron => "Iron mode",
             ChapterMode.Fief => "Faith & Fief",
             ChapterMode.Discovery => "Discovery mode",
+            ChapterMode.Industry => "Industry mode",
             _ => throw new InvalidDataException("Invalid saved chapter mode."),
         };
 
@@ -40,6 +41,7 @@ internal static class GameSaveMode
             ChapterMode.Iron => (byte)ChapterMode.Iron,
             ChapterMode.Fief => (byte)ChapterMode.Fief,
             ChapterMode.Discovery => (byte)ChapterMode.Discovery,
+            ChapterMode.Industry => (byte)ChapterMode.Industry,
             _ => throw new InvalidDataException("Invalid saved chapter mode."),
         };
 
@@ -49,6 +51,7 @@ internal static class GameSaveMode
             (byte)ChapterMode.Iron => ChapterMode.Iron,
             (byte)ChapterMode.Fief => ChapterMode.Fief,
             (byte)ChapterMode.Discovery => ChapterMode.Discovery,
+            (byte)ChapterMode.Industry => ChapterMode.Industry,
             _ => throw new InvalidDataException("Invalid saved chapter mode."),
         };
 

@@ -338,12 +338,15 @@ public partial class Game : Node3D
 
     /// <summary>
     /// New matches play the whole game: every existing age, Discovery (E6) included, ending with the Industrial Revolution (KEY-7). An earlier chapter can still be
-    /// selected explicitly (<c>--chapter=fief|iron|bronze</c>, or <c>--fief-playtest</c>) for inspection and replays; saves and replays keep the chapter they were made in.
+    /// selected explicitly (<c>--chapter=industry|discovery|fief|iron|bronze</c>, or <c>--fief-playtest</c>) for inspection and replays; saves and replays keep the chapter they were made in.
     /// </summary>
     private static CivSim.Sim.Research.ChapterMode ReadChapter()
     {
         foreach (string arg in OS.GetCmdlineUserArgs())
         {
+            // The Industry chapter (E7, docs/MVP/41) is not the default until it is promoted and approved; until then it is for inspection only.
+            if (string.Equals(arg, "--chapter=industry", StringComparison.OrdinalIgnoreCase))
+                return CivSim.Sim.Research.ChapterMode.Industry;
             if (string.Equals(arg, "--discovery-playtest", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(arg, "--chapter=discovery", StringComparison.OrdinalIgnoreCase))
                 return CivSim.Sim.Research.ChapterMode.Discovery;
@@ -1110,6 +1113,7 @@ public partial class Game : Node3D
             ["terraceTiles"] = terraceTiles,
             ["blockades"] = blockades,
             ["viewerCiv"] = frame.ViewerCiv,
+            ["outbreaks"] = Outbreaks(frame),
             ["fiefActive"] = frame.Fief.Active,
             ["discoveryActive"] = frame.Discovery.Active,
             ["discLanes"] = DiscoveryLanes(frame, world),
@@ -1180,6 +1184,22 @@ public partial class Game : Node3D
     internal static void NoteColonyFounded(int tile) => ColonyFoundings.Add((tile, Time.GetTicksMsec()));
 
     /// <summary>The tiles of the foundings still on show: a beached caravel and settlers stand there for a few seconds, then the list empties.</summary>
+    /// <summary>The viewer's sick towns for the map: (tile, strength in permille, flags) a town. Fever is mild, plague worst; the second and last season of one is fainter.</summary>
+    private static int[] Outbreaks(MatchFrame frame)
+    {
+        var list = new List<int>();
+        for (int i = 0; i < frame.SettlementCount; i++)
+        {
+            int packed = frame.SettlementOutbreak[i];
+            int sick = packed & 0x0F;
+            if (sick == 0) continue;
+            int strength = sick switch { 1 => 450, 2 => 600, 3 => 800, _ => 1000 };
+            if ((packed & 0x10) != 0) strength = strength * 7 / 10;
+            list.Add(frame.SettlementTile[i]); list.Add(strength); list.Add(0);
+        }
+        return list.ToArray();
+    }
+
     private static int[] DiscoveryFoundings(MatchFrame frame, WorldView world)
     {
         ulong now = Time.GetTicksMsec();

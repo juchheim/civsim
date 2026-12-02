@@ -250,7 +250,7 @@ public class FiefChapterTests
         Assert.False(asIron.Verify(TestPack.Pack).Ok);
 
         // An unknown mode byte is refused, not guessed.
-        raw[8] = 4; // 3 is the Discovery mode; the next unassigned value is refused
+        raw[8] = 5; // 3 is Discovery and 4 Industry; the next unassigned value is refused
         Assert.Throws<InvalidDataException>(() => MatchReplay.Read(new MemoryStream(raw)));
     }
 

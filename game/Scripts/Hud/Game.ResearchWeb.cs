@@ -743,7 +743,15 @@ public partial class Game
         }
         int selected = project;
         if (selected < 0 && targetSlot >= 0) selected = EffectiveSlotProject(targetSlot);
-        if (selected >= 0 && selected < _current.FocusProjectCount && StateOf(selected) != ProjectState.Hidden) _selectedResearchProject = selected;
+        // The turning point that opened this age belongs to the age before it: selecting it would pull the tree back to that age's ring. Select the new age's cheapest ready project.
+        bool openedAge = !wasOpen && project < 0 && _catalog is not null && _completedWhileClosed >= 0 && _completedWhileClosed < _catalog.Count &&
+            _catalog.Projects[_completedWhileClosed] is { IsKeystone: true } turned && turned.Enters == _current.FocusEra;
+        if (openedAge)
+        {
+            int inAge = FindDefaultResearchProject(_current.FocusEra);
+            _selectedResearchProject = inAge >= 0 ? inAge : _completedWhileClosed;
+        }
+        else if (selected >= 0 && selected < _current.FocusProjectCount && StateOf(selected) != ProjectState.Hidden) _selectedResearchProject = selected;
         else if (!wasOpen && _completedWhileClosed >= 0 && IsKnownToPlayer(_completedWhileClosed)) _selectedResearchProject = _completedWhileClosed;
         else if (_selectedResearchProject < 0 || !IsKnownToPlayer(_selectedResearchProject)) _selectedResearchProject = FindDefaultResearchProject();
         if (!wasOpen) _completedWhileClosed = -1;
@@ -928,7 +936,8 @@ public partial class Game
 
     private int ResolveTargetSlot() => _webTarget >= 0 ? _webTarget : FirstOpenSlot();
 
-    private int FindDefaultResearchProject()
+    /// <summary>The cheapest ready project; with <paramref name="era"/> given, the cheapest ready one of that age (-1 when it has none).</summary>
+    private int FindDefaultResearchProject(int era = -1)
     {
         if (_current is null || _catalog is null) return -1;
         int best = -1;
@@ -937,6 +946,7 @@ public partial class Game
         {
             if (StateOf(p) != ProjectState.Available) continue;
             ProjectDef def = _catalog.Projects[p];
+            if (era >= 0 && def.Era != era) continue;
             double cost = def.Cost.ToDoubleForDisplay() + (int)def.Theme * 0.001;
             if (cost < bestCost) { bestCost = cost; best = p; }
         }

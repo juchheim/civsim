@@ -117,18 +117,26 @@ projects:
     name: Balance of Power
     era: 7
     type: I
-    status: draft
+    status: numeric
     requires: [DIP-09, GOV-12]
     effects:
-      - {kind: prose, text: "AI civilizations coalition against the leader: comeback mechanic for *you* when behind."}
+      - {kind: diplo, text: "Every AI relations drift against whichever civilization leads in Legacy, the human included (symmetric rule, docs/MVP/41 D9)."}
+      - {kind: rule, text: "A coalition forms against the leader, not against the human; if the human leads, it is the human the others lean against."}
+    practice: [{action: meet_strangers, share: 100}]
+    flavor: "Nobody may grow too strong."
+    moment: "A conference seats the powers around one table."
   - id: DIP-11
     name: International Law
     era: 7
     type: I
-    status: draft
+    status: numeric
     requires: [DIP-10, BEL-13]
     effects:
-      - {kind: prose, text: "Rules of war: civilian deaths −50%; war Cohesion cost −."}
+      - {kind: mod, stat: civilian_war_deaths, op: mult, value: 0.5, note: "rules of war (P)"}
+      - {kind: rule, text: "The war Cohesion cost of a town is halved and half of the civilians who would have died in a battle are only wounded (P, seeded)."}
+    practice: [{action: trade, share: 100}]
+    flavor: "War has rules even when it has no mercy."
+    moment: "Delegates sign a convention on the treatment of the wounded."
   - id: DIP-12
     name: International Organizations
     era: 8

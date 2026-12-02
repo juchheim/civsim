@@ -98,6 +98,14 @@ public enum PoliticsEventKind : byte
     PilgrimageCompleted,
     /// <summary>A Fief settlement suffered a crime or dispute incident. Other = -1, A = settlement.</summary>
     FiefLawIncident,
+
+    // ---- Industry (docs/MVP/41 §9; M14 WP-E7-12). Append only. ----
+    /// <summary>The mill hands of a town walked out. Other = -1, A = settlement, B = its run of strikes.</summary>
+    IndustryStrike,
+    /// <summary>Firedamp killed miners at a town's coal camp. Other = -1, A = settlement, B = miners killed.</summary>
+    IndustryFiredamp,
+    /// <summary>A bust year began for the civilization (TRD-12). Other = -1, A = the year.</summary>
+    IndustryBust,
 }
 
 /// <summary>Diagnostic-only mining-camp claim-radius alternatives for frontier projection.</summary>
@@ -431,6 +439,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     public void Step(long tick, ReadOnlySpan<Command> commands)
     {
         _tick = tick;
+        DrainIndustryNotes(); // what the economy noted last tick (a strike began, firedamp): told to the Chronicle (Industry)
         foreach (Command command in commands)
         {
             if (command.Civ >= _civs) continue;
@@ -686,6 +695,8 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         {
             AccrueDominionWithTribute();
             _dip.YearlyDrift();
+            BalanceOfPower(); // DIP-10 (Industry)
+            AnnounceBust();   // TRD-12 (Industry)
         }
         ResolveFiefLawEvents();
         DetectContacts();
@@ -744,8 +755,15 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     {
         int civ = _sCiv[settlement];
         Fix64 cohesion = _economy.SettlementCohesion(settlement);
-        return Fix64.Sqrt(Fix64.FromInt(Math.Max(1, _sPop[settlement]))) * _eraClaimMult[Math.Min(_research.Era(civ), _eraClaimMult.Length - 1)] * cohesion;
+        return Fix64.Sqrt(Fix64.FromInt(Math.Max(1, _sPop[settlement]))) * _eraClaimMult[Math.Min(_research.Era(civ), _eraClaimMult.Length - 1)] * cohesion * CadastreFactor(civ);
     }
+
+    internal Fix64 FixtureEmissionOf(int settlement) => EmissionOf(settlement);
+
+    private static readonly Fix64 CadastreClaim = Fix64.FromRatio(12, 10);
+
+    /// <summary>TER-12 (Industry): a land registry makes every claim 20% stronger. Read from the economy's own project list (a draft row is not "done" for research).</summary>
+    private Fix64 CadastreFactor(int civ) => _economy.IndustryChain && _economy.CivHasProject(civ, "TER-12") ? CadastreClaim : Fix64.One;
 
     private void PlaceCamps()
     {
@@ -917,7 +935,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
                 _economy.SettlementCohesion(donor) - Fix64.Parse("0.05"));
             int era = Math.Min(_research.Era(civ), _eraClaimMult.Length - 1);
             Fix64 parentEmissionAfter = Fix64.Sqrt(Fix64.FromInt(Math.Max(1, donorPopulationAfter))) *
-                _eraClaimMult[era] * parentCohesionAfter;
+                _eraClaimMult[era] * parentCohesionAfter * CadastreFactor(civ);
             Fix64 parentEmissionScale = currentEmission > Fix64.Zero
                 ? parentEmissionAfter / currentEmission : Fix64.Zero;
 
@@ -943,7 +961,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
             Fix64 daughterCohesion = Fix64.Clamp(Fix64.Parse("0.6") +
                 Fix64.FromRatio(6, 1000) * _rules.StartCohesion, Fix64.Parse("0.6"), Fix64.Parse("1.2"));
             Fix64 daughterEmission = Fix64.Sqrt(Fix64.FromInt(daughterPopulation)) *
-                _eraClaimMult[era] * daughterCohesion;
+                _eraClaimMult[era] * daughterCohesion * CadastreFactor(civ);
             if (Done(civ, _bp.Ter05)) daughterEmission *= _rules.ClaimBoost;
             projectedSettlements.Add(new ClaimSource(civ, siteTile, EraRadiusOf(civ), daughterEmission));
 
@@ -1903,6 +1921,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
 
     internal void ApplyCasualties(List<long> dead, List<long> wounded, string conflictKind)
     {
+        if (_economy.IndustryChain) (dead, wounded) = LawOfWar(dead, wounded); // DIP-11: half of the civilians who would have died are wounded
         // whose people fell, so their bows are lost with them (docs/MVP/36 section 5)
         var fallen = new List<(int Settlement, int Dead)>();
         foreach (long id in dead)
@@ -1948,18 +1967,20 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
             int crossbows = war11 ? _economy.GoodStock(settlement, "G-CROSSBOW").FloorToInt() : 0;
             int longbows = war11 ? _economy.GoodStock(settlement, "G-LONGBOW").FloorToInt() : 0;
             int warBows = _research.IsDone(civ, _p.Hnt06) && _research.IsDone(civ, _p.War03) ? _economy.GoodStock(settlement, "G-BOW").FloorToInt() : 0;
-            int muskets = _economy.MusketsAt(settlement);
-            if (muskets + crossbows + longbows + warBows == 0) continue;
+            int muskets = _economy.MusketsAt(settlement), rifles = _economy.RiflesAt(settlement);
+            if (rifles + muskets + crossbows + longbows + warBows == 0) continue;
             var records = new List<LivingEconomyModel.FighterRecord>();
             _economy.ListFightingAge(settlement, records);
             int able = dead;
             foreach (var r in records) if (!r.Wounded) able++;
             int room = able;
+            int ofRifles = Math.Min(rifles, room); room -= ofRifles;
             int ofMuskets = Math.Min(muskets, room); room -= ofMuskets;
             int ofCrossbows = Math.Min(crossbows, room); room -= ofCrossbows;
             int ofLongbows = Math.Min(longbows, room); room -= ofLongbows;
             int ofWarBows = Math.Min(warBows, room);
             Fix64 fallenCount = Fix64.FromInt(dead), all = Fix64.FromInt(able);
+            if (ofRifles > 0) _economy.LoseArms(settlement, "G-RIFLE", fallenCount * Fix64.FromInt(ofRifles) / all);
             if (ofMuskets > 0) _economy.LoseArms(settlement, "G-MUSKET", fallenCount * Fix64.FromInt(ofMuskets) / all);
             if (ofCrossbows > 0) _economy.LoseArms(settlement, "G-CROSSBOW", fallenCount * Fix64.FromInt(ofCrossbows) / all);
             if (ofLongbows > 0) _economy.LoseArms(settlement, "G-LONGBOW", fallenCount * Fix64.FromInt(ofLongbows) / all);
@@ -2092,6 +2113,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         int warBows = _research.IsDone(civ, _p.Hnt06) ? _economy.GoodStock(settlement, "G-BOW").FloorToInt() : 0;
         // WAR-13 (Discovery): a musket, strength 2.8 that ignores shields, arms one levy fighter (docs/MVP/38 §5.6, e6_combat_oracle.py Part 4). The drill then multiplies it.
         int muskets = _economy.MusketsAt(settlement);
+        int rifles = _economy.RiflesAt(settlement); // WAR-14 (Industry): a rifle, strength 3.5, in place of the musket (docs/MVP/41 §5.7, e7_combat_oracle Part 1)
         int soldiersLeft = 0;
         foreach (var r in records) if (r.Soldier && !r.Wounded) soldiersLeft++;
         Fix64 warBowStrength = Fix64.FromRatio(18, 10) * (_research.IsDone(civ, _p.War03) ? Fix64.FromRatio(15, 10) : Fix64.One);
@@ -2132,6 +2154,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
             if (crossbows > 0) choice.Consider(6, Combat.BoltStrength, Fix64.One, levyTraining, bolt: true, levyBow: true);
             if (longbows > 0) choice.Consider(7, Combat.BoltStrength, Fix64.One, levyTraining, levyBow: true);
             if (muskets > 0) choice.Consider(10, Combat.MusketStrength, Fix64.One, levyTraining, bolt: true, levyBow: true);
+            if (rifles > 0) choice.Consider(11, Combat.RifleStrength, Fix64.One, levyTraining, bolt: true, levyBow: true);
             if (warBows > 0) choice.Consider(8, warBowStrength, Fix64.One, regularTraining);
             if (copperArms > 0) choice.Consider(9, Combat.E3WeaponStrength("copper"), Fix64.One, regularTraining);
             weaponStrength = choice.WeaponStrength;
@@ -2151,6 +2174,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
                 case 8: warBows--; issued = issued with { WarBow = issued.WarBow + 1 }; break;
                 case 9: copperArms--; issued = issued with { Copper = issued.Copper + 1 }; break;
                 case 10: muskets--; issued = issued with { Musket = issued.Musket + 1 }; break;
+                case 11: rifles--; issued = issued with { Rifle = issued.Rifle + 1 }; break;
             }
             Fix64 strength;
             if (r.Age >= 45) strength = Fix64.FromRatio(3, 10) * weaponStrength;

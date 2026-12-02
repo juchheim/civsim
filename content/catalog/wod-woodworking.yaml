@@ -133,10 +133,15 @@ projects:
     name: Steam Sawmill
     era: 7
     type: S
-    status: draft
+    status: numeric
     requires: [WOD-09, NRG-07]
     effects:
-      - {kind: prose, text: "Sawmill anywhere; ▸ Saw ×2 over water mill."}
+      - {kind: build, structure: steam_sawmill}
+      - {kind: mod, stat: saw_output, op: mult, value: 2.0, note: "against the water mill, and it works away from a river (P)"}
+      - {kind: rule, text: "A steam sawmill is a staffed, powered works that saws timber anywhere an engine stands; it soots its tile."}
+    practice: [{action: chop, share: 100}]
+    flavor: "The saw no longer waits for the river."
+    moment: "A steam saw bites through a log in a breath."
   - id: WOD-12
     name: "Plywood & Engineered Lumber"
     era: 8

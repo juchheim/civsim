@@ -76,3 +76,17 @@ recipes:
   - {id: make_chronometer, name: Make a chronometer, unlocked_by: [WAY-10], structure: [forge], inputs: {G-PARTS: 3, G-STEEL: 0.2}, outputs: {G-CHRONOMETER: 1}, labor: 6, order: 83, practice: craft}
   - {id: make_telescope, name: Make a telescope, unlocked_by: [INQ-07], inputs: {G-PLATEGLASS: 1, G-PARTS: 1, G-WOOD: 0.2}, outputs: {G-TELESCOPE: 1}, labor: 2, order: 84, practice: craft}
   - {id: make_musket, name: Make a musket, unlocked_by: [WAR-13], structure: [forge], inputs: {G-WOOD: 0.5, "G-WROUGHT|G-IRON": 0.4, G-CORD: 0.1}, outputs: {G-MUSKET: 1}, labor: 0.8, order: 66, practice: craft, note: "powder and shot folded into the weapon (docs/MVP/36 §2); a Discovery levy arm (docs/MVP/38 §5.6)"}
+  # E7 Industry recipes (docs/MVP/41 §5); provisional.
+  - {id: puddle_iron, name: Puddle wrought iron, unlocked_by: [MET-14], structure: [puddling_mill], inputs: {G-IRON: 1.2, G-COAL: 0.8}, outputs: {G-WROUGHT: 1}, labor: 1.0, order: 85, practice: roll_iron}
+  - {id: roll_rails, name: Roll rails, unlocked_by: [MET-14], structure: [puddling_mill], inputs: {G-WROUGHT: 1.2}, outputs: {G-RAIL: 1}, labor: 0.8, order: 86, practice: roll_iron}
+  - {id: bessemer_steel, name: Blow Bessemer steel, unlocked_by: [MET-15], structure: [bessemer_converter], inputs: {G-IRON: 1.1, G-COAL: 0.6}, outputs: {G-STEEL: 1}, labor: 0.5, order: 87, practice: smelt}
+  - {id: make_cement, name: Burn Portland cement, unlocked_by: [CHM-09], structure: [kiln], inputs: {G-LIME: 2, G-CLAY: 1, G-COAL: 1}, outputs: {G-CEMENT: 3}, labor: 0.5, order: 88, practice: craft}
+  - {id: make_dynamite, name: Make dynamite, unlocked_by: [CHM-11], inputs: {G-ACID: 1, G-OIL: 1, G-CLAY: 0.5}, outputs: {G-DYNAMITE: 2}, labor: 0.4, order: 89, practice: craft}
+  - {id: distil_coal, name: Distil coal gas and tar, unlocked_by: [FIR-13], structure: [gasworks], inputs: {G-COAL: 3}, outputs: {G-COALTAR: 0.4, G-COKE: 2}, labor: 0.4, order: 90, practice: tend_fire, note: "the gas lights the city and is not stored (docs/MVP/41 §5.3)"}
+  - {id: dye_cloth_syn, name: Dye cloth with synthetic dye, unlocked_by: [CHM-10], inputs: {G-CLOTH: 1, G-SYNDYE: 0.5}, outputs: {G-DYEDCLOTH: 1}, labor: 0.2, order: 92, practice: craft, note: "dyed cloth is a luxury that sells for more (CHM-10, docs/MVP/41 §5.3)"}
+  - {id: make_syndye, name: Make synthetic dye, unlocked_by: [CHM-10], inputs: {G-COALTAR: 1, G-ACID: 0.5, G-ALKALI: 0.5}, outputs: {G-SYNDYE: 2}, labor: 0.3, order: 91, practice: craft}
+  - {id: make_fertilizer, name: Make superphosphate, unlocked_by: [AGR-18], inputs: {G-BONE: 2, G-ACID: 1}, outputs: {G-FERT: 3}, labor: 0.3, order: 92, practice: craft}
+  - {id: can_food, name: Can food, unlocked_by: [FOD-11], inputs: {"G-MEAT|G-FISH|G-PLANT": 4, G-STEEL: 0.05, G-COAL: 0.2}, outputs: {G-CANNED: 4}, labor: 0.3, order: 93, practice: preserve}
+  - {id: make_cable, name: Make submarine cable, unlocked_by: [COM-19], inputs: {G-COPPER: 1, G-TAR: 0.5, G-WROUGHT: 0.5}, outputs: {G-CABLE: 1}, labor: 1.0, order: 94, practice: craft}
+  - {id: make_microscope, name: Make a microscope, unlocked_by: [CER-12], inputs: {G-PLATEGLASS: 0.5, G-PARTS: 1, G-BRONZE: 0.2}, outputs: {G-MICROSCOPE: 1}, labor: 2, order: 95, practice: craft}
+  - {id: make_rifle, name: Make a rifle, unlocked_by: [WAR-14], structure: [forge], inputs: {G-STEEL: 0.4, G-WOOD: 0.5, G-PARTS: 0.2}, outputs: {G-RIFLE: 1}, labor: 0.8, order: 96, practice: craft, note: "powder, cap and shot folded into the weapon (docs/MVP/41 §5.7)"}

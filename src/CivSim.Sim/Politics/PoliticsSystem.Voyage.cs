@@ -114,6 +114,7 @@ public sealed partial class PoliticsSystem
     private int Travel(int civ, int from, int to)
     {
         int walk = WalkFrom(from)[to];
+        if (walk != int.MaxValue && _economy.IndustryChain) return RailMarch(civ, from, to, walk); // TRN-12: along a running line armies and parties march x5
         if (walk != int.MaxValue || !CanSail(civ)) return walk;
         int cost = SailFrom(civ, from)[to];
         if (cost == int.MaxValue) return int.MaxValue;
@@ -127,11 +128,31 @@ public sealed partial class PoliticsSystem
             if (_sea11 >= 0 && _research.IsDone(civ, _sea11)) { distanceNumerator *= 10; distanceDenominator *= 14; }
             // TRD-10 (Discovery): a joint-stock venture, with several harbor towns pooling their goods into one voyage ledger, sails x1.5 faster (the row's venture_speed).
             if (_economy.DiscoveryChain && _trd10 >= 0 && _economy.JointStockOpen(civ)) { distanceNumerator *= 2; distanceDenominator *= 3; }
+            // SEA-14 (Industry): between two coaling points a steamship sails twice as fast (docs/MVP/41 §5.2); out of steam range the route keeps the Discovery speed.
+            if (_economy.IndustryChain && SteamRoute(civ, from, to)) distanceDenominator *= 2;
             if (distanceNumerator != distanceDenominator)
                 sailingTiles = Math.Max(1, (int)(((long)sailingTiles * distanceNumerator + distanceDenominator - 1) / distanceDenominator));
         }
         return sailingTiles;
     }
+
+    /// <summary>The settlement of this civilization on a tile that is a coaling point (SEA-14, Industry only), or false.</summary>
+    private bool CoalingPointAt(int civ, int tile)
+    {
+        for (int s = 0; s < _sCount; s++)
+            if (_sCiv[s] == civ && _sTile[s] == tile && !_free[s] && _economy.CoalingPoint(s)) return true;
+        return false;
+    }
+
+    /// <summary>A sea route both of whose ends are coaling points of the civilization, whose settlements hold SEA-14: a steam route (Industry only).</summary>
+    private bool SteamRoute(int civ, int fromTile, int toTile)
+        => _economy.IndustryChain && (uint)civ < (uint)_civs && CoalingPointAt(civ, fromTile) && CoalingPointAt(civ, toTile); // SEA-14 is part of what makes a settlement a coaling point
+
+    /// <summary>Steam halves the weather loss of a sea route (the typed row's voyage_weather_risk x0.5; the sim does not split weather from other loss, so the whole sea-tile risk is halved, P).</summary>
+    private int SteamRisk(int civ, int fromTile, int toTile, int risk) => SteamRoute(civ, fromTile, toTile) ? risk / 2 : risk;
+
+    internal bool FixtureSteamRoute(int civ, int fromTile, int toTile) => SteamRoute(civ, fromTile, toTile);
+    internal int FixtureSteamRisk(int civ, int fromTile, int toTile, int risk) => SteamRisk(civ, fromTile, toTile, risk);
 
     /// <summary>Whether people of <paramref name="civ"/> can get from one tile to another at all.</summary>
     public bool CanReach(int civ, int fromTile, int toTile) => Travel(civ, fromTile, toTile) != int.MaxValue;
@@ -213,7 +234,7 @@ public sealed partial class PoliticsSystem
     public int VoyageRiskPermille(int civ, int fromTile, int toTile)
     {
         int sea = SeaRoute(civ, fromTile, toTile, out int deep);
-        return VoyageRiskForSeaTiles(civ, sea, deep);
+        return SteamRisk(civ, fromTile, toTile, VoyageRiskForSeaTiles(civ, sea, deep));
     }
 
     /// <summary>Base open-sea risk, with Fief's WAY-08 navigation reducing ship-loss risk by half.</summary>
@@ -261,7 +282,7 @@ public sealed partial class PoliticsSystem
         int from = _sTile[e.FromSettlement], to = _sTile[e.ToSettlement];
         int sea = SeaRoute(e.Civ, from, to, out int deep);
         if (sea <= 0) return false;
-        int risk = VoyageRiskForSeaTiles(e.Civ, sea, deep);
+        int risk = SteamRisk(e.Civ, from, to, VoyageRiskForSeaTiles(e.Civ, sea, deep));
         // SEA-13: a trade fleet under escort of a crewed galleon at its home harbor loses 40% less (convoy_loss x0.6, Discovery only).
         if (e.Kind == ExpeditionKind.Caravan) risk = ConvoyRisk(risk, e.FromSettlement);
         ulong entity = (ulong)(e.FromSettlement * 4099L + e.ToSettlement * 7L + (int)e.Kind);
@@ -340,7 +361,7 @@ public sealed partial class PoliticsSystem
     {
         int sea = SeaRoute(civ, fromTile, toTile, out int deep);
         if (sea <= 0) return false;
-        int risk = VoyageRiskForSeaTiles(civ, sea, deep);
+        int risk = SteamRisk(civ, fromTile, toTile, VoyageRiskForSeaTiles(civ, sea, deep));
         ulong entity = (ulong)(fromTile * 8191L + toTile) * 31UL + 4UL;
         if (!RollVoyageLost(risk, entity, season, civ)) return false;
         _events.Add(new PoliticsEvent(_economy.Tick, (byte)civ, PoliticsEventKind.VoyageLost, -1, sea, 4, WreckTile(civ, fromTile, toTile)));

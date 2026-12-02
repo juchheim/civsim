@@ -22,13 +22,21 @@ internal static class DiscoveryMatchCommand
 {
     private static readonly EconomyArchetype[] Archetypes = { EconomyArchetype.Builder, EconomyArchetype.Grower, EconomyArchetype.Warlord, EconomyArchetype.Sage };
     private static readonly string[] Structures =
-        { "atmospheric_engine", "coke_oven", "navigation_canal", "galleon", "factory", "exchange_house", "bastion_fort", "harbor", "castle", "concentric_castle", "hospital", "botanical_garden", "learned_society", "renaissance_palace", "academy", "university" };
+        { "atmospheric_engine", "coke_oven", "navigation_canal", "galleon", "factory", "exchange_house", "bastion_fort", "harbor", "castle", "concentric_castle", "hospital", "botanical_garden", "learned_society", "renaissance_palace", "academy", "university",
+          // The Industry chapter (WP-E7-11): the answers the AI should be building.
+          "watt_engine", "puddling_mill", "bessemer_converter", "steam_sawmill", "generator_house", "railway", "telegraph_line", "cable_station", "coaling_station", "terrace_block", "gasworks", "sewer_system", "waterworks", "polytechnic", "museum", "great_exhibition_hall", "coastal_battery", "ironclad" };
 
     /// <summary>Diagnostic: the civilization whose settlements, population and research are printed every eight seasons (-1 = off). Reads only.</summary>
     private static int _traceCiv = -1;
 
     /// <summary>Diagnostic: civilization 0 is run by the hands-off Council (what a human gets when they only set research) instead of the stock AI. Off by default.</summary>
     private static bool _councilCiv0;
+
+    /// <summary>Diagnostic (WP-E7-14): the Industry sample's acceptance readout (deaths by cause and the pollution share, strikes, busts, secessions, coal, land, figures, tick time). Reads only.</summary>
+    private static bool _e7Stats, _tickTimes;
+    private static readonly List<(double Ms, long Tick)> SlowTicks = new();
+    private static readonly double[] MsByOffset = new double[150];
+    private static long _timedTicks;
 
     public static int Run(string[] args)
     {
@@ -50,10 +58,12 @@ internal static class DiscoveryMatchCommand
                 case "--minutes": minutes = int.Parse(args[++i]); break;
                 case "--grant-e5": grantE5 = true; break;
                 case "--grant-e6": grantE6 = true; break;
-                case "--mode": rules = args[++i] == "fief" ? ChapterRules.Fief : ChapterRules.Discovery; break;
+                case "--mode": rules = args[++i] switch { "fief" => ChapterRules.Fief, "industry" => ChapterRules.Industry, _ => ChapterRules.Discovery }; break;
                 case "--resume-at": resumeAt = int.Parse(args[++i]); break;
                 case "--trace-civ": _traceCiv = int.Parse(args[++i]); break;
                 case "--council-civ0": _councilCiv0 = true; break;
+                case "--e7-stats": _e7Stats = true; break;
+                case "--tick-times": _tickTimes = true; break;
                 default: Console.Error.WriteLine($"Unknown option '{args[i]}'."); return 2;
             }
         }
@@ -64,6 +74,47 @@ internal static class DiscoveryMatchCommand
     }
 
     /// <summary>Diagnostic: the first tiles whose forage stock differs, with the per-tile state that regrowth reads (read through reflection; nothing is written).</summary>
+    /// <summary>
+    /// Blunder telemetry for the Industry chapter (WP-E7-11, N-T8): for each civilization and each E7 structure, how many of its towns can build it now, and why the rest cannot
+    /// (the first closed gate, counted). A structure a civilization has researched and no town can build for a reason that no town can lift is a blunder or a missing want.
+    /// </summary>
+    private static void PrintIndustryTelemetry(MatchModel match, int civs)
+    {
+        string[] names = { "watt_engine", "puddling_mill", "bessemer_converter", "steam_sawmill", "generator_house", "railway", "telegraph_line", "cable_station", "coaling_station",
+            "terrace_block", "gasworks", "sewer_system", "waterworks", "polytechnic", "museum", "great_exhibition_hall", "coastal_battery", "ironclad" };
+        string[] projects = { "NRG-07", "MET-14", "MET-15", "WOD-11", "NRG-08", "TRN-12", "COM-12", "COM-19", "SEA-18", "BLD-18", "FIR-13", "MED-12", "MED-16", "LRN-15", "ART-11", "BLD-17", "DEF-11", "SEA-17" };
+        for (int c = 0; c < civs; c++)
+        {
+            Console.WriteLine($"  e7 civ{c}:");
+            for (int n = 0; n < names.Length; n++)
+            {
+                var why = new SortedDictionary<string, int>(StringComparer.Ordinal);
+                int towns = 0, built = 0;
+                bool learned = match.Economy.CivHasProject(c, projects[n]);
+                for (int s = 0; s < match.Economy.SettlementCount; s++)
+                {
+                    if (match.Economy.SettlementLite(s).Civilization != c) continue;
+                    towns++;
+                    BuildGate g = match.Economy.FixtureIronGate(s, names[n], true);
+                    if (g.Open)
+                    {
+                        why["open"] = why.GetValueOrDefault("open") + 1;
+                        (int building, int permille) = match.Economy.IronBuildAt(s);       // what the town is busy with instead: a late kind waits behind it
+                        string doing = "open:" + (building < 0 ? "idle" : LivingEconomyModel.IronWorkId(building));
+                        why[doing] = why.GetValueOrDefault(doing) + 1;
+                        continue;
+                    }
+                    string key = g.Why.ToString();
+                    why[key] = why.GetValueOrDefault(key) + 1;
+                }
+                int kind = Enumerable.Range(0, LivingEconomyModel.IronWorkKindCount).First(k => LivingEconomyModel.IronWorkId(k) == names[n]);
+                for (int s = 0; s < match.Economy.SettlementCount; s++)
+                    if (match.Economy.SettlementLite(s).Civilization == c) built += match.Economy.IronWorkAt(s, kind);
+                Console.WriteLine($"    {names[n],-22} learned={learned,-5} built={built,-3} towns={towns,-3} | " + string.Join(" ", why.Select(kv => $"{kv.Key}={kv.Value}")));
+            }
+        }
+    }
+
     private static void TileDiff(LivingEconomyModel a, LivingEconomyModel b)
     {
         const System.Reflection.BindingFlags F = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
@@ -169,10 +220,13 @@ internal static class DiscoveryMatchCommand
         int key5 = research.Catalog.IndexOf("KEY-5"), key6 = research.Catalog.IndexOf("KEY-6"), key7 = research.Catalog.IndexOf("KEY-7");
         var grantedE5 = new bool[civs];
         var grantedE6 = new bool[civs];
-        var seasonOf = new int[civs, 3];
-        for (int c = 0; c < civs; c++) for (int k = 0; k < 3; k++) seasonOf[c, k] = -1;
-        int[] keys = { key5, key6, key7 };
+        var seasonOf = new int[civs, 4];
+        for (int c = 0; c < civs; c++) for (int k = 0; k < 4; k++) seasonOf[c, k] = -1;
+        int key8 = research.Catalog.IndexOf("KEY-8");
+        int[] keys = { key5, key6, key7, key8 };
         long limit = minutes * 600L;
+        var e7 = new E7SampleStats(civs);
+        var clock = System.Diagnostics.Stopwatch.StartNew();
         MatchEnd end = match.EndOfMatch();
         while (runner.Tick < limit && !end.IsOver(runner.Tick))
         {
@@ -214,6 +268,20 @@ internal static class DiscoveryMatchCommand
                         } }
                 }
             }
+            else if (_tickTimes)
+            {
+                for (int t = 0; t < 150; t++)
+                {
+                    long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+                    runner.Advance(1);
+                    double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+                    MsByOffset[(int)(runner.Tick % 150)] += ms;
+                    _timedTicks++;
+                    if (ms > 4) { SlowTicks.Add((ms, runner.Tick)); }
+                    if (_e7Stats) e7.Observe(match);
+                }
+            }
+            else if (_e7Stats) { for (int t = 0; t < 150; t++) { runner.Advance(1); twinRunner?.Advance(1); e7.Observe(match); } }
             else { runner.Advance(150); twinRunner?.Advance(150); }
             if (twin is not null && !diverged && twin.ComputeChecksum() != match.ComputeChecksum()) { diverged = true; Console.WriteLine($"  first divergence after tick {runner.Tick}: {Parts(match)} vs {Parts(twin)}"); }
             if (resumeAt > 0 && twin is null && runner.Tick >= resumeTick)
@@ -271,7 +339,7 @@ internal static class DiscoveryMatchCommand
                 Console.WriteLine($"  trace s{season} civ{_traceCiv}: figures={figs} grown={grown} towns={towns} freefolk={free} people={people} food={food.ToDoubleForDisplay():F0} done={research.DoneCount(_traceCiv)} era={research.Era(_traceCiv)} insight/yr={research.InsightPerYear(_traceCiv).ToDoubleForDisplay():F1}{cohesion}");
             }
             for (int c = 0; c < civs; c++)
-                for (int k = 0; k < 3; k++)
+                for (int k = 0; k < 4; k++)
                     if (seasonOf[c, k] < 0 && keys[k] >= 0 && research.IsDone(c, keys[k])) seasonOf[c, k] = season;
             end = match.EndOfMatch();
         }
@@ -279,9 +347,21 @@ internal static class DiscoveryMatchCommand
             foreach (PoliticsEvent e in match.Politics.Events)
                 if (e.Civ == _traceCiv || e.Other == _traceCiv) Console.WriteLine($"  event s{e.Tick / 150} civ{e.Civ} {e.Kind} other={e.Other} a={e.A} b={e.B}");
         if (twin is not null) Console.WriteLine($"  resume check: {(twin.ComputeChecksum() == match.ComputeChecksum() ? "IDENTICAL" : "DIVERGED")} at tick {runner.Tick}: {match.ComputeChecksum():x16} vs {twin.ComputeChecksum():x16}");
+        if (_e7Stats) e7.Print(match, civs, runner.Tick, clock.Elapsed.TotalMilliseconds);
+        if (_tickTimes)
+        {
+            double total = 0; foreach (double v in MsByOffset) total += v;
+            Console.WriteLine($"  tick times: {_timedTicks:N0} ticks, mean {total / Math.Max(1, _timedTicks):F2} ms, {SlowTicks.Count:N0} over 4 ms");
+            SlowTicks.Sort((a, b) => b.Ms.CompareTo(a.Ms));
+            for (int i = 0; i < Math.Min(12, SlowTicks.Count); i++) Console.WriteLine($"    {SlowTicks[i].Ms,8:F1} ms at tick {SlowTicks[i].Tick} (offset {SlowTicks[i].Tick % 150})");
+            var byOffset = new List<(double Ms, int Off)>();
+            for (int o = 0; o < 150; o++) byOffset.Add((MsByOffset[o], o));
+            byOffset.Sort((a, b) => b.Ms.CompareTo(a.Ms));
+            Console.WriteLine("    heaviest season offsets (sum over run): " + string.Join(", ", byOffset.Take(6).Select(x => $"{x.Off}:{x.Ms:F0}ms")));
+        }
         Console.WriteLine($"seed={seed} ticks={runner.Tick} over={end.IsOver(runner.Tick)} reason={end.Reason} winner={end.Civ} final={match.ComputeChecksum():x16}");
         for (int c = 0; c < civs; c++)
-            Console.WriteLine($"  civ{c} {Archetypes[c]}: KEY-5 s{seasonOf[c, 0]} KEY-6 s{seasonOf[c, 1]} KEY-7 s{seasonOf[c, 2]} projects={research.Catalog.Projects.Count(p => research.IsDone(c, p.Index))} era={research.Era(c)} insight/yr={research.InsightPerYear(c)} KEY-6 progress={research.Progress(c, key6)} of {research.EffectiveCost(c, key6)}");
+            Console.WriteLine($"  civ{c} {Archetypes[c]}: KEY-5 s{seasonOf[c, 0]} KEY-6 s{seasonOf[c, 1]} KEY-7 s{seasonOf[c, 2]} KEY-8 s{seasonOf[c, 3]} projects={research.Catalog.Projects.Count(p => research.IsDone(c, p.Index))} era={research.Era(c)} insight/yr={research.InsightPerYear(c)} KEY-6 progress={research.Progress(c, key6)} of {research.EffectiveCost(c, key6)}");
         var kinds = Structures.Select(name => Array.FindIndex(Enumerable.Range(0, LivingEconomyModel.IronWorkKindCount).ToArray(), k => LivingEconomyModel.IronWorkId(k) == name)).ToArray();
         var totals = new int[Structures.Length];
         var perCiv = new int[civs, Structures.Length];
@@ -323,6 +403,7 @@ internal static class DiscoveryMatchCommand
                 $"ore reach cu={match.Economy.CivHasOreSource(c, DepositKind.CopperOre)} as={match.Economy.CivHasOreSource(c, DepositKind.ArsenicalCopper)} tin={match.Economy.CivHasOreSource(c, DepositKind.Tin)} iron={match.Economy.CivHasOreSource(c, DepositKind.Iron)} coal={match.Economy.CivHasOreSource(c, DepositKind.Coal)} | " +
                 $"cast so far: kits8={ms.Kits8.ToDoubleForDisplay():F0} kits9={ms.Kits9.ToDoubleForDisplay():F0} kits10={ms.Kits10.ToDoubleForDisplay():F0} armsCast={ms.ArmsCast.ToDoubleForDisplay():F0} tinMade={ms.Tin.ToDoubleForDisplay():F0}");
         }
+        if (rules.IsIndustry) PrintIndustryTelemetry(match, civs);
         var musketsOf = new int[civs];
         for (int s = 0; s < settlements; s++)
         {

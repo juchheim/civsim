@@ -119,26 +119,42 @@ projects:
     name: "Inoculation & Vaccination"
     era: 7
     type: M
-    status: draft
+    status: numeric
     requires: [MED-09, LRN-09]
     effects:
-      - {kind: prose, text: "Smallpox-type epidemics −80%."}
+      - {kind: hazard, cause: epidemic, mult: 0.8, scope: pox_class, note: "pox-class outbreaks -80% in a vaccinated settlement (P)"}
+      - {kind: rule, text: "Inoculation and vaccination cut smallpox-type epidemics by 80%; other disease is unchanged."}
+    practice: [{action: heal, share: 100}]
+    flavor: "A small scratch against a great plague."
+    moment: "A physician draws lymph from a cowpox sore."
   - id: MED-11
     name: Germ Theory
     era: 7
     type: D
-    status: draft
+    status: numeric
     requires: [MED-10, CER-12]
     effects:
-      - {kind: prose, text: "Understanding contagion: all disease −30%; enables sanitation and antiseptics. *KEY-8 prerequisite.*"}
+      - {kind: hazard, cause: endemic, mult: 0.7, note: "all disease -30%, under the one stacking cap (P)"}
+      - {kind: hazard, cause: epidemic, mult: 0.7}
+      - {kind: rule, text: "Understanding contagion: all disease -30% and it enables sanitation and antiseptics. Disease effects stack under one cap so no town reaches zero. KEY-8 prerequisite."}
+    practice: [{action: heal, share: 100}]
+    flavor: "The enemy has a name, and it is small."
+    moment: "A lens shows a drop of water full of living things."
   - id: MED-12
     name: "Sanitation & Sewers"
     era: 7
     type: S
-    status: draft
+    status: numeric
+    cost: 163200
+    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 68000 x S 1.2."
     requires: [MED-11, BLD-13]
     effects:
-      - {kind: prose, text: "Build: Sewer system. Density disease −60%; city caps +50%."}
+      - {kind: build, structure: sewer_system}
+      - {kind: sanitation, value: 0.6, note: "density disease -60% in a sewered town (P)"}
+      - {kind: cap, cap: housing, mult: 1.5, take: 0.8, note: "city caps x1.5 (doc 09 §5 target 1.5^0.8)"}
+    practice: [{action: heal, share: 100}]
+    flavor: "A town that carries its waste away lives longer."
+    moment: "A trench is roofed over and the street stops smelling."
   - id: MED-13
     name: Antibiotics
     era: 8
@@ -163,3 +179,16 @@ projects:
     requires: [MED-14, INQ-20, MEC-15]
     effects:
       - {kind: prose, text: "Lifespan +8 years; elder Insight ×1.25."}
+  - id: MED-16
+    name: "Waterworks & Public Health Boards"
+    era: 7
+    type: S
+    status: numeric
+    requires: [NUM-12, MED-09]
+    effects:
+      - {kind: build, structure: waterworks}
+      - {kind: hazard, cause: endemic, mult: 0.6, scope: waterborne_and_crowding, note: "waterborne and crowding disease -40% in the pump house town; stacks with sewers to a cap (P)"}
+      - {kind: rule, text: "A powered, staffed pump house brings clean water to a town; without power or staff it has no effect."}
+    practice: [{action: heal, share: 100}]
+    flavor: "Clean water from a clean source."
+    moment: "A handle is thrown and clean water runs in the street."

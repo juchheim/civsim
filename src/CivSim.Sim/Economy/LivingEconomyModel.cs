@@ -381,6 +381,8 @@ public sealed partial class LivingEconomyModel : ISimModel
         public Fix64[]? FiefGoods;
         /// <summary>Discovery chapter's coal and coke (docs/MVP/38); null until one is stocked, and never set outside a Discovery match.</summary>
         public Fix64[]? DiscoveryGoods;
+        /// <summary>Industry chapter's rails, dynamite and cement (docs/MVP/41 §5.1); null until one is stocked, and never set outside an Industry match.</summary>
+        public Fix64[]? IndustryGoods;
         /// <summary>Power units this town's atmospheric engines delivered to the shared ledger in the latest season, after pumping (docs/MVP/38 §5.1); zero outside Discovery.</summary>
         public Fix64 EngineUnits;
         /// <summary>Whether the engines drained this town's flooded coal seams in the latest season.</summary>
@@ -619,9 +621,10 @@ public sealed partial class LivingEconomyModel : ISimModel
         // run only after this constructor returns and would otherwise leave Fief deposits empty.
         // Keep the signed-off Iron initialization order unchanged; Fief needs its containing chain
         // active from initialization because its additional ores/state are seeded at construction.
-        _ironChain = contentFingerprintMode is ChapterMode.Fief or ChapterMode.Discovery;
-        _fiefChain = contentFingerprintMode is ChapterMode.Fief or ChapterMode.Discovery;
-        _discoveryChain = contentFingerprintMode == ChapterMode.Discovery;
+        _ironChain = contentFingerprintMode is ChapterMode.Fief or ChapterMode.Discovery or ChapterMode.Industry;
+        _fiefChain = contentFingerprintMode is ChapterMode.Fief or ChapterMode.Discovery or ChapterMode.Industry;
+        _discoveryChain = contentFingerprintMode is ChapterMode.Discovery or ChapterMode.Industry;
+        _industryChain = contentFingerprintMode == ChapterMode.Industry;
         _methodEffectsByAction = BuildMethodEffectsByAction(content);
         _world = world;
         _archetypes = new EconomyArchetype[world.CivilizationCount];
@@ -1332,6 +1335,7 @@ public sealed partial class LivingEconomyModel : ISimModel
         ShareMilitaryProductionInputs(season + 1);
 
         CompactPendingDeaths();
+        _firedampVictims.Clear();
         if (!_holdPopulation && season % 4 == 3) AgePopulationByOneYear(firstFigureIdBornThisSeason);
         if (_bronzeActive) CivicSeasonEnd(season);
         _deadwoodUsed = null;
@@ -1383,6 +1387,7 @@ public sealed partial class LivingEconomyModel : ISimModel
                     input.InitialHerdFood + herdGrowth);
             }
             if (DiscoveryChain) DecaySoot(tile);
+            if (IndustryChain) DecayPollution(tile);
             Fix64 woodBeforeRegrowth = _woodStock[tile];
             _woodStock[tile] = Fix64.Min(_woodStock[tile] + WoodRegrowth(tile, input.WoodGrowthPerYear / 4), input.InitialWood);
             RecordB13WoodRegrowth(tile, _woodStock[tile] - woodBeforeRegrowth);
@@ -1915,7 +1920,9 @@ public sealed partial class LivingEconomyModel : ISimModel
         totalWork -= careWork;
         Fix64 staffWork = settlement.Civic is not null ? StaffRoles(settlement) : Fix64.Zero;
         totalWork -= staffWork;
+        if (IndustryChain) RollStrike(settlement); // before any works are used this season
         if (DiscoveryChain) { BurnEngines(settlement); EmitSoot(settlement); }
+        if (IndustryChain) { BurnRail(settlement); BurnSteamBase(settlement); SendColonyStaple(settlement); EmitPollution(settlement); }
         Fix64 openingFoodStores = Fix64.Zero, openingFoodNeed = Fix64.Zero;
         bool openingFoodShort = false;
         bool skipScoutsWhenFoodShort = SkipScoutsWhenFoodShortForCivsForDiagnostics is { } skipForCiv &&
@@ -3032,7 +3039,7 @@ public sealed partial class LivingEconomyModel : ISimModel
             // A terraced hillside plot (Iron chapter): built-up soil, a fixed yield, never flooded.
             if (IronChain && IsIronTerrace(settlement, tile))
             {
-                Fix64 terraceYield = TerraceYield * FiefFieldYield(settlement);
+                Fix64 terraceYield = TerraceYield * FiefFieldYield(settlement) * PollutionYieldFactor(tile);
                 yield += terraceYield;
                 if (claimedTile) claimedYield += terraceYield;
                 continue;
@@ -3054,7 +3061,7 @@ public sealed partial class LivingEconomyModel : ISimModel
                 if (settlement.Civic is not null)
                 {
                     Fix64 floodedYield = FieldBaseYield(settlement.Civilization, input) * soilRatio * irrigation *
-                        (Fix64.One - FloodLoss(settlement)) * FiefFieldYield(settlement);
+                        (Fix64.One - FloodLoss(settlement)) * FiefFieldYield(settlement) * PollutionYieldFactor(tile);
                     yield += floodedYield;
                     if (claimedTile) claimedYield += floodedYield;
                 }
@@ -3064,6 +3071,7 @@ public sealed partial class LivingEconomyModel : ISimModel
                 Fix64 fieldYield = FieldBaseYield(settlement.Civilization, input) * soilRatio;
                 if (irrigation != Fix64.One) fieldYield *= irrigation;
                 fieldYield *= FiefFieldYield(settlement);
+                if (IndustryChain) fieldYield *= PollutionYieldFactor(tile);
                 if (_tendedStandYieldBonus[tile] && factor > Fix64.Zero)
                 {
                     fieldYield *= Fix64.Parse("1.25");
@@ -3076,6 +3084,7 @@ public sealed partial class LivingEconomyModel : ISimModel
                     : Fix64.Min(input.SoilFertility, _soil[tile] + Fix64.Parse("0.10"));
             }
         }
+        if (IndustryChain) SpendFertilizer(settlement); // AGR-18: what was spread this year leaves the store
         Fix64 realizedYieldFactor = factor * Modifier(settlement.Civilization, "field_yield");
         yield *= realizedYieldFactor;
         claimedYield *= realizedYieldFactor;
@@ -4151,6 +4160,15 @@ public sealed partial class LivingEconomyModel : ISimModel
             RecordSettlementHazards(settlement, hazards);
 
             Pcg32 mortality = Pcg32.ForStream(_seed, MortalityStream, (ulong)figure.Id, season);
+            bool firedamp = IndustryChain && _firedampVictims.Count > 0 && _firedampVictims.Contains(figure.Id);
+            if (firedamp)
+            {
+                // Firedamp (docs/MVP/41 §5.1): a crew member struck this season dies of injury whatever the ordinary roll says.
+                RecordDeath(figure, EconomyDeathCause.Injury, hazards, season);
+                deadIds.Add(figure.Id);
+                settlement.Cohesion = Fix64.Max(Fix64.Parse("0.6"), settlement.Cohesion - Fix64.Parse("0.002"));
+                continue;
+            }
             if (mortality.NextFix01() < Fix64.Clamp(hazards.Total, Fix64.Zero, Fix64.One))
             {
                 RecordDeathCause(figure, hazards, season);
@@ -4387,6 +4405,9 @@ public sealed partial class LivingEconomyModel : ISimModel
             if (figure.Age == 0) hazards = Scale(hazards, CauseModifier(civ, "age0"));
         }
         else if (adult) hazards = Scale(hazards, Profile(civ).AdultMortality);
+        if (IndustryChain) { Fix64 germ = GermTheoryFactor(figure.Civilization); if (germ != Fix64.One) hazards = hazards with { Endemic = hazards.Endemic * germ, Epidemic = hazards.Epidemic * germ }; Fix64 canned = CannedFamineFactor(figure.SettlementId); if (canned != Fix64.One) hazards = hazards with { Starvation = hazards.Starvation * canned, WinterShortfall = hazards.WinterShortfall * canned }; } // FOD-11
+        if (IndustryChain && figure.Age >= 14) hazards = ScalePollutionHazards(hazards, PollutionHazardFactor(figure.SettlementId));
+        if (IndustryChain) hazards = hazards with { Endemic = hazards.Endemic * TerraceFeverFactor(figure.SettlementId) * WaterworksEndemicFactor(figure.SettlementId) }; // BLD-18 crowding disease, MED-16 waterworks
 
         hazards = hazards with
         {
@@ -4428,6 +4449,8 @@ public sealed partial class LivingEconomyModel : ISimModel
             // mechanisms. The live exposure budget is allocated from each figure's warmth
             // deficit above, so multiplying it here would apply the same project twice.
             if (cause == "exposure") continue;
+            if (IndustryChain && _content.Projects[effect.ProjectIndex].Id == "MED-11" && (cause is "endemic" or "epidemic")) continue; // germ theory needs a microscope: applied where held (GermTheoryFactor)
+            if (effect.Scope == "waterborne_and_crowding") continue; // MED-16 acts only in a town with a working pump house (WaterworksEndemicFactor)
             // MED catalog hazards are population-average checks. Actual reductions require
             // an assigned provider and paid care for this patient in SeasonalHazards.
             string projectId = _content.Projects[effect.ProjectIndex].Id;
@@ -5593,7 +5616,7 @@ public sealed partial class LivingEconomyModel : ISimModel
                     soilRatio *= irrigation;
                 }
                 Fix64 yield = input.FieldYieldPerYear * soilRatio * Modifier(civ, "field_yield") *
-                    FiefFieldCropShare(settlement) * FiefFieldYield(settlement);
+                    FiefFieldCropShare(settlement) * FiefFieldYield(settlement) * PollutionYieldFactor(tile);
                 if (HasProject(civ, "AGR-02")) yield *= Fix64.FromInt(2);
                 grainIncome += yield * FoodValue(Good.Grain, settlement);
             }
@@ -5746,7 +5769,8 @@ public sealed partial class LivingEconomyModel : ISimModel
         capacity += Fix64.FromInt(25 * settlement.Structures[(int)Structure.Longhouse]);
         if (settlement.Civic is null) return capacity;
         Fix64 housing = CivicHousing(settlement, capacity);
-        return DiscoveryChain ? housing * GlazedHousingFactor(settlement) : housing; // CER-11 glazed windows
+        Fix64 glazed = DiscoveryChain ? housing * GlazedHousingFactor(settlement) : housing; // CER-11 glazed windows
+        return IndustryChain ? glazed * TerraceHousingFactor(settlement) * SewerHousingFactor(settlement) : glazed; // BLD-18 terrace blocks, MED-12 sewers
     }
 
     private Fix64 GroupCap(SettlementState settlement)
@@ -6702,7 +6726,7 @@ public sealed partial class LivingEconomyModel : ISimModel
     }
 
     private Fix64 FishTileRate(SettlementState settlement, int tile, Fix64 baseRate)
-        => DiscoveryChain && OffshoreFleet(settlement) && FleetWater(settlement, tile) ? baseRate * FleetFishRate :
+        => DiscoveryChain && OffshoreFleet(settlement) && FleetWater(settlement, tile) ? baseRate * FleetFishRate * TrawlerFactor(settlement) :
            CanFishTile(settlement, tile) && HexGrid.Distance(settlement.SiteTile, tile, _world.Width) > 1
             ? baseRate * Fix64.Parse("1.5")
             : baseRate;
@@ -6788,12 +6812,14 @@ public sealed partial class LivingEconomyModel : ISimModel
     {
         Fix64 multiplier = Fix64.One;
         Fix64 newton = NewtonStrength(civ); // INQ-09 (Discovery): exactly 1 everywhere else
+        Fix64 breeding = BreedingStrength(civ); // INQ-13 (Industry): exactly 1 everywhere else
         for (int i = 0; i < _content.Effects.Length; i++)
         {
             EconomyEffect effect = _content.Effects[i];
             if (effect.Kind != "mod" || effect.Stat != stat || effect.Value is null || !_completedProjects[civ][effect.ProjectIndex]) continue;
             Fix64 value = effect.Value.Value;
             if (newton != Fix64.One) value = NewtonLift(newton, _content.Projects[effect.ProjectIndex].Id, effect.Operation, value);
+            if (breeding != Fix64.One) value = BreedingLift(breeding, _content.Projects[effect.ProjectIndex].Id, effect.Operation, value);
             multiplier *= effect.Operation switch
             {
                 "pct" => Fix64.One + value,
@@ -7150,6 +7176,9 @@ public sealed partial class LivingEconomyModel : ISimModel
         HashDiscoveryGoods(ref hash);
         HashSteam(ref hash);
         HashSoot(ref hash);
+        HashIndustryGoods(ref hash);
+        HashPollution(ref hash);
+        HashUnrest(ref hash);
         HashDecrees(ref hash);
         HashBuildFocus(ref hash);
         return hash.Finish();
@@ -7249,6 +7278,9 @@ public sealed partial class LivingEconomyModel : ISimModel
         WriteDiscoveryGoods(writer);
         WriteSteam(writer);
         WriteSoot(writer);
+        WriteIndustryGoods(writer);
+        WritePollution(writer);
+        WriteUnrest(writer);
         WriteToolWorkFlags(writer);
         if (FiefChain)
         {
@@ -7261,7 +7293,7 @@ public sealed partial class LivingEconomyModel : ISimModel
     public void ReadSnapshot(BinaryReader reader)
     {
         // Parse and validate off to the side so malformed snapshots cannot leave this model half-mutated.
-        var candidate = new LivingEconomyModel(_seed, _content, _world, _archetypes, _gentleStart, _contentFingerprintMode) { MaxEra = MaxEra, IronChain = IronChain, FiefChain = FiefChain, DiscoveryChain = DiscoveryChain };
+        var candidate = new LivingEconomyModel(_seed, _content, _world, _archetypes, _gentleStart, _contentFingerprintMode) { MaxEra = MaxEra, IronChain = IronChain, FiefChain = FiefChain, DiscoveryChain = DiscoveryChain, IndustryChain = IndustryChain };
         candidate.ReadSnapshotCore(reader);
         CopySnapshotStateFrom(candidate);
     }
@@ -7422,6 +7454,9 @@ public sealed partial class LivingEconomyModel : ISimModel
         ReadDiscoveryGoods(reader);
         ReadSteam(reader);
         ReadSoot(reader);
+        ReadIndustryGoods(reader);
+        ReadPollution(reader);
+        ReadUnrest(reader);
         ReadToolWorkFlags(reader);
         if (FiefChain && FiefSnapshotVersionForRestore >= 50)
         {
@@ -7622,6 +7657,8 @@ public sealed partial class LivingEconomyModel : ISimModel
     {
         InvalidateForageSettlementOwners();
         _soot = source._soot is null ? null : (Fix64[])source._soot.Clone();
+        _pollution = source._pollution is null ? null : (Fix64[])source._pollution.Clone();
+        CopyUnrestFrom(source);
         FiefSnapshotVersionForRestore = source.FiefSnapshotVersionForRestore;
         Array.Copy(source._fissionThresholdScale, _fissionThresholdScale, _fissionThresholdScale.Length);
         _tick = source._tick;
@@ -7715,6 +7752,7 @@ public sealed partial class LivingEconomyModel : ISimModel
             SurfaceOchre = source.SurfaceOchre,
             FiefGoods = source.FiefGoods is null ? null : (Fix64[])source.FiefGoods.Clone(),
             DiscoveryGoods = source.DiscoveryGoods is null ? null : (Fix64[])source.DiscoveryGoods.Clone(),
+            IndustryGoods = source.IndustryGoods is null ? null : (Fix64[])source.IndustryGoods.Clone(),
             EngineUnits = source.EngineUnits,
             EnginePumping = source.EnginePumping,
             FoodSecurity = source.FoodSecurity,
@@ -7786,9 +7824,9 @@ public sealed partial class LivingEconomyModel : ISimModel
         // typed E4/E5 effects because both eras are playable there.
         // Discovery (docs/MVP/38) does the same for E6: its rows stay one prose placeholder in every other mode, so typing them (WP-E6-2)
         // cannot move a Bronze, Iron or Fief checksum. Today every E6 row has exactly one prose effect, so this is byte-neutral.
-        bool fingerprintEraFour = mode is ChapterMode.Fief or ChapterMode.Discovery;
-        bool fingerprintEraFive = mode is ChapterMode.Fief or ChapterMode.Discovery;
-        bool fingerprintEraSix = mode == ChapterMode.Discovery;
+        bool fingerprintEraFour = mode is ChapterMode.Fief or ChapterMode.Discovery or ChapterMode.Industry;
+        bool fingerprintEraFive = mode is ChapterMode.Fief or ChapterMode.Discovery or ChapterMode.Industry;
+        bool fingerprintEraSix = mode is ChapterMode.Discovery or ChapterMode.Industry;
         bool legacyProject(EconomyProject project) =>
             project.Era == 4 ? !fingerprintEraFour : project.Era == 5 ? !fingerprintEraFive : project.Era == 6 && !fingerprintEraSix;
         int effectCount = 0;
@@ -7809,7 +7847,7 @@ public sealed partial class LivingEconomyModel : ISimModel
                     effect.Rung, effect.Value, effect.Mult, effect.Take, effect.Rate, effect.Unit);
             }
         }
-        int registryEraCeiling = mode == ChapterMode.Discovery ? ChapterRules.Discovery.LastResearchEra : mode == ChapterMode.Fief ? ChapterRules.Fief.LastResearchEra : 3;
+        int registryEraCeiling = mode == ChapterMode.Industry ? ChapterRules.Industry.LastResearchEra : mode == ChapterMode.Discovery ? ChapterRules.Discovery.LastResearchEra : mode == ChapterMode.Fief ? ChapterRules.Fief.LastResearchEra : 3;
         int actionCount = 0;
         foreach (EconomyAction action in content.Actions) if (action.IntroducedEra <= registryEraCeiling) actionCount++;
         hash.Add(actionCount);

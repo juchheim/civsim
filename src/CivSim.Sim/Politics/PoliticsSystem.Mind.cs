@@ -630,9 +630,9 @@ public sealed partial class PoliticsSystem
         bool peaceful = _dip.Relations(c, o) > 0;
         bool deaths = outcome.Battle.DefenderDead.Count > 0;
         // Target Cohesion -10 (-5 with burial rites); the raiders +5 on success and -10 on failure (13 §5.4).
-        _economy.AdjustCohesion(e.ToSettlement, Fix64.FromRatio(_research.IsDone(o, _p.Bel01) ? -5 : -10, 100));
+        _economy.AdjustCohesion(e.ToSettlement, WarCohesion(o, Fix64.FromRatio(_research.IsDone(o, _p.Bel01) ? -5 : -10, 100)));
         _economy.NoteRaided(e.ToSettlement);
-        if (e.FromSettlement < _sCount) _economy.AdjustCohesion(e.FromSettlement, Fix64.FromRatio(outcome.Success ? 5 : -10, 100));
+        if (e.FromSettlement < _sCount) _economy.AdjustCohesion(e.FromSettlement, WarCohesion(c, Fix64.FromRatio(outcome.Success ? 5 : -10, 100)));
         _dip.Shift(c, o, deaths ? -50 : -30);
         if (peaceful && !atWar) _dip.AdjustReputation(c, -10);
         _dip.RecordRaid(c, o, _season);
@@ -697,9 +697,9 @@ public sealed partial class PoliticsSystem
         bool atWar = _dip.AtWar(e.Civ, e.TargetCiv);
         bool peaceful = _dip.Relations(e.Civ, e.TargetCiv) > 0;
         bool deaths = outcome.Battle.DefenderDead.Count > 0;
-        _economy.AdjustCohesion(camp.ParentSettlementIndex, Fix64.FromRatio(_research.IsDone(e.TargetCiv, _p.Bel01) ? -5 : -10, 100));
+        _economy.AdjustCohesion(camp.ParentSettlementIndex, WarCohesion(e.TargetCiv, Fix64.FromRatio(_research.IsDone(e.TargetCiv, _p.Bel01) ? -5 : -10, 100)));
         _economy.NoteRaided(camp.ParentSettlementIndex);
-        _economy.AdjustCohesion(e.FromSettlement, Fix64.FromRatio(outcome.Success ? 5 : -10, 100));
+        _economy.AdjustCohesion(e.FromSettlement, WarCohesion(e.Civ, Fix64.FromRatio(outcome.Success ? 5 : -10, 100)));
         _dip.Shift(e.Civ, e.TargetCiv, deaths ? -50 : -30);
         if (peaceful && !atWar) _dip.AdjustReputation(e.Civ, -10);
         _dip.RecordRaid(e.Civ, e.TargetCiv, _season);

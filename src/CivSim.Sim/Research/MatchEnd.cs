@@ -19,6 +19,12 @@ public enum MatchEndReason : byte
     /// not reused or renumbered; it may still appear in older saved data or recorded harness output.
     /// </summary>
     YearCap = 3,
+    /// <summary>
+    /// A civilization held at least half of the habitable land and at least twice the runner-up's share for five years (docs/MVP/01 §7.2, docs/MVP/43 §8.1a).
+    /// Only the Industry chapter produces it; a rival's win ends the match for everyone and <see cref="MatchEnd.Civ"/> is the winner. Appended after the
+    /// obsolete value 3; never renumber.
+    /// </summary>
+    Dominion = 4,
 }
 
 /// <summary>
@@ -71,9 +77,19 @@ public readonly record struct MatchEnd(MatchEndReason Reason, int EndSeason, int
     /// Evaluates the rule. <paramref name="humanSeat"/> is the human's civilization, or -1 for a headless or AI-only
     /// match (clause 1 off). A tie on the end season goes to the human clause, then the countdown.
     /// </summary>
-    public static MatchEnd Evaluate(ResearchSystem research, int humanSeat = -1)
+    public static MatchEnd Evaluate(ResearchSystem research, int humanSeat = -1, Politics.DominionClock? dominion = null)
     {
         ArgumentNullException.ThrowIfNull(research);
+        MatchEnd end = EvaluateKeystone(research, humanSeat);
+        // A Dominion win (Industry chapter only, so the clock is null elsewhere) ends the match for everyone, the human included, at the end of the season
+        // in which its clock completed. A keystone clause that closes the match in the same season or earlier keeps it.
+        if (dominion is { HasWinner: true } && dominion.WinSeason < end.EndSeason)
+            end = end with { Reason = MatchEndReason.Dominion, EndSeason = dominion.WinSeason, Civ = dominion.Winner };
+        return end;
+    }
+
+    private static MatchEnd EvaluateKeystone(ResearchSystem research, int humanSeat)
+    {
         ResearchCatalog catalog = research.Catalog;
         ChapterRules rules = research.Rules;
         int keystone = catalog.KeystoneLeaving(rules.LastResearchEra);

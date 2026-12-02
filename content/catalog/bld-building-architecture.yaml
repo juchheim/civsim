@@ -190,10 +190,17 @@ projects:
     name: Reinforced Concrete
     era: 7
     type: M
-    status: draft
+    status: numeric
+    cost: 136000
+    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 68000 x M 1."
     requires: [BLD-13, CHM-09, MET-14]
     effects:
-      - {kind: prose, text: "Large cheap structures: dams, bridges, factories; build cost −30%."}
+      - {kind: mod, stat: large_build_labor, op: mult, value: 0.7, note: "large and infrastructure works: dams, bridges, factories (P)"}
+      - {kind: cap, cap: housing, mult: 1.2, take: 0.6, note: "concrete floors and frames let a town build up (doc 09 §5 target 1.2^0.6)"}
+      - {kind: rule, text: "Reinforced concrete cuts the labor of large structures by 30% and needs cement and steel; it does not change a small hut."}
+    practice: [{action: build, share: 100}]
+    flavor: "Stone that carries a load iron cannot rust."
+    moment: "A form is struck and a bridge stands on slim arches."
   - id: BLD-15
     name: Steel-Frame Skyscrapers
     era: 8
@@ -210,3 +217,32 @@ projects:
     requires: [BLD-15, NRG-13, INQ-19]
     effects:
       - {kind: prose, text: "Energy use −40%, pollution −20%; climate-hazard resilience."}
+  - id: BLD-18
+    name: "Terraced Housing & Tenements"
+    era: 7
+    type: S
+    status: numeric
+    requires: [BLD-13, SOC-12]
+    effects:
+      - {kind: build, structure: terrace_block}
+      - {kind: cap, cap: housing, mult: 1.3, note: "a terrace block raises the housing cap x1.3 in a Town or City (P)"}
+      - {kind: hazard, cause: endemic, mult: 1.2, scope: local, note: "crowding disease x1.2 unless the town has waterworks or sewers (P)"}
+      - {kind: rule, text: "Urban growth needs housing; dense housing is the cholera problem. Terraces move people into town; they do not create them."}
+    practice: [{action: build, share: 100}]
+    flavor: "Rows of brick for the people the mills drew in."
+    moment: "A street of identical doors is finished in a season."
+  - id: BLD-17
+    name: Great Exhibition Hall (Wonder)
+    era: 7
+    type: W
+    status: numeric
+    cost: 272000
+    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 68000 x W 2."
+    requires: [CER-11, MET-14, ART-11]
+    effects:
+      - {kind: wonder, structure: great_exhibition_hall}
+      - {kind: legacy, text: Wonder}
+      - {kind: rule, text: "A Wonder of plate glass and wrought iron with master labor; Legacy as a Wonder, +1 Beacon and city Cohesion while standing; one in the world."}
+    practice: [{action: build, share: 100}]
+    flavor: "A palace of glass for the products of the age."
+    moment: "Sunlight pours through an iron-ribbed vault of glass."

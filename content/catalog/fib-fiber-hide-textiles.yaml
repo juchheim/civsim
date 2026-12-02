@@ -156,8 +156,8 @@ projects:
     era: 6
     type: M
     status: numeric
-    cost: 36000
-    cost_reason: "docs/MVP/38 §6 D9 and docs/MVP/28 §16: depth-3 non-keystone E6 project; 2x EraBase 18000 x M 1.0."
+    cost: 61000
+    cost_reason: "docs/MVP/38 §6 D9 and docs/MVP/28 §16: depth-3 non-keystone E6 project; 2x EraBase 30500 x M 1.0."
     requires: [FIB-10, FIB-11, MEC-09, TRD-10]
     effects:
       - {kind: mod, stat: weave_output, op: mult, value: 3.0, note: "a cottage loom with a flying shuttle, drawing its share of the shared power ledger (P)"}
@@ -170,10 +170,15 @@ projects:
     name: "Power Loom & Cotton Mill"
     era: 7
     type: S
-    status: draft
+    status: numeric
     requires: [FIB-12, NRG-07]
     effects:
-      - {kind: prose, text: "Build: Textile mill. ▸ Weave: Power ×10; cloth becomes cheap for everyone."}
+      - {kind: build, structure: textile_mill}
+      - {kind: mod, stat: weave_output, op: mult, value: 10.0, note: "power loom against the hand loom, in a powered, staffed mill (P)"}
+      - {kind: rule, text: "Cloth becomes cheap for everyone; a mill draws operatives from the countryside and soots its tile. Factory coverage goes through the one coverage rule, never stacked."}
+    practice: [{action: factory_work, share: 100}]
+    flavor: "A thousand threads, one drive shaft."
+    moment: "The shuttle flies a thousand times a minute."
   - id: FIB-14
     name: Synthetic Fibers
     era: 8

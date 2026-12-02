@@ -292,12 +292,15 @@ public partial class Game
             ? $"Faith & Fief chapter · {UiText.AgeName(era)} Age. KEY-6 Printing Revolution ends the match."
             : _session.Mode == ChapterMode.Discovery
                 ? $"{UiText.AgeName(era)} Age. KEY-7 Industrial Revolution ends the match."
-                : UiText.AgeName(era);
+                : _session.Mode == ChapterMode.Industry
+                    ? $"Industry mode · {UiText.AgeName(era)} Age. KEY-8 Electrification ends the match, or a civilization that holds the world for five years."
+                    : UiText.AgeName(era);
         int done = frame.CivBreadthDone[civ], needed = Math.Max(1, (int)frame.CivBreadthNeeded[civ]);
         UiKit.SetText(_ageCountLabel!, $"{Math.Min(done, needed)}/{needed}");
         _ageCountLabel!.TooltipText = $"Only completed regular {UiText.AgeName(era)} Age projects add to the next-age count. Required older-age projects unlock the route but don't add to this count. Projects in progress don't count yet.";
         _ageBar!.SetValue(Math.Min(1.0f, done / (float)needed), false);
         UiKit.SetText(_yearLabel!, YearText(frame));
+        UpdateDominionAlerts(frame);
         int seasonsLeft = _session.ChapterSeasonsLeft;
         if (seasonsLeft >= 0)
         {
@@ -305,6 +308,12 @@ public partial class Game
             UiKit.SetText(_seasonLabel!, $"{yearsLeft} {(yearsLeft == 1 ? "YEAR" : "YEARS")} LEFT");
             _seasonLabel!.AddThemeColorOverride("font_color", UiTokens.Warning);
             _seasonLabel.TooltipText = $"A rival has reached the {UiText.AgeName(_session.IsIron ? 5 : 4)} age. The match ends when your people get there too, or when this countdown runs out.";
+        }
+        else if (DominionClockLabel(frame) is { } dominionLabel)
+        {
+            UiKit.SetText(_seasonLabel!, dominionLabel);
+            _seasonLabel!.AddThemeColorOverride("font_color", UiTokens.Warning);
+            _seasonLabel.TooltipText = DominionClockTooltip(frame);
         }
         else
         {

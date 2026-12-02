@@ -1,0 +1,41 @@
+== Part 1: the rifle rung (WAR-14, P) against 20 shielded steel professionals and against a drilled musket host
+  steel professional 4.50; drilled musket levy 4.20 (ignores shields)
+  figure                                       | strength | smallest host vs 20 shielded steel pros | smallest host vs 30 drilled musket levy
+  drilled musket levy (E6)                     |     4.20 |                                    24 |                                      31
+  rifle levy, strength 3.5 x1.5 drill          |     5.25 |                                    21 |                                      28
+  rifle levy, strength 4.2 x1.5 drill          |     6.30 |                                    18 |                                      24
+  rifle levy, strength 5.6 x1.5 drill          |     8.40 |                                    16 |                                      19
+  Reading: each step in rifle strength cuts the host a levy needs against professionals and against the E6 musket line. The war row should be fitted at the strength
+  where a rifle levy matches professionals about one for one (about 20 figures against 20) and beats a same-size musket levy decisively, without making a
+  small rifle band able to beat a city's garrison: the row below 5.6 per figure keeps the levy dear in iron and steel (make_rifle: 0.4 steel a rifle).
+
+== Part 2: ships against a coastal battery (a blockade must beat the battery to close a harbor), shore multiplier x1.5 (P)
+  galleon 2.4; ironclad 4.3; battery gun 3, counted at x0.5 against armor (the guns hurt an armored ship half as much)
+  battery guns | smallest galleon fleet that wins half the time | smallest ironclad fleet that wins half the time
+             2 |                                              4 |                                               3
+             4 |                                              7 |                                               3
+             6 |                                             11 |                                               4
+  Reading: 'immune to blockade by unarmored fleets' (DEF-11) means a galleon fleet no realm will field should be needed; an ironclad fleet a navy can field (a handful) should
+  win. With these inputs the battery asks a large galleon fleet and a small ironclad one: armor is what turns the battery from a wall into a speed bump, which is the
+  design. The armor discount and the shore multiplier are the two inputs the live fit must keep inside the 1.9 crossover.
+
+== Part 2b: what a coastal gun must be worth for 'immune to unarmored fleets' to be true (a 4-gun battery, P)
+  gun strength  armor discount | galleons needed | ironclads needed
+           3.0             0.5 |               7 |                3
+           3.0             0.3 |               7 |                3
+           5.0             0.5 |              11 |                4
+           5.0             0.3 |              11 |                3
+           7.0             0.5 |              14 |                6
+           7.0             0.3 |              14 |                4
+           9.0             0.5 |              16 |                6
+           9.0             0.3 |              16 |                4
+  Reading: at the first draft (gun 3, discount 0.5) four guns fall to 7 galleons, which is a fleet a large realm can field, so the battery is a speed bump and not an immunity.
+  At gun strength 7 (a rifled shore gun, about 2.3 times the draft) four guns need 14 galleons, more than a realm builds, while 4 to 6 ironclads still win: that is the
+  recommended fit for the DEF-11 row. The draft value 3.0 in Part 2 should be replaced by about 7 before the row is typed numeric.
+
+== Part 3: the Cohesion price of a war (P)
+  E6 war                                                      :  10.0
+  after WAR-14 (+50%)                                         :  15.0
+  WAR-14 and DIP-11 (war Cohesion cost halved by DIP-11)      :   7.5
+  Reading: rifles make war cost half again as much Cohesion; international law more than pays that back for a civilization that adopts it, which is the intended
+  trade (a civilization that fights hard but lawfully is the rich, stable one).

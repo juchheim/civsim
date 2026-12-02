@@ -85,6 +85,18 @@ public sealed class AiSystem
     }
 
     public int CivCount => _seats.Length;
+
+    /// <summary>
+    /// Hands a civilization back to its player (a developer aid for the game's skip-ahead): its seat is dropped, so the AI makes no further decision for it, and research and
+    /// politics are told it is no longer AI-controlled. Nothing else about the match changes; a seat that was never AI-controlled is left alone.
+    /// </summary>
+    public void ReleaseSeat(int civ, ResearchSystem research, PoliticsSystem politics)
+    {
+        if ((uint)civ >= (uint)_seats.Length || _seats[civ] is null) return;
+        _seats[civ] = null;
+        research.SetAiControlled(civ, false);
+        politics.SetExternalMind(civ, true);
+    }
     public AiSeat? SeatOf(int civ) => _seats[civ];
     public AiLog Log => _log;
     public TrueWorld World => _world;

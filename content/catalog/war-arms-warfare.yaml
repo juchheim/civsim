@@ -178,10 +178,17 @@ projects:
     name: "Rifles & Artillery"
     era: 7
     type: M
-    status: draft
+    status: numeric
+    cost: 136000
+    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 68000 x M 1."
     requires: [WAR-13, MET-15]
     effects:
-      - {kind: prose, text: "Firepower ×3; casualties high (Cohesion cost of war +50%)."}
+      - {kind: good, id: G-RIFLE}
+      - {kind: combat, text: "Rifles and breech artillery are a fixed-ratio row on the force tables, fitted against e7_combat_oracle before the number is typed (P): firepower x3."}
+      - {kind: mod, stat: war_cohesion_cost, op: mult, value: 1.5, note: "casualties are high (P)"}
+    practice: [{action: fight, share: 100}]
+    flavor: "A rifled bore shoots straight and far."
+    moment: "A skirmish line fires and the smoke clears on an empty field."
   - id: WAR-15
     name: Mechanized Warfare
     era: 8

@@ -135,6 +135,7 @@ public partial class Game
         body.AddChild(PeopleColumn(0.4f, limits, needs));
         content.AddChild(body);
         content.AddChild(BuildDiscoverySection().Panel);
+        content.AddChild(BuildIndustrySection().Panel);
         content.AddChild(BuildLegendsSection().Panel);
 
         PeopleSection table = NewPeopleSection("Your settlements", "SettlementsTable");
@@ -299,6 +300,7 @@ public partial class Game
         RefreshGrowthBars(frame, foodCap, housingCap);
         RefreshWellbeing(frame);
         RefreshDiscoverySection(frame);
+        RefreshIndustrySection(frame);
         RefreshLegendsSection(frame);
         RefreshSettlementsTable(frame);
     }

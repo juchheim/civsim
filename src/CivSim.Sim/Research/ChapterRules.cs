@@ -19,6 +19,12 @@ public enum ChapterMode : byte
     /// It contains the Faith &amp; Fief chapter (and so the Iron chapter), so every E4 and E5 system runs in it. Appended after Fief; never renumber.
     /// </summary>
     Discovery = 3,
+    /// <summary>
+    /// The Industry chapter (docs/MVP/41): E4 to E7 all play, E7 opens after a civilization's own KEY-7, and KEY-8 ends the match. It contains
+    /// the Discovery chapter (and so Faith &amp; Fief and Iron), so every E4 to E6 system runs in it. Dominion victory applies from here on
+    /// (docs/MVP/43 D18). Appended after Discovery; never renumber.
+    /// </summary>
+    Industry = 4,
 }
 
 /// <summary>
@@ -61,6 +67,12 @@ public sealed class ChapterRules
     /// </summary>
     public static ChapterRules Discovery { get; } = new(ChapterMode.Discovery, ResearchSystem.LastResearchEra + 3, null, rivalCountdown: false);
 
+    /// <summary>
+    /// The Industry chapter: research ceiling 7, KEY-8 ends it, and **no rival countdown** (carried from Discovery, docs/MVP/41 §6, decision D10). The
+    /// chapter ends only when the human completes KEY-8, or when any civilization wins by Dominion (docs/MVP/43 §8.1a); a match nobody finishes is open.
+    /// </summary>
+    public static ChapterRules Industry { get; } = new(ChapterMode.Industry, ResearchSystem.LastResearchEra + 4, null, rivalCountdown: false);
+
     private readonly int? _countdownSeasons;
 
     private ChapterRules(ChapterMode mode, int lastResearchEra, int? countdownSeasons, bool rivalCountdown = true)
@@ -86,17 +98,24 @@ public sealed class ChapterRules
     /// True when the Iron systems run: the Iron chapter and the Faith &amp; Fief chapter, which contains it (E4 is played in both). This is
     /// **not** the mode identity; use <see cref="HasMode"/> for what is written to saves, replays, snapshots and hashes, and <see cref="IsFief"/> for E5.
     /// </summary>
-    public bool IsIron => Mode is ChapterMode.Iron or ChapterMode.Fief or ChapterMode.Discovery;
+    public bool IsIron => Mode is ChapterMode.Iron or ChapterMode.Fief or ChapterMode.Discovery or ChapterMode.Industry;
 
     /// <summary>
     /// True when the Faith &amp; Fief systems run: the Faith &amp; Fief chapter and the Discovery chapter, which contains it (E5 is played in both).
     /// Like <see cref="IsIron"/> this is **not** the mode identity: a call site that was missed treats Discovery as Fief (systems on), the safe
     /// failure. Use <see cref="IsDiscovery"/> for E6 and <see cref="HasMode"/> for what is written to saves, replays, snapshots and hashes.
     /// </summary>
-    public bool IsFief => Mode is ChapterMode.Fief or ChapterMode.Discovery;
+    public bool IsFief => Mode is ChapterMode.Fief or ChapterMode.Discovery or ChapterMode.Industry;
 
-    /// <summary>True in the Discovery chapter: E6 opens after a civilization's own KEY-6.</summary>
-    public bool IsDiscovery => Mode == ChapterMode.Discovery;
+    /// <summary>
+    /// True when the Discovery systems run: the Discovery chapter and the Industry chapter, which contains it (E6 is played in both). Containment,
+    /// like <see cref="IsFief"/>: **not** the mode identity (use <see cref="HasMode"/> or <see cref="Mode"/> for that). Until 2026-11-28 this was an
+    /// identity check; every call site that wants "E6 systems on" now gets them in Industry too.
+    /// </summary>
+    public bool IsDiscovery => Mode is ChapterMode.Discovery or ChapterMode.Industry;
+
+    /// <summary>True in the Industry chapter: E7 opens after a civilization's own KEY-7, KEY-8 ends the match, and Dominion victory applies.</summary>
+    public bool IsIndustry => Mode == ChapterMode.Industry;
 
     /// <summary>
     /// True for any chapter other than the legacy Bronze one. Such a match writes its mode byte into replays, saves, snapshots and the research
@@ -115,6 +134,7 @@ public sealed class ChapterRules
         ChapterMode.Iron => Iron,
         ChapterMode.Fief => Fief,
         ChapterMode.Discovery => Discovery,
+        ChapterMode.Industry => Industry,
         _ => throw new ArgumentOutOfRangeException(nameof(mode)),
     };
 }

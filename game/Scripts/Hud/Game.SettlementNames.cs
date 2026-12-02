@@ -130,13 +130,15 @@ public partial class Game
         if (f.Relation == PlateRelation.Own)
         {
             string? what = null;
+            int sick = frame.SettlementOutbreak[row] & 0x0F;
+            string ill = sick == 0 ? "" : $"{OutbreakAdvice(sick).Name} here · ";
             int kind = frame.SettlementBuildKind[row];
             if (kind >= 0) what = UiText.StructureName(LivingEconomyModel.StructureName(kind));
             else if (frame.Iron.Active && row < frame.Iron.BuildKind.Length && frame.Iron.BuildKind[row] >= 0)
                 what = UiText.StructureName(LivingEconomyModel.IronWorkId(frame.Iron.BuildKind[row]));
-            if (what is null) return "Nothing under way";
+            if (what is null) return ill + "Nothing under way";
             int done = kind >= 0 ? frame.SettlementBuildPermille[row] : frame.Iron.BuildPermille[row];
-            return $"Building {what} · {done / 10}%";
+            return $"{ill}Building {what} · {done / 10}%";
         }
         if (f.Relation == PlateRelation.Wild) return f.TinFolk ? "Tin Folk village" : "Free Folk village";
         string relation = f.Relation switch

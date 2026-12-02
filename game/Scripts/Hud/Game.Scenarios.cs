@@ -286,6 +286,21 @@ public partial class Game
                 Step(ShowEndScreen);
                 Shot("end");
                 break;
+            case "industry-enter":
+                // --chapter=industry --research-era=7 --start-minute=20: KEY-7 is left for the scenario. The tree is open on Discovery, the age turns, and Continue opens it again:
+                // it must come up on the Industry ring (the owner's first-playtest note 1).
+                Step(() => OpenResearchWeb(-1), 0.8f);
+                Step(() => SetResearchView(1), 1.0f);
+                Shot("enter-01-before");
+                Step(() => CloseResearchWeb(), 0.5f);
+                Step(() => _session!.SetPaused(false));
+                Step(() => { int k = _catalog?.IndexOf("KEY-7") ?? -1; if (k >= 0) _session!.Queue(new Command(_session.Tick, 0, CommandKind.CompleteProject, k, 0, 0)); }, 2.5f);
+                Step(() => GD.Print($"SCN era report open={_eraReportOpen} era={_current?.FocusEra} mapAge={_mapView?.ViewedEra()}"));
+                Shot("enter-02-report");
+                Step(ContinueFromEraReport, 1.5f);
+                Step(() => GD.Print($"SCN after continue web={_researchWebVisible} era={_current?.FocusEra} viewed={_mapView?.ViewedEra()}"));
+                Shot("enter-03-after-continue");
+                break;
             case "era-report":
                 // --start-minute=20 --viewer=0 (not -1): a fake age change, then Continue, then close Projects.
                 Step(() => _session!.SetPaused(false));

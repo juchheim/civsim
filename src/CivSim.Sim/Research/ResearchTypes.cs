@@ -83,6 +83,8 @@ public struct InsightInputs
     public Fix64 StructureOutput;
     /// <summary>Share (0 to 1) of Commons produced at settlements with a hearth (FIR-03).</summary>
     public Fix64 HearthShare;
+    /// <summary>Share (0 to 1) of people who live in towns whose schools all have their teachers (LRN-10, Industry chapter only).</summary>
+    public Fix64 TaughtShare;
     /// <summary>Per-archetype scales (docs/MVP/07 sensitivity): Insight, Roles, Know-how.</summary>
     public Fix64 InsightScale, RolesScale, KnowHowScale;
     /// <summary>ART-10 (Discovery): a patron court or Wonder stands, so the monks' (the masters') Insight carries the row's <c>art_insight</c>.</summary>

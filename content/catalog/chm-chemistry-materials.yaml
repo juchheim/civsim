@@ -97,8 +97,8 @@ projects:
     era: 6
     type: M
     status: numeric
-    cost: 36000
-    cost_reason: "docs/MVP/38 §6 D9 and docs/MVP/28 §16: depth-3 non-keystone E6 project; 2x EraBase 18000 x M 1.0."
+    cost: 61000
+    cost_reason: "docs/MVP/38 §6 D9 and docs/MVP/28 §16: depth-3 non-keystone E6 project; 2x EraBase 30500 x M 1.0."
     requires: [CHM-07, INQ-08]
     effects:
       - {kind: good, id: G-ACID}
@@ -113,26 +113,40 @@ projects:
     name: Portland Cement
     era: 7
     type: M
-    status: draft
+    status: numeric
     requires: [CHM-08, BLD-13]
     effects:
-      - {kind: prose, text: "Good: Cement, needed for reinforced concrete."}
+      - {kind: good, id: G-CEMENT}
+      - {kind: rule, text: "Portland cement is burned in a kiln from lime, clay and coal (recipe make_cement); it feeds BLD-14 reinforced concrete."}
+    practice: [{action: craft, share: 100}]
+    flavor: "Burned stone that sets under water."
+    moment: "A kiln is raked and a grey clinker pours out."
   - id: CHM-10
     name: Coal-Tar Dyes
     era: 7
     type: M
-    status: draft
+    status: numeric
     requires: [CHM-08, FIR-12]
     effects:
-      - {kind: prose, text: "Synthetic colors: cloth trade value +; leads to pharmaceuticals."}
+      - {kind: good, id: G-SYNDYE}
+      - {kind: mod, stat: cloth_trade_value, op: mult, value: 1.2, note: "dyed cloth sells for more (P)"}
+      - {kind: rule, text: "Synthetic dyes come from coal tar (recipe make_syndye); the same chemistry leads to medicines."}
+    practice: [{action: craft, share: 100}]
+    flavor: "Colors out of coal."
+    moment: "A flask of black tar turns a bolt of cloth violet."
   - id: CHM-11
     name: High Explosives
     era: 7
     type: M
-    status: draft
+    status: numeric
     requires: [CHM-08, INQ-10]
     effects:
-      - {kind: prose, text: "Dynamite: mining and construction ×2; warfare escalation."}
+      - {kind: good, id: G-DYNAMITE}
+      - {kind: unlock, text: "Nitroglycerin stabilised in clay becomes dynamite (recipe make_dynamite); it feeds MIN-12 and the rifle and shell rows."}
+      - {kind: combat, text: "High explosives escalate war: shell filler for WAR-14; a fixed-ratio row fitted against the force tables (P)."}
+    practice: [{action: craft, share: 100}]
+    flavor: "A careful hand and a stable powder."
+    moment: "A chemist wraps oil in clay and the blast shakes the valley."
   - id: CHM-12
     name: Fertilizer Synthesis
     era: 8

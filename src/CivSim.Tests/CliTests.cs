@@ -36,7 +36,7 @@ public class CliTests
         (int code, string output) = Run("validate", "--content", ContentFixture.ContentDir, "--strict");
         Assert.Equal(0, code);
         Assert.Contains("0 error(s), 0 warning(s)", output);
-        Assert.Contains("509 projects + 10 keystones in 33 lineages", output);
+        Assert.Contains("521 projects + 10 keystones in 33 lineages", output);
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public class CliTests
 
             (int infoCode, string info) = Run("pack-info", pack);
             Assert.Equal(0, infoCode);
-            Assert.Contains("519 projects/keystones", info);
+            Assert.Contains("531 projects/keystones", info);
         }
         finally { Directory.Delete(dir, true); }
     }
@@ -95,7 +95,7 @@ public class CliTests
     {
         (int c1, string stats) = Run("stats", "--content", ContentFixture.ContentDir);
         Assert.Equal(0, c1);
-        Assert.Contains("craft 170 · kin 161 · reach 178", stats);
+        Assert.Contains("craft 174 · kin 165 · reach 182", stats);
         Assert.Contains("E0 34 · E1 59 · E2 52", stats);
 
         (int c2, string paths) = Run("paths", "--content", ContentFixture.ContentDir);

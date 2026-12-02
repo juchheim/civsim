@@ -543,15 +543,27 @@ public partial class Game
             ChapterMode.Iron => (5, "The Feudal Order is raised", "The Feudal Order has come"),
             ChapterMode.Fief => (6, "The Printing Revolution is won", "The Printing Revolution has come"),
             ChapterMode.Discovery => (7, "The Industrial Revolution begins", "The Industrial Revolution has come"),
+            ChapterMode.Industry => (8, "The Age of Electricity begins", "The Age of Electricity has come"),
             _ => (4, "The Iron Age dawns", "The Iron Age has come"),
         };
-        _endModal.Title.Text = _session?.EndReason == MatchEndReason.HumanKeystone || frame.CivEra[viewer] >= endEra
+        bool dominion = _session?.EndReason == MatchEndReason.Dominion && _session.EndCiv >= 0;
+        int dominionWinner = dominion ? _session!.EndCiv : -1;
+        _endModal.Title.Text = dominion
+            ? dominionWinner == viewer ? "Your people rule the world" : $"The {UiText.CivName(dominionWinner)} rules the world"
+            : _session?.EndReason == MatchEndReason.HumanKeystone || frame.CivEra[viewer] >= endEra
             ? won
             : _session?.EndReason == MatchEndReason.RivalCountdown ? rivalWon
             : "The age has closed";
         int myRank = Array.IndexOf(order, viewer) + 1;
         string leader = order[0] == viewer ? "Your people lead" : $"The {UiText.CivName(order[0])} lead";
-        _endModal.Subtitle.Text = $"{leader} the world in Legacy. Your people finished {myRank} of {frame.CivCount}.";
+        string hold = "";
+        if (dominion)
+        {
+            // The winner's five-year hold: the land it held at the end and the year the unbroken run began (docs/MVP/43 §8.1a).
+            int startYear = Math.Max(0, frame.Dominion.WinnerRunStartSeason) / 4 + 1;
+            hold = $"{(dominionWinner == viewer ? "Your people held" : $"The {UiText.CivName(dominionWinner)} held")} {frame.CivLandBasisPoints[dominionWinner] / 100.0:0.#}% of the habitable land, and twice any rival's, from year {startYear} for {DominionFrame.WinSeasons / 4} years. ";
+        }
+        _endModal.Subtitle.Text = $"{hold}{leader} the world in Legacy. Your people finished {myRank} of {frame.CivCount}.";
         _endModal.Subtitle.Visible = true;
 
         foreach (Node child in _endContent.GetChildren()) { _endContent.RemoveChild(child); child.QueueFree(); }
@@ -631,7 +643,7 @@ public partial class Game
     /// </summary>
     private void AddRecordSummary(VBoxContainer column, MatchFrame frame, int viewer)
     {
-        if (_session?.Mode is ChapterMode.Iron or ChapterMode.Fief or ChapterMode.Discovery) AddLaterChapterSummary(column, frame, viewer);
+        if (_session?.Mode is ChapterMode.Iron or ChapterMode.Fief or ChapterMode.Discovery or ChapterMode.Industry) AddLaterChapterSummary(column, frame, viewer);
         else AddBronzeSummary(column, frame, viewer);
     }
 
@@ -659,8 +671,9 @@ public partial class Game
         string largestLabel = largest >= 90 ? "largest city" : "largest settlement";
         column.AddChild(UiKit.Text($"{towns} {(towns == 1 ? "settlement" : "settlements")} · {people:N0} people · {largestLabel} {largest:N0} · {walls} wall rings · {frame.RouteCount} active compacts · {wars} current wars",
             "BodySecondary", wrap: true));
-        if (_session?.Mode == ChapterMode.Discovery && disc.Active)
-            column.AddChild(UiKit.Text($"{disc.Colonies} {(disc.Colonies == 1 ? "colony" : "colonies")} · {engines} {(engines == 1 ? "engine" : "engines")} · {factories} {(factories == 1 ? "factory" : "factories")} · {disc.Key7Permille / 10.0:0.#}% of the way to the Industrial Revolution",
+        if (_session?.Mode is ChapterMode.Discovery or ChapterMode.Industry && disc.Active)
+            column.AddChild(UiKit.Text($"{disc.Colonies} {(disc.Colonies == 1 ? "colony" : "colonies")} · {engines} {(engines == 1 ? "engine" : "engines")} · {factories} {(factories == 1 ? "factory" : "factories")}" +
+                (_session.Mode == ChapterMode.Discovery ? $" · {disc.Key7Permille / 10.0:0.#}% of the way to the Industrial Revolution" : ""),
                 "BodySecondary", wrap: true));
     }
 

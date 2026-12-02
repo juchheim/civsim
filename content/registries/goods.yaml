@@ -144,3 +144,14 @@ goods:
   - {id: G-CHRONOMETER, name: Marine chronometer, category: tool, first_from: [WAY-10], durability: 120 seasons, load: 0.1, barter: 120, introduced_era: 6}
   - {id: G-TELESCOPE, name: Telescope, category: tool, first_from: [INQ-07], durability: 80 seasons, load: 0.2, barter: 50, introduced_era: 6}
   - {id: G-MUSKET, name: Musket, category: arms, first_from: [WAR-13], durability: 40 seasons, load: 0.6, barter: 10, introduced_era: 6}
+  # E7 Industry additions (docs/MVP/41 §5); every quantity is provisional and no E7 row is numeric yet.
+  - {id: G-RAIL, name: Rails, category: metal, first_from: [MET-14], durability: durable, load: 2, barter: 20, introduced_era: 7}
+  - {id: G-DYNAMITE, name: Dynamite, category: processed, first_from: [CHM-11], durability: durable, load: 0.3, barter: 25, introduced_era: 7}
+  - {id: G-CEMENT, name: Portland cement, category: material, first_from: [CHM-09], durability: durable, load: 1, barter: 4, introduced_era: 7}
+  - {id: G-COALTAR, name: Coal tar, category: processed, first_from: [FIR-13], durability: durable, load: 0.5, barter: 3, introduced_era: 7}
+  - {id: G-SYNDYE, name: Synthetic dye, category: processed, first_from: [CHM-10], durability: durable, load: 0.1, barter: 18, introduced_era: 7}
+  - {id: G-FERT, name: Superphosphate, category: processed, first_from: [AGR-18], durability: durable, load: 0.5, barter: 5, introduced_era: 7}
+  - {id: G-CANNED, name: Canned food, category: food, first_from: [FOD-11], spoilage: 0.01, load: 0.6, barter: 4, introduced_era: 7}
+  - {id: G-CABLE, name: Submarine cable, category: material, first_from: [COM-19], durability: durable, load: 3, barter: 80, introduced_era: 7}
+  - {id: G-MICROSCOPE, name: Microscope, category: tool, first_from: [CER-12], durability: 100 seasons, load: 0.2, barter: 60, introduced_era: 7}
+  - {id: G-RIFLE, name: Rifle, category: arms, first_from: [WAR-14], durability: 60 seasons, load: 0.6, barter: 20, introduced_era: 7}

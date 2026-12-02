@@ -42,19 +42,29 @@ public sealed partial class LivingEconomyModel
     /// settlement holds a cake per 20 people, which it uses up each season, else at half.</summary>
     private Fix64 ComputeSanitation(SettlementState s, int pop)
     {
-        Fix64 keep = Fix64.One;
+        Fix64 keep = Fix64.One, works = Fix64.One; // works: the Industry chapter's sewers and waterworks, which need no soap
         bool anySoap = false;
         foreach (EconomyEffect e in _content.Effects)
-            if (e.Kind == "sanitation" && e.Value is { } v && _completedProjects[s.Civilization][e.ProjectIndex]) { keep *= Fix64.One - v; anySoap = true; }
-        if (!anySoap) return Fix64.Zero;
-        Fix64 full = Fix64.One - keep;
-        Fix64 soapNeed = Fix64.FromInt(Math.Max(1, (pop + 19) / 20));
-        if (s.Metal is { } m && m.Goods[(int)MetalGood.Soap] >= soapNeed)
         {
-            m.Goods[(int)MetalGood.Soap] -= soapNeed;
-            return full;
+            if (e.Kind != "sanitation" || e.Value is not { } v || !_completedProjects[s.Civilization][e.ProjectIndex]) continue;
+            if (IndustryChain && _content.Projects[e.ProjectIndex].Id == "MED-12")
+            {
+                if (SewerStands(s)) works *= Fix64.One - v; // the sewer cuts density disease only where one stands
+                continue;
+            }
+            keep *= Fix64.One - v; anySoap = true;
         }
-        return full * Fix64.Half;
+        if (IndustryChain && WaterworksRunning(s)) works *= Fix64.One - WaterworksSanitation; // MED-16
+        if (!anySoap && works == Fix64.One) return Fix64.Zero;
+        Fix64 full = Fix64.One - keep;
+        if (anySoap)
+        {
+            Fix64 soapNeed = Fix64.FromInt(Math.Max(1, (pop + 19) / 20));
+            if (s.Metal is { } m && m.Goods[(int)MetalGood.Soap] >= soapNeed) m.Goods[(int)MetalGood.Soap] -= soapNeed;
+            else full *= Fix64.Half;
+        }
+        if (works == Fix64.One) return full;
+        return Fix64.Min(Fix64.One - (Fix64.One - full) * works, SanitationCap); // one stacking cap: no town reaches zero disease
     }
 
     /// <summary>The SIR final size z = 1 − e^(−R z) (09 §10.3), by fixed-point iteration (deterministic).</summary>

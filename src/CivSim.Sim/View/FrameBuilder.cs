@@ -270,7 +270,9 @@ public sealed partial class FrameBuilder
         FillLegends(match, target);
         FillFief(match, target);
         FillDiscovery(match, target);
+        FillIndustry(match, target);
         FillCivs(match, target);
+        FillDominion(match, target);
         FillFocus(match, target);
         FillEconomyCiv(eco, target, season);
         FillAiWhy(match, target);
@@ -1010,7 +1012,7 @@ public sealed partial class FrameBuilder
             {
                 target.SettlementCiv[w] = _seenCiv[s];
                 target.SettlementPopulation[w] = _seenPopulation[s];
-                target.SettlementFood[w] = 0; target.SettlementWinterForecast[w] = 0; target.SettlementCohesion[w] = 0;
+                target.SettlementFood[w] = 0; target.SettlementWinterForecast[w] = 0; target.SettlementCohesion[w] = 0; target.SettlementOutbreak[w] = 0;
                 target.SettlementOverreach[w] = 0; target.SettlementSpanPenalty[w] = 0;
                 SettlementViewFlags remembered = SettlementViewFlags.Remembered;
                 if (_seenFree[s]) remembered |= SettlementViewFlags.FreeFolk;
@@ -1032,6 +1034,12 @@ public sealed partial class FrameBuilder
             target.SettlementFood[w] = (byte)FoodBandOf(lite.LastFoodSecurity);
             target.SettlementWinterForecast[w] = (byte)FoodBandOf(lite.LateWinterFoodForecast);
             target.SettlementCohesion[w] = (byte)CohesionOf(eco.SettlementCohesion(s));
+            target.SettlementOutbreak[w] = 0;
+            if (own && _sPop[s] > 0)
+            {
+                (OutbreakClass sick, int sickSeason) = eco.OutbreakAt(s);
+                if (sick != OutbreakClass.None) target.SettlementOutbreak[w] = (byte)((int)sick | (sickSeason > 1 ? 0x10 : 0));
+            }
             if (own)
             {
                 (int overreach, int spanPenalty) = eco.CohesionPressures(s);

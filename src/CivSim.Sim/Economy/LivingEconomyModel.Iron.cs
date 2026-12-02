@@ -86,7 +86,7 @@ public sealed partial class LivingEconomyModel
     }
 
     /// <summary>Slots the planner tracks: the E3 and Bronze goods, plus the Iron goods in the Iron chapter.</summary>
-    private int PlanSlots => SlotCount + (_ironChain ? (int)IronGood.Count : 0) + (_fiefChain ? (int)FiefGood.Count + (int)BowGood.Count + (int)DiscoveryGood.Count : 0);
+    private int PlanSlots => SlotCount + (_ironChain ? (int)IronGood.Count : 0) + (_fiefChain ? (int)FiefGood.Count + (int)BowGood.Count + (int)DiscoveryGood.Count : 0) + (_industryChain ? (int)IndustryGood.Count : 0);
 
     /// <summary>
     /// True when the match plays the Iron chapter (<c>MatchModel</c> sets it from the chapter rules). Off, the Iron recipes cannot run, no Iron
@@ -105,7 +105,7 @@ public sealed partial class LivingEconomyModel
     }
 
     /// <summary>The last era whose project completions the economy records: one past <see cref="MaxEra"/> in the Iron chapter, two past it in Faith &amp; Fief, three in Discovery.</summary>
-    private int ProjectCeiling => DiscoveryChain ? MaxEra + 3 : FiefChain ? MaxEra + 2 : IronChain ? MaxEra + 1 : MaxEra;
+    private int ProjectCeiling => IndustryChain ? MaxEra + 4 : DiscoveryChain ? MaxEra + 3 : FiefChain ? MaxEra + 2 : IronChain ? MaxEra + 1 : MaxEra;
 
     /// <summary>Stock of an Iron good in a settlement (zero before the chapter's first batch).</summary>
     private Fix64 IronStock(SettlementState s, IronGood good) => Stock(s, IronSlot(good));
@@ -1399,7 +1399,7 @@ public sealed partial class LivingEconomyModel
     /// <summary>Test hook: write the Iron section with this many structure kinds, as a snapshot from before the Arsenal did (Fief version 47 and older).</summary>
     internal int? FixtureLegacyIronStructureCount { get; set; }
 
-    private int SnapshotIronStructureCount => DiscoveryChain ? (int)IronStructure.Count : FiefChain ? (int)IronStructure.AtmosphericEngine : IronStructuresBeforeFief;
+    private int SnapshotIronStructureCount => IndustryChain ? (int)IronStructure.Count : DiscoveryChain ? (int)IronStructure.WattEngine : FiefChain ? (int)IronStructure.AtmosphericEngine : IronStructuresBeforeFief;
 
     private static void HashLaterIronKinds(ref StateHasher hash, int[]? works, int kindCount)
     {
@@ -1598,7 +1598,7 @@ public sealed partial class LivingEconomyModel
     private bool IsScopedAdminProject(int projectIndex)
     {
         string id = _content.Projects[projectIndex].Id;
-        return id is "GOV-07" or "TER-08" or "COM-08";
+        return id is "GOV-07" or "TER-08" or "COM-08" or "COM-12" or "COM-19";
     }
 
     /// <summary>The Overreach relief a scoped project's `admin` effect gives, from the content (zero when it has none).</summary>
@@ -1675,6 +1675,8 @@ public sealed partial class LivingEconomyModel
         if (GovernorSeatOf(s) >= 0) keep *= Fix64.One - Fix64.Min(Fix64.One, ScopedOverreach("TER-08"));
         // Courier relays (COM-08) work along maintained roads: the relief reaches only a road-linked settlement.
         if (Done(civ, "COM-08") && RoadLinked(s)) keep *= Fix64.One - Fix64.Min(Fix64.One, ScopedOverreach("COM-08"));
+        // The telegraph (COM-12, docs/MVP/41 §5.2) relieves a town its wire or cable serves, under one cap with GOV-12 (see WireKeep).
+        if (IndustryChain && Done(civ, "COM-12") && WireServes(s)) keep *= WireKeep(civ);
         return Fix64.One - keep;
     }
 
@@ -1814,12 +1816,12 @@ public sealed partial class LivingEconomyModel
 
     // ---- Wonders and leagues (LRN-06, SEA-08, BLD-11, DIP-07) -------------------------------------------
 
-    private static bool IsWonder(IronStructure kind) => kind is IronStructure.GreatLibrary or IronStructure.GreatLighthouse or IronStructure.GreatDome or IronStructure.GothicCathedral or IronStructure.RenaissancePalace;
+    private static bool IsWonder(IronStructure kind) => kind is IronStructure.GreatLibrary or IronStructure.GreatLighthouse or IronStructure.GreatDome or IronStructure.GothicCathedral or IronStructure.RenaissancePalace or IronStructure.GreatExhibitionHall;
 
     /// <summary>The research project a Wonder completes, which earns its Legacy.</summary>
     private static string WonderProject(IronStructure kind) => kind switch
     {
-        IronStructure.GreatLibrary => "LRN-06", IronStructure.GreatLighthouse => "SEA-08", IronStructure.GothicCathedral => "BLD-12", IronStructure.RenaissancePalace => "BLD-13", _ => "BLD-11",
+        IronStructure.GreatLibrary => "LRN-06", IronStructure.GreatLighthouse => "SEA-08", IronStructure.GothicCathedral => "BLD-12", IronStructure.RenaissancePalace => "BLD-13", IronStructure.GreatExhibitionHall => "BLD-17", _ => "BLD-11",
     };
 
     /// <summary>The civilization that holds a Wonder, or -1: there is one of each in the world, and it belongs to whoever holds the town it stands in.</summary>
@@ -1858,7 +1860,8 @@ public sealed partial class LivingEconomyModel
         => FiefChain && Done(s.Civilization, "STN-13") &&
            (s.Metal is { IronBuildKind: >= 0 } m && IronSpecs[m.IronBuildKind] is { Large: true, Stone: true } ||
             Done(s.Civilization, "BLD-12") && WonderWanted(s, IronStructure.GothicCathedral) ||
-            DiscoveryChain && Done(s.Civilization, "BLD-13") && WonderWanted(s, IronStructure.RenaissancePalace));
+            DiscoveryChain && Done(s.Civilization, "BLD-13") && WonderWanted(s, IronStructure.RenaissancePalace) ||
+            IndustryChain && Done(s.Civilization, "BLD-17") && WonderWanted(s, IronStructure.GreatExhibitionHall));
 
     private int MasterMasonHeads(int settlementIndex)
     {
@@ -2084,7 +2087,7 @@ public sealed partial class LivingEconomyModel
     private int ScholarSlots(SettlementState s)
     {
         if (!IronChain || !Done(s.Civilization, "LRN-05")) return 0;
-        int slots = IronWorksCount(s, IronStructure.Academy) +
+        int slots = MuseumSeats(s) + IronWorksCount(s, IronStructure.Academy) +
             (FiefChain && Done(s.Civilization, "LRN-08") ? IronWorksCount(s, IronStructure.University) : 0) + SocietySeats(s);
         if (!FiefChain || !Done(s.Civilization, "LRN-07")) return slots;
 
@@ -2233,7 +2236,7 @@ public sealed partial class LivingEconomyModel
     /// <summary>A war galley lies at this harbor with a crew of four supplied soldiers in post (SEA-09): the only ship that can blockade.</summary>
     public bool CrewedGalley(int settlementIndex)
         => IronChain && _settlements[settlementIndex] is { } s && IronWorksCount(s, IronStructure.Harbor) > 0 &&
-           (IronWorksCount(s, IronStructure.Galley) > 0 && s.Metal is { } m && m.IronSoldiersSupplied >= GalleyCrew || CrewedGalleon(settlementIndex));
+           (IronWorksCount(s, IronStructure.Galley) > 0 && s.Metal is { } m && m.IronSoldiersSupplied >= GalleyCrew || CrewedGalleon(settlementIndex) || CrewedIronclad(settlementIndex));
 
     /// <summary>A galleon lies at this harbor with its crew of six supplied soldiers in post (SEA-13, Discovery only): it blockades like a galley and escorts convoys.</summary>
     public bool CrewedGalleon(int settlementIndex)
@@ -2244,7 +2247,8 @@ public sealed partial class LivingEconomyModel
     public void LoseGalley(int settlementIndex)
     {
         if (!IronChain || _settlements[settlementIndex].Metal?.IronWorks is not { } works) return;
-        if (DiscoveryChain && works[(int)IronStructure.Galleon] > 0 && CrewedGalleon(settlementIndex)) works[(int)IronStructure.Galleon]--;
+        if (IndustryChain && works[(int)IronStructure.Ironclad] > 0 && CrewedIronclad(settlementIndex)) works[(int)IronStructure.Ironclad]--;
+        else if (DiscoveryChain && works[(int)IronStructure.Galleon] > 0 && CrewedGalleon(settlementIndex)) works[(int)IronStructure.Galleon]--;
         else if (works[(int)IronStructure.Galley] > 0) works[(int)IronStructure.Galley]--;
     }
 
@@ -2442,7 +2446,8 @@ public sealed partial class LivingEconomyModel
     /// distance counts as two thirds, rounded up. Unlinked settlements, and every Bronze settlement, keep the plain walk.
     /// </summary>
     private int RoadAdjustedWalk(SettlementState s, int walk)
-        => RoadLinked(s) && Done(s.Civilization, "TRN-07")
+        => IndustryChain && RailRunning(s) ? Math.Max(1, (walk + 4) / 5) // TRN-12: a running railway moves people and armies five times faster along its line
+        : RoadLinked(s) && Done(s.Civilization, "TRN-07")
             ? (DiscoveryChain && Done(s.Civilization, "TRN-10") ? (walk * 4 + 8) / 9 : (walk * 2 + 2) / 3) // TRN-10 maintained roads: a further x1.5 (road_speed)
             : walk;
 
@@ -2585,6 +2590,18 @@ public sealed partial class LivingEconomyModel
         Arsenal,
         // The Discovery chapter (docs/MVP/38 §5.1): built and counted only in a Discovery match, written to snapshots only there (SnapshotIronStructureCount).
         AtmosphericEngine, CokeOven, NavigationCanal, Galleon, Factory, ExchangeHouse, BastionFort, BotanicalGarden, LearnedSociety, RenaissancePalace,
+        // The Industry chapter (docs/MVP/41 §5.1, M14 WP-E7-5): built and counted only in an Industry match, written to snapshots only there (SnapshotIronStructureCount).
+        WattEngine, PuddlingMill, BessemerConverter, SteamSawmill, GeneratorHouse,
+        // Rail, wire and steam at sea (docs/MVP/41 §5.2, M14 WP-E7-6): built and counted only in an Industry match.
+        Railway, TelegraphLine, CableStation, CoalingStation,
+        // The factory town (docs/MVP/41 §5.3, M14 WP-E7-7): built and counted only in an Industry match.
+        TerraceBlock, Gasworks,
+        // Public health (docs/MVP/41 §5.4, M14 WP-E7-8): built and counted only in an Industry match.
+        SewerSystem, Waterworks,
+        // Mind and state (docs/MVP/41 §5.5, M14 WP-E7-9): built and counted only in an Industry match.
+        Polytechnic, Museum, GreatExhibitionHall,
+        // War (docs/MVP/41 §5.7, M14 WP-E7-10): built and counted only in an Industry match.
+        CoastalBattery, Ironclad,
         Count
     }
 
@@ -2666,6 +2683,34 @@ public sealed partial class LivingEconomyModel
         new("learned_society", "LRN-09", 24, 10, 0, 4, 0, Stone: true, Plank: 4),
         // The Renaissance Palace (BLD-13, docs/MVP/38 §5.7): the registry's 50 ashlar, 20 wood and 6 plate glass, 150 work-seasons; one in the world, a staffed master mason (provisional).
         new("renaissance_palace", "BLD-13", 150, 0, 50, 20, 0, Large: true, Stone: true, PlateGlass: 6),
+        // The Industry works (docs/MVP/41 §5.1; registry costs, the cast and wrought iron counted as bloom iron and the fired brick as block, as the E6 engine's were; all provisional).
+        new("watt_engine", "NRG-07", 40, 8, 0, 6, 6, Stone: true),
+        new("puddling_mill", "MET-14", 50, 28, 0, 0, 4, Stone: true),
+        new("bessemer_converter", "MET-15", 60, 32, 0, 0, 6, Stone: true),
+        new("steam_sawmill", "WOD-11", 30, 6, 0, 8, 3, Stone: true),
+        new("generator_house", "NRG-08", 30, 8, 0, 0, 7, Stone: true),
+        // A railway (TRN-12, registry: 3.0 labor and 1 sleeper timber a tile, 1 rail a tile; the rails are paid separately, by the line's length): the fixed part of a line of about 12 tiles.
+        new("railway", "TRN-12", 36, 0, 0, 12, 0, Infrastructure: true),
+        // A telegraph line (COM-12, registry: 0.5 labor, 1 timber and 0.1 copper a tile; the fixed part of a line of about 12 tiles) and a cable station (COM-19, registry: 10 block, 4 timber and 4 cable, the cable paid separately).
+        new("telegraph_line", "COM-12", 10, 0, 0, 12, 1, Infrastructure: true),
+        new("cable_station", "COM-19", 40, 10, 0, 4, 0, Stone: true),
+        // A coaling station (SEA-18, registry: 8 block and 6 timber): a bunker at a harbor or colony where steamships take coal.
+        new("coaling_station", "SEA-18", 20, 8, 0, 6, 0, Stone: true),
+        // A terrace block (BLD-18, registry: 20 fired brick, 8 tile and 4 timber): stone block and timber stand in for the brick, as the coaling station does.
+        new("terrace_block", "BLD-18", 25, 16, 0, 6, 0, Stone: true),
+        // A gasworks (FIR-13, registry: 14 fired brick, 4 cast iron and 6 block): block and timber stand in for the brick.
+        new("gasworks", "FIR-13", 35, 16, 0, 2, 0, Stone: true),
+        // A sewer system (MED-12, registry: 24 fired brick, 6 cement and 12 block) and a waterworks (MED-16, registry: 4 wrought iron, 10 block and 4 cement): block stands in for the brick.
+        new("sewer_system", "MED-12", 60, 24, 0, 0, 0, Stone: true, Infrastructure: true),
+        new("waterworks", "MED-16", 35, 10, 0, 0, 4, Stone: true),
+        // A polytechnic institute (LRN-15, registry: 14 block, 6 plank and 4 glass) and a museum (ART-11, registry: 12 block, 4 plank and 4 glass).
+        new("polytechnic", "LRN-15", 30, 14, 0, 0, 0, Stone: true, Plank: 6, Glass: 4),
+        new("museum", "ART-11", 28, 12, 0, 0, 0, Stone: true, Plank: 4, Glass: 4),
+        // The Great Exhibition Hall (BLD-17, registry: 24 wrought iron, 10 plate glass and 30 block): raw iron stands in for the wrought iron; plate glass comes from the realm's stores as the palace's does.
+        new("great_exhibition_hall", "BLD-17", 160, 30, 0, 0, 24, Large: true, Stone: true, PlateGlass: 10),
+        // A coastal battery (DEF-11, registry: 20 block and 8 cast iron) and an ironclad (SEA-17: iron plate and timber from a harbor yard, steel plate paid on completion).
+        new("coastal_battery", "DEF-11", 40, 20, 0, 0, 8, Large: true, Stone: true),
+        new("ironclad", "SEA-17", 90, 0, 0, 12, 24),
     };
 
     /// <summary>
@@ -2685,6 +2730,8 @@ public sealed partial class LivingEconomyModel
             if (efficiency > Fix64.Zero) labor /= efficiency;
         }
         if (spec.Large && IronWorksCount(s, IronStructure.Crane) > 0) labor *= Fix64.Half;
+        if (IndustryChain) labor *= ConcreteLabor(s, spec); // BLD-14 (docs/MVP/41 §5.1)
+        if (IndustryChain && spec.Name == "factory") labor /= Fix64.Max(Fix64.One, Modifier(civ, "factory_build_speed")); // TRD-12: factories build twice as fast
         if (FiefChain && spec.Large && spec.Stone && MasterMasonHeads(s.Id) > 0) labor /= Modifier(civ, "large_stone_works_speed");
         return labor;
     }
@@ -2733,7 +2780,7 @@ public sealed partial class LivingEconomyModel
             IronStructure.Gatehouse => IronWorksCount(s, kind) == 0 && HasStoneWalls(s),
             IronStructure.FrontierWall => IronWorksCount(s, kind) < 2 && NextFrontierFacing(s) >= 0,
             IronStructure.Arsenal => IronWorksCount(s, kind) == 0 && ArsenalConstructionStoneCanFinish(s),
-            IronStructure.GreatLibrary or IronStructure.GreatLighthouse or IronStructure.GreatDome or IronStructure.GothicCathedral or IronStructure.RenaissancePalace => IronWorksCount(s, kind) == 0 && WonderOwnerCiv(kind) < 0,
+            IronStructure.GreatLibrary or IronStructure.GreatLighthouse or IronStructure.GreatDome or IronStructure.GothicCathedral or IronStructure.RenaissancePalace or IronStructure.GreatExhibitionHall => IronWorksCount(s, kind) == 0 && WonderOwnerCiv(kind) < 0,
             _ => IronWorksCount(s, kind) == 0,
         };
 
@@ -3054,6 +3101,10 @@ public sealed partial class LivingEconomyModel
     {
         if (kind == IronStructure.FrontierWall) (m.IronFacing ??= new List<int>()).Add(NextFrontierFacing(s)); // before the count rises: the facing is the civ this segment answers
         (m.IronWorks ??= new int[(int)IronStructure.Count])[(int)kind]++;
+        PayConcrete(s, kind);
+        PayRails(s, kind);
+        PayCable(s, kind);
+        PayIroncladSteel(s, kind);
         if (IsWonder(kind)) { _wondersBuilt.Add((s.Civilization, WonderProject(kind))); NoteWonderBuilder(s); } // the Wonder's Legacy (docs/MVP/22 §3.3) and its builder's deed (docs/MVP/40)
         if (kind == IronStructure.Terrace)
         {

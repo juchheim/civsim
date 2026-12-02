@@ -416,7 +416,8 @@ public sealed partial class PoliticsSystem
     public int ExpeditionRange(int civ)
     {
         int range = ReachOf(civ) * _rules.ExpeditionRangeMult;
-        return Done(civ, _bp.Trn06) ? (Fix64.FromInt(range) * _rules.RidingRange).FloorToInt() : range;
+        range = Done(civ, _bp.Trn06) ? (Fix64.FromInt(range) * _rules.RidingRange).FloorToInt() : range;
+        return _economy.IndustryChain && _economy.RealmRations(civ) ? (Fix64.FromInt(range) * _economy.ArmySupplyMultiplier(civ)).FloorToInt() : range; // FOD-11: explorers carry canned food
     }
 
     private OrderRefusalReason ExecuteExpedition(int civ, int tile, out int subject)

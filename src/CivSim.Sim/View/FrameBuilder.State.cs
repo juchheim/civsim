@@ -112,6 +112,7 @@ public sealed partial class FrameBuilder
             else { _ring[_ringStart] = e; _ringStart = (_ringStart + 1) % _ring.Length; }
         }
         _eventsPrimed = r.ReadBoolean();
+        _outbreakBaselineMissing = true; // the sickness baseline is not saved: the first frame after a load only records it
         _lastSeason = r.ReadInt32();
         _maxFigureId = r.ReadInt64();
         int settlements = r.ReadInt32();
@@ -119,7 +120,7 @@ public sealed partial class FrameBuilder
         if (settlements < 0 || settlements > 1_000_000 || kinds != MatchFrame.StructureKinds) throw new InvalidDataException("Bad view state.");
         if (_prevFire.Length < settlements)
         {
-            Array.Resize(ref _prevFire, settlements); Array.Resize(ref _prevFood, settlements); Array.Resize(ref _prevForecast, settlements);
+            Array.Resize(ref _prevFire, settlements); Array.Resize(ref _prevOutbreak, settlements); Array.Resize(ref _prevFood, settlements); Array.Resize(ref _prevForecast, settlements);
             Array.Resize(ref _prevPopulation, settlements);
             Array.Resize(ref _prevStructures, settlements * kinds);
         }

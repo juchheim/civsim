@@ -1,0 +1,176 @@
+seed=1 ticks=90000 (minute 150) over=False reason=None winner=-1 final=f83839dbc3404c63
+  s  40 (min  10) leader civ0   0.9% runner-up   0.6% | coal ground   144000 L stored       0 L | settlements 5
+  s  80 (min  20) leader civ3   1.4% runner-up   0.9% | coal ground   144000 L stored       0 L | settlements 7
+  s 120 (min  30) leader civ1   2.9% runner-up   1.9% | coal ground   144000 L stored       0 L | settlements 8
+  s 160 (min  40) leader civ1   4.2% runner-up   2.9% | coal ground   144000 L stored       0 L | settlements 12
+  s 200 (min  50) leader civ0   7.1% runner-up   6.2% | coal ground   144000 L stored       0 L | settlements 32
+  s 240 (min  60) leader civ0  12.4% runner-up  10.5% | coal ground   144000 L stored       0 L | settlements 49
+  s 280 (min  70) leader civ0  21.2% runner-up  17.2% | coal ground   144000 L stored       0 L | settlements 64
+  s 320 (min  80) leader civ0  32.4% runner-up  30.3% | coal ground   144000 L stored       0 L | settlements 99
+  s 360 (min  90) leader civ3  33.9% runner-up  31.8% | coal ground   144000 L stored       0 L | settlements 112
+  s 400 (min 100) leader civ3  34.8% runner-up  32.4% | coal ground   144000 L stored       0 L | settlements 115
+  s 440 (min 110) leader civ3  36.3% runner-up  34.4% | coal ground   144000 L stored       0 L | settlements 128
+  s 480 (min 120) leader civ0  38.0% runner-up  35.5% | coal ground   142273 L stored     297 L | settlements 128
+  s 520 (min 130) leader civ3  37.7% runner-up  37.7% | coal ground   133266 L stored     334 L | settlements 128
+  s 560 (min 140) leader civ0  37.7% runner-up  37.4% | coal ground   122032 L stored     228 L | settlements 128
+  s 600 (min 150) leader civ0  37.7% runner-up  37.4% | coal ground   115517 L stored     212 L | settlements 128
+  largest share 38.2% (civ0) at min 125.2; first >=25%: min 75.8, >=33%: min 83.5, >=40%: never, >=50%: never; first qualifying (50% and 2x): never; Dominion clock now 0 of 20, winner -1
+  coal: ground at start 144000 L (24 tiles x 6,000), now 115517 L; mined so far 28483 L (47.5 L a season on average)
+  civ0 Builder: KEY-4 min 69.0 KEY-5 min 88.2 KEY-6 min 109.2 KEY-7 min 119.8 era=7 land 37.7%
+  civ1 Grower: KEY-4 min 68.8 KEY-5 min 87.0 KEY-6 min 110.2 KEY-7 min 126.2 era=7 land 10.1%
+  civ2 Warlord: KEY-4 min 84.0 KEY-5 min 107.0 KEY-6 min 129.0 KEY-7 never era=6 land 10.4%
+  civ3 Sage: KEY-4 min 71.8 KEY-5 min 89.8 KEY-6 min 107.5 KEY-7 min 123.8 era=7 land 37.4%
+seed=2 ticks=90000 (minute 150) over=False reason=None winner=-1 final=9c082454871e0e5e
+  s  40 (min  10) leader civ0   0.6% runner-up   0.6% | coal ground   144000 L stored       0 L | settlements 4
+  s  80 (min  20) leader civ3   1.7% runner-up   0.9% | coal ground   144000 L stored       0 L | settlements 6
+  s 120 (min  30) leader civ0   2.8% runner-up   2.3% | coal ground   144000 L stored       0 L | settlements 8
+  s 160 (min  40) leader civ0   5.9% runner-up   4.1% | coal ground   144000 L stored       0 L | settlements 15
+  s 200 (min  50) leader civ0   9.2% runner-up   4.1% | coal ground   144000 L stored       0 L | settlements 24
+  s 240 (min  60) leader civ0  11.3% runner-up   8.9% | coal ground   144000 L stored       0 L | settlements 40
+  s 280 (min  70) leader civ0  24.1% runner-up  13.9% | coal ground   144000 L stored       0 L | settlements 67
+  s 320 (min  80) leader civ0  29.4% runner-up  22.4% | coal ground   144000 L stored       0 L | settlements 110
+  s 360 (min  90) leader civ0  29.8% runner-up  24.1% | coal ground   144000 L stored       0 L | settlements 117
+  s 400 (min 100) leader civ0  29.8% runner-up  24.5% | coal ground   144000 L stored       0 L | settlements 118
+  s 440 (min 110) leader civ0  31.0% runner-up  24.7% | coal ground   144000 L stored       0 L | settlements 127
+  s 480 (min 120) leader civ0  32.2% runner-up  24.6% | coal ground   141873 L stored     117 L | settlements 128
+  s 520 (min 130) leader civ0  31.9% runner-up  23.6% | coal ground   134383 L stored     398 L | settlements 128
+  s 560 (min 140) leader civ0  31.5% runner-up  25.4% | coal ground   120871 L stored     351 L | settlements 128
+  s 600 (min 150) leader civ0  31.5% runner-up  25.4% | coal ground   108850 L stored     223 L | settlements 129
+  largest share 32.2% (civ0) at min 121.8; first >=25%: min 72.0, >=33%: never, >=40%: never, >=50%: never; first qualifying (50% and 2x): never; Dominion clock now 0 of 20, winner -1
+  coal: ground at start 144000 L (24 tiles x 6,000), now 108850 L; mined so far 35150 L (58.6 L a season on average)
+  civ0 Builder: KEY-4 min 67.0 KEY-5 min 89.2 KEY-6 min 106.8 KEY-7 min 116.2 era=7 land 31.5%
+  civ1 Grower: KEY-4 min 77.5 KEY-5 min 94.8 KEY-6 min 114.2 KEY-7 min 131.0 era=7 land 17.3%
+  civ2 Warlord: KEY-4 min 70.5 KEY-5 min 95.5 KEY-6 min 116.0 KEY-7 min 131.0 era=7 land 25.4%
+  civ3 Sage: KEY-4 min 70.5 KEY-5 min 92.8 KEY-6 min 111.8 KEY-7 min 128.0 era=7 land 22.4%
+seed=3 ticks=90000 (minute 150) over=False reason=None winner=-1 final=635c8e9c2d1a6088
+  s  40 (min  10) leader civ0   1.2% runner-up   1.2% | coal ground   144000 L stored       0 L | settlements 6
+  s  80 (min  20) leader civ0   1.8% runner-up   1.2% | coal ground   144000 L stored       0 L | settlements 6
+  s 120 (min  30) leader civ0   2.4% runner-up   2.4% | coal ground   144000 L stored       0 L | settlements 9
+  s 160 (min  40) leader civ1   3.0% runner-up   2.4% | coal ground   144000 L stored       0 L | settlements 10
+  s 200 (min  50) leader civ3   4.3% runner-up   4.1% | coal ground   144000 L stored       0 L | settlements 21
+  s 240 (min  60) leader civ1   8.9% runner-up   8.1% | coal ground   144000 L stored       0 L | settlements 34
+  s 280 (min  70) leader civ1  12.7% runner-up  12.4% | coal ground   144000 L stored       0 L | settlements 49
+  s 320 (min  80) leader civ1  24.2% runner-up  17.6% | coal ground   144000 L stored       0 L | settlements 77
+  s 360 (min  90) leader civ1  27.3% runner-up  21.8% | coal ground   144000 L stored       0 L | settlements 100
+  s 400 (min 100) leader civ1  28.8% runner-up  24.0% | coal ground   144000 L stored       0 L | settlements 113
+  s 440 (min 110) leader civ1  29.2% runner-up  24.0% | coal ground   144000 L stored       0 L | settlements 114
+  s 480 (min 120) leader civ1  29.2% runner-up  24.1% | coal ground   144000 L stored       0 L | settlements 123
+  s 520 (min 130) leader civ1  30.8% runner-up  24.1% | coal ground   138715 L stored     405 L | settlements 123
+  s 560 (min 140) leader civ1  30.7% runner-up  24.4% | coal ground   125364 L stored     468 L | settlements 123
+  s 600 (min 150) leader civ1  30.6% runner-up  24.4% | coal ground   108360 L stored     552 L | settlements 123
+  largest share 30.9% (civ1) at min 129.0; first >=25%: min 86.5, >=33%: never, >=40%: never, >=50%: never; first qualifying (50% and 2x): never; Dominion clock now 0 of 20, winner -1
+  coal: ground at start 144000 L (24 tiles x 6,000), now 108360 L; mined so far 35640 L (59.4 L a season on average)
+  civ0 Builder: KEY-4 min 75.5 KEY-5 min 93.0 KEY-6 min 115.0 KEY-7 min 127.5 era=7 land 17.9%
+  civ1 Grower: KEY-4 min 72.5 KEY-5 min 91.8 KEY-6 min 112.5 KEY-7 min 128.2 era=7 land 30.6%
+  civ2 Warlord: KEY-4 min 83.2 KEY-5 min 105.8 KEY-6 min 126.0 KEY-7 min 138.0 era=7 land 24.1%
+  civ3 Sage: KEY-4 min 73.0 KEY-5 min 94.5 KEY-6 min 114.8 KEY-7 min 130.5 era=7 land 24.4%
+seed=4 ticks=90000 (minute 150) over=False reason=None winner=-1 final=1a27c9637ab6328c
+  s  40 (min  10) leader civ0   0.6% runner-up   0.6% | coal ground   144000 L stored       0 L | settlements 4
+  s  80 (min  20) leader civ0   1.7% runner-up   1.1% | coal ground   144000 L stored       0 L | settlements 6
+  s 120 (min  30) leader civ0   2.4% runner-up   2.4% | coal ground   144000 L stored       0 L | settlements 8
+  s 160 (min  40) leader civ3   4.1% runner-up   3.4% | coal ground   144000 L stored       0 L | settlements 14
+  s 200 (min  50) leader civ3   5.5% runner-up   5.0% | coal ground   144000 L stored       0 L | settlements 21
+  s 240 (min  60) leader civ0   8.2% runner-up   7.2% | coal ground   144000 L stored       0 L | settlements 38
+  s 280 (min  70) leader civ0  13.0% runner-up  11.7% | coal ground   144000 L stored       0 L | settlements 61
+  s 320 (min  80) leader civ0  19.9% runner-up  19.6% | coal ground   144000 L stored       0 L | settlements 90
+  s 360 (min  90) leader civ0  23.3% runner-up  23.0% | coal ground   144000 L stored       0 L | settlements 101
+  s 400 (min 100) leader civ0  27.1% runner-up  25.5% | coal ground   144000 L stored       0 L | settlements 112
+  s 440 (min 110) leader civ0  29.3% runner-up  26.2% | coal ground   144000 L stored       0 L | settlements 120
+  s 480 (min 120) leader civ0  29.1% runner-up  26.2% | coal ground   143887 L stored      37 L | settlements 129
+  s 520 (min 130) leader civ0  29.8% runner-up  28.2% | coal ground   139368 L stored     205 L | settlements 130
+  s 560 (min 140) leader civ0  29.7% runner-up  27.6% | coal ground   129399 L stored     342 L | settlements 130
+  s 600 (min 150) leader civ0  29.7% runner-up  27.6% | coal ground   117253 L stored     409 L | settlements 130
+  largest share 30.4% (civ0) at min 126.8; first >=25%: min 97.0, >=33%: never, >=40%: never, >=50%: never; first qualifying (50% and 2x): never; Dominion clock now 0 of 20, winner -1
+  coal: ground at start 144000 L (24 tiles x 6,000), now 117253 L; mined so far 26747 L (44.6 L a season on average)
+  civ0 Builder: KEY-4 min 73.5 KEY-5 min 93.5 KEY-6 min 113.2 KEY-7 min 126.0 era=7 land 29.7%
+  civ1 Grower: KEY-4 min 73.8 KEY-5 min 92.8 KEY-6 min 112.0 KEY-7 min 128.5 era=7 land 19.5%
+  civ2 Warlord: KEY-4 min 75.5 KEY-5 min 97.8 KEY-6 min 122.2 KEY-7 min 135.8 era=7 land 20.6%
+  civ3 Sage: KEY-4 min 73.0 KEY-5 min 93.0 KEY-6 min 113.0 KEY-7 min 128.0 era=7 land 27.6%
+seed=5 ticks=90000 (minute 150) over=False reason=None winner=-1 final=8afe0118ae9de663
+  s  40 (min  10) leader civ0   1.0% runner-up   1.0% | coal ground   144000 L stored       0 L | settlements 6
+  s  80 (min  20) leader civ2   1.4% runner-up   1.1% | coal ground   144000 L stored       0 L | settlements 7
+  s 120 (min  30) leader civ0   2.7% runner-up   2.5% | coal ground   144000 L stored       0 L | settlements 10
+  s 160 (min  40) leader civ2   4.0% runner-up   3.5% | coal ground   144000 L stored       0 L | settlements 14
+  s 200 (min  50) leader civ0   6.4% runner-up   5.8% | coal ground   144000 L stored       0 L | settlements 26
+  s 240 (min  60) leader civ2  13.2% runner-up   9.6% | coal ground   144000 L stored       0 L | settlements 42
+  s 280 (min  70) leader civ2  25.6% runner-up  13.5% | coal ground   144000 L stored       0 L | settlements 71
+  s 320 (min  80) leader civ2  32.9% runner-up  21.5% | coal ground   144000 L stored       0 L | settlements 97
+  s 360 (min  90) leader civ2  31.7% runner-up  23.2% | coal ground   144000 L stored       0 L | settlements 110
+  s 400 (min 100) leader civ2  31.7% runner-up  23.9% | coal ground   144000 L stored       0 L | settlements 113
+  s 440 (min 110) leader civ2  32.0% runner-up  23.7% | coal ground   144000 L stored       0 L | settlements 113
+  s 480 (min 120) leader civ2  32.9% runner-up  23.8% | coal ground   143334 L stored     223 L | settlements 123
+  s 520 (min 130) leader civ2  36.7% runner-up  24.9% | coal ground   136534 L stored     248 L | settlements 123
+  s 560 (min 140) leader civ2  35.6% runner-up  24.9% | coal ground   127033 L stored     256 L | settlements 123
+  s 600 (min 150) leader civ2  35.7% runner-up  25.0% | coal ground   122338 L stored     140 L | settlements 123
+  largest share 36.9% (civ2) at min 127.8; first >=25%: min 69.2, >=33%: min 81.5, >=40%: never, >=50%: never; first qualifying (50% and 2x): never; Dominion clock now 0 of 20, winner -1
+  coal: ground at start 144000 L (24 tiles x 6,000), now 122338 L; mined so far 21662 L (36.1 L a season on average)
+  civ0 Builder: KEY-4 min 72.0 KEY-5 min 90.5 KEY-6 min 113.2 KEY-7 min 124.5 era=7 land 23.5%
+  civ1 Grower: KEY-4 min 76.8 KEY-5 min 95.0 KEY-6 min 113.8 KEY-7 min 132.0 era=7 land 25.0%
+  civ2 Warlord: KEY-4 min 67.0 KEY-5 min 89.0 KEY-6 min 111.5 KEY-7 min 125.0 era=7 land 35.7%
+  civ3 Sage: KEY-4 min 81.5 KEY-5 min 99.2 KEY-6 min 120.5 KEY-7 min 138.8 era=7 land 12.7%
+seed=6 ticks=90000 (minute 150) over=False reason=None winner=-1 final=16bc7e816d68d733
+  s  40 (min  10) leader civ0   1.2% runner-up   0.6% | coal ground   144000 L stored       0 L | settlements 5
+  s  80 (min  20) leader civ0   1.7% runner-up   0.9% | coal ground   144000 L stored       0 L | settlements 5
+  s 120 (min  30) leader civ0   3.1% runner-up   2.5% | coal ground   144000 L stored       0 L | settlements 9
+  s 160 (min  40) leader civ3   3.6% runner-up   3.5% | coal ground   144000 L stored       0 L | settlements 14
+  s 200 (min  50) leader civ1   9.0% runner-up   5.7% | coal ground   144000 L stored       0 L | settlements 33
+  s 240 (min  60) leader civ1  13.4% runner-up  10.4% | coal ground   144000 L stored       0 L | settlements 49
+  s 280 (min  70) leader civ1  19.0% runner-up  15.1% | coal ground   144000 L stored       0 L | settlements 74
+  s 320 (min  80) leader civ1  25.0% runner-up  22.3% | coal ground   144000 L stored       0 L | settlements 95
+  s 360 (min  90) leader civ3  27.4% runner-up  26.0% | coal ground   144000 L stored       0 L | settlements 109
+  s 400 (min 100) leader civ3  28.6% runner-up  26.6% | coal ground   144000 L stored       0 L | settlements 113
+  s 440 (min 110) leader civ3  28.5% runner-up  27.3% | coal ground   144000 L stored       0 L | settlements 121
+  s 480 (min 120) leader civ3  28.5% runner-up  27.4% | coal ground   142016 L stored     314 L | settlements 121
+  s 520 (min 130) leader civ3  30.1% runner-up  28.5% | coal ground   132243 L stored     415 L | settlements 121
+  s 560 (min 140) leader civ3  29.7% runner-up  28.5% | coal ground   117288 L stored     519 L | settlements 121
+  s 600 (min 150) leader civ3  29.7% runner-up  28.6% | coal ground   104808 L stored     379 L | settlements 121
+  largest share 30.1% (civ3) at min 125.8; first >=25%: min 80.2, >=33%: never, >=40%: never, >=50%: never; first qualifying (50% and 2x): never; Dominion clock now 0 of 20, winner -1
+  coal: ground at start 144000 L (24 tiles x 6,000), now 104808 L; mined so far 39192 L (65.3 L a season on average)
+  civ0 Builder: KEY-4 min 69.0 KEY-5 min 86.8 KEY-6 min 107.5 KEY-7 min 121.0 era=7 land 20.7%
+  civ1 Grower: KEY-4 min 70.2 KEY-5 min 88.2 KEY-6 min 107.5 KEY-7 min 124.2 era=7 land 28.6%
+  civ2 Warlord: KEY-4 min 76.0 KEY-5 min 97.5 KEY-6 min 118.8 KEY-7 min 133.8 era=7 land 18.7%
+  civ3 Sage: KEY-4 min 74.0 KEY-5 min 91.5 KEY-6 min 109.0 KEY-7 min 124.8 era=7 land 29.7%
+seed=7 ticks=90000 (minute 150) over=False reason=None winner=-1 final=aed30db8f929e55a
+  s  40 (min  10) leader civ1   1.2% runner-up   1.2% | coal ground   144000 L stored       0 L | settlements 6
+  s  80 (min  20) leader civ3   1.8% runner-up   1.5% | coal ground   144000 L stored       0 L | settlements 8
+  s 120 (min  30) leader civ2   2.5% runner-up   2.4% | coal ground   144000 L stored       0 L | settlements 9
+  s 160 (min  40) leader civ1   4.5% runner-up   4.1% | coal ground   144000 L stored       0 L | settlements 17
+  s 200 (min  50) leader civ2  11.5% runner-up   8.4% | coal ground   144000 L stored       0 L | settlements 38
+  s 240 (min  60) leader civ1  15.0% runner-up  14.8% | coal ground   144000 L stored       0 L | settlements 61
+  s 280 (min  70) leader civ2  23.1% runner-up  22.5% | coal ground   144000 L stored       0 L | settlements 87
+  s 320 (min  80) leader civ1  28.2% runner-up  25.4% | coal ground   144000 L stored       0 L | settlements 114
+  s 360 (min  90) leader civ1  28.6% runner-up  25.3% | coal ground   144000 L stored       0 L | settlements 114
+  s 400 (min 100) leader civ1  28.8% runner-up  25.2% | coal ground   144000 L stored       0 L | settlements 114
+  s 440 (min 110) leader civ1  29.0% runner-up  25.4% | coal ground   144000 L stored       0 L | settlements 122
+  s 480 (min 120) leader civ1  29.7% runner-up  24.7% | coal ground   138607 L stored     339 L | settlements 122
+  s 520 (min 130) leader civ1  29.7% runner-up  25.4% | coal ground   127168 L stored     313 L | settlements 122
+  s 560 (min 140) leader civ1  29.7% runner-up  25.4% | coal ground   114529 L stored     412 L | settlements 123
+  s 600 (min 150) leader civ1  29.7% runner-up  25.4% | coal ground   101349 L stored     481 L | settlements 123
+  largest share 29.8% (civ1) at min 143.2; first >=25%: min 71.8, >=33%: never, >=40%: never, >=50%: never; first qualifying (50% and 2x): never; Dominion clock now 0 of 20, winner -1
+  coal: ground at start 144000 L (24 tiles x 6,000), now 101349 L; mined so far 42651 L (71.1 L a season on average)
+  civ0 Builder: KEY-4 min 66.5 KEY-5 min 84.5 KEY-6 min 105.2 KEY-7 min 118.8 era=7 land 19.4%
+  civ1 Grower: KEY-4 min 68.8 KEY-5 min 87.5 KEY-6 min 105.2 KEY-7 min 118.8 era=7 land 29.7%
+  civ2 Warlord: KEY-4 min 66.5 KEY-5 min 85.0 KEY-6 min 106.0 KEY-7 min 120.0 era=7 land 25.4%
+  civ3 Sage: KEY-4 min 68.5 KEY-5 min 85.8 KEY-6 min 102.8 KEY-7 min 119.0 era=7 land 23.4%
+seed=8 ticks=90000 (minute 150) over=False reason=None winner=-1 final=35a669fd318dc38a
+  s  40 (min  10) leader civ0   0.6% runner-up   0.6% | coal ground   144000 L stored       0 L | settlements 4
+  s  80 (min  20) leader civ2   1.4% runner-up   0.9% | coal ground   144000 L stored       0 L | settlements 5
+  s 120 (min  30) leader civ2   3.2% runner-up   1.9% | coal ground   144000 L stored       0 L | settlements 7
+  s 160 (min  40) leader civ2   4.0% runner-up   3.2% | coal ground   144000 L stored       0 L | settlements 12
+  s 200 (min  50) leader civ2   5.0% runner-up   4.9% | coal ground   144000 L stored       0 L | settlements 23
+  s 240 (min  60) leader civ2   8.5% runner-up   8.3% | coal ground   144000 L stored       0 L | settlements 39
+  s 280 (min  70) leader civ0  14.7% runner-up  13.7% | coal ground   144000 L stored       0 L | settlements 57
+  s 320 (min  80) leader civ0  24.4% runner-up  22.0% | coal ground   144000 L stored       0 L | settlements 85
+  s 360 (min  90) leader civ0  28.3% runner-up  27.2% | coal ground   144000 L stored       0 L | settlements 111
+  s 400 (min 100) leader civ0  29.9% runner-up  27.9% | coal ground   144000 L stored       0 L | settlements 118
+  s 440 (min 110) leader civ0  30.0% runner-up  27.9% | coal ground   144000 L stored       0 L | settlements 118
+  s 480 (min 120) leader civ0  30.7% runner-up  28.2% | coal ground   143628 L stored      97 L | settlements 128
+  s 520 (min 130) leader civ0  33.5% runner-up  27.8% | coal ground   137903 L stored     267 L | settlements 128
+  s 560 (min 140) leader civ0  32.7% runner-up  28.9% | coal ground   125152 L stored     502 L | settlements 128
+  s 600 (min 150) leader civ0  32.4% runner-up  28.8% | coal ground   113857 L stored     250 L | settlements 128
+  largest share 33.5% (civ0) at min 126.8; first >=25%: min 82.2, >=33%: min 125.0, >=40%: never, >=50%: never; first qualifying (50% and 2x): never; Dominion clock now 0 of 20, winner -1
+  coal: ground at start 144000 L (24 tiles x 6,000), now 113857 L; mined so far 30143 L (50.2 L a season on average)
+  civ0 Builder: KEY-4 min 77.2 KEY-5 min 97.5 KEY-6 min 113.8 KEY-7 min 124.8 era=7 land 32.4%
+  civ1 Grower: KEY-4 min 83.5 KEY-5 min 102.5 KEY-6 min 124.0 KEY-7 min 138.2 era=7 land 15.9%
+  civ2 Warlord: KEY-4 min 71.0 KEY-5 min 93.0 KEY-6 min 117.2 KEY-7 min 130.8 era=7 land 28.8%
+  civ3 Sage: KEY-4 min 70.8 KEY-5 min 91.2 KEY-6 min 113.8 KEY-7 min 129.5 era=7 land 19.0%

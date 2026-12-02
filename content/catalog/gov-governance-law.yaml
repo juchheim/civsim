@@ -173,10 +173,15 @@ projects:
     name: Constitutional Democracy
     era: 7
     type: I
-    status: draft
+    status: numeric
     requires: [GOV-12, LRN-09]
     effects:
-      - {kind: prose, text: "Rights and elections: Cohesion +, Insight +10%; revolution events −."}
+      - {kind: cohesion, value: 4, scope: all, note: "rights and elections (P)"}
+      - {kind: mod, stat: insight_total, op: mult, value: 1.1}
+      - {kind: mod, stat: secession_roll, op: mult, value: 0.7, note: "revolution events lowered (P)"}
+    practice: [{action: council, share: 100}]
+    flavor: "The governed are asked."
+    moment: "A ballot box is carried into the square."
   - id: GOV-14
     name: Universal Suffrage
     era: 8
@@ -193,3 +198,18 @@ projects:
     requires: [GOV-14, COM-16]
     effects:
       - {kind: prose, text: "E-government: admin cost −50%; Overreach nearly eliminated."}
+  - id: GOV-16
+    name: "Factory Acts & Inspectors"
+    era: 7
+    type: I
+    status: numeric
+    requires: [SOC-13, GOV-12, MEC-10]
+    effects:
+      - {kind: role, id: inspector}
+      - {kind: unlock_action, action: inspect_works}
+      - {kind: mod, stat: factory_coverage_cap, op: set, value: 0.85, note: "factory coverage capped at 0.85 (less output) (P)"}
+      - {kind: mod, stat: strike_odds, op: mult, value: 0.5, note: "strike odds halved again; the operatives smoke hazard halved (P)"}
+      - {kind: rule, text: "Factory acts and inspectors trade output for peace: the law shortens hours and cleans the shop, at a staffed inspector per factory district."}
+    practice: [{action: inspect_works, share: 100}]
+    flavor: "The law steps inside the mill."
+    moment: "An inspector measures a room and writes a number on the door."

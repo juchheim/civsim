@@ -147,10 +147,14 @@ projects:
     name: "Land Registry & Cadastre"
     era: 7
     type: M
-    status: draft
+    status: numeric
     requires: [TER-10, WAY-11]
     effects:
-      - {kind: prose, text: "Precise land ownership: claim strength +20% everywhere; border disputes −50%."}
+      - {kind: claim, text: "Claim strength +20% everywhere in the civilization own territory; border disputes -50% (P)."}
+      - {kind: rule, text: "A cadastre fixes who owns each field; it moves no border by itself and gives no land."}
+    practice: [{action: mark, share: 100}]
+    flavor: "Every field has a name and a number."
+    moment: "A clerk enters a boundary in the great register."
   - id: TER-13
     name: "Urban Planning & Suburbs"
     era: 8
@@ -175,3 +179,18 @@ projects:
     requires: [TER-13, COM-16]
     effects:
       - {kind: prose, text: "Megacity density: population per tile ×2; claim radius +2."}
+  - id: TER-16
+    name: Colonial Administration
+    era: 7
+    type: I
+    status: numeric
+    cost: 204000
+    cost_reason: "docs/MVP/41 §12 D5 and docs/MVP/28 §16: depth-3 non-keystone E7 project; 2x EraBase 68000 x I 1.5."
+    requires: [TER-11, GOV-12, SEA-14]
+    effects:
+      - {kind: mod, stat: colony_sea_strain, op: mult, value: 0.5, note: "colony Overreach strain -50% (P)"}
+      - {kind: rule, text: "A fed colony sends a tenth of its grain to the mother city each season; independence odds rise with colony size (20 permille plus a fifth per head, cap 140) and fall to a third when the colony is cabled (P, docs/MVP/41 §5.2). Cane and sugar are not stocked goods yet. A colony is governed, and the price is that it can leave."}
+      - {kind: risk, text: "Independence roll: seeded, replay-stable, yearly, scaled by colony size and cut by a cable (P)."}
+    practice: [{action: colonize, share: 100}]
+    flavor: "An empire is a long chain of small offices."
+    moment: "A governor reads the mail from three oceans."

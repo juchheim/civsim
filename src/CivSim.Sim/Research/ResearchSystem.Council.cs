@@ -131,6 +131,7 @@ public sealed partial class ResearchSystem
         Fix64 leaning = def.Theme == Theme.Keystone ? Fix64.One : Fix64.Max(MinLeaning, Fix64.FromRatio(civ.Leaning[(int)def.Theme], 100));
 
         int group = def.Lineage >= 0 ? UrgencyGroupOf(_catalog.LineageCodes[def.Lineage]) : GroupNone;
+        if (def.Id == "FIR-16") group = GroupDisease; // smoke abatement answers the smoke that sickens a factory town (WP-E7-11)
         Fix64 signal = group switch
         {
             GroupFamine => ctx.Signals.Famine,

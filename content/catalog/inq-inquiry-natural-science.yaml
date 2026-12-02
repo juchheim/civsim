@@ -109,8 +109,8 @@ projects:
     era: 6
     type: M
     status: numeric
-    cost: 36000
-    cost_reason: "docs/MVP/38 §6 D9 and docs/MVP/28 §16: depth-3 non-keystone E6 project; 2x EraBase 18000 x M 1.0."
+    cost: 61000
+    cost_reason: "docs/MVP/38 §6 D9 and docs/MVP/28 §16: depth-3 non-keystone E6 project; 2x EraBase 30500 x M 1.0."
     requires: [INQ-08, NUM-11]
     effects:
       - {kind: mod, stat: mec_nrg_sea_effects, op: mult, value: 1.1, note: "MEC, NRG and SEA project effects (P)"}
@@ -121,34 +121,49 @@ projects:
     name: Modern Chemistry
     era: 7
     type: M
-    status: draft
+    status: numeric
     requires: [INQ-09, CHM-08]
     effects:
-      - {kind: prose, text: "CHM and MET projects −15% cost."}
+      - {kind: mod, stat: chm_met_research_cost, op: mult, value: 0.85, note: "CHM and MET projects -15% cost, through the diffusion floor (P)"}
+      - {kind: rule, text: "Modern chemistry replaces the old substances with measured elements; the cost cut goes through the diffusion-discount floor like INQ-08 and NUM-11."}
+    practice: [{action: scout, share: 100}]
+    flavor: "Elements, not elements of fancy."
+    moment: "A balance weighs two powders and the numbers agree."
   - id: INQ-11
     name: Electromagnetism
     era: 7
     type: D
-    status: draft
+    status: numeric
     requires: [INQ-10]
     effects:
-      - {kind: prose, text: "Enables generators, the telegraph and motors."}
+      - {kind: unlock, text: "Enables the generator, the telegraph and motors; no effect of its own."}
+    practice: [{action: run_telegraph, share: 100}]
+    flavor: "A current moves a needle across the room."
+    moment: "A needle swings when a wire is touched to a cell."
   - id: INQ-12
     name: Thermodynamics
     era: 7
     type: M
-    status: draft
+    status: numeric
     requires: [INQ-09, NRG-07]
     effects:
-      - {kind: prose, text: "Engine efficiency +40%."}
+      - {kind: mod, stat: coal_per_power_unit, op: mult, value: 0.714, note: "engines burn 1/1.4 the coal per unit (P)"}
+      - {kind: rule, text: "Thermodynamics lowers the coal every engine burns per power unit; it adds no power on its own and stacks with the Watt engine through the same coal ledger."}
+    practice: [{action: scout, share: 100}]
+    flavor: "Heat and work are one account."
+    moment: "A chalk line balances the furnace against the flywheel."
   - id: INQ-13
     name: "Geology & Evolution"
     era: 7
     type: M
-    status: draft
+    status: numeric
     requires: [INQ-10, WAY-11]
     effects:
-      - {kind: prose, text: "Reveal: Coal and oil basins in territory; breeding theory (FOR and HUS effects +10%)."}
+      - {kind: reveal, text: "Coal and oil basins within the civilization own territory only; never a rival (no omniscience)."}
+      - {kind: mod, stat: for_hus_effects, op: mult, value: 1.1, note: "breeding theory: FOR and HUS effects +10% (P)"}
+    practice: [{action: scout, share: 100}]
+    flavor: "The rocks and the herds keep their own record."
+    moment: "A geologist reads a cliff face like a book."
   - id: INQ-14
     name: Genetics
     era: 8

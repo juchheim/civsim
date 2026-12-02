@@ -89,7 +89,7 @@ public sealed partial class LivingEconomyModel
             Fix64 horsePloughed = Fix64.Min(Fix64.Max(Fix64.Zero, croppedFields - oxPloughed), horseCapacity);
             need -= horsePloughed * Fix64.Half;
         }
-        return FourCourse(s) ? need * FourCourseLabor : need;
+        return (FourCourse(s) ? need * FourCourseLabor : need) * FarmLaborFactor(s); // AGR-13's reaper (Industry): exactly 1 elsewhere
     }
 
     /// <summary>

@@ -1,3 +1,4 @@
+using System;
 using CivSim.Sim.Numerics;
 
 namespace CivSim.Sim.Economy;
@@ -64,11 +65,13 @@ public sealed partial class LivingEconomyModel
         }
     }
 
-    private bool PalaceUnderConstruction(int civ)
+    /// <summary>The plate glass a Wonder now under construction by the civilization takes from the realm (the Palace's 6, the Exhibition Hall's 20), or 0.</summary>
+    private int PlateGlassWonderNeed(int civ)
     {
+        int need = 0;
         foreach (SettlementState o in _settlements)
-            if (o.Civilization == civ && o.Metal is { IronBuildKind: (int)IronStructure.RenaissancePalace }) return true;
-        return false;
+            if (o.Civilization == civ && o.Metal is { IronBuildKind: >= 0 } m && IsWonder((IronStructure)m.IronBuildKind)) need = Math.Max(need, IronSpecs[m.IronBuildKind].PlateGlass);
+        return need;
     }
 
     private void WantDiscoveryGood(MetalPlan plan, SettlementState s, DiscoveryGood good, Fix64 target)
@@ -91,8 +94,9 @@ public sealed partial class LivingEconomyModel
         // CER-11: a pane of plate glass glazes the windows, and with a staffed garden it is a greenhouse; the glass is held, not used up.
         if (Done(civ, "CER-11") && GardenStaffed(s)) WantDiscoveryGood(plan, s, DiscoveryGood.PlateGlass, Fix64.One);
         // The Renaissance Palace (BLD-13) draws its plate glass from the realm's stores: while one is being built, towns of size make it until the realm holds enough.
-        if (Population(s.Id) >= 50 && PalaceUnderConstruction(civ) && RealmPlateGlass(civ) < Fix64.FromInt(IronSpecs[(int)IronStructure.RenaissancePalace].PlateGlass))
-            WantDiscoveryGood(plan, s, DiscoveryGood.PlateGlass, Fix64.FromInt(IronSpecs[(int)IronStructure.RenaissancePalace].PlateGlass));
+        int glassNeed = PlateGlassWonderNeed(civ);
+        if (Population(s.Id) >= 50 && glassNeed > 0 && RealmPlateGlass(civ) < Fix64.FromInt(glassNeed))
+            WantDiscoveryGood(plan, s, DiscoveryGood.PlateGlass, Fix64.FromInt(glassNeed));
         if (!Done(civ, "MEC-09") || Population(s.Id) < 50) return;
         if (Done(civ, "WAY-10") && !ChronometerHeld(civ)) WantDiscoveryGood(plan, s, DiscoveryGood.Chronometer, Fix64.One);
         if (Done(civ, "INQ-07") && Done(civ, "CER-11") && !TelescopeHeld(civ)) WantDiscoveryGood(plan, s, DiscoveryGood.Telescope, Fix64.One);

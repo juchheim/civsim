@@ -142,8 +142,8 @@ projects:
     era: 6
     type: I
     status: numeric
-    cost: 54000
-    cost_reason: "docs/MVP/38 §6 D9 and docs/MVP/28 §16: depth-3 non-keystone E6 project; 2x EraBase 18000 x I 1.5."
+    cost: 91500
+    cost_reason: "docs/MVP/38 §6 D9 and docs/MVP/28 §16: depth-3 non-keystone E6 project; 2x EraBase 30500 x I 1.5."
     requires: [TRD-10, COM-11]
     effects:
       - {kind: build, structure: exchange_house}
@@ -156,10 +156,15 @@ projects:
     name: Industrial Capitalism
     era: 7
     type: I
-    status: draft
+    status: numeric
     requires: [TRD-11, MEC-10]
     effects:
-      - {kind: prose, text: "Investment in factories: factory build speed ×2; boom/bust cycle events."}
+      - {kind: mod, stat: factory_build_speed, op: mult, value: 2.0, note: "capital pooled into mills and works (P)"}
+      - {kind: rule, text: "Factories build twice as fast; each civilization runs a seeded yearly cycle, one bust year in five (P): coverage x0.8 and no new factory starts in a bust. Mild by design; flavor with a cost, not a trap."}
+      - {kind: event, text: "Boom and bust is a seeded, replay-stable roll on stated rules; it mints no money."}
+    practice: [{action: trade, share: 100}]
+    flavor: "Capital builds what hands cannot."
+    moment: "A ledger is opened and three mills are laid out on one page."
   - id: TRD-13
     name: Central Banking
     era: 8
