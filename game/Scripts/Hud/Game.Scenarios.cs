@@ -439,6 +439,23 @@ public partial class Game
                 Shot("ind-town-b");
                 Step(() => { _yawTarget = Mathf.DegToRad(150.0f); ZoomTo(4.2f); }, 1.4f);
                 Shot("ind-town-c");
+                Step(() => { _yawTarget = Mathf.DegToRad(30.0f); ZoomTo(15.0f); }, 2.0f);
+                Shot("ind-town-wide");
+                // the line to each other own town, up close: the track, the poles, the train and its smoke, the lamps at the town end
+                Step(() => { if (_current!.SettlementCount > 1) FocusTileNow(_current.SettlementTile[1], 4.0f); }, 3.5f);
+                Shot("ind-town-line1");
+                Step(() => { if (_current!.SettlementCount > 2) FocusTileNow(_current.SettlementTile[2], 4.0f); }, 3.5f);
+                Shot("ind-town-line2");
+                for (int k = 0; k < 3; k++)
+                {
+                    float zoomIn = k == 0 ? 2.2f : 1.4f, yawDeg = 20.0f + 40.0f * k;
+                    Step(() =>
+                    {
+                        Vector3 train = (Vector3)_visualRenderer!.Call("train_focus");
+                        _moveAnimating = false; _target = train; _yaw = _yawTarget = Mathf.DegToRad(yawDeg); _pitch = Mathf.DegToRad(30.0f); ZoomTo(zoomIn); UpdateCamera();
+                    }, 1.2f);
+                    Shot($"ind-town-train{k}");
+                }
                 break;
             case "disc-states":
                 // the Discovery work states (use the disc-town flags plus --dev-disc-states; add --dev-disc-pumped for a pumped pit with its pipe and stream): dormant and blocked marks, the reason lines on the town's card, a flooded (or pumped) pit, a wreck, the independent colony flag
@@ -1012,6 +1029,7 @@ public partial class Game
                     ("museum", 0.7f, -6.6f, 2.0f, 28.0f, 0.0f), ("museum-side", 0.7f, -6.6f, 2.0f, 28.0f, 60.0f),
                     ("terrace", -1.5f, -9.6f, 2.1f, 30.0f, 0.0f), ("terrace-side", -1.5f, -9.6f, 2.1f, 28.0f, 70.0f),
                     ("strike", -0.2f, -9.6f, 1.2f, 24.0f, 0.0f), ("factory", 1.7f, -9.6f, 2.0f, 30.0f, 0.0f),
+                    ("land", 0.0f, -12.6f, 2.6f, 32.0f, 0.0f), ("land-loco", -1.5f, -12.6f, 1.2f, 22.0f, 0.0f), ("land-loco-side", -1.5f, -12.6f, 1.2f, 20.0f, 70.0f), ("land-track", 0.2f, -12.6f, 1.2f, 26.0f, 0.0f), ("land-wire", 1.1f, -12.6f, 1.3f, 24.0f, 40.0f),
                 })
                 {
                     string itemName = item;

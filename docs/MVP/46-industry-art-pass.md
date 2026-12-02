@@ -1,6 +1,6 @@
 # 46 — Industry (E7): the art pass
 
-Status (2026-12-02): **slice 1 built, uncommitted** on `codex/e7-art` (worktree `civsim-e7-art`, cut from `origin/main` 1a0682e). Slices 2 and 3 are not started.
+Status (2026-12-02): **slice 1 committed (f1cd105); slice 2 built (rails, trains, telegraph, smoke, haze, gas lamps), uncommitted** on `codex/e7-art` (worktree `civsim-e7-art`, cut from `origin/main` 1a0682e). Slice 3 is not started; night-time lighting and steamships moved to it.
 
 Sources: [41](41-industry-age.md) §9 (what the player sees, the P0 and P1 silhouette lists), [39](39-discovery-art-pass.md) (the E6 pass this one copies: kit conventions, placement, work states, the `DiscoveryFrame` plumbing), `IndustryFrame` (`src/CivSim.Sim/View/IndustryFrame.cs`), and the kit in `game/Renderer/LowPoly3D/Scripts/art_*.gd`.
 
@@ -15,7 +15,9 @@ Rules (the same five as doc 39, restated): draw only what the sim holds; show id
 | Tier | Items | Slice |
 |---|---|---|
 | **P0** | Watt engine house, puddling and rolling mill, Bessemer converter, generator house, terrace block, strike scene (idle factory, hands and placards outside) | 1 (**built**) |
-| **P0** | railway line and locomotive, telegraph pole line, steamship, pollution haze, KEY-8 night-lights Moment, gaslight | 2 |
+| **P0** | railway line and locomotive, telegraph pole line, pollution haze, works' smoke | 2 (**built**) |
+| **P0** | steamship, KEY-8 night-lights Moment | 3 |
+| **P1** | gas lamps along the road into a lit town | 2 (**built**; the lamps glow all day, a night look is slice 3) |
 | **P1** | gasworks, waterworks, polytechnic, museum | 1 (**built**) |
 | **P1** | coaling heap, cable station, coastal battery, ironclad, sewer outfall, textile mill, Great Exhibition Hall (Wonder, staged), lamp posts | 3 |
 | **Card only** | most E7 projects: numbers on a card, no map object | — |
@@ -53,7 +55,11 @@ Every slice-1 works is an outer work (31a): `_fief_outer_site` in `core_layout.g
 - **Placement** (`core_layout.gd`): the nine works and the terrace block as above; the strike scene at the factory.
 - **Dev aids** (Debug only): `--dev-ind-works` puts all nine works, two terrace blocks and a factory with power on the biggest own town; `--dev-ind-works=strike` adds a strike. `--scenario=ind-town` photographs the town at three distances (`--chapter=industry --research-era=7 --start-minute=20 --viewer=0 --dev-ind-works --dev-disc-works`).
 
-## 6. Slice 2 (next): lines, ships, haze, light
+## 6. Slice 2: lines, smoke and haze (built 2026-12-02)
+
+**Built:** `art_ind_land.gd` (`rail_seg`, `rail_cut`, `locomotive`, `wagon_coal`, `wagon_goods`, `tel_span`, `gas_lamp`), `watt_flywheel` split out of the engine house, the Industry kinds in `discovery_rig.gd` (a smoke column on every working works, the flywheel turning, `haze`, and `train`), and `M7WorldBuilder._industry_lines` (track, cut, train, poles, lamps). A town linked by rail shows track from outside the capital's built-up ground to short of its own, a train shuttling end to end while the line runs (`Rail == 2`), parked at the town end when standing idle (1), and halted short of a gap with torn rail ends and a red flag when cut (3). The telegraph's poles stand every half tile on the road's left with two wires sagging between; gas lamps stand on both sides for the last two tiles into a lit town; the haze is a patch of slow brown-grey clouds at the first works, thicker with the pollution reading and absent below 8. The line is the paved road's centre line when the town has one in full sight, and otherwise the straight run from the capital's tile. Dev: `--dev-ind-works` also links every own town (`=strike` cuts the lines) and sets the pollution to 70; `--scenario=ind-town` adds the wide, the line and the train shots; `--scenario=industry-gallery --industry-only=land` photographs the pieces.
+
+**Not yet:** a night look for the lamps (they glow always), the KEY-8 Moment, the converter's flame flicker, the haze tuned against a real town (it is faint at game zoom), a rival's rail (the frame is own towns only), trains on a link to a coal camp (the sim draws the line to the capital only here). Original plan for the slice, kept for the record:
 
 | Art | Frame data | Notes |
 |---|---|---|
@@ -75,6 +81,8 @@ Textile mill, coastal battery, ironclad, sewer outfall, coaling heap, cable stat
 |---|---|---|
 | A-1 | Every slice-1 mesh exists in both states and reads at game zoom | seen in the gallery and in `ind-town` (2026-12-02) |
 | A-2 | A town shows exactly the works the sim holds; a strike idles the Industry works | `--dev-ind-works[=strike]` capture (2026-12-02) |
+| A-6 | Rail, wire, lamps, smoke, flywheel and haze read in a forced town; a cut line shows its flag and halted train | seen in `ind-town` (2026-12-02) |
+| A-7 | The wide zoom prints thousands of `uniform_set is null` render errors | **not ours**: the same run in a Discovery match with none of this art prints 924 of them; cause not investigated |
 | A-3 | Earlier chapters render unchanged (no Industry mesh built, no call) | by construction (`ensure_industry` only runs when `industry_active`); to confirm with a Bronze and an Iron capture |
 | A-4 | Draw cost with a full Industry town | not measured |
 | A-5 | A natural Industry match shows the works as they are built (the dev aid forces them) | not yet captured; needs a long run or a save past KEY-7 |

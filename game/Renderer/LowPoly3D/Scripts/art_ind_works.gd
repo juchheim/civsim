@@ -4,7 +4,8 @@
 ## Same units as the rest of the kit (1.0 = one tile column, an adult is ~0.1 tall). Every one is an outer work (docs/MVP/31a) and faces +Z, toward the village.
 ## Colours are fixed (TAG_PLAIN) except fire, furnace glow and window light, which are TAG_EMISSIVE, so an idle works is the same mesh with the light taken out.
 ##
-##   watt_engine / watt_engine_idle       a tall brick engine house with round-headed windows, the beam's arm through the back wall, a flywheel in its pit, a governor on
+##   watt_flywheel                        the engine's flywheel alone (axle along X, hub at the origin), turned by the Industry rig
+##   watt_engine / watt_engine_idle       a tall brick engine house with round-headed windows, the beam's arm through the back wall, a flywheel pit (the wheel is `watt_flywheel`, fitted at `FLYWHEEL_HUB`), a governor on
 ##                                        the roof, a boiler house, a tall octagonal chimney (`WATT_SMOKE`); working: windows and firebox lit
 ##   puddling_mill / puddling_mill_idle   a long shed with a row of furnace doors and three stacks (`MILL_SMOKE`), a rolling-mill annex with a roll stand and a rack of bars,
 ##                                        a slag heap; working: the doors glow white
@@ -51,14 +52,17 @@ const EMISSIVE := M7MeshBuilder.TAG_EMISSIVE
 
 # where each works' smoke leaves it, in the mesh's own frame: the single source a rig reads, and the mesh code below builds its chimneys from
 const WATT_SMOKE := Vector3(-0.12, 0.345, -0.05)
-const MILL_SMOKE := Vector3(0.0, 0.215, -0.04)
+const MILL_SMOKE := Vector3(-0.04, 0.215, -0.075)
 const CONVERTER_SMOKE := Vector3(0.012, 0.235, 0.0)
+const GENERATOR_SMOKE := Vector3(0.06, 0.158, -0.085)
+const FLYWHEEL_HUB := Vector3(0.115, 0.07, -0.01)   # where the engine house's flywheel turns (a rig fits `watt_flywheel` here)
 const GAS_SMOKE := Vector3(0.115, 0.17, -0.02)
 const PUMP_SMOKE := Vector3(-0.07, 0.26, -0.03)
 
 static func build(kit) -> void:
 	kit.meshes["watt_engine"] = _watt(kit, true)
 	kit.meshes["watt_engine_idle"] = _watt(kit, false)
+	kit.meshes["watt_flywheel"] = _flywheel(kit)
 	kit.meshes["puddling_mill"] = _mill(kit, true)
 	kit.meshes["puddling_mill_idle"] = _mill(kit, false)
 	kit.meshes["bessemer_converter"] = _converter(kit, true)
@@ -138,7 +142,6 @@ static func _watt(kit, lit: bool) -> ArrayMesh:
 	b.pole(Vector3(-0.07, 0.125, -0.065), Vector3(-0.07, 0.125, -0.13), 0.006, CAST, 5)
 	b.pole(Vector3(-0.07, 0.125, -0.13), Vector3(0.0, 0.06, -0.11), 0.0035, CAST_LIGHT, 4)
 	# the flywheel in its pit beside the house, a wide spoked wheel half sunk
-	_spoked_x(b, Vector3(0.115, 0.07, -0.01), 0.065, 0.006, CAST_LIGHT)
 	b.pole(Vector3(0.1, 0.07, -0.01), Vector3(0.0, 0.07, -0.01), 0.005, CAST, 5)
 	b.box(Vector3(0.115, 0.008, -0.01), Vector3(0.05, 0.014, 0.16), STONE_DARK, STONE)
 	# the governor: a spindle on the ridge with two brass balls
@@ -158,6 +161,13 @@ static func _watt(kit, lit: bool) -> ArrayMesh:
 		b.blob(Vector3(-0.075, 0.016, 0.085), Vector3(0.028, 0.016, 0.02), 6, 3, COAL, 0.2, COAL_DARK)
 	# the tall octagonal chimney rising behind the boiler house
 	_stack(b, Vector3(WATT_SMOKE.x, 0.008, WATT_SMOKE.z), 0.019, WATT_SMOKE.y - 0.008, 8)
+	return b.commit()
+
+## The engine's flywheel on its own, axle along X with the hub at the origin, so a rig can turn it (placed at `FLYWHEEL_HUB`).
+static func _flywheel(kit) -> ArrayMesh:
+	var b: M7MeshBuilder = kit._b(2103)
+	b.tag = PLAIN
+	_spoked_x(b, Vector3.ZERO, 0.065, 0.006, CAST_LIGHT)
 	return b.commit()
 
 # ------------------------------------------------------------------ puddling and rolling mill

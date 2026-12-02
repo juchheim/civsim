@@ -764,6 +764,11 @@ public partial class Game : Node3D
                 settlement["indMuseum"] = At(ind.Museum, i);
             }
 #if DEBUG
+            if (forcedInd && frame.Industry.Active && frame.SettlementCiv[i] == Math.Max(0, frame.ViewerCiv) && (frame.SettlementFlags[i] & (ushort)SettlementViewFlags.Remembered) == 0)
+            {
+                // every own town is linked by rail and wire to the capital (=strike: the line is cut) and its air is thick
+                settlement["indRail"] = forcedStrike ? 3 : 2; settlement["indTelegraph"] = 2; settlement["indLit"] = 1; settlement["indPollution"] = 70;
+            }
             if (i == forcedWorkAt)
             {
                 if (forcedForge >= 0) settlement["forge"] = forcedForge;

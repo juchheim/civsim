@@ -14,7 +14,7 @@
 class_name M7DiscoveryRig
 extends RefCounted
 
-const MAX_COLUMNS := 24
+const MAX_COLUMNS := 40
 const COACH_SCALE := 1.5           # the coach mesh is people-sized (a tenth tall); this makes it a road vehicle beside a hex
 const COACH_SPEED := 0.3           # world units per second along a turnpike (a stage coach at a steady trot)
 const BARGE_SPEED := 0.09          # world units per second along the canal (a slow, patient barge)
@@ -22,6 +22,11 @@ const WHEEL_SPEED := 1.4           # radians per second of the winding wheel
 const BEAM_PERIOD := 4.0           # seconds per rock of the engine's beam
 const BEAM_SWING := 0.15           # radians either side of level
 const Power := preload("res://Renderer/LowPoly3D/Scripts/art_disc_power.gd")   # where each thing sits in its mesh's own frame is defined there, once
+const Works := preload("res://Renderer/LowPoly3D/Scripts/art_ind_works.gd")     # the Industry works' smoke points and flywheel hub (docs/MVP/46)
+const Land := preload("res://Renderer/LowPoly3D/Scripts/art_ind_land.gd")       # the locomotive's smoke point and the wagon spacing
+const INDUSTRY_KINDS := ["watt_engine", "puddling_mill", "bessemer_converter", "generator_house", "gasworks", "waterworks", "haze", "train"]
+const TRAIN_SPEED := 0.55          # world units per second along a railway (a quick goods train; the coach trots at 0.3)
+const TRAIN_OFFSETS := [0.235, 0.36, 0.485]   # distance behind the locomotive's centre of each of the three wagons
 
 var b                              # the M7WorldBuilder
 var parent: Node3D
@@ -31,6 +36,8 @@ var wheels: Array = []             # {node, base, hub, rot, spin}
 var beams: Array = []              # {node, pivot, rot, scale, phase}
 var coaches: Array = []            # {node, path, length, phase}: a stage coach shuttling along a turnpike road
 var barges: Array = []             # {node, man, path, length, phase}: a coal barge and its bargeman poled along a navigation canal
+var trains: Array = []             # {nodes, smoke, path, length, phase, moving}: a locomotive and three wagons shuttling along a railway (docs/MVP/46 §6)
+var haze_material: ShaderMaterial  # the smoke shader set to a brown-grey, for the haze that hangs near industry
 var columns: Array = []            # {smoke, work}
 var soot_material: ShaderMaterial  # the shared smoke shader with its colour set near-black (it ignores a particle's own colour)
 var steam_material: ShaderMaterial # and the same set white
@@ -45,6 +52,7 @@ func _init(builder, parent_node: Node3D, smoke_maker: Callable) -> void:
 	soot_material = _tinted(Color(0.2, 0.19, 0.19))
 	steam_material = _tinted(Color(0.97, 0.98, 1.0))
 	dust_material = _tinted(Color(0.68, 0.6, 0.48))
+	haze_material = _tinted(Color(0.5, 0.42, 0.34))
 
 ## A copy of the world's smoke material with its colour changed; the shared shader (smoke.gdshader) is left as it is, so no older render changes.
 func _tinted(col: Color) -> ShaderMaterial:
@@ -83,6 +91,27 @@ static func soot(smoke: GPUParticles3D, lift: float, amount: int, lifetime: floa
 	pm.color_ramp = tex
 	smoke.process_material = pm
 
+## The haze that hangs near industry (docs/MVP/41 §9): a few big, slow, low-alpha brown-grey clouds spread over the works' ground, thicker with the town's pollution reading (0 to 100).
+static func haze(smoke: GPUParticles3D, amount: int, strength: float) -> void:
+	M7SignalRig.thicken_smoke(smoke, 0.012, amount, 16.0)
+	var pm := (smoke.process_material as ParticleProcessMaterial).duplicate() as ParticleProcessMaterial
+	var a := clampf(0.1 + strength * 0.0028, 0.1, 0.38)
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(0.5, 0.42, 0.34, 0.0))
+	ramp.set_color(1, Color(0.5, 0.42, 0.34, 0.0))
+	ramp.add_point(0.25, Color(0.5, 0.42, 0.34, a))
+	ramp.add_point(0.75, Color(0.46, 0.4, 0.34, a * 0.8))
+	var tex := GradientTexture1D.new()
+	tex.gradient = ramp
+	pm.color_ramp = tex
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(0.7, 0.04, 0.7)
+	pm.scale_min = 2.6
+	pm.scale_max = 4.2
+	smoke.process_material = pm
+	(smoke.draw_pass_1 as QuadMesh).size = Vector2(0.55, 0.55)
+	smoke.visibility_aabb = AABB(Vector3(-2, -0.5, -2), Vector3(4, 3, 4))
+
 func _clear() -> void:
 	if holder != null:
 		holder.queue_free()
@@ -93,6 +122,7 @@ func _clear() -> void:
 	beams.clear()
 	barges.clear()
 	coaches.clear()
+	trains.clear()
 	columns.clear()
 
 ## Rebuilds the moving parts for a list of works. `works` entries: {kind, pos: Vector3, yaw: float, scale: float, state: String}.
@@ -104,6 +134,10 @@ func sync(works: Array) -> void:
 	_clear()
 	if not works.is_empty():
 		b.kit.ensure_discovery()
+		for w0 in works:
+			if String(w0.kind) in INDUSTRY_KINDS:
+				b.kit.ensure_industry()   # only an Industry match feeds these kinds, so no earlier chapter builds the Industry meshes
+				break
 	for w in works:
 		var working := String(w.state) == "work"
 		var rot := M7WorldBuilder.rot_y(float(w.get("yaw", 0.0)))
@@ -139,6 +173,65 @@ func sync(works: Array) -> void:
 			"coke_oven":
 				if working:
 					_column(pos + rot * (Power.COKE_SMOKE * scale), 0.08, 18, 6.0, false, scale)
+			"watt_engine":
+				if working:
+					var fly := MeshInstance3D.new()
+					fly.mesh = b.kit.get_mesh("watt_flywheel")
+					fly.material_override = b.mats.prop
+					fly.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+					holder.add_child(fly)
+					wheels.append({"node": fly, "pos": pos, "rot": rot, "scale": scale, "hub": Works.FLYWHEEL_HUB, "spin": 1.6, "axis": Vector3.RIGHT})
+					_column(pos + rot * (Works.WATT_SMOKE * scale), 0.07, 16, 5.5, false, scale)
+			"puddling_mill":
+				if working:
+					_column(pos + rot * (Works.MILL_SMOKE * scale), 0.09, 24, 6.0, false, scale)
+			"bessemer_converter":
+				if working:
+					_column(pos + rot * ((Works.CONVERTER_SMOKE + Vector3(0.0, 0.06, 0.02)) * scale), 0.1, 22, 5.0, false, scale)
+			"generator_house":
+				if working:
+					_column(pos + rot * (Works.GENERATOR_SMOKE * scale), 0.06, 12, 5.0, false, scale)
+			"gasworks":
+				if working:
+					_column(pos + rot * (Works.GAS_SMOKE * scale), 0.06, 12, 5.5, false, scale)
+			"waterworks":
+				if working:
+					_column(pos + rot * (Works.PUMP_SMOKE * scale), 0.05, 8, 4.0, true, scale)
+			"haze":
+				# the strength is the town's pollution reading; none below 8 (a clean town has no haze)
+				var strength := float(w.get("strength", 0))
+				if strength >= 8.0 and columns.size() < MAX_COLUMNS:
+					var hz: GPUParticles3D = smoke_factory.call()
+					haze(hz, 5 + int(strength / 12.0), strength)
+					(hz.draw_pass_1 as QuadMesh).material = haze_material
+					hz.position = pos + Vector3(0.0, 0.2, 0.0)
+					holder.add_child(hz)
+					columns.append({"smoke": hz})
+			"train":
+				var tpts: Array = w.path
+				if tpts.size() >= 2:
+					var tlen := 0.0
+					for i in tpts.size() - 1:
+						tlen += (tpts[i + 1] as Vector3).distance_to(tpts[i] as Vector3)
+					if tlen > 0.3:
+						var nodes: Array = []
+						for mesh_name in ["locomotive", "wagon_coal", "wagon_goods", "wagon_coal"]:
+							var vehicle := MeshInstance3D.new()
+							vehicle.mesh = b.kit.get_mesh(mesh_name)
+							vehicle.material_override = b.mats.prop
+							vehicle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+							holder.add_child(vehicle)
+							nodes.append(vehicle)
+						var tsmoke: GPUParticles3D = null
+						if String(w.state) == "work" and columns.size() < MAX_COLUMNS:
+							tsmoke = smoke_factory.call()
+							soot(tsmoke, 0.06, 14, 3.0)
+							(tsmoke.draw_pass_1 as QuadMesh).material = soot_material
+							holder.add_child(tsmoke)
+							columns.append({"smoke": tsmoke})
+						# a standing train (idle, or halted before a cut) waits at `rest` (a distance along the line); a running one shuttles end to end
+						trains.append({"nodes": nodes, "smoke": tsmoke, "path": tpts, "length": tlen, "moving": String(w.state) == "work", "rest": float(w.get("rest", tlen)),
+							"phase": float(absi(String(w.get("seed", 0)).hash()) % 100) / 100.0})
 			"coach":
 				var cpts: Array = w.path
 				if working and cpts.size() >= 2:
@@ -215,7 +308,7 @@ func update(seconds: float) -> void:
 		var rot: Basis = wh.rot
 		var s: float = wh.scale
 		var angle := seconds * WHEEL_SPEED * float(wh.spin)
-		(wh.node as MeshInstance3D).transform = Transform3D(rot * Basis.from_scale(Vector3.ONE * s) * Basis(Vector3.BACK, angle), (wh.pos as Vector3) + rot * ((wh.hub as Vector3) * s))
+		(wh.node as MeshInstance3D).transform = Transform3D(rot * Basis.from_scale(Vector3.ONE * s) * Basis(wh.get("axis", Vector3.BACK), angle), (wh.pos as Vector3) + rot * ((wh.hub as Vector3) * s))
 	for bg in barges:
 		var u := fposmod(seconds * BARGE_SPEED / float(bg.length) + float(bg.phase), 2.0)
 		var forward := u <= 1.0
@@ -233,6 +326,25 @@ func update(seconds: float) -> void:
 		var cat: Array = _along(ch.path, cfrac * float(ch.length))
 		var cdir: Vector3 = cat[1] if cfwd else -(cat[1] as Vector3)
 		(ch.node as MultiMeshInstance3D).multimesh.set_instance_transform(0, Transform3D(Basis(Vector3.UP, atan2(cdir.x, cdir.z)) * Basis.from_scale(Vector3.ONE * COACH_SCALE), cat[0]))
+	for tr in trains:
+		var dist: float = float(tr.rest)
+		var forward := true
+		if tr.moving:
+			var tu := fposmod(seconds * TRAIN_SPEED / float(tr.length) + float(tr.phase), 2.0)
+			forward = tu <= 1.0
+			dist = (tu if forward else 2.0 - tu) * float(tr.length)
+		var sgn := 1.0 if forward else -1.0
+		var head: Array = _along(tr.path, dist)
+		var hdir: Vector3 = head[1] if forward else -(head[1] as Vector3)
+		var tn: Array = tr.nodes
+		(tn[0] as MeshInstance3D).transform = Transform3D(Basis(Vector3.UP, atan2(hdir.x, hdir.z)), head[0])
+		for k in TRAIN_OFFSETS.size():
+			var wd := clampf(dist - sgn * float(TRAIN_OFFSETS[k]), 0.0, float(tr.length))
+			var wa: Array = _along(tr.path, wd)
+			var wdir: Vector3 = wa[1] if forward else -(wa[1] as Vector3)
+			(tn[k + 1] as MeshInstance3D).transform = Transform3D(Basis(Vector3.UP, atan2(wdir.x, wdir.z)), wa[0])
+		if tr.smoke != null:
+			(tr.smoke as GPUParticles3D).position = (head[0] as Vector3) + Basis(Vector3.UP, atan2(hdir.x, hdir.z)) * Land.LOCO_SMOKE
 	for bm in beams:
 		var rot2: Basis = bm.rot
 		var s2: float = bm.scale

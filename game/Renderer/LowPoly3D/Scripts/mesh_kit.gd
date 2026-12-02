@@ -100,6 +100,7 @@ var discovery_built := false
 ## Industry (E7) art, docs/MVP/46: new meshes only, built on first use (`ensure_industry`) so no earlier chapter pays for them.
 const INDUSTRY_PASSES := [
 	preload("res://Renderer/LowPoly3D/Scripts/art_ind_works.gd"),
+	preload("res://Renderer/LowPoly3D/Scripts/art_ind_land.gd"),
 ]
 var industry_built := false
 

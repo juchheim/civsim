@@ -1545,6 +1545,7 @@ func _outer(s: Dictionary, si: int, st: Array, decor: Array, aqueduct_at) -> voi
 	var ring2 := _outer_candidates()
 	var outer_fief_sites := ring2 + (_outer_far_candidates(ring2) if w.fief_active else [])
 	var taken := {}
+	var ind_anchor = null      # where the town's first industrial works stands: the haze hangs there (docs/MVP/46 §6)
 	if w.fief_active:
 		# Fief works stand beyond the protected core and can use rings 2-4 if a dense settlement fills ring 2.
 		for fw in [["windmill", "windmill", 0.82], ["blast_furnace", "blast_furnace", 0.82], ["arsenal", "arsenal", 1.0]]:
@@ -1602,6 +1603,8 @@ func _outer(s: Dictionary, si: int, st: Array, decor: Array, aqueduct_at) -> voi
 				if dplaced != null:
 					taken[int(dplaced[0])] = true
 					var dp: Vector2 = dplaced[1]
+					if dwork == "factory" and ind_anchor == null:
+						ind_anchor = dp
 					# soot (docs/MVP/39 §5, A-16): a ground stain only beside a working factory or coke oven, sized by the soot the town holds, so it fades as the soot falls
 					if dworking and (dwork == "factory" or dwork == "coke_oven"):
 						var soot := float(int(disc.get("soot_raw", 0))) / 4294967296.0
@@ -1717,6 +1720,17 @@ func _outer(s: Dictionary, si: int, st: Array, decor: Array, aqueduct_at) -> voi
 					var iplaced = _fief_outer_site(outer_fief_sites, taken, iwork, String(iw[1]) if alive else String(iw[2]), float(iw[3]), tint)
 					if iplaced != null:
 						taken[int(iplaced[0])] = true
+						var ip: Vector2 = iplaced[1]
+						var iyaw := atan2((_c0 - ip).x, (_c0 - ip).y)
+						if iwork != "terrace_block":
+							wb.disc_works.append({"kind": iwork, "pos": Vector3(ip.x, w.height_at(ip), ip.y), "yaw": iyaw, "scale": float(iw[3]),
+								"state": "work" if alive else "idle", "seed": "%s%d" % [iwork, si]})
+							if ind_anchor == null:
+								ind_anchor = ip
+			# the haze that hangs near the town's industry (docs/MVP/41 §9): where the first works stands, thicker with the town's pollution reading, none in a clean town
+			if ind_anchor != null and int(ind.get("pollution", 0)) >= 8:
+				wb.disc_works.append({"kind": "haze", "pos": Vector3(ind_anchor.x, w.height_at(ind_anchor), ind_anchor.y), "strength": int(ind.get("pollution", 0)),
+					"state": "work", "yaw": 0.0, "scale": 1.0, "seed": "haze%d" % si})
 		var build_k := int(s.get("ironBuildKind", -1))
 		var build_id := String(w.iron_work_ids[build_k]) if build_k >= 0 and build_k < w.iron_work_ids.size() else ""
 		if w.iron_works(s, "monastery") > 0:

@@ -723,6 +723,8 @@ func show_industry_gallery() -> Vector3:
 		[["gasworks", 0.8, 1.4], ["gasworks_idle", 0.8, 1.4], ["waterworks", 0.7, 1.4], ["waterworks_idle", 0.7, 1.4]],
 		[["polytechnic", 0.7, 1.4], ["polytechnic_idle", 0.7, 1.4], ["museum", 0.7, 1.4], ["museum_idle", 0.7, 1.4]],
 		[["terrace_block", 0.8, 1.4], ["strike_placard", 0.3, 2.4], ["person_operative", 0.3, 2.4], ["person_operative", 0.3, 2.4], ["factory", 0.8, 1.3], ["factory_cold", 0.8, 1.3]],
+		# lines and vehicles: a locomotive with two wagons, three pieces of track, the cut, a telegraph span, a gas lamp, the engine's flywheel
+		[["locomotive", 0.45, 2.0], ["wagon_coal", 0.3, 2.0], ["wagon_goods", 0.3, 2.0], ["rail_seg", 0.25, 2.0], ["rail_seg", 0.25, 2.0], ["rail_cut", 0.3, 2.0], ["tel_span", 0.6, 2.0], ["gas_lamp", 0.3, 3.0], ["watt_flywheel", 0.3, 2.0]],
 	]
 	for r in rows.size():
 		var row: Array = rows[r]
@@ -730,7 +732,7 @@ func show_industry_gallery() -> Vector3:
 		for item in row:
 			total += float(item[1])
 		var x := -total * 0.5
-		var z: float = [2.4, -0.6, -3.6, -6.6, -9.6][r]
+		var z: float = [2.4, -0.6, -3.6, -6.6, -9.6, -12.6][r]
 		for i in row.size():
 			var item: Array = row[i]
 			x += float(item[1]) * 0.5
@@ -854,6 +856,12 @@ func show_discovery_gallery() -> Vector3:
 ## quarantine, disease spreading, outbreaks) and returns where to look (the origin when the map has no suitable ground).
 func show_fief_overlay_demo() -> Vector3:
 	return fief_overlay.load_demo() if fief_overlay != null else Vector3.ZERO
+
+## Dev aid for scenarios (ind-town): where the first railway's train is now (the origin when no railway is drawn).
+func train_focus() -> Vector3:
+	if discovery_rig == null or discovery_rig.trains.is_empty():
+		return Vector3.ZERO
+	return (discovery_rig.trains[0].nodes[0] as MeshInstance3D).global_position
 
 ## Dev aid for scenarios: where the first quarantine gate of the overlay demo stands (the origin when none).
 func fief_gate_focus() -> Vector3:

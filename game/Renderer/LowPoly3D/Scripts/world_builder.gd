@@ -90,6 +90,8 @@ var aqueduct_sites: Array = []          # {p, y}: the aqueducts, for the scenari
 var chimney_smokes: Array = []          # {pos, seed}: bathhouse chimneys, for the war rig's smoke
 var frontier_sites: Array = []          # {p, y}: the frontier wall runs
 var forge_sites: Array = []             # {chimney, mouth, seed}: forges at work, for the war rig's flame and smoke
+const RAIL_STEP := 0.2
+const SPAN_STEP := 0.5
 var disc_works: Array = []              # {kind, pos, yaw, scale, state, seed}: Discovery works for the discovery rig (docs/MVP/39 §9)
 var disc_mines: Array = []              # Discovery coal pits for the discovery rig (like disc_works, but rebuilt with the deposits)
 var siege_cannons: Array = []           # {p, yaw, target, seed}: each cannon a besieger with gunpowder (WAR-12) trains on a wall, for the war rig (recoil, flash, smoke)
@@ -1717,6 +1719,7 @@ func _settlements() -> void:
 	var profile_settlements := Time.get_ticks_usec()
 	_bridges()
 	_turnpikes()
+	_industry_lines()
 	var profile_bridges := Time.get_ticks_usec()
 	_finish_plot_visual_layout()
 	_apply_garden_cues()
@@ -2794,6 +2797,119 @@ func _turnpikes() -> void:
 		if pts.size() >= 2:
 			var cc := M7MeshBuilder.lin(M7WorldData.civ_color(civ), 0.5)
 			disc_works.append({"kind": "coach", "path": pts, "state": "work", "seed": "coach%d" % row, "pos": pts[0], "civ": civ, "tint": Color(cc.r, cc.g, cc.b, 0.5)})
+
+## The Industry age's lines (docs/MVP/46 §6): for each own town the sim links by railway, a track along its road's centre line (or the straight hex line to the capital when
+## it has no paved road), with a locomotive and wagons the rig shuttles (running), parked (standing) or halted short of a cut; the telegraph's poles beside it; and the gas
+## lamps along the last stretch into a lit town. The line starts outside the capital's built-up ground and stops short of the town's own, as the road does.
+func _industry_lines() -> void:
+	if not w.industry_active:
+		return
+	var done := {}
+	for si in w.settlements.size():
+		var sd: Dictionary = w.settlements[si]
+		var ind := w.industry_settlement(sd)
+		if ind.is_empty() or bool(sd.get("remembered", false)):
+			continue
+		var rail := int(ind.get("rail", 0))
+		var wire := int(ind.get("telegraph", 0))
+		var lit := int(ind.get("lit", 0))
+		if rail == 0 and wire == 0 and lit == 0:
+			continue
+		if done.has(si):
+			continue
+		done[si] = true
+		# the line: the paved road's own centre line when the town has one in full sight, otherwise the straight run from the capital's tile
+		var line := PackedVector2Array()
+		for rr in range(0, w.road_meta.size(), 4):
+			if w.road_meta[rr] != si:
+				continue
+			var run := PackedInt32Array()
+			for j in w.road_meta[rr + 2]:
+				run.append(w.road_tiles[w.road_meta[rr + 1] + j])
+			if not run.has(-1) and run.size() >= 2:
+				line = M7TrailBuilder._smooth(w, run)
+			break
+		if line.size() < 2 and w.disc_capital_tile >= 0 and int(sd.get("tile", -1)) >= 0 and int(sd.get("tile", -1)) != w.disc_capital_tile:
+			line = PackedVector2Array([w.tile_center(w.disc_capital_tile), w.tile_center(int(sd.get("tile", -1)))])
+		if line.size() < 2:
+			continue
+		var total := M7TrailBuilder._length(line)
+		if total < 3.0:
+			continue
+		kit.ensure_industry()
+		var civ := int(sd.get("civ", -1))
+		var cc := M7MeshBuilder.lin(M7WorldData.civ_color(civ), 0.5)
+		var tint := Color(cc.r, cc.g, cc.b, 0.5)
+		var d0 := 1.4
+		var d1 := total - 1.0
+		if rail > 0 and d1 - d0 > 1.0:
+			var mid := (d0 + d1) * 0.5
+			var d := d0
+			while d <= d1:
+				if rail == 3 and absf(d - mid) < 0.5:
+					d += RAIL_STEP
+					continue
+				var at: Array = _along_line(line, d)
+				var p: Vector2 = at[0]
+				var dir: Vector2 = at[1]
+				if w.is_land(w.tile_at(p)):
+					props.add("rail_seg", Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.y)), Vector3(p.x, maxf(w.height_at(p), 0.0) + 0.002, p.y)), tint)
+				d += RAIL_STEP
+			if rail == 3:
+				var cm: Array = _along_line(line, mid)
+				var cp: Vector2 = cm[0]
+				var cd: Vector2 = cm[1]
+				props.add("rail_cut", Transform3D(Basis(Vector3.UP, atan2(cd.x, cd.y)), Vector3(cp.x, maxf(w.height_at(cp), 0.0) + 0.002, cp.y)), tint)
+			var pts: Array = []
+			var dd := d0
+			while dd <= d1:
+				var at2: Array = _along_line(line, dd)
+				var q: Vector2 = at2[0]
+				pts.append(Vector3(q.x, maxf(w.height_at(q), 0.0) + 0.012, q.y))
+				dd += 0.25
+			if pts.size() >= 3:
+				var state := "work" if rail == 2 else "idle"
+				var rest := _polyline_length(pts)
+				if rail == 3:
+					rest = maxf(0.0, rest * 0.5 - 0.75)   # halted before the cut, on the capital's side... the path runs capital to town, so the cut lies at half way
+				disc_works.append({"kind": "train", "path": pts, "state": state, "rest": rest, "seed": "train%d" % si, "pos": pts[0], "yaw": 0.0, "scale": 1.0})
+		if wire > 0:
+			var k := 0
+			var pd := d0 - 0.2
+			while pd < d1 + 0.2:
+				var pa: Array = _along_line(line, pd)
+				var pn: Array = _along_line(line, pd + SPAN_STEP)
+				var pp: Vector2 = pa[0]
+				var pdir: Vector2 = pa[1]
+				var nxt: Vector2 = pn[0]
+				var side := Vector2(-pdir.y, pdir.x) * 0.1
+				var here := pp + side
+				var there := nxt + (Vector2(-pn[1].y, pn[1].x) as Vector2) * 0.1
+				var span := there - here
+				if w.is_land(w.tile_at(here)) and span.length() > 0.2:
+					props.add("tel_span", Transform3D(Basis(Vector3.UP, atan2(span.x, span.y)) * Basis.from_scale(Vector3(1.0, 1.0, span.length() / SPAN_STEP)), Vector3(here.x, maxf(w.height_at(here), 0.0), here.y)), Color(1, 1, 1, 0.5))
+				pd += SPAN_STEP
+				k += 1
+		if lit > 0:
+			# gas lamps on both sides of the road for the last two tiles into the town
+			var ld := maxf(d1 - 2.0, d0)
+			while ld < d1 + 0.5:
+				var la: Array = _along_line(line, ld)
+				var lp: Vector2 = la[0]
+				var ldir: Vector2 = la[1]
+				for sgn in [-1.0, 1.0]:
+					var off := Vector2(-ldir.y, ldir.x) * (0.13 * float(sgn))
+					var q2 := lp + off
+					if w.is_land(w.tile_at(q2)):
+						props.add("gas_lamp", Transform3D(Basis(Vector3.UP, atan2(ldir.x, ldir.y) + (PI * 0.5 if sgn > 0 else -PI * 0.5)), Vector3(q2.x, maxf(w.height_at(q2), 0.0), q2.y)), Color(1, 1, 1, 0.5))
+				ld += 0.4
+
+## Length of a polyline of 3D points.
+static func _polyline_length(pts: Array) -> float:
+	var n := 0.0
+	for i in pts.size() - 1:
+		n += (pts[i + 1] as Vector3).distance_to(pts[i] as Vector3)
+	return n
 
 ## The point `distance` along a polyline and the unit direction of the line there.
 static func _along_line(line: PackedVector2Array, distance: float) -> Array:
