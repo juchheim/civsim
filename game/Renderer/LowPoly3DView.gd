@@ -8,6 +8,7 @@ const M7WorldBuilder = preload("res://Renderer/LowPoly3D/Scripts/world_builder.g
 const M7ZigguratRig = preload("res://Renderer/LowPoly3D/Scripts/zig_rig.gd")
 const M7WarRig = preload("res://Renderer/LowPoly3D/Scripts/war_rig.gd")
 const M7DiscoveryRig = preload("res://Renderer/LowPoly3D/Scripts/discovery_rig.gd")
+const M7ModernRig = preload("res://Renderer/LowPoly3D/Scripts/modern_rig.gd")
 const M7SkirmishRig = preload("res://Renderer/LowPoly3D/Scripts/skirmish_rig.gd")
 const M7FiefOverlay = preload("res://Renderer/LowPoly3D/Scripts/fief_overlay.gd")
 const M7LaneOverlay = preload("res://Renderer/LowPoly3D/Scripts/lane_overlay.gd")
@@ -49,6 +50,7 @@ var skirmish_rig: M7SkirmishRig
 var zig_rig: M7ZigguratRig
 var war_rig: M7WarRig
 var discovery_rig: M7DiscoveryRig
+var modern_rig: M7ModernRig            # Modern works that move: station smoke, pumpjacks, the refinery flare and highway traffic (docs/MVP/47 §7); empty until the frame has the data
 var golden_hour := false
 var camera_focus := Vector3.ZERO
 var camera_distance := 40.0
@@ -97,6 +99,7 @@ func setup_frame(frame_data: Dictionary) -> void:
 	war_rig = M7WarRig.new(builder, world_root, Callable(self, "_make_smoke"))
 	war_rig.sync()
 	discovery_rig = M7DiscoveryRig.new(builder, world_root, Callable(self, "_make_smoke"))
+	modern_rig = M7ModernRig.new(builder, world_root, Callable(self, "_make_smoke"))
 	_apply_season(world.season)
 	_set_villages()
 	_sync_hearth_fx()
@@ -229,6 +232,8 @@ func set_render_tick(tick: float, profile: bool = false) -> void:
 		war_rig.update(tick)
 	if discovery_rig != null and not discovery_rig.demo:
 		discovery_rig.update(tick * 0.1)
+	if modern_rig != null and not modern_rig.demo:
+		modern_rig.update(tick * 0.1)
 	if lane_overlay != null and not lane_overlay.demo:
 		lane_overlay.update(tick * 0.1)
 	if colony_overlay != null and not colony_overlay.demo:
@@ -764,8 +769,9 @@ func show_industry_gallery() -> Vector3:
 		lane_overlay.load_demo(centre + Vector3(6.5, 0.0, 45.0))
 	return centre
 
-## Dev aid for scenarios (modern-gallery, docs/MVP/47 §2): the Modern meshes on a stage above the map, each in its states, in rows from +Z (near) to -Z. Slice 0 holds the nine era type
-## signs and a scale row (an adult, the two Industry works Modern will supersede); each later slice appends its rows to `rows` and its shots to the scenario. Returns the stage centre.
+## Dev aid for scenarios (modern-gallery, docs/MVP/47 §2): the Modern meshes on a stage above the map, each in its states, in rows from +Z (near) to -Z. Rows so far: 0 the nine era type signs,
+## 1 a scale row (an adult and the two Industry works Modern replaces), 2 the power stations and the grid, 3 the oil well and refinery, 4 the dam, 5 the highway with its vehicles. Each later slice
+## appends its rows to `rows` and its shots to the scenario. The working works smoke, nod and flicker through the Modern rig, driven from the wall clock. Returns the stage centre.
 func show_modern_gallery() -> Vector3:
 	kit.ensure_industry()   # the scale row borrows Industry meshes
 	kit.ensure_modern()
@@ -786,21 +792,34 @@ func show_modern_gallery() -> Vector3:
 	stage.add_child(floor_mesh)
 	var batch := M7Batcher.new()
 	batch.chunk_size = 100.0
-	# [mesh, width it needs, scale]; rows are listed near (+Z) to far (-Z), z below
+	# [mesh, width it needs, scale, (optional) z offset from the row]; rows are listed near (+Z) to far (-Z), z below
 	var rows := [
 		# row 0 (z 2.4): the nine era type signs, enlarged so the glyphs read
 		[["mod_sign_bolt", 0.4, 6.0], ["mod_sign_drop", 0.4, 6.0], ["mod_sign_tower", 0.4, 6.0], ["mod_sign_wing", 0.4, 6.0], ["mod_sign_wave", 0.4, 6.0],
 			["mod_sign_atom", 0.4, 6.0], ["mod_sign_arrow", 0.4, 6.0], ["mod_sign_flask", 0.4, 6.0], ["mod_sign_cross", 0.4, 6.0]],
 		# row 1 (z -0.6): a generator house and a terrace block (the Industry works Modern replaces), two adults for height, and three signs at the size they take over a building
 		[["generator_house", 0.85, 1.4], ["terrace_block", 0.8, 1.4], ["person_plain", 0.3, 2.4], ["person_plain", 0.3, 2.4], ["mod_sign_bolt", 0.2, 2.0], ["mod_sign_tower", 0.2, 2.0], ["mod_sign_atom", 0.2, 2.0]],
+		# row 2 (z -3.6): the coal and oil power stations, working and idle, then two pylons (a span of wire between each pair) and the substation
+		[["power_station_coal", 0.75, 1.3], ["power_station_coal_idle", 0.75, 1.3], ["power_station_oil", 0.75, 1.3], ["power_station_oil_idle", 0.75, 1.3],
+			["pylon_span", 0.3, 1.4], ["substation", 0.35, 1.4]],
+		# row 3 (z -6.6): the oil well working (the beam is the rig's) and parked, then the refinery working and idle
+		[["oil_well", 0.55, 1.6], ["oil_well_idle", 0.55, 1.6], ["refinery", 0.75, 1.3], ["refinery_idle", 0.75, 1.3]],
+		# row 4 (z -9.6): the dam running and dry, each with its reservoir behind it
+		[["dam", 1.3, 0.95], ["reservoir_water", 0.0, 0.95], ["dam_dry", 1.3, 0.95], ["reservoir_water", 0.0, 0.95]],
+		# row 5 (z -12.6): five highway pieces laid end to end (the traffic runs on them), a car and a truck standing for scale beside two adults
+		[["highway_seg", 0.25, 1.0, -0.4], ["highway_seg", 0.0, 1.0, -0.2], ["highway_seg", 0.0, 1.0, 0.0], ["highway_seg", 0.0, 1.0, 0.2], ["highway_seg", 0.0, 1.0, 0.4],
+			["mod_car", 0.4, 1.7], ["mod_truck", 0.4, 1.7], ["person_plain", 0.3, 2.4], ["person_plain", 0.3, 2.4]],
 	]
+	var zs := [2.4, -0.6, -3.6, -6.6, -9.6, -12.6]
+	var rig_works: Array = []
 	for r in rows.size():
 		var row: Array = rows[r]
 		var total := 0.0
 		for item in row:
 			total += float(item[1])
 		var x := -total * 0.5
-		var z: float = [2.4, -0.6, -3.6, -6.6, -9.6, -12.6, 5.6, 9.4][r]
+		var z: float = zs[r]
+		var last_x := 0.0
 		for i in row.size():
 			var item: Array = row[i]
 			x += float(item[1]) * 0.5
@@ -814,10 +833,50 @@ func show_modern_gallery() -> Vector3:
 			if name.begins_with("mod_sign"):
 				# a plate is centred on its origin, so a sign stands on its own radius; small ones hang at roof height instead
 				y = 0.42 if float(item[2]) < 4.0 else 0.03 * float(item[2]) + 0.01
-			batch.add(name, Transform3D(Basis(Vector3.UP, 0.0).scaled(Vector3.ONE * float(item[2])), Vector3(x, y, z)), custom, false)
+			# a piece with a zero width shares the x of the one before it (a reservoir behind its dam, highway pieces end to end)
+			var px := last_x if float(item[1]) == 0.0 else x
+			var pz := z + (float(item[3]) if item.size() > 3 else 0.0)
+			batch.add(name, Transform3D(Basis(Vector3.UP, 0.0).scaled(Vector3.ONE * float(item[2])), Vector3(px, y, pz)), custom, false)
+			# the working works move: smoke, the pumpjack's beam, the flare and the traffic go through the rig
+			var rig_kind := ""
+			match name:
+				"power_station_coal": rig_kind = "power_coal"
+				"power_station_oil": rig_kind = "power_oil"
+				"oil_well": rig_kind = "oil_well"
+				"refinery": rig_kind = "refinery"
+			if rig_kind != "":
+				rig_works.append({"kind": rig_kind, "pos": centre + Vector3(px, 0.0, pz), "yaw": 0.0, "scale": float(item[2]), "state": "work", "seed": "%s%d" % [name, r]})
+			if float(item[1]) > 0.0:
+				last_x = x
 			x += float(item[1]) * 0.5
 	batch.build(stage, kit, Callable(builder, "_material_for"))
+	# the traffic: cars and trucks both ways along the five highway pieces (x of that row's first piece, z -13.0 to -12.2)
+	var hx := _gallery_x(rows[5], 0)
+	var tint0 := M7MeshBuilder.lin(M7WorldData.civ_color(0), 0.5)
+	rig_works.append({"kind": "traffic", "pos": centre, "path": [centre + Vector3(hx, 0.0, zs[5] - 0.5), centre + Vector3(hx, 0.0, zs[5] + 0.5)], "state": "work", "cars": 4, "trucks": 2,
+		"tint": Color(tint0.r, tint0.g, tint0.b, 0.5), "seed": "gallery-highway"})
+	if modern_rig != null:
+		modern_rig.demo = true
+		modern_rig.sync(rig_works)
 	return centre
+
+## The x the gallery gives row item `index` (the same running layout the loop uses; zero-width pieces share their neighbour's x). Used to lay the traffic over the highway pieces.
+static func _gallery_x(row: Array, index: int) -> float:
+	var total := 0.0
+	for item in row:
+		total += float(item[1])
+	var x := -total * 0.5
+	var last_x := 0.0
+	for i in row.size():
+		var item: Array = row[i]
+		x += float(item[1]) * 0.5
+		var px := last_x if float(item[1]) == 0.0 else x
+		if i == index:
+			return px
+		if float(item[1]) > 0.0:
+			last_x = x
+		x += float(item[1]) * 0.5
+	return 0.0
 
 func show_discovery_gallery() -> Vector3:
 	kit.ensure_discovery()
@@ -975,6 +1034,8 @@ func _process(_delta: float) -> void:
 		signal_rig.update(Time.get_ticks_msec() / 1000.0)
 	if discovery_rig != null and discovery_rig.demo:
 		discovery_rig.update(Time.get_ticks_msec() / 1000.0)
+	if modern_rig != null and modern_rig.demo:
+		modern_rig.update(Time.get_ticks_msec() / 1000.0)
 	if lane_overlay != null and lane_overlay.demo:
 		lane_overlay.update(Time.get_ticks_msec() / 1000.0)
 	if colony_overlay != null and colony_overlay.demo:

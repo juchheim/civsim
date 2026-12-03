@@ -106,8 +106,11 @@ const INDUSTRY_PASSES := [
 var industry_built := false
 
 ## Modern (E8) art, docs/MVP/47: new meshes only, built on first use (`ensure_modern`) so no earlier chapter, Industry included, pays for them. Later slices add
-## art_mod_power.gd, art_mod_oil.gd, art_mod_city.gd, art_mod_land.gd, art_mod_air.gd, art_mod_war.gd and art_mod_people.gd to this list; art_mod_palette.gd builds nothing.
+## art_mod_city.gd, art_mod_air.gd, art_mod_war.gd and art_mod_people.gd to this list; art_mod_palette.gd builds nothing.
 const MODERN_PASSES := [
+	preload("res://Renderer/LowPoly3D/Scripts/art_mod_power.gd"),
+	preload("res://Renderer/LowPoly3D/Scripts/art_mod_oil.gd"),
+	preload("res://Renderer/LowPoly3D/Scripts/art_mod_land.gd"),
 	preload("res://Renderer/LowPoly3D/Scripts/art_mod_marks.gd"),
 ]
 var modern_built := false

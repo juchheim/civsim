@@ -1172,7 +1172,7 @@ public partial class Game
                 break;
             case "modern-gallery":
                 // the Modern meshes (docs/MVP/47) on a stage above the map (LowPoly3DView.show_modern_gallery), light only: rows z 2.4 the nine era type signs (x -1.6 .. 1.6 in steps of 0.4),
-                // -0.6 a generator house and a terrace block, two adults, three small signs at building size; --modern-only=sign,scale filters the shots by name prefix.
+                // -0.6 a generator house and a terrace block, two adults, three small signs at building size, then the slice-1 rows (below); --modern-only=sign,scale,power,oil,dam,road filters the shots by name prefix.
                 // Later slices append their rows to the stage and their shots here (docs/MVP/47 §9).
                 Vector3 modOrigin = Vector3.Zero;
                 Step(() =>
@@ -1201,6 +1201,15 @@ public partial class Game
                     ("sign-wing", -0.4f, 2.4f, 1.0f, 18.0f, 0.0f), ("sign-wave", 0.0f, 2.4f, 1.0f, 18.0f, 0.0f), ("sign-atom", 0.4f, 2.4f, 1.0f, 18.0f, 0.0f),
                     ("sign-arrow", 0.8f, 2.4f, 1.0f, 18.0f, 0.0f), ("sign-flask", 1.2f, 2.4f, 1.0f, 18.0f, 0.0f), ("sign-cross", 1.6f, 2.4f, 1.0f, 18.0f, 0.0f),
                     ("scale", 0.0f, -0.6f, 3.0f, 30.0f, 0.0f), ("scale-side", 0.0f, -0.6f, 3.0f, 30.0f, 60.0f),
+                    // slice 1 (docs/MVP/47 §9): row z -3.6 the power stations (coal x -1.45, idle -0.7; oil 0.05, idle 0.8), a pylon span 1.325, the substation 1.65;
+                    // z -6.6 the oil well (-1.025), parked (-0.475), the refinery (0.175) and idle (0.925); z -9.6 the dam running (-0.65) and dry (0.65) with their lakes; z -12.6 the highway (x -0.7) and its traffic
+                    ("power", 0.0f, -3.6f, 3.2f, 32.0f, 0.0f), ("power-coal", -1.45f, -3.6f, 1.9f, 28.0f, 0.0f), ("power-coal-side", -1.45f, -3.6f, 1.9f, 28.0f, 60.0f), ("power-coal-back", -1.45f, -3.6f, 1.9f, 30.0f, 150.0f),
+                    ("power-idle", -0.7f, -3.6f, 1.9f, 28.0f, 0.0f), ("power-oil", 0.05f, -3.6f, 1.9f, 28.0f, 0.0f), ("power-oil-side", 0.05f, -3.6f, 1.9f, 28.0f, 60.0f), ("power-oil-idle", 0.8f, -3.6f, 1.9f, 28.0f, 0.0f),
+                    ("grid", 1.5f, -3.6f, 1.7f, 24.0f, 40.0f), ("grid-side", 1.3f, -3.6f, 1.5f, 20.0f, 80.0f),
+                    ("oil", 0.0f, -6.6f, 3.0f, 32.0f, 0.0f), ("oil-well", -1.025f, -6.6f, 1.5f, 26.0f, 0.0f), ("oil-well-side", -1.025f, -6.6f, 1.5f, 24.0f, 70.0f), ("oil-well-idle", -0.475f, -6.6f, 1.5f, 26.0f, 0.0f),
+                    ("refinery", 0.175f, -6.6f, 2.2f, 30.0f, 0.0f), ("refinery-side", 0.175f, -6.6f, 2.2f, 30.0f, 60.0f), ("refinery-back", 0.175f, -6.6f, 2.2f, 32.0f, 150.0f), ("refinery-idle", 0.925f, -6.6f, 2.2f, 30.0f, 0.0f),
+                    ("dam", 0.0f, -9.9f, 3.4f, 36.0f, 0.0f), ("dam-run", -0.65f, -9.9f, 2.4f, 30.0f, 0.0f), ("dam-back", -0.65f, -9.9f, 2.4f, 30.0f, 150.0f), ("dam-dry", 0.65f, -9.9f, 2.4f, 30.0f, 0.0f),
+                    ("road", 0.0f, -12.6f, 2.6f, 34.0f, 0.0f), ("road-close", -0.7f, -12.6f, 1.3f, 26.0f, 35.0f), ("road-top", -0.7f, -12.6f, 1.8f, 70.0f, 0.0f),
                 })
                 {
                     string itemName = item;
