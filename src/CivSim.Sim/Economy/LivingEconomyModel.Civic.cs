@@ -1460,12 +1460,13 @@ public sealed partial class LivingEconomyModel
         return true;
     }
 
-    /// <summary>The claim radius of a settlement (docs/MVP/22 §8.1, §11): Town 5, City 6; <paramref name="eraRadius"/> otherwise.</summary>
+    /// <summary>The claim radius of a settlement (docs/MVP/22 §8.1, §11): Town 5, City 6; TER-13 adds three to a Modern City.</summary>
     public int ClaimRadius(int settlementIndex, int eraRadius)
     {
         SettlementState s = _settlements[settlementIndex];
         if (s.Civic is not { } c || !CohesionLive(s)) return eraRadius;
-        return c.Tier switch { 2 => Math.Max(eraRadius, _cityRadius), 1 => Math.Max(eraRadius, _townRadius), _ => eraRadius };
+        int radius = c.Tier switch { 2 => Math.Max(eraRadius, _cityRadius), 1 => Math.Max(eraRadius, _townRadius), _ => eraRadius };
+        return ModernChain && c.Tier == 2 && Done(s.Civilization, "TER-13") ? radius + 3 : radius;
     }
 
     /// <summary>The claim multiplier within the settlement's radius: ×1.25 at a capital with a Palace (GOV-05), ×1.2 at a garrisoned castle (DEF-08, Iron chapter), else 1.</summary>
