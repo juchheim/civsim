@@ -165,6 +165,7 @@ projects:
     requires: [FOD-11, NRG-09]
     effects:
       - {kind: rule, text: "Spoilage −90%; fresh food shipped far."}
+      - {kind: cap, cap: food, mult: 1.10, take: 0.8, note: "doc 09 §5 E8 food-cap target 1.10^0.8"}
   - id: FOD-13
     name: Industrial Food Processing
     era: 8
@@ -173,6 +174,7 @@ projects:
     requires: [FOD-12, TRN-13]
     effects:
       - {kind: rule, text: "Supermarkets: food distribution labor −50%; urban food cap +."}
+      - {kind: cap, cap: food, mult: 1.15, take: 0.6, note: "doc 09 §5 E8 food-cap target 1.15^0.6"}
   - id: FOD-14
     name: "Cold Chain & Nutrition Science"
     era: 9
