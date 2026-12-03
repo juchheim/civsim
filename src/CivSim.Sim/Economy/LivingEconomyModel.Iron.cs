@@ -1399,7 +1399,9 @@ public sealed partial class LivingEconomyModel
     /// <summary>Test hook: write the Iron section with this many structure kinds, as a snapshot from before the Arsenal did (Fief version 47 and older).</summary>
     internal int? FixtureLegacyIronStructureCount { get; set; }
 
-    private int SnapshotIronStructureCount => IndustryChain ? (int)IronStructure.Count : DiscoveryChain ? (int)IronStructure.WattEngine : FiefChain ? (int)IronStructure.AtmosphericEngine : IronStructuresBeforeFief;
+    private int SnapshotIronStructureCount => ModernChain && FiefSnapshotVersionForRestore == ModernGridSnapshotVersion
+        ? (int)IronStructure.HydroelectricDam
+        : IndustryChain ? (int)IronStructure.Count : DiscoveryChain ? (int)IronStructure.WattEngine : FiefChain ? (int)IronStructure.AtmosphericEngine : IronStructuresBeforeFief;
 
     private static void HashLaterIronKinds(ref StateHasher hash, int[]? works, int kindCount)
     {
@@ -2606,6 +2608,8 @@ public sealed partial class LivingEconomyModel
         CoastalBattery, Ironclad,
         // Modern grid (docs/MVP/42 §5.1): structures and link rows, inert outside Modern.
         PowerStation, GridLine,
+        // Modern clean grid sources (appended after the first Modern snapshot; WP-E8-5).
+        HydroelectricDam,
         Count
     }
 
@@ -2720,6 +2724,8 @@ public sealed partial class LivingEconomyModel
         new("power_station", "NRG-09", 80, 30, 0, 0, 0, Stone: true, Copper: 8, Steel: 12),
         // One capital link to a settlement; labor and copper/steel scale with route length (0.5 ws and 0.1 of each per tile).
         new("grid_line", "NRG-09", 0, 0, 0, 0, 0, Infrastructure: true),
+        // A staffed river dam supplies the shared grid without fuel (docs/MVP/42 §5.1; output provisional).
+        new("hydroelectric_dam", "NRG-11", 100, 60, 0, 0, 0, Stone: true, Steel: 8),
     };
 
     /// <summary>
@@ -2786,6 +2792,7 @@ public sealed partial class LivingEconomyModel
             IronStructure.Windmill => FiefChain && IronWorksCount(s, kind) < 2,
             IronStructure.PowerStation => ModernChain && CapitalOf(s.Civilization) == s.Id && IronWorksCount(s, kind) < MaxModernPowerStations,
             IronStructure.GridLine => ModernChain && IronWorksCount(s, kind) == 0 && s.Id != CapitalOf(s.Civilization),
+            IronStructure.HydroelectricDam => ModernChain && IronWorksCount(s, kind) == 0 && CivWorksCount(s.Civilization, kind) < MaxModernHydroDams,
             IronStructure.Terrace => NextTerraceTile(s) >= 0,
             IronStructure.WindlassWell => IronWorksCount(s, kind) < 2,
             IronStructure.Gatehouse => IronWorksCount(s, kind) == 0 && HasStoneWalls(s),
@@ -3131,6 +3138,7 @@ public sealed partial class LivingEconomyModel
 
     private void CompleteIronBuild(SettlementState s, MetalState m, IronStructure kind)
     {
+        if (kind == IronStructure.HydroelectricDam) _modernDamRiverComponents = null;
         if (kind == IronStructure.FrontierWall) (m.IronFacing ??= new List<int>()).Add(NextFrontierFacing(s)); // before the count rises: the facing is the civ this segment answers
         (m.IronWorks ??= new int[(int)IronStructure.Count])[(int)kind]++;
         PayConcrete(s, kind);

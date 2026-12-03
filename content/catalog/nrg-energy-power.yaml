@@ -130,7 +130,7 @@ projects:
     status: draft
     requires: [NRG-09, BLD-14]
     effects:
-      - {kind: rule, text: "Build: Dam [Near: River]. Clean power; floods −; reservoir displaces tiles."}
+      - {kind: rule, text: "Build: Dam [Near: River]. Staffed clean source (P: 45 power units); seeded spring-flood chance −50% on its river component. Reservoir displaces tiles (pending)."}
   - id: NRG-12
     name: Nuclear Fission Power
     era: 8

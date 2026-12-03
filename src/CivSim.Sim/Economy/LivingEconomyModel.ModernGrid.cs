@@ -15,17 +15,22 @@ namespace CivSim.Sim.Economy;
 public sealed partial class LivingEconomyModel
 {
     private const int MaxModernPowerStations = 4;
+    private const int MaxModernHydroDams = 3;
     private const uint ModernGridSnapshotMagic = 0x4449_5247; // "GRID" little-endian
     private const ulong ModernGridHashTag = 0x4D4F_4447_5249_4431; // "MODGRID1"
     private static readonly Fix64 ModernStationPowerUnits = Fix64.FromInt(30);
+    private static readonly Fix64 ModernHydroDamPowerUnits = Fix64.FromInt(45);
     private static readonly Fix64 ModernStationCoalPerSeason = Fix64.FromInt(10);
     private static readonly Fix64 ModernGridUnitsPerResident = Fix64.FromRatio(1, 5);
     private static readonly Fix64 ModernGridLineLoss = Fix64.FromRatio(1, 10);
     private static readonly Fix64 ModernGridInsulatedLoss = Fix64.FromRatio(7, 100);
     private static readonly Fix64 ModernEmissionControlOutput = Fix64.FromRatio(9, 10);
+    private static readonly Fix64 ModernDamFloodReduction = Fix64.Half;
+    private bool[]? _modernDamRiverComponents;
 
     private int PowerStationCount(SettlementState s) => ModernChain ? IronWorksCount(s, IronStructure.PowerStation) : 0;
     private int GridLineCount(SettlementState s) => ModernChain ? IronWorksCount(s, IronStructure.GridLine) : 0;
+    private int HydroDamCount(SettlementState s) => ModernChain ? IronWorksCount(s, IronStructure.HydroelectricDam) : 0;
 
     private int ModernGridLineTiles(SettlementState s)
     {
@@ -47,7 +52,7 @@ public sealed partial class LivingEconomyModel
     }
 
     private int ModernOperatorsWanted(SettlementState s)
-        => ModernChain && Done(s.Civilization, "NRG-09") && CapitalOf(s.Civilization) == s.Id ? PowerStationCount(s) : 0;
+        => ModernChain && Done(s.Civilization, "NRG-09") ? PowerStationCount(s) + HydroDamCount(s) : 0;
 
     private bool GridLineCut(SettlementState s)
     {
@@ -119,31 +124,43 @@ public sealed partial class LivingEconomyModel
             int capital = CapitalOf(civ);
             if (capital < 0) continue;
             SettlementState source = _settlements[capital];
-            int stations = PowerStationCount(source);
-            int staffed = Math.Min(stations, OperatorsHeld(source));
-            if (staffed == 0 || !Done(civ, "NRG-09")) continue;
+            if (!Done(civ, "NRG-09")) continue;
 
-            Fix64 fullFuel = ModernStationCoalPerSeason * Fix64.FromInt(staffed);
-            Fix64 fuelAvailable = Fix64.Min(fullFuel, Stock(source, coalSlot));
-            Fix64 outputFactor = Done(civ, "NRG-17") ? ModernEmissionControlOutput : Fix64.One;
-            Fix64 fullCapacity = ModernStationPowerUnits * Fix64.FromInt(staffed) * outputFactor;
-            Fix64 capacity = fullCapacity * fuelAvailable / fullFuel;
-            Fix64 demandAtCapital = Fix64.Zero;
+            Fix64 fullFuel = Fix64.Zero;
+            Fix64 fullCoalCapacity = Fix64.Zero;
+            Fix64 hydroCapacity = Fix64.Zero;
             var connected = new List<(SettlementState Settlement, Fix64 Demand)>(_settlements.Count);
             Fix64 lineEfficiency = Fix64.One - (Done(civ, "CER-13") ? ModernGridInsulatedLoss : ModernGridLineLoss);
+            Fix64 demandAtCapital = Fix64.Zero;
             foreach (SettlementState destination in _settlements)
             {
                 if (destination.Civilization != civ || !ModernGridConnected(destination)) continue;
+                int operators = OperatorsHeld(destination);
+                int localStations = Math.Min(PowerStationCount(destination), operators);
+                int localDams = Math.Min(HydroDamCount(destination), Math.Max(0, operators - localStations));
+                fullFuel += ModernStationCoalPerSeason * Fix64.FromInt(localStations);
+                fullCoalCapacity += ModernStationPowerUnits * Fix64.FromInt(localStations);
+                hydroCapacity += ModernHydroDamPowerUnits * Fix64.FromInt(localDams);
                 Fix64 localDemand = Fix64.FromInt(Population(destination.Id)) * ModernGridUnitsPerResident;
                 Fix64 sourceDemand = destination.Id == capital ? localDemand : localDemand / lineEfficiency;
                 if (sourceDemand <= Fix64.Zero) continue;
                 demandAtCapital += sourceDemand;
                 connected.Add((destination, localDemand));
             }
+
+            Fix64 fuelAvailable = fullFuel <= Fix64.Zero ? Fix64.Zero : Fix64.Min(fullFuel, Stock(source, coalSlot));
+            Fix64 outputFactor = Done(civ, "NRG-17") ? ModernEmissionControlOutput : Fix64.One;
+            Fix64 fullCoalOutput = fullCoalCapacity * outputFactor;
+            Fix64 coalCapacity = fullFuel <= Fix64.Zero ? Fix64.Zero : fullCoalOutput * fuelAvailable / fullFuel;
+            Fix64 capacity = hydroCapacity + coalCapacity;
             if (demandAtCapital <= Fix64.Zero || capacity <= Fix64.Zero) continue;
 
             Fix64 coverage = Fix64.Min(Fix64.One, capacity / demandAtCapital);
-            Fix64 fuelUsed = Fix64.Min(fuelAvailable, fullFuel * Fix64.Min(Fix64.One, demandAtCapital / fullCapacity));
+            Fix64 sourceUse = coverage * demandAtCapital;
+            Fix64 hydroUsed = Fix64.Min(hydroCapacity, sourceUse);
+            Fix64 coalUsed = Fix64.Max(Fix64.Zero, sourceUse - hydroUsed);
+            Fix64 fuelUsed = fullCoalOutput <= Fix64.Zero ? Fix64.Zero :
+                Fix64.Min(fuelAvailable, coalUsed * fullFuel / fullCoalOutput);
             if (fuelUsed > Fix64.Zero) AddStock(source, coalSlot, -fuelUsed);
             source.ModernGridFuelUsed = fuelUsed;
             foreach ((SettlementState destination, _) in connected) destination.ModernGridCoverage = coverage;
@@ -155,7 +172,8 @@ public sealed partial class LivingEconomyModel
         int capital = CapitalOf(civ);
         if (capital < 0) return false;
         int stations = CivWorksCount(civ, IronStructure.PowerStation);
-        if (stations == 0) return true;
+        int dams = CivWorksCount(civ, IronStructure.HydroelectricDam);
+        if (stations == 0 && dams == 0) return true;
         if (stations >= MaxModernPowerStations) return false;
         SettlementState source = _settlements[capital];
         if (Stock(source, DiscoverySlot(DiscoveryGood.Coal)) <= Fix64.Zero) return false;
@@ -165,23 +183,79 @@ public sealed partial class LivingEconomyModel
             if (LandConnected(source.SiteTile, town.SiteTile) && (RiversOnLink(town) == 0 || IronWorksCount(town, IronStructure.Bridge) > 0) && !GridLineCut(town))
                 return false; // connect another settlement before adding generation capacity
         }
-        Fix64 demand = Fix64.Zero;
+        Fix64 output = ModernGridProjectedCapacity(civ);
+        return ModernGridDemandAtSource(civ) > output * Fix64.FromRatio(9, 10);
+    }
+
+    private bool ModernHydroDamWanted(int civ)
+    {
+        if (!ModernChain || CivWorksCount(civ, IronStructure.HydroelectricDam) >= MaxModernHydroDams ||
+            ModernGridDemandAtSource(civ) <= ModernGridProjectedCapacity(civ) * Fix64.FromRatio(9, 10)) return false;
+        foreach (SettlementState settlement in _settlements)
+            if (settlement.Civilization == civ && settlement.Metal is { } metal &&
+                metal.IronBuildKind == (int)IronStructure.HydroelectricDam) return false;
+        return true;
+    }
+
+    private Fix64 ModernGridProjectedCapacity(int civ)
+    {
+        int capital = CapitalOf(civ);
+        if (capital < 0) return Fix64.Zero;
+        Fix64 coal = ModernStationPowerUnits * Fix64.FromInt(PowerStationCount(_settlements[capital]));
+        if (Done(civ, "NRG-17")) coal *= ModernEmissionControlOutput;
+        return coal + ModernHydroDamPowerUnits * Fix64.FromInt(CivWorksCount(civ, IronStructure.HydroelectricDam));
+    }
+
+    private Fix64 ModernGridDemandAtSource(int civ)
+    {
+        int capital = CapitalOf(civ);
+        if (capital < 0) return Fix64.Zero;
         Fix64 efficiency = Fix64.One - (Done(civ, "CER-13") ? ModernGridInsulatedLoss : ModernGridLineLoss);
+        Fix64 demand = Fix64.Zero;
         foreach (SettlementState s in _settlements)
         {
             if (s.Civilization != civ || !ModernGridConnected(s)) continue;
             Fix64 local = Fix64.FromInt(Population(s.Id)) * ModernGridUnitsPerResident;
             demand += s.Id == capital ? local : local / efficiency;
         }
-        Fix64 output = ModernStationPowerUnits * Fix64.FromInt(stations) * (Done(civ, "NRG-17") ? ModernEmissionControlOutput : Fix64.One);
-        return demand > output * Fix64.FromRatio(9, 10);
+        return demand;
     }
 
     private bool ModernGridLineWanted(SettlementState s)
     {
         int capital = CapitalOf(s.Civilization);
-        return ModernChain && capital >= 0 && PowerStationCount(_settlements[capital]) > 0 && s.Id != capital &&
+        return ModernChain && capital >= 0 && ModernPowerSourceCount(s.Civilization) > 0 && s.Id != capital &&
                IsMember(s, s.Civilization) && GridLineCount(s) == 0 && Population(s.Id) > 0;
+    }
+
+    private int ModernPowerSourceCount(int civ)
+        => CivWorksCount(civ, IronStructure.PowerStation) + CivWorksCount(civ, IronStructure.HydroelectricDam);
+
+    private bool ModernDamReducesFloods(int riverComponent)
+    {
+        if (!ModernChain || riverComponent < 0) return false;
+        if (_modernDamRiverComponents is null)
+        {
+            int componentCount = 0;
+            foreach (int component in _riverComponentByTile)
+                if (component >= 0) componentCount = Math.Max(componentCount, component + 1);
+            _modernDamRiverComponents = new bool[componentCount];
+            for (int i = 0; i < _settlements.Count; i++)
+            {
+                SettlementState dam = _settlements[i];
+                if (HydroDamCount(dam) == 0) continue;
+                for (int tile = 0; tile < _world.TileCount; tile++)
+                {
+                    int component = _riverComponentByTile[tile];
+                    if (component >= 0 && _world.Tile(tile).River &&
+                        HexGrid.Distance(dam.SiteTile, tile, _world.Width) <= _civic.CanalRiverDist)
+                    {
+                        _modernDamRiverComponents[component] = true;
+                    }
+                }
+            }
+        }
+        return (uint)riverComponent < (uint)_modernDamRiverComponents.Length && _modernDamRiverComponents[riverComponent];
     }
 
     internal Fix64 FixtureModernGridWorkFactor(int settlementIndex)

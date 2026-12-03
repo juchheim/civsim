@@ -219,7 +219,8 @@ public sealed partial class LivingEconomyModel : ISimModel
     /// <summary>The non-Fief Iron chapter's snapshot version: 31 added the tool-work tail (<see cref="WriteToolWorkFlags"/>); Bronze keeps <see cref="SnapshotVersion"/> unchanged.</summary>
     public const int IronSnapshotVersion = 31;
     private const int FiefSnapshotVersion = 50;
-    private const int ModernSnapshotVersion = 51;
+    private const int ModernGridSnapshotVersion = 51;
+    private const int ModernSnapshotVersion = 52;
     internal int FiefSnapshotVersionForRestore { get; private set; } = FiefSnapshotVersion;
     private bool _fiefCraftNeedsMigration;
     private bool _toolWorkTailPresent;
@@ -1348,6 +1349,7 @@ public sealed partial class LivingEconomyModel : ISimModel
         for (int s = 0; s < _settlements.Count; s++)
             TryFission(_settlements[s], season);
         if (ModernChain) PrepareModernGrid();
+        AdvanceModernClimate(season);
         RotateMetalOutputSeason();
     }
 
@@ -1668,6 +1670,8 @@ public sealed partial class LivingEconomyModel : ISimModel
         int regionY = y / NaturalRegionSize;
         ulong region = Hash64.Combine((ulong)(uint)regionX, (ulong)(uint)regionY);
         Pcg32 rng = Pcg32.ForStream(_seed, DroughtStream, region, year);
+        int chancePermille = ModernClimateChancePermille(8);
+        if (chancePermille != 80) return rng.NextBelow(1000) < (uint)chancePermille;
         return rng.NextBelow(100) < 8;
     }
 
@@ -1677,6 +1681,10 @@ public sealed partial class LivingEconomyModel : ISimModel
         int component = _riverComponentByTile[riverTile];
         if (component < 0) return false;
         Pcg32 rng = Pcg32.ForStream(_seed, FloodStream, (ulong)(uint)component, year);
+        int chancePermille = ModernClimateChancePermille(5);
+        if (ModernDamReducesFloods(component))
+            chancePermille = (Fix64.FromInt(chancePermille) * ModernDamFloodReduction).FloorToInt();
+        if (chancePermille != 50) return rng.NextBelow(1000) < (uint)chancePermille;
         return rng.NextBelow(100) < 5;
     }
 
@@ -7193,6 +7201,7 @@ public sealed partial class LivingEconomyModel : ISimModel
         HashDecrees(ref hash);
         HashBuildFocus(ref hash);
         HashModernGrid(ref hash);
+        HashModernClimate(ref hash);
         return hash.Finish();
     }
 
@@ -7301,6 +7310,7 @@ public sealed partial class LivingEconomyModel : ISimModel
             foreach (Fix64 scale in _fissionThresholdScale) writer.Write(scale.Raw);
         }
         WriteModernGrid(writer);
+        WriteModernClimate(writer);
     }
 
     public void ReadSnapshot(BinaryReader reader)
@@ -7315,7 +7325,7 @@ public sealed partial class LivingEconomyModel : ISimModel
     {
         int magic = reader.ReadInt32();
         int version = reader.ReadInt32();
-        if (magic != 0x45434F4E || (FiefChain ? version != ModernSnapshotVersion && version != FiefSnapshotVersion && version != 49 && version != 48 && version != 47 && version != 46 && version != 45 && version != 44 && version != 43 && version != 42 && version != 41 && version != 40 : version != SnapshotVersion && version != IronSnapshotVersion)) // a Bronze economy may read an Iron save's Bronze prefix (tested); MatchModel rejects the cross-mode save
+        if (magic != 0x45434F4E || (FiefChain ? version != ModernSnapshotVersion && version != ModernGridSnapshotVersion && version != FiefSnapshotVersion && version != 49 && version != 48 && version != 47 && version != 46 && version != 45 && version != 44 && version != 43 && version != 42 && version != 41 && version != 40 : version != SnapshotVersion && version != IronSnapshotVersion)) // a Bronze economy may read an Iron save's Bronze prefix (tested); MatchModel rejects the cross-mode save
             throw new InvalidDataException("Unsupported living-economy snapshot.");
         if (FiefChain) FiefSnapshotVersionForRestore = version;
         _toolWorkTailPresent = FiefChain ? version >= 49 : IronChain && version >= IronSnapshotVersion;
@@ -7482,11 +7492,13 @@ public sealed partial class LivingEconomyModel : ISimModel
                 _fissionThresholdScale[civ] = scale;
             }
         }
-        if (ModernChain && version >= ModernSnapshotVersion) ReadModernGrid(reader);
+        if (ModernChain && version >= ModernGridSnapshotVersion) ReadModernGrid(reader);
+        if (ModernChain && version >= ModernSnapshotVersion) ReadModernClimate(reader);
         RefreshBronzeActive();
         RebuildWeirOwnership();
         ValidateSnapshotState();
         ValidateBronze();
+        if (ModernChain && version == ModernGridSnapshotVersion) FiefSnapshotVersionForRestore = ModernSnapshotVersion;
     }
 
     private void ValidateSnapshotState()
@@ -7697,6 +7709,8 @@ public sealed partial class LivingEconomyModel : ISimModel
         Array.Copy(source._ochreStock, _ochreStock, _ochreStock.Length);
         Array.Copy(source._soil, _soil, _soil.Length);
         Array.Copy(source._wildfireSeasonsRemaining, _wildfireSeasonsRemaining, _wildfireSeasonsRemaining.Length);
+        _modernClimateStress = source._modernClimateStress;
+        _modernClimateAnnualEmissions = source._modernClimateAnnualEmissions;
         for (int i = 0; i < _wildHerds.Length; i++) CopyWildHerdState(source._wildHerds[i], _wildHerds[i]);
         if (_hasIndividualHerds) RebuildWildHerdFoodStock();
         Array.Copy(source._fieldOwner, _fieldOwner, _fieldOwner.Length);

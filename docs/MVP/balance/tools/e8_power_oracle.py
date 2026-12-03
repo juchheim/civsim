@@ -10,7 +10,8 @@ proportionally among connected settlements. NRG-17 retains the same fuel burn
 and reduces output by 10%.
 
 This report sizes the provisional rule and exposes its sensitivity. It does
-not claim measured E8 throughput, oil conversion, dam output, or reactor output.
+not claim measured E8 throughput, oil conversion, or reactor output. The 45-unit
+dam rate is a first implementation input swept at 30/45/60 below.
 """
 from __future__ import annotations
 
@@ -32,18 +33,21 @@ SCENARIOS = {
 
 
 def grid(populations: tuple[int, ...], stations: int, *, insulated: bool = False,
-         emission_controls: bool = False) -> dict[str, float]:
+         emission_controls: bool = False, hydro_dams: int = 0,
+         hydro_units: float = 45.0) -> dict[str, float]:
     """Return one station-to-star network's fuel, source, loss and town coverage.
 
     The capital is connected locally. Each later settlement needs one grid line.
     Station capacity is at the capital, so remote demand is converted to source
     units by dividing by one link's efficiency before proportional rationing.
     """
-    if stations < 0 or any(population < 0 for population in populations):
+    if stations < 0 or hydro_dams < 0 or hydro_units < 0 or any(population < 0 for population in populations):
         raise ValueError("station count and populations must be nonnegative")
     efficiency = 1.0 - (INSULATED_LINE_LOSS if insulated else LINE_LOSS)
     output_factor = CONTROLLED_OUTPUT if emission_controls else 1.0
-    gross = stations * STATION_UNITS * output_factor
+    coal_capacity = stations * STATION_UNITS * output_factor
+    hydro_capacity = hydro_dams * hydro_units
+    gross = coal_capacity + hydro_capacity
     fuel = stations * STATION_COAL_L
     demand = sum(populations[0:1]) * POWER_PER_RESIDENT
     demand += sum(populations[1:]) * POWER_PER_RESIDENT / efficiency
@@ -51,7 +55,9 @@ def grid(populations: tuple[int, ...], stations: int, *, insulated: bool = False
     delivered = coverage * sum(populations) * POWER_PER_RESIDENT
     source_used = coverage * demand
     line_loss_units = max(0.0, source_used - delivered)
-    fuel_used = fuel * coverage
+    hydro_used = min(hydro_capacity, source_used)
+    coal_used = max(0.0, min(coal_capacity, source_used - hydro_used))
+    fuel_used = 0.0 if coal_capacity <= 0 else fuel * coal_used / coal_capacity
     return {
         "coverage": coverage,
         "gross": gross,
@@ -59,6 +65,8 @@ def grid(populations: tuple[int, ...], stations: int, *, insulated: bool = False
         "delivered": delivered,
         "line_loss": line_loss_units,
         "line_efficiency": efficiency,
+        "hydro_used": hydro_used,
+        "coal_used": coal_used,
     }
 
 
@@ -83,7 +91,16 @@ def report() -> None:
                 result = grid(populations, stations, insulated=insulated, emission_controls=controls)
                 mean_bonus = 0.20 * result["coverage"]
                 print(f"  {stations:8d} | {label:28s} | {result['fuel']:13.2f} | {result['delivered']:15.2f} | {result['line_loss']:10.2f} | {result['coverage']:8.1%} | {mean_bonus:15.1%}")
+    print("\n== Hydro source sensitivity (P: 30 / 45 / 60 units per staffed dam; hydro dispatches before coal)")
+    populations = SCENARIOS["typical realm"]
+    print("  typical realm; " + ",".join(map(str, populations)) + " residents; one electrical link per remote town")
+    print(f"  {'dams':>5s} {'coal stations':>14s} | " + " | ".join(f"dam {u:>2.0f}" for u in (30, 45, 60)) + " | " + " | ".join(f"fuel L @ {u:>2.0f}" for u in (30, 45, 60)))
+    for dams in (1, 2, 3):
+        for stations in (0, 1):
+            coverage = [grid(populations, stations, hydro_dams=dams, hydro_units=u) for u in (30, 45, 60)]
+            print(f"  {dams:5d} {stations:14d} | " + " | ".join(f"{v['coverage']:>7.1%}" for v in coverage) + " | " + " | ".join(f"{v['fuel']:>8.1f}" for v in coverage))
     print("\nE8 live fitting must replace the station output, load, and line-loss assumptions after the first Modern match data is available.")
+    print("Hydro output and dispatch priority are also provisional; this sensitivity does not model reservoir flooding or displaced fields.")
 
 
 def main() -> None:

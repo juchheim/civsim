@@ -150,6 +150,7 @@ public static class BuildText
             BuildWhy.GridCapacityMet => "The connected towns have enough grid capacity for now; you can still order another station.",
             BuildWhy.GridLineNotNeeded => "This settlement already has a grid line or is not connected to the capital.",
             BuildWhy.GridStationSite => "Power stations are built in the capital.",
+            BuildWhy.GridNeedsConnection => "A hydroelectric dam needs a working connection to the shared grid.",
             BuildWhy.InstituteNotNeeded => "No engines or factories need trained hands here, or the town is too small for it; you can still order one.",
             BuildWhy.SanitationNotNeeded => "The town is not crowded enough to need it yet; you can still order one.",
             BuildWhy.GasNotNeeded => "No city or mill town needs gas lighting yet; you can still order a gasworks.",

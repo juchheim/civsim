@@ -61,6 +61,7 @@ public sealed partial class LivingEconomyModel
         if (works <= Fix64.Zero) return;
         Fix64 scale = Modifier(s.Civilization, "pollution_emitted");
         Fix64 site = works * PollutionAtSite * scale, ring = works * PollutionAtNeighbor * scale;
+        AccumulateModernClimateEmissions(s, site);
         _pollution ??= new Fix64[_world.TileCount];
         Fix64 moved = Fix64.Zero;
         if (Done(s.Civilization, "FIR-16"))
