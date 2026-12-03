@@ -1,3 +1,5 @@
+using System;
+
 namespace CivSim.Sim.View;
 
 /// <summary>Read-only Modern chapter information for the viewer's own civilization.</summary>
@@ -16,5 +18,20 @@ public sealed class ModernFrame
     public int CrudeOilLitres;
     /// <summary>Total refined-fuel stock in the viewer's settlements, rounded to litres.</summary>
     public int RefinedFuelLitres;
+    /// <summary>Per-settlement grid coverage for the viewer's own live towns, aligned with the MatchFrame settlement block.</summary>
+    public byte[] SettlementGridCoveragePercent = Array.Empty<byte>();
+    /// <summary>Per-settlement crude-oil stock for the viewer's own live towns, rounded to litres and aligned with the MatchFrame settlement block.</summary>
+    public int[] SettlementCrudeOilLitres = Array.Empty<int>();
+    /// <summary>Per-settlement refined-fuel stock for the viewer's own live towns, rounded to litres and aligned with the MatchFrame settlement block.</summary>
+    public int[] SettlementRefinedFuelLitres = Array.Empty<int>();
     public const int ApexPreparationTotal = 14;
+
+    internal void EnsureSettlements(int count)
+    {
+        if (SettlementGridCoveragePercent.Length >= count) return;
+        int size = Math.Max(count, Math.Max(4, SettlementGridCoveragePercent.Length * 2));
+        SettlementGridCoveragePercent = new byte[size];
+        SettlementCrudeOilLitres = new int[size];
+        SettlementRefinedFuelLitres = new int[size];
+    }
 }

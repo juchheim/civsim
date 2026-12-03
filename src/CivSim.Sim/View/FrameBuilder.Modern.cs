@@ -1,3 +1,4 @@
+using System;
 using CivSim.Sim.Numerics;
 using CivSim.Sim.Research;
 
@@ -22,6 +23,11 @@ public sealed partial class FrameBuilder
         modern.GridCoveragePercent = 0;
         modern.CrudeOilLitres = 0;
         modern.RefinedFuelLitres = 0;
+        int settlementRows = target.SettlementCount;
+        modern.EnsureSettlements(settlementRows);
+        Array.Clear(modern.SettlementGridCoveragePercent, 0, settlementRows);
+        Array.Clear(modern.SettlementCrudeOilLitres, 0, settlementRows);
+        Array.Clear(modern.SettlementRefinedFuelLitres, 0, settlementRows);
         if (!modern.Active || _viewer < 0) return;
 
         ResearchSystem research = match.Research;
@@ -43,6 +49,18 @@ public sealed partial class FrameBuilder
             modern.GridCoveragePercent = (coveredPopulation * Fix64.FromInt(100) / population).RoundToInt();
         modern.CrudeOilLitres = crude.RoundToInt();
         modern.RefinedFuelLitres = refinedFuel.RoundToInt();
+
+        for (int row = 0; row < settlementRows; row++)
+        {
+            SettlementViewFlags flags = (SettlementViewFlags)target.SettlementFlags[row];
+            bool ownLive = (flags & (SettlementViewFlags.Own | SettlementViewFlags.Remembered | SettlementViewFlags.FreeFolk)) == SettlementViewFlags.Own;
+            if (!ownLive || target.SettlementCiv[row] != _viewer) continue;
+            int settlement = target.SettlementIndex[row];
+            if ((uint)settlement >= (uint)_economy.SettlementCount) continue;
+            modern.SettlementGridCoveragePercent[row] = (byte)Math.Clamp((_economy.ModernGridAt(settlement).Coverage * Fix64.FromInt(100)).RoundToInt(), 0, 100);
+            modern.SettlementCrudeOilLitres[row] = _economy.CrudeOilLitres(settlement).RoundToInt();
+            modern.SettlementRefinedFuelLitres[row] = _economy.RefinedFuelLitres(settlement).RoundToInt();
+        }
 
         foreach (string id in ApexPreparationRows)
         {

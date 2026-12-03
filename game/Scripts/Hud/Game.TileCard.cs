@@ -301,6 +301,12 @@ public partial class Game
                     bool own = frame.SettlementCiv[s] == frame.ViewerCiv;
                     if (!own && visibility != TileVisibility.Visible) continue;
                     extra += $"\nCohesion: {CohesionName(frame.SettlementCohesion[s])}";
+                    if (own && frame.Modern.Active && s < frame.Modern.SettlementGridCoveragePercent.Length &&
+                        s < frame.Modern.SettlementCrudeOilLitres.Length && s < frame.Modern.SettlementRefinedFuelLitres.Length)
+                    {
+                        extra += $"\nModern · grid {frame.Modern.SettlementGridCoveragePercent[s]}% · oil {frame.Modern.SettlementCrudeOilLitres[s]:N0} L crude / {frame.Modern.SettlementRefinedFuelLitres[s]:N0} L refined fuel";
+                        if (frame.Modern.ClimateActive) extra += $"\nShared climate stress: {frame.Modern.ClimateStressPercent}%";
+                    }
                     if (own && (frame.SettlementOverreach[s] != 0 || frame.SettlementSpanPenalty[s] != 0))
                         extra += $" · overreach {frame.SettlementOverreach[s]} · span strain {frame.SettlementSpanPenalty[s]}";
                     SettlementViewFlags settlementFlags = (SettlementViewFlags)frame.SettlementFlags[s];
