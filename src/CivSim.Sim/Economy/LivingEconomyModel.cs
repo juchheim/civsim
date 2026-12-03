@@ -2387,6 +2387,7 @@ public sealed partial class LivingEconomyModel : ISimModel
         {
             Fix64 productiveFarmWork = SkillWeightedWork(actionWork, SkillFamily.Farm);
             if (metalPlan is not null) productiveFarmWork += KitFarmBonus(settlement, actionWork);
+            productiveFarmWork = ModernTractorFarmWork(settlement, productiveFarmWork);
             settlement.FarmWorkThisYear += productiveFarmWork;
             PracticeSkill(actionWork, SkillFamily.Farm);
             if (season % 4 == 2) HarvestFields(settlement, season / 4);
@@ -2713,7 +2714,8 @@ public sealed partial class LivingEconomyModel : ISimModel
             huntersAssigned++;
             return EconomyJob.Hunt;
         }
-        if (season % 4 <= 2 && fieldAvailable && ordinal % 4 == 0) return EconomyJob.Farm;
+        int farmInterval = ModernTractorsRunning(settlement) ? 48 : 4;
+        if (season % 4 <= 2 && fieldAvailable && ordinal % farmInterval == 0) return EconomyJob.Farm;
         if (fishAvailable && ordinal % 5 == 0) return EconomyJob.Fish;
         if (HasProject(settlement.Civilization, "FOD-02") && settlement.Structures[(int)Structure.DryingRack] > 0 &&
             settlement.Stores[(int)Good.Meat] > Fix64.FromInt(3) && ordinal % 7 == 0) return EconomyJob.Preserve;

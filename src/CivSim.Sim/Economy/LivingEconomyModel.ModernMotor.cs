@@ -10,8 +10,24 @@ public sealed partial class LivingEconomyModel
 
     /// <summary>Off-rail truck haul divisor; it replaces earlier carts and never stacks with a running railway.</summary>
     private static readonly Fix64 ModernTruckHaulDivisor = Fix64.FromInt(10);
+    /// <summary>One litre powers four work-seasons of mechanized field work; provisional until the E8 balance pass.</summary>
+    private static readonly Fix64 ModernTractorFuelPerWork = Fix64.FromRatio(1, 4);
 
     private bool ModernTrucksRunning(SettlementState s) => ModernChain && Done(s.Civilization, "TRN-13") && !RailRunning(s);
+
+    private bool ModernTractorsRunning(SettlementState s)
+        => ModernChain && Done(s.Civilization, "AGR-14") && ModernStock(s, ModernGood.Fuel) > Fix64.Zero;
+
+    /// <summary>Four effective field-work units per fueled tractor work-unit; partial fuel only motorizes the paid share.</summary>
+    private Fix64 ModernTractorFarmWork(SettlementState s, Fix64 manualWork)
+    {
+        if (manualWork <= Fix64.Zero || !ModernChain || !Done(s.Civilization, "AGR-14")) return manualWork;
+        int slot = ModernSlot(ModernGood.Fuel);
+        Fix64 motorized = Fix64.Min(manualWork, Stock(s, slot) / ModernTractorFuelPerWork);
+        if (motorized <= Fix64.Zero) return manualWork;
+        AddStock(s, slot, -motorized * ModernTractorFuelPerWork);
+        return manualWork + motorized * Fix64.FromInt(3);
+    }
 
     /// <summary>Work-season cost per litre under trucks. A positive fuel cost is returned only for fueled, off-rail haul.</summary>
     private Fix64 ModernTruckHaul(SettlementState s, Fix64 walkingHaul, int distance, out Fix64 fuelPerLitre)

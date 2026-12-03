@@ -40,8 +40,10 @@ public sealed partial class LivingEconomyModel
         return Fix64.Min(yield, Fix64.Max(FieldYieldCap, FertilizerYield));
     }
 
-    /// <summary>The share of the fields' labor a town still needs: AGR-13's reaper takes it to 0.6 (typed farm_labor); exactly 1 elsewhere.</summary>
-    private Fix64 FarmLaborFactor(SettlementState s) => IndustryChain && Done(s.Civilization, "AGR-13") ? Modifier(s.Civilization, "farm_labor") : Fix64.One;
+    /// <summary>The share of the fields' labor a town still needs: AGR-13 takes it to 0.6; fueled AGR-14 tractors take it to 0.2.</summary>
+    private Fix64 FarmLaborFactor(SettlementState s)
+        => ModernTractorsRunning(s) ? Fix64.FromRatio(2, 10)
+            : IndustryChain && Done(s.Civilization, "AGR-13") ? Modifier(s.Civilization, "farm_labor") : Fix64.One;
 
     /// <summary>Season step at the harvest (once a year): the superphosphate a town spread this year leaves its store.</summary>
     private void SpendFertilizer(SettlementState s)
