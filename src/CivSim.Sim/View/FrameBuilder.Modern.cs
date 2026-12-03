@@ -1,3 +1,4 @@
+using CivSim.Sim.Numerics;
 using CivSim.Sim.Research;
 
 namespace CivSim.Sim.View;
@@ -16,9 +17,26 @@ public sealed partial class FrameBuilder
         ModernFrame modern = target.Modern;
         modern.Active = match.Research.Rules.IsModern;
         modern.ApexPreparationDone = 0;
+        modern.ClimateActive = false;
+        modern.ClimateStressPercent = 0;
+        modern.GridCoveragePercent = 0;
         if (!modern.Active || _viewer < 0) return;
 
         ResearchSystem research = match.Research;
+        modern.ClimateActive = _economy.ModernClimateActive;
+        modern.ClimateStressPercent = (_economy.ModernClimateStress * Fix64.FromInt(100)).RoundToInt();
+        Fix64 population = Fix64.Zero, coveredPopulation = Fix64.Zero;
+        for (int settlement = 0; settlement < _economy.SettlementCount; settlement++)
+        {
+            if (_economy.SettlementLite(settlement).Civilization != _viewer) continue;
+            int residents = _economy.Population(settlement);
+            if (residents <= 0) continue;
+            population += Fix64.FromInt(residents);
+            coveredPopulation += Fix64.FromInt(residents) * _economy.ModernGridAt(settlement).Coverage;
+        }
+        if (population > Fix64.Zero)
+            modern.GridCoveragePercent = (coveredPopulation * Fix64.FromInt(100) / population).RoundToInt();
+
         foreach (string id in ApexPreparationRows)
         {
             int project = research.Catalog.IndexOf(id);
