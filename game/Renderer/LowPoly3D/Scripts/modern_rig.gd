@@ -29,12 +29,14 @@ const Land := preload("res://Renderer/LowPoly3D/Scripts/art_mod_land.gd")
 const City := preload("res://Renderer/LowPoly3D/Scripts/art_mod_city.gd")
 const Works := preload("res://Renderer/LowPoly3D/Scripts/art_mod_works.gd")
 const War := preload("res://Renderer/LowPoly3D/Scripts/art_mod_war.gd")
+const LAUNCH_HOLD := 3.0            # seconds of a launch from ignition (1.5) to lift-off: the rocket stands in its flame and a cloud builds at the pad
+const LAUNCH_END := 11.5            # seconds into a launch when the rocket has left the screen
 const RADAR_PERIOD := 5.0           # seconds per turn of a radar's dish
 const MAST_BLINK_PERIOD := 1.2      # seconds per blink of the mast's warning lamp
 const MAST_PULSE_PERIOD := 2.6      # seconds per radio pulse ring, a second ring half a period behind
 const GLOW_SIZE := 1.05             # a city glow's billboard size at strength 100
 const Discovery := preload("res://Renderer/LowPoly3D/Scripts/discovery_rig.gd")   # its smoke recipes (soot, steam) are shared
-const MODERN_KINDS := ["power_coal", "power_oil", "oil_well", "refinery", "assembly_hall", "fertilizer_works", "aluminium_works", "arc_furnace", "broadcast_mast", "reactor", "enrichment_works_own", "radar", "glow", "traffic", "air"]
+const MODERN_KINDS := ["power_coal", "power_oil", "oil_well", "refinery", "assembly_hall", "fertilizer_works", "aluminium_works", "arc_furnace", "broadcast_mast", "reactor", "enrichment_works_own", "radar", "launch", "glow", "traffic", "air"]
 
 var b                              # the M7WorldBuilder
 var parent: Node3D
@@ -43,6 +45,7 @@ var holder: Node3D
 var beams: Array = []              # {node, pos, rot, scale, phase}: a pumpjack's walking beam rocking about its pivot
 var flames: Array = []             # {node, pos, rot, scale, seed}: the refinery's flare, flickering in height and width
 var roads: Array = []              # {cars, trucks, path, length, items}: instanced vehicles on a highway; items = [{truck, index, speed, phase, dir}]
+var launches: Array = []           # {rocket, flame, ground, trail, pos, rot, scale, t0, loop}: the owner's rocket on its pad, lighting, rising and gone (docs/MVP/47 §4.8, P2)
 var dishes: Array = []             # {node, pos, rot, scale, phase}: a working radar's dish turning about its pivot
 var masts: Array = []              # {lamp, rings, pos, rot, scale, phase}: a working broadcast mast's blinking lamp and its two radio pulse rings
 var glows: Array = []              # {node}: a city's night glow, a soft additive billboard over a lit town; visible only at night
@@ -52,6 +55,7 @@ var vehicles := 0                  # vehicles instanced so far this sync, agains
 var aircraft := 0                  # aircraft instanced so far this sync, against MAX_AIRCRAFT
 var soot_material: ShaderMaterial  # the shared smoke shader set near-black (it ignores a particle's own colour)
 var steam_material: ShaderMaterial # and white
+var launch_clock := -1.0           # a capture holds every launch at this time (>= 0)
 var night := false                 # the dev night look (and the KEY-8 and KEY-9 Moments) is on: city glows show
 var glow_texture: GradientTexture2D # the soft radial falloff every glow shares
 var demo := false                  # the gallery drives the rig from the wall clock, the game from the render tick
@@ -80,6 +84,7 @@ func _clear() -> void:
 	flames.clear()
 	masts.clear()
 	dishes.clear()
+	launches.clear()
 	glows.clear()
 	roads.clear()
 	flights.clear()
@@ -157,6 +162,8 @@ func sync(works: Array) -> void:
 					dish.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 					holder.add_child(dish)
 					dishes.append({"node": dish, "pos": pos, "rot": rot, "scale": scale, "phase": phase})
+			"launch":
+				_add_launch(pos, rot, scale, float(w.get("t0", 0.0)), float(w.get("loop", 0.0)))
 			"glow":
 				_add_glow(pos, float(w.get("strength", 60)))
 			"traffic":
@@ -207,6 +214,37 @@ func _add_mast(pos: Vector3, rot: Basis, scale: float, phase: float) -> void:
 		holder.add_child(ring)
 		rings.append(ring)
 	masts.append({"lamp": lamp, "rings": rings, "pos": pos, "rot": rot, "scale": scale, "phase": phase})
+
+## The owner's rocket launch: a rocket standing on the pad (the pad drawn is `launch_pad_launched`, without its own rocket), an exhaust flame under it, a cloud at the pad's base and a trail behind it.
+func _add_launch(pos: Vector3, rot: Basis, scale: float, t0: float, loop: float) -> void:
+	var rocket := MeshInstance3D.new()
+	rocket.mesh = b.kit.get_mesh("mod_rocket")
+	rocket.material_override = b.mats.prop
+	rocket.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	holder.add_child(rocket)
+	var flame := MeshInstance3D.new()
+	flame.mesh = b.kit.get_mesh("rocket_flame")
+	flame.material_override = b.mats.prop
+	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	holder.add_child(flame)
+	var ground: GPUParticles3D = null
+	var trail: GPUParticles3D = null
+	if columns.size() + 2 <= MAX_COLUMNS:
+		ground = smoke_factory.call()
+		Discovery.steam(ground, 0.04 * scale, 40)
+		(ground.draw_pass_1 as QuadMesh).material = steam_material
+		(ground.draw_pass_1 as QuadMesh).size = Vector2(0.4, 0.4)
+		ground.emitting = false
+		ground.position = pos + rot * (Vector3(0.0, 0.03, 0.0) * scale)
+		holder.add_child(ground)
+		trail = smoke_factory.call()
+		Discovery.steam(trail, 0.01, 30)
+		(trail.draw_pass_1 as QuadMesh).material = steam_material
+		trail.emitting = false
+		holder.add_child(trail)
+		columns.append({"smoke": ground})
+		columns.append({"smoke": trail})
+	launches.append({"rocket": rocket, "flame": flame, "ground": ground, "trail": trail, "pos": pos, "rot": rot, "scale": scale, "t0": t0, "loop": loop})
 
 ## A city's night glow: one soft warm billboard over a lit town (a skyscraper, a suburb, a lit grid link); it exists always and shows only while the night look is on.
 func _add_glow(pos: Vector3, strength: float) -> void:
@@ -328,6 +366,34 @@ func update(seconds: float) -> void:
 		var cycle := fposmod(seconds / 3.4 + float(bm.phase), 1.0)
 		var swing := Oil.PUMPJACK_SWING * (sin(TAU * cycle) + 0.18 * sin(TAU * cycle * 2.0))
 		(bm.node as MeshInstance3D).transform = Transform3D(rot * Basis.from_scale(Vector3.ONE * s) * Basis(Vector3.RIGHT, swing), (bm.pos as Vector3) + rot * (Oil.PUMPJACK_PIVOT * s))
+	for ln in launches:
+		var lt: float = (seconds if launch_clock < 0.0 else launch_clock) - float(ln.t0)
+		if float(ln.loop) > 0.0:
+			lt = fposmod(lt, float(ln.loop))
+		var lrot: Basis = ln.rot
+		var lsc: float = ln.scale
+		var base: Vector3 = (ln.pos as Vector3) + lrot * (Vector3(0.0, 0.013, 0.0) * lsc)
+		var rocket := ln.rocket as MeshInstance3D
+		var flame := ln.flame as MeshInstance3D
+		var up := maxf(lt - LAUNCH_HOLD, 0.0)
+		# the climb accelerates, and the rocket leans over a little as it goes (a gravity turn); it is gone once out of the screen
+		var height := 0.02 * pow(up, 2.6)
+		var lean := clampf(up * 0.07, 0.0, 0.5)
+		var shown := lt >= 0.0 and lt < LAUNCH_END
+		rocket.visible = shown
+		var at := base + lrot * (Vector3(sin(lean) * height * 0.3, height, 0.0) * lsc)
+		rocket.transform = Transform3D(lrot * Basis(Vector3.BACK, -lean) * Basis.from_scale(Vector3.ONE * lsc), at)
+		# the flame lights at 1.5 s, flickers on the pad, and grows to full as the rocket rises
+		var ignite := lt >= 1.5 and shown
+		flame.visible = ignite
+		if ignite:
+			var power := clampf((lt - 1.5) / 1.5, 0.0, 1.0) * (0.55 + 0.45 * clampf(up / 1.5, 0.0, 1.0))
+			var flick := 1.0 + 0.2 * sin(seconds * 24.0) + 0.1 * sin(seconds * 41.0)
+			flame.transform = Transform3D(lrot * Basis(Vector3.BACK, -lean) * Basis.from_scale(Vector3(1.0 + 0.4 * power, power * flick, 1.0 + 0.4 * power) * lsc), at + lrot * (Basis(Vector3.BACK, -lean) * Vector3(0.0, 0.06 * lsc, 0.0)))
+		if ln.ground != null:
+			(ln.ground as GPUParticles3D).emitting = ignite and lt < 9.0
+			(ln.trail as GPUParticles3D).emitting = shown and up > 0.0
+			(ln.trail as GPUParticles3D).position = at
 	for dh in dishes:
 		var drot: Basis = dh.rot
 		var dsc: float = dh.scale

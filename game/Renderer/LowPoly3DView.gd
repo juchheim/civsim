@@ -835,9 +835,13 @@ func show_modern_gallery() -> Vector3:
 		# row 13 (z -27.6): the three Charter badges, a bloc pennant, a crater, the strike flash, the rocket and the launch trail (the strike itself is the world layer's)
 		[["badge_concord", 0.35, 4.0], ["badge_ascendancy", 0.35, 4.0], ["badge_renown", 0.35, 4.0], ["bloc_pennant", 0.25, 2.2], ["crater", 0.5, 1.4], ["strike_flash", 0.4, 0.8], ["mod_rocket", 0.25, 0.9], ["launch_trail", 0.5, 2.0]],
 		# row 14 (z -31.0): the Orbital Launch Wonder in its four stages
-		[["launch_pad_1", 1.1, 0.95], ["launch_pad_2", 1.1, 0.95], ["launch_pad_3", 1.1, 0.95], ["launch_pad_4", 1.1, 0.95]],
+		[["launch_pad_1", 1.1, 0.95], ["launch_pad_2", 1.1, 0.95], ["launch_pad_3", 1.1, 0.95], ["launch_pad_4", 1.1, 0.95], ["launch_pad_launched", 1.1, 0.95]],
+		# row 15 (z -34.4): the P2 props: a billboard and a cinema (lit and dark), the satellite dish, the aquaculture pens and the two yard props
+		[["mod_billboard", 0.3, 1.2], ["mod_billboard_idle", 0.3, 1.2], ["cinema", 0.45, 1.0], ["cinema_idle", 0.45, 1.0], ["satellite_dish", 0.45, 1.0], ["fish_pens", 0.8, 0.9], ["yard_plywood", 0.5, 1.0], ["yard_plastics", 0.5, 1.0]],
+		# row 16 (z -37.4): the suit and the overall, two of each, and a researcher and an operator for scale (the owner's launch plays over the launched pad at the end of row 14, in the rig)
+		[["person_suit", 0.3, 2.4], ["person_suit", 0.3, 2.4], ["person_overall", 0.3, 2.4], ["person_overall", 0.3, 2.4], ["person_researcher", 0.3, 2.4], ["person_operator", 0.3, 2.4]],
 	]
-	var zs := [2.4, -0.6, -3.6, -6.6, -9.6, -12.6, 5.6, 9.4, 13.0, -15.6, -18.6, -21.6, -24.6, -27.6, -31.0]
+	var zs := [2.4, -0.6, -3.6, -6.6, -9.6, -12.6, 5.6, 9.4, 13.0, -15.6, -18.6, -21.6, -24.6, -27.6, -31.0, -34.4, -37.4]
 	var rig_works: Array = []
 	for r in rows.size():
 		var row: Array = rows[r]
@@ -896,6 +900,9 @@ func show_modern_gallery() -> Vector3:
 	# three aircraft shuttling over a route along the airfield row's front (x -2.4 to 2.4, z 11.9), climbing from one end and descending to the other
 	rig_works.append({"kind": "air", "pos": centre, "path": [centre + Vector3(-2.4, 0.0, 11.9), centre + Vector3(2.4, 0.0, 11.9)], "state": "work", "planes": 3,
 		"tint": Color(tint0.r, tint0.g, tint0.b, 0.5), "seed": "gallery-air"})
+	# the launch: the rocket rises from the launched pad (row 14, x 2.75) every 14 s
+	var pad_x := _gallery_x(rows[14], 4)
+	rig_works.append({"kind": "launch", "pos": centre + Vector3(pad_x, 0.0, zs[14]), "yaw": 0.0, "scale": 0.95, "state": "work", "t0": 0.0, "loop": 14.0, "seed": "gallery-launch"})
 	if modern_rig != null:
 		modern_rig.demo = true
 		modern_rig.sync(rig_works)
@@ -957,7 +964,7 @@ func show_modern_world(centre: Vector3, climate: float) -> Vector3:
 	var data := {
 		"halo": halo,
 		"fallout": fallout,
-		"badges": [{"pos": ground.call(centre.x, centre.z), "charter": 1}, {"pos": ground.call(halo_centre.x, halo_centre.y), "charter": 3}, {"pos": ground.call(hit.x, hit.y), "charter": 2}],
+		"badges": [{"pos": ground.call(centre.x, centre.z), "charter": 1}, {"pos": ground.call(halo_centre.x, halo_centre.y), "charter": 3, "remembered": true}, {"pos": ground.call(hit.x, hit.y), "charter": 2}],
 		"blocs": [{"pos": ground.call(centre.x, centre.z), "tint": Color(tint0.r, tint0.g, tint0.b, 0.5)}],
 		"strikes": [{"from": ground.call(centre.x - 4.2, centre.z + 3.4), "to": ground.call(hit.x, hit.y), "t0": 0.0, "loop": 9.0}],
 	}
@@ -968,6 +975,19 @@ func show_modern_world(centre: Vector3, climate: float) -> Vector3:
 	return centre
 
 ## Dev aid: holds every strike of the world layer at `t` seconds into its run (-1 lets it play), so a capture can photograph the trail (0 to 1.5), the flash (1.5 to 2.4) or the crater (after).
+## Dev aid: the stage centre of the Modern gallery already built (the origin when none), so a scenario can move the camera along it without building it twice.
+func show_modern_gallery_origin() -> Vector3:
+	var stage := world_root.get_node_or_null("ModernGallery") as Node3D
+	return stage.position if stage != null else Vector3.ZERO
+
+func modern_kit_built() -> bool:
+	return kit != null and kit.modern_built
+
+## Dev aid: holds every launch of the Modern rig at `t` seconds into its run (-1 lets it play): 0 to 1.5 the rocket stands, 1.5 to 3 the flame lights, after 3 it climbs.
+func hold_modern_launch(t: float) -> void:
+	if modern_rig != null:
+		modern_rig.launch_clock = t
+
 func hold_modern_strike(t: float) -> void:
 	if world_layer != null:
 		world_layer.fixed_time = t

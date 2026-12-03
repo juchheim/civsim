@@ -12,6 +12,9 @@
 ##   launch_pad_1..4   a whole-hex Wonder on its own far hex: 1 a levelled concrete pad with a blast trench and stacked girders and pipe under a crane; 2 the gantry tower rises with two white
 ##                     propellant spheres and a control bunker; 3 the rocket arrives lying on its transporter beside the finished gantry; 4 the rocket stands upright on the pad against the gantry
 ##                     with its umbilical arm, flags at the gate and searchlights
+##   launch_pad_launched  slice 4: the finished pad with the rocket gone (docs/MVP/47 §4.8, P2): the same gantry, spheres, flags and lights, the blast trench scorched black and the pad stained; the pad the
+##                     owner sees while the rig flies its rocket (a rival's launch is never drawn, D9)
+##   rocket_flame      the rocket's exhaust alone, base at the origin pointing down -Y, 0.4 long (a bright core in a hot orange cone), scaled by the rig; it rides under the rocket
 ##   mod_rocket        the rocket alone, upright, base at the origin, about 0.5 tall (a white body with a red band, a nose cone, four fins and an engine bell): the stage-4 rocket, and the owner's own
 ##                     launch (docs/MVP/47 D9: a rival's launch is never drawn)
 extends RefCounted
@@ -37,6 +40,8 @@ static func build(kit) -> void:
 	kit.meshes["mod_rocket"] = _rocket_mesh(kit)
 	for st in range(1, 5):
 		kit.meshes["launch_pad_%d" % st] = _pad(kit, st)
+	kit.meshes["launch_pad_launched"] = _pad(kit, 5)
+	kit.meshes["rocket_flame"] = _rocket_flame(kit)
 
 ## The airliner at the origin, nose toward +Z, wheels at y = 0 (a parked one has its gear down and its fin in plain white; a token's tail takes the owner's colour).
 static func _aircraft_body(b: M7MeshBuilder, parked: bool) -> void:
@@ -257,10 +262,16 @@ static func _pad(kit, stage: int) -> ArrayMesh:
 		b.xf = save * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.12, 0.062, -0.2))
 		_rocket(b, Vector3.ZERO, ROCKET_HEIGHT)
 		b.xf = save
-	if stage == 4:
+	if stage >= 4:
 		# the rocket upright on the pad, steadied by the gantry's arms, with a long umbilical hose from the upper arm
-		_rocket(b, Vector3(0.0, 0.013, 0.0), ROCKET_HEIGHT)
-		b.pole(Vector3(-0.1, 0.44, -0.035), Vector3(-0.012, 0.42, -0.012), 0.0025, Color("#3a3a40"), 4)
+		if stage == 4:
+			_rocket(b, Vector3(0.0, 0.013, 0.0), ROCKET_HEIGHT)
+			b.pole(Vector3(-0.1, 0.44, -0.035), Vector3(-0.012, 0.42, -0.012), 0.0025, Color("#3a3a40"), 4)
+		else:
+			# launched: the umbilical hangs slack from the arm, the pad is scorched and the trench stained black
+			b.pole(Vector3(-0.1, 0.44, -0.035), Vector3(-0.07, 0.3, -0.05), 0.0025, Color("#3a3a40"), 4)
+			b.blob(Vector3(0.0, 0.0135, 0.0), Vector3(0.16, 0.001, 0.14), 8, 2, Color("#1d1a17"), 0.15)
+			b.blob(Vector3(0.0, 0.0135, 0.14), Vector3(0.07, 0.001, 0.09), 7, 2, Color("#2c2620"), 0.2)
 		# the gate flags: two poles at the front with red pennants, and two searchlights on posts
 		for sx in [-1.0, 1.0]:
 			var x2: float = sx
@@ -270,4 +281,17 @@ static func _pad(kit, stage: int) -> ArrayMesh:
 			b.tag = EMISSIVE
 			b.prism(Vector3(x2 * 0.2, 0.05, 0.3), 0.01, 0.008, 0.01, 6, Color("#fff2c4").darkened(0.2), Color("#fff2c4").darkened(0.2))
 			b.tag = PLAIN
+	return b.commit()
+
+## The rocket's exhaust: a core of white-yellow inside a cone of orange, a few stepped puffs below it; base (the nozzle) at the origin, flame hanging along -Y.
+static func _rocket_flame(kit) -> ArrayMesh:
+	var b: M7MeshBuilder = kit._b(3640)
+	b.tag = EMISSIVE
+	var hot := Color("#fff0b8")
+	var warm := Color("#ff9a3a")
+	var red := Color("#e0522a")
+	b.prism(Vector3(0, -0.2, 0), 0.0, 0.026, 0.2, 8, warm, warm)
+	b.prism(Vector3(0, -0.14, 0), 0.0, 0.015, 0.14, 8, hot, hot)
+	b.prism(Vector3(0, -0.34, 0), 0.0, 0.016, 0.14, 8, red, red)
+	b.blob(Vector3(0, -0.01, 0), Vector3(0.03, 0.02, 0.03), 8, 3, hot, 0.0)
 	return b.commit()

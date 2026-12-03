@@ -259,5 +259,5 @@ static func _halo(kit) -> ArrayMesh:
 			for i in 6:
 				var t0 := TAU * i / 6.0
 				var t1 := TAU * (i + 1) / 6.0
-				b.tri(p, p + Vector3(cos(t1), 0, sin(t1)) * 0.03, p + Vector3(cos(t0), 0, sin(t0)) * 0.03, Color.WHITE, p + Vector3(0, -1, 0))
+				b.tri(p, p + Vector3(cos(t1), 0, sin(t1)) * 0.025, p + Vector3(cos(t0), 0, sin(t0)) * 0.025, Color.WHITE, p + Vector3(0, -1, 0))
 	return b.commit()

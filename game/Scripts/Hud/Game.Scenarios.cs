@@ -530,7 +530,29 @@ public partial class Game
                     Shot($"ind-coast-{nm}");
                 }
                 break;
-            case "mod-cost":   // docs/MVP/47 §10: the same counters for a Modern town (the slice-0 baseline is an Industry town, run as ind-cost; the budgets are measured against it)
+            case "mod-cost":
+                // renderer counters for the Modern gallery (docs/MVP/47 §10): the whole stage is the worst case, every work lit and smoking, traffic and aircraft moving, the launch playing. Camera spots over the
+                // densest rows at the game zoom; compare each against the Industry forced town (ind-cost) and the budget of +120 draw calls and +20 emitters
+                Step(() =>
+                {
+                    if (_hudLayer is not null) _hudLayer.Visible = false;
+                    if (_scrimLayer is not null) _scrimLayer.Visible = false;
+                    _visualRenderer!.Call("lock_season", 0);
+                    _session!.SetPaused(true);
+                    FrameCapital(true);
+                }, 1.5f);
+                Step(() =>
+                {
+                    Vector3 o = (Vector3)_visualRenderer!.Call("show_modern_gallery");
+                    _moveAnimating = false; _target = o; _yaw = _yawTarget = Mathf.DegToRad(0.0f); _pitch = Mathf.DegToRad(52.0f); UpdateCamera();
+                }, 1.5f);
+                foreach (var (cname, cdz, czoom) in new[] { ("city", 5.6f, 5.0f), ("power-oil", -4.6f, 5.0f), ("road-air", 12.0f, 5.0f), ("works", -17.0f, 5.0f), ("war-pad", -26.0f, 5.0f), ("props", -36.0f, 5.0f) })
+                {
+                    string cn = cname; float dz = cdz, zm = czoom;
+                    Step(() => { var oo = (Vector3)_visualRenderer!.Call("show_modern_gallery_origin"); _target = new Vector3(oo.X, oo.Y, oo.Z + dz); ZoomTo(zm); UpdateCamera(); }, 2.5f);
+                    Step(() => PrintRenderCost($"mod-{cn}", zm), 0.5f);
+                }
+                break;
             case "ind-cost":
                 // renderer counters for the town on screen (docs/MVP/46 §10): run once with --dev-ind-works and once with --dev-disc-works (Discovery chapter) at the same zoom to compare
                 foreach (float costZoom in new[] { 7.0f, 4.2f, 15.0f })
@@ -553,6 +575,7 @@ public partial class Game
                             + $"processMs={Performance.GetMonitor(Performance.Monitor.TimeProcess) * 1000.0:F2}");
                     }, 0.5f);
                 }
+                Step(() => GD.Print($"KIT modern_built={_visualRenderer!.Call("modern_kit_built")}"), 0.2f);
                 break;
             case "ind-night":
                 // the Industry town after dark (the ind-town flags): lamps, windows, furnaces, the converter's flame, the hall's glow; a dev look, the game plays it as the KEY-8 Moment
@@ -1172,7 +1195,7 @@ public partial class Game
                 break;
             case "modern-gallery":
                 // the Modern meshes (docs/MVP/47) on a stage above the map (LowPoly3DView.show_modern_gallery), light only: rows z 2.4 the nine era type signs (x -1.6 .. 1.6 in steps of 0.4),
-                // -0.6 a generator house and a terrace block, two adults, three small signs at building size, then the slice-1 rows (below); --modern-only=sign,scale,power,oil,dam,road,city,sky,suburb,assembly,lab,hospital,studio,mast,voice,air,works,pit,fert,cold,heavy,alu,arc,freighter,tractor,folk,war,reactor,enrich,radar,tank,bomber,trench,office,scrubber,badges,pennant,crater,flash,rocket,trail,pad filters the shots by name prefix.
+                // -0.6 a generator house and a terrace block, two adults, three small signs at building size, then the slice-1 rows (below); --modern-only=sign,scale,power,oil,dam,road,city,sky,suburb,assembly,lab,hospital,studio,mast,voice,air,works,pit,fert,cold,heavy,alu,arc,freighter,tractor,folk,war,reactor,enrich,radar,tank,bomber,trench,office,scrubber,badges,pennant,crater,flash,rocket,trail,pad,props,billboard,cinema,dish,pens,plywood,plastics,suits,overalls filters the shots by name prefix.
                 // Later slices append their rows to the stage and their shots here (docs/MVP/47 §9).
                 Vector3 modOrigin = Vector3.Zero;
                 Step(() =>
@@ -1230,13 +1253,18 @@ public partial class Game
                     ("folk", 2.05f, -18.6f, 1.1f, 14.0f, 0.0f),
                     // slice 3 (docs/MVP/47 §9): row z -21.6 the reactor (x -2.0), idle (-1.0), melted (0.0), the enrichment works as a rival sees it (1.1) and idle (1.85), as its owner sees it (2.6) and idle (3.35);
                     // z -24.6 the radar (-2.05) and idle (-1.75), the tank (-1.45), the bomber (-1.1), the trench (-0.75, three pieces), the office (-0.2) and idle (0.3), the scrubber (0.7);
-                    // z -27.6 the badges (-1.4, -1.05, -0.7), the pennant (-0.45), the crater (-0.05), the flash (0.4), the rocket (0.7), the trail (1.1); z -31.0 the launch pad stages (-1.65, -0.55, 0.55, 1.65)
+                    // z -27.6 the badges (-1.4, -1.05, -0.7), the pennant (-0.45), the crater (-0.05), the flash (0.4), the rocket (0.7), the trail (1.1); z -31.0 the launch pad stages (-2.2, -1.1, 0, 1.1, and the launched pad 2.2)
+                    // slice 4 (docs/MVP/47 §9): row z -34.4 the billboard (x -1.725) and idle (-1.425), the cinema (-1.05) and idle (-0.6), the dish (-0.15), the fish pens (0.475), the plywood (1.125) and plastics (1.625) yards;
+                    // z -37.4 the suit (-0.75, -0.45), the overall (-0.15, 0.15), the researcher (0.45) and the operator (0.75)
+                    ("props", 0.0f, -34.4f, 4.4f, 34.0f, 0.0f), ("billboard", -1.575f, -34.4f, 1.5f, 24.0f, 20.0f), ("billboard-idle", -1.425f, -34.4f, 1.5f, 24.0f, 20.0f), ("cinema", -1.05f, -34.4f, 1.7f, 26.0f, 0.0f), ("cinema-idle", -0.6f, -34.4f, 1.7f, 26.0f, 0.0f),
+                    ("dish", -0.15f, -34.4f, 1.9f, 26.0f, 0.0f), ("pens", 0.475f, -34.4f, 2.2f, 34.0f, 0.0f), ("plywood", 1.125f, -34.4f, 1.9f, 34.0f, 0.0f), ("plastics", 1.625f, -34.4f, 1.9f, 34.0f, 0.0f),
+                    ("suits", -0.3f, -37.4f, 1.4f, 14.0f, 0.0f), ("overalls", 0.0f, -37.4f, 1.2f, 14.0f, 0.0f),
                     ("war", 0.0f, -21.6f, 4.8f, 36.0f, 0.0f), ("reactor", -2.0f, -21.6f, 2.3f, 28.0f, 0.0f), ("reactor-side", -2.0f, -21.6f, 2.3f, 28.0f, 60.0f), ("reactor-idle", -1.0f, -21.6f, 2.3f, 28.0f, 0.0f), ("reactor-melted", 0.0f, -21.6f, 2.3f, 28.0f, 0.0f), ("reactor-melted-side", 0.0f, -21.6f, 2.3f, 28.0f, 60.0f),
                     ("enrich", 1.1f, -21.6f, 2.0f, 28.0f, 0.0f), ("enrich-own", 2.6f, -21.6f, 2.0f, 28.0f, 0.0f), ("enrich-own-side", 2.6f, -21.6f, 2.0f, 28.0f, 60.0f), ("enrich-idle", 1.85f, -21.6f, 2.0f, 28.0f, 0.0f),
                     ("radar", -1.9f, -24.6f, 1.5f, 26.0f, 0.0f), ("radar-side", -1.9f, -24.6f, 1.5f, 26.0f, 70.0f), ("tank", -1.45f, -24.6f, 0.9f, 24.0f, 30.0f), ("bomber", -1.1f, -24.6f, 1.1f, 24.0f, 30.0f),
                     ("trench", -0.75f, -24.6f, 1.2f, 40.0f, 0.0f), ("office", 0.05f, -24.6f, 1.9f, 28.0f, 0.0f), ("office-side", 0.05f, -24.6f, 1.9f, 28.0f, 60.0f), ("scrubber", 0.7f, -24.6f, 1.2f, 26.0f, 30.0f),
                     ("badges", -1.05f, -27.6f, 1.6f, 16.0f, 0.0f), ("pennant", -0.45f, -27.6f, 1.0f, 20.0f, 0.0f), ("crater", -0.05f, -27.6f, 1.4f, 40.0f, 0.0f), ("flash", 0.4f, -27.6f, 1.0f, 20.0f, 0.0f), ("rocket", 0.7f, -27.6f, 1.2f, 18.0f, 0.0f), ("trail", 1.1f, -27.6f, 1.4f, 24.0f, 40.0f),
-                    ("pad", 0.0f, -31.0f, 5.0f, 40.0f, 0.0f), ("pad-1", -1.65f, -31.0f, 2.6f, 36.0f, 0.0f), ("pad-2", -0.55f, -31.0f, 2.6f, 36.0f, 0.0f), ("pad-3", 0.55f, -31.0f, 2.6f, 36.0f, 0.0f), ("pad-4", 1.65f, -31.0f, 2.6f, 36.0f, 0.0f), ("pad-4-side", 1.65f, -31.0f, 2.6f, 26.0f, 60.0f),
+                    ("pad", 0.0f, -31.0f, 5.6f, 40.0f, 0.0f), ("pad-1", -2.2f, -31.0f, 2.6f, 36.0f, 0.0f), ("pad-2", -1.1f, -31.0f, 2.6f, 36.0f, 0.0f), ("pad-3", 0.0f, -31.0f, 2.6f, 36.0f, 0.0f), ("pad-4", 1.1f, -31.0f, 2.6f, 36.0f, 0.0f), ("pad-4-side", 1.1f, -31.0f, 2.6f, 26.0f, 60.0f), ("pad-launched", 2.2f, -31.0f, 2.6f, 36.0f, 0.0f),
                 })
                 {
                     string itemName = item;
@@ -1255,6 +1283,35 @@ public partial class Game
                     Step(() => GD.Print($"SCN {itemName} target={_target} yaw={_yaw} zoom={_zoom} pitch={_pitch} animating={_moveAnimating}"));
                     Shot($"mod-{itemName}");
                 }
+                break;
+            case "modern-launch":
+                // the owner's rocket launch (docs/MVP/47 §4.8, P2) over the launched pad in the Modern gallery: the rocket standing, the flame lit, the climb and the trail, held at fixed times of the run
+                Vector3 launchOrigin = Vector3.Zero;
+                Step(() =>
+                {
+                    if (_hudLayer is not null) _hudLayer.Visible = false;
+                    if (_scrimLayer is not null) _scrimLayer.Visible = false;
+                    _visualRenderer!.Call("lock_season", 0);
+                    _session!.SetPaused(true);
+                    FrameCapital(true);
+                }, 1.5f);
+                Step(() =>
+                {
+                    launchOrigin = (Vector3)_visualRenderer!.Call("show_modern_gallery");
+                    _moveAnimating = false;
+                    _target = new Vector3(launchOrigin.X + 2.2f, launchOrigin.Y + 0.5f, launchOrigin.Z - 31.0f);
+                    _yaw = _yawTarget = Mathf.DegToRad(0.0f);
+                    _pitch = Mathf.DegToRad(24.0f);
+                    ZoomTo(3.4f);
+                    UpdateCamera();
+                }, 1.5f);
+                foreach (var (lname, ltime, lzoom) in new[] { ("a-stand", 0.5f, 3.4f), ("b-flame", 2.6f, 3.4f), ("c-lift", 5.0f, 4.2f), ("d-climb", 7.5f, 6.0f), ("e-gone", 12.5f, 4.0f) })
+                {
+                    string ln = lname; float lt = ltime, lz = lzoom;
+                    Step(() => { _visualRenderer!.Call("hold_modern_launch", lt); ZoomTo(lz); }, 1.4f);
+                    Shot($"launch-{ln}");
+                }
+                Step(() => _visualRenderer!.Call("hold_modern_launch", -1.0f), 0.1f);
                 break;
             case "modern-charter":
                 // the Charter Moment (docs/MVP/47 §5.7, GOV-17): three Charters side by side with what each makes easier, costs, how others see it and what it does to the bomb; the Council's pick (--council=N, default 1)
@@ -2201,6 +2258,23 @@ public partial class Game
         _target = TileCenter(best % w, best / w);
         ClampTarget();
         UpdateCamera();
+    }
+
+    /// <summary>Prints the renderer's counters for what is on screen (the draw calls, objects, primitives, particle emitters and frame time), tagged with where the camera is.</summary>
+    private void PrintRenderCost(string label, float zoom)
+    {
+        int emitters = 0;
+        var stack = new System.Collections.Generic.Stack<Node>();
+        stack.Push(GetTree().Root);
+        while (stack.Count > 0)
+        {
+            Node n = stack.Pop();
+            if (n is GpuParticles3D) emitters++;
+            foreach (Node c in n.GetChildren()) stack.Push(c);
+        }
+        GD.Print($"COST {label} zoom={zoom} drawCalls={Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} objects={Performance.GetMonitor(Performance.Monitor.RenderTotalObjectsInFrame)} "
+            + $"primitives={Performance.GetMonitor(Performance.Monitor.RenderTotalPrimitivesInFrame)} emitters={emitters} fps={Performance.GetMonitor(Performance.Monitor.TimeFps)} "
+            + $"processMs={Performance.GetMonitor(Performance.Monitor.TimeProcess) * 1000.0:F2}");
     }
 
     private void TakeScenarioShot(string name)

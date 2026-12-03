@@ -116,6 +116,7 @@ const MODERN_PASSES := [
 	preload("res://Renderer/LowPoly3D/Scripts/art_mod_works.gd"),
 	preload("res://Renderer/LowPoly3D/Scripts/art_mod_sea.gd"),
 	preload("res://Renderer/LowPoly3D/Scripts/art_mod_war.gd"),
+	preload("res://Renderer/LowPoly3D/Scripts/art_mod_props.gd"),
 	preload("res://Renderer/LowPoly3D/Scripts/art_mod_people.gd"),
 	preload("res://Renderer/LowPoly3D/Scripts/art_mod_marks.gd"),
 ]

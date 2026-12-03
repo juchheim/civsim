@@ -14,7 +14,7 @@
 ## Data given to `sync` (a Dictionary, every key optional):
 ##   halo      [{pos: Vector3, tint: Color, strength: 0..1}]       a rival tile in range: where it stands, the projector's colour, how hard the pressure is
 ##   fallout   [{pos: Vector3, level: 0..100}]                     a poisoned tile and its level
-##   badges    [{pos: Vector3, charter: 1..3}]                     a town's Charter pip (1 Concord, 2 Ascendancy, 3 Renown)
+##   badges    [{pos: Vector3, charter: 1..3, remembered: bool}]   a town's Charter pip (1 Concord, 2 Ascendancy, 3 Renown); a town the viewer only remembers keeps its pip, smaller and still (docs/MVP/47 slice 4)
 ##   blocs     [{pos: Vector3, tint: Color}]                       a town of a pact
 ##   strikes   [{from: Vector3, to: Vector3, t0: float, loop: float}]  a resolved strike: the launcher, the target, the clock time it began (loop > 0 repeats it, for the gallery)
 class_name M7ModernWorldLayer
@@ -130,9 +130,12 @@ func sync(data: Dictionary) -> void:
 		var e: Dictionary = bd[i]
 		var charter := clampi(int(e.get("charter", 1)), 1, 3)
 		var node2 := _prop(BADGE_MESHES[charter], false)
-		node2.scale = Vector3.ONE * 1.5
-		node2.position = (e.pos as Vector3) + Vector3(0.0, 0.5, 0.0)
-		badges.append({"node": node2, "pos": (e.pos as Vector3) + Vector3(0.0, 0.5, 0.0)})
+		var remembered: bool = bool(e.get("remembered", false))
+		node2.scale = Vector3.ONE * (1.8 if remembered else 2.4)
+		node2.position = (e.pos as Vector3) + Vector3(0.0, 0.6, 0.0)
+		if remembered:
+			node2.transparency = 0.45   # a town out of sight: the Charter is public and permanent, so its pip stays, but faded
+		badges.append({"node": node2, "pos": (e.pos as Vector3) + Vector3(0.0, 0.6, 0.0), "remembered": remembered})
 	# bloc pennants: one MultiMesh, an instance on each pact town, standing on the ground beside the town
 	var blocs: Array = data.get("blocs", [])
 	var bloc_n := mini(blocs.size(), MAX_BADGES)
@@ -161,8 +164,9 @@ func update(seconds: float) -> void:
 			var node := bg.node as MeshInstance3D
 			var to_cam: Vector3 = camera.global_position - (bg.pos as Vector3)
 			var yaw := atan2(to_cam.x, to_cam.z)
-			var bob := 0.012 * sin(seconds * 1.4 + (bg.pos as Vector3).x)
-			node.transform = Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * 1.5), (bg.pos as Vector3) + Vector3(0.0, bob, 0.0))
+			var remembered: bool = bg.remembered
+			var bob := 0.0 if remembered else 0.012 * sin(seconds * 1.4 + (bg.pos as Vector3).x)
+			node.transform = Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * (1.8 if remembered else 2.4)), (bg.pos as Vector3) + Vector3(0.0, bob, 0.0))
 	var clock := seconds if fixed_time < 0.0 else fixed_time
 	for sk in strikes:
 		var t: float = clock - float(sk.t0)
