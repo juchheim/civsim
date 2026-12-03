@@ -94,7 +94,8 @@ var quarantine_links := PackedInt32Array() # stride 3: kind (0 route, 1 border),
 var quarantine_tiles := PackedInt32Array()
 var spread_links := PackedInt32Array()     # stride 3: start, length, intensity (permille); a run goes from the source settlement's tile to the target's
 var spread_tiles := PackedInt32Array()
-var outbreaks := PackedInt32Array()        # stride 3: tile, intensity (permille), flags (bit 0: imported)
+var outbreaks := PackedInt32Array()        # stride 3: tile, intensity (permille), flags: bits 0-2 the sickness (1 fever, 2 flux, 3 pox, 4 plague; 0 is the gallery's), bits 3-4 where it came from (0 home-grown or unknown, 1 caught from another town, 2 by trade), bit 5 its second season
+var outbreak_spreads := PackedInt32Array() # stride 4: from tile, to tile, kind | sickness << 4, seasons ago (0..12): the jumps of the last three years, oldest first
 var sieges := PackedInt32Array()         # stride 6: settlement index in the sim, besieger civ, engines, seasons, wall integrity (permille), origin tile or -1
 var terrace_tiles := PackedInt32Array()  # tiles of terraced fields (AGR-08)
 var blockades := PackedInt32Array()      # stride 3: blockaded harbor's settlement index in the sim, blockader civ, blockader's origin settlement
@@ -332,6 +333,8 @@ func load_frame_data(value: Variant, include_world: bool = false) -> bool:
 	industry_active = bool(d.get("industryActive", false))
 	if d.has("outbreaks"):
 		outbreaks = d.outbreaks
+	if d.has("spreads"):
+		outbreak_spreads = d.spreads
 	disc_lanes = d.get("discLanes", PackedInt32Array())
 	disc_capital_tile = int(d.get("discCapitalTile", -1))
 	disc_pits.clear()

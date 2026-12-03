@@ -113,6 +113,7 @@ public sealed partial class FrameBuilder
         }
         _eventsPrimed = r.ReadBoolean();
         _outbreakBaselineMissing = true; // the sickness baseline is not saved: the first frame after a load only records it
+        _spreadCount = 0; // the jumps of sickness are not saved either: a loaded game starts its trail afresh
         _lastSeason = r.ReadInt32();
         _maxFigureId = r.ReadInt64();
         int settlements = r.ReadInt32();

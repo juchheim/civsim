@@ -84,6 +84,13 @@ public sealed partial class LivingEconomyModel
         public readonly Fix64[] Immune = new Fix64[OutbreakClasses];
         public readonly byte[] ImmuneSeasons = new byte[OutbreakClasses];
         public byte ImportedOutbreak;
+        /// <summary>
+        /// View only (never hashed or saved, so a loaded game forgets it): where the outbreak running here came from. <see cref="OutbreakKind"/> 0 is home-grown or unknown, 1 caught from a sister
+        /// settlement, 2 arrived with a trade delivery; <see cref="OutbreakFrom"/> is that settlement's index (-1 none) and <see cref="OutbreakSince"/> the season it began.
+        /// <see cref="ImportFrom"/> is the seller of the plague import waiting to take hold here.
+        /// </summary>
+        public byte OutbreakKind;
+        public int OutbreakFrom = -1, OutbreakSince = -1, ImportFrom = -1;
         public Fix64 Sanitation;
         // Fief-only workshop diagnostics/state: accumulated recipe waste and craft-role training exposure.
         public Fix64 GuildRecipeWaste;
@@ -1676,6 +1683,7 @@ public sealed partial class LivingEconomyModel
             OutbreakSeason = source.OutbreakSeason, AttackRate = source.AttackRate, CfrScale = source.CfrScale, ImportedOutbreak = source.ImportedOutbreak,
             Sanitation = source.Sanitation, GuildRecipeWaste = source.GuildRecipeWaste, CraftQualityUnits = source.CraftQualityUnits,
             CraftRoleTraining = source.CraftRoleTraining,
+            OutbreakKind = source.OutbreakKind, OutbreakFrom = source.OutbreakFrom, OutbreakSince = source.OutbreakSince, ImportFrom = source.ImportFrom,
         };
         c.Canals.AddRange(source.Canals);
         c.CanalProgress = source.CanalProgress; c.Dwelling = source.Dwelling; c.DwellingProgress = source.DwellingProgress;

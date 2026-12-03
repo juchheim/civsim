@@ -669,7 +669,7 @@ public sealed partial class PoliticsSystem : ITradeRouteSource
             (_economy.FiefChain
                 ? e.CarriesPlague || _economy.OutbreakAt(seller).Class == OutbreakClass.Plague
                 : _economy.OutbreakAt(seller).Class == OutbreakClass.Plague))
-            _economy.ImportOutbreak(buyer, OutbreakClass.Plague, e.Id);
+            _economy.ImportOutbreak(buyer, OutbreakClass.Plague, e.Id, seller);
         c.Deliveries++;
         c.Delivered += delivered;
         c.LastVolume = delivered;

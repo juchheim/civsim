@@ -18,6 +18,7 @@ uniform float territory_strength = 1.0;
 uniform float claim_overlay_strength = 0.0;
 uniform float overlay_forecast = 0.0;
 uniform int overlay_mode = 0; // 0 none, 1 claims, 2 food, 3 methods, 4 deposits, 5 trade, 6 cohesion, 7 forest
+uniform float health_dim = 0.0; // the Health layer: the land greys and darkens so the sickness stands out (0 off, 1 full)
 uniform float terrain_detail = 1.0;
 uniform vec4 villages[48];      // x, z, radius
 uniform int village_count = 0;
@@ -203,6 +204,7 @@ void fragment() {
 	} else if (visibility < 0.9) {
 		c *= 0.78;
 	}
+	if (health_dim > 0.001 && wpos.y > -0.05) c = mix(c, vec3(luma(c)) * 0.72, health_dim * 0.62);
 	ALBEDO = c * cloud_shadow(wpos, TIME);
 	EMISSION = vec3(1.0, 0.3, 0.04) * ember * 0.7 * (0.5 + 0.5 * vnoise(wpos.xz * 14.0 + TIME * 3.0));
 	ROUGHNESS = 0.92;

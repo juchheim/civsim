@@ -119,6 +119,31 @@ public sealed class IndustryFrameTests
     }
 
     [Fact]
+    public void A_sick_own_town_tells_where_the_sickness_came_from_and_never_names_a_town_it_cannot_see()
+    {
+        MatchModel match = Match(ChapterRules.Industry);
+        var runner = new SimRunner(match);
+        runner.Advance(5);
+        int home = Home(match, 0), rivalHome = Home(match, 1);
+        // plague arrives with a delivery from a rival's town the viewer cannot see
+        match.Economy.FixtureSetOutbreak(home, OutbreakClass.Plague);
+        match.Economy.FixtureSetOutbreakOrigin(home, 2, rivalHome, 0);
+        MatchFrame frame = Frame(match, 0);
+        int w = Row(frame, home);
+        Assert.Equal(2, frame.SettlementOutbreakKind[w]);          // arrived by trade
+        bool rivalSeen = frame.IndexOfSettlement(rivalHome) >= 0 && (frame.SettlementFlags[frame.IndexOfSettlement(rivalHome)] & (ushort)SettlementViewFlags.Remembered) == 0;
+        if (!rivalSeen) Assert.Equal(-1, frame.SettlementOutbreakFrom[w]);   // an unseen partner is not named, and no line is drawn from it
+        else Assert.Equal(rivalHome, frame.SettlementOutbreakFrom[w]);
+        // a rival sees nothing of it
+        MatchFrame rival = Frame(match, 1);
+        int rw = rival.IndexOfSettlement(home);
+        if (rw >= 0) { Assert.Equal(0, rival.SettlementOutbreak[rw]); Assert.Equal(0, rival.SettlementOutbreakKind[rw]); }
+        // the Chronicle line carries the same origin
+        // a jump the viewer can name is kept on the trail, one it cannot is shown by its badge alone
+        Assert.Equal(rivalSeen ? 1 : 0, frame.SpreadCount);
+    }
+
+    [Fact]
     public void The_civilization_block_names_a_bust_year_and_the_Legacy_leader()
     {
         MatchModel match = Match(ChapterRules.Industry);

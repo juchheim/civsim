@@ -147,6 +147,16 @@ public partial class Game
         MoveCameraTo(new Vector3(center.X, _terrainHeights[tile], center.Z), Mathf.Min(_zoomTarget, 10.0f));
     }
 
+    /// <summary>Frames two towns at once: the camera goes to the middle of them and pulls back as far as their distance needs (the toast of a sickness that jumped).</summary>
+    private void FocusBetween(int tileA, int tileB)
+    {
+        if (_current is null || tileA < 0 || tileB < 0 || tileA >= _current.Width * _current.Height || tileB >= _current.Width * _current.Height) return;
+        Vector3 a = TileCenter(tileA % _current.Width, tileA / _current.Width), b = TileCenter(tileB % _current.Width, tileB / _current.Width);
+        Vector3 mid = (a + b) * 0.5f;
+        float distance = new Vector2(a.X - b.X, a.Z - b.Z).Length();
+        MoveCameraTo(new Vector3(mid.X, _terrainHeights[tileA], mid.Z), Mathf.Clamp(distance * 0.62f + 4.5f, 6.5f, 17.0f));
+    }
+
     private void MoveCameraTo(Vector3 target, float zoom, bool instant = false)
     {
         zoom = Mathf.Clamp(zoom, ZoomMin, ZoomMax);

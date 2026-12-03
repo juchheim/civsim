@@ -271,6 +271,7 @@ public sealed partial class FrameBuilder
         FillFief(match, target);
         FillDiscovery(match, target);
         FillIndustry(match, target);
+        FillSpreads(target, season);
         FillCivs(match, target);
         FillDominion(match, target);
         FillFocus(match, target);
@@ -1012,7 +1013,7 @@ public sealed partial class FrameBuilder
             {
                 target.SettlementCiv[w] = _seenCiv[s];
                 target.SettlementPopulation[w] = _seenPopulation[s];
-                target.SettlementFood[w] = 0; target.SettlementWinterForecast[w] = 0; target.SettlementCohesion[w] = 0; target.SettlementOutbreak[w] = 0;
+                target.SettlementFood[w] = 0; target.SettlementWinterForecast[w] = 0; target.SettlementCohesion[w] = 0; target.SettlementOutbreak[w] = 0; target.SettlementOutbreakKind[w] = 0; target.SettlementOutbreakFrom[w] = -1;
                 target.SettlementOverreach[w] = 0; target.SettlementSpanPenalty[w] = 0;
                 SettlementViewFlags remembered = SettlementViewFlags.Remembered;
                 if (_seenFree[s]) remembered |= SettlementViewFlags.FreeFolk;
@@ -1034,11 +1035,23 @@ public sealed partial class FrameBuilder
             target.SettlementFood[w] = (byte)FoodBandOf(lite.LastFoodSecurity);
             target.SettlementWinterForecast[w] = (byte)FoodBandOf(lite.LateWinterFoodForecast);
             target.SettlementCohesion[w] = (byte)CohesionOf(eco.SettlementCohesion(s));
-            target.SettlementOutbreak[w] = 0;
+            target.SettlementOutbreak[w] = 0; target.SettlementOutbreakKind[w] = 0; target.SettlementOutbreakFrom[w] = -1;
             if (own && _sPop[s] > 0)
             {
                 (OutbreakClass sick, int sickSeason) = eco.OutbreakAt(s);
-                if (sick != OutbreakClass.None) target.SettlementOutbreak[w] = (byte)((int)sick | (sickSeason > 1 ? 0x10 : 0));
+                if (sick != OutbreakClass.None)
+                {
+                    target.SettlementOutbreak[w] = (byte)((int)sick | (sickSeason > 1 ? 0x10 : 0));
+                    (byte originKind, int originFrom, int originSince) = eco.OutbreakOrigin(s);
+                    if (originKind != 0)
+                    {
+                        // a town of the viewer's own is always named; a trading partner's only while the viewer sees it now (a rival's sickness is its own business)
+                        bool nameable = originFrom >= 0 && originFrom < _settlementCount && (_sCiv[originFrom] == _viewer || Visible(_sTile[originFrom]));
+                        target.SettlementOutbreakKind[w] = originKind;
+                        target.SettlementOutbreakFrom[w] = nameable ? originFrom : -1;
+                        NoteSpread(nameable ? originFrom : -1, s, originKind, (byte)sick, originSince);
+                    }
+                }
             }
             if (own)
             {

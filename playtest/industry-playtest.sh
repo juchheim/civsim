@@ -50,7 +50,7 @@ case "$mode" in
     exec "$godot" --path game -- --chapter=industry --seed="$seed" --autoplay-start --start-minute="$minute"
     ;;
   look)
-    exec "$godot" --path game -- --chapter=industry --seed="$seed" --research-era=7 --start-minute=20 --viewer=0 --dev-ind-works --dev-ind-coast
+    exec "$godot" --path game -- --chapter=industry --seed="$seed" --research-era=7 --start-minute=20 --viewer=0 --dev-ind-works --dev-ind-coast --dev-outbreak
     ;;
   web)
     exec "$godot" --path game -- --chapter=industry --seed="$seed" --research-era=7

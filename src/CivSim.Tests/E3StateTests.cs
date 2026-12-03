@@ -546,6 +546,28 @@ public class E3StateTests
         Assert.Equal(OutbreakClass.None, e.OutbreakAt(0).Class);
     }
 
+    [Fact]
+    public void An_imported_plague_remembers_who_sent_it_and_a_home_grown_outbreak_does_not()
+    {
+        BronzeFixture f = Fixture(60, State);
+        LivingEconomyModel e = f.Economy;
+        f.RunSeasons(1);
+        Assert.Equal(((byte)0, -1, -1), e.OutbreakOrigin(0));
+        e.ImportOutbreak(0, OutbreakClass.Plague, 5, fromSettlement: 3);
+        f.RunSeasons(1);
+        (byte kind, int from, int since) = e.OutbreakOrigin(0);
+        Assert.Equal(2, kind);          // arrived with a trade delivery
+        Assert.Equal(3, from);          // from the seller
+        Assert.True(since >= 0);
+        f.RunSeasons(2);                // two seasons and it is over, the origin with it
+        Assert.Equal(OutbreakClass.None, e.OutbreakAt(0).Class);
+        Assert.Equal(((byte)0, -1, -1), e.OutbreakOrigin(0));
+        // an import with no named sender still reads as a trade arrival, with no source to draw a line from
+        e.ImportOutbreak(0, OutbreakClass.Fever, 6);
+        f.RunSeasons(1);
+        Assert.Equal(((byte)2, -1), (e.OutbreakOrigin(0).Kind, e.OutbreakOrigin(0).From));
+    }
+
     // ---- determinism -------------------------------------------------------------------------------
 
     [Fact]

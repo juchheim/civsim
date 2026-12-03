@@ -1179,6 +1179,7 @@ public partial class Game : Node3D
             ["blockades"] = blockades,
             ["viewerCiv"] = frame.ViewerCiv,
             ["outbreaks"] = Outbreaks(frame),
+            ["spreads"] = Spreads(frame),
             ["fiefActive"] = frame.Fief.Active,
             ["discoveryActive"] = frame.Discovery.Active,
             ["industryActive"] = frame.Industry.Active,
@@ -1250,7 +1251,10 @@ public partial class Game : Node3D
     internal static void NoteColonyFounded(int tile) => ColonyFoundings.Add((tile, Time.GetTicksMsec()));
 
     /// <summary>The tiles of the foundings still on show: a beached caravel and settlers stand there for a few seconds, then the list empties.</summary>
-    /// <summary>The viewer's sick towns for the map: (tile, strength in permille, flags) a town. Fever is mild, plague worst; the second and last season of one is fainter.</summary>
+    /// <summary>
+    /// The viewer's sick towns for the map: (tile, strength in permille, flags) a town. Fever is mild, plague worst; the second and last season of one is fainter. Flags: the low three bits are the
+    /// <see cref="OutbreakClass"/>, bits 3 to 4 where it came from (0 home-grown or unknown, 1 caught from another of the viewer's towns, 2 arrived with a trade delivery) and bit 5 the second season.
+    /// </summary>
     private static int[] Outbreaks(MatchFrame frame)
     {
         var list = new List<int>();
@@ -1260,11 +1264,82 @@ public partial class Game : Node3D
             int sick = packed & 0x0F;
             if (sick == 0) continue;
             int strength = sick switch { 1 => 450, 2 => 600, 3 => 800, _ => 1000 };
-            if ((packed & 0x10) != 0) strength = strength * 7 / 10;
-            list.Add(frame.SettlementTile[i]); list.Add(strength); list.Add(0);
+            bool second = (packed & 0x10) != 0;
+            if (second) strength = strength * 7 / 10;
+            list.Add(frame.SettlementTile[i]); list.Add(strength); list.Add(sick | (frame.SettlementOutbreakKind[i] & 3) << 3 | (second ? 1 << 5 : 0));
         }
+#if DEBUG
+        DevOutbreaks(frame, list, null);
+#endif
         return list.ToArray();
     }
+
+    /// <summary>How sickness travelled in the last three years: (from tile, to tile, kind | class << 4, seasons ago) a jump, oldest first. Only jumps whose two towns are both on the map.</summary>
+    private static int[] Spreads(MatchFrame frame)
+    {
+        var list = new List<int>();
+        for (int e = 0; e < frame.SpreadCount; e++)
+        {
+            int from = frame.IndexOfSettlement(frame.SpreadFrom[e]), to = frame.IndexOfSettlement(frame.SpreadTo[e]);
+            if (from < 0 || to < 0) continue;
+            list.Add(frame.SettlementTile[from]); list.Add(frame.SettlementTile[to]);
+            list.Add((frame.SpreadKind[e] & 15) | (frame.SpreadClass[e] & 15) << 4); list.Add(frame.SpreadAge[e]);
+        }
+#if DEBUG
+        DevOutbreaks(frame, null, list);
+#endif
+        return list.ToArray();
+    }
+
+#if DEBUG
+    /// <summary>
+    /// <c>--dev-outbreak</c> (Debug builds): for captures, the viewer's first four towns are made sick as a chain that the sim rarely shows in one frame: fever starts at the first town, flux is caught from it by the
+    /// second, pox by the third from the second, plague arrives at the fourth by trade from the first; with older jumps behind them. View only: the simulation is not touched.
+    /// </summary>
+    private static void DevOutbreaks(MatchFrame frame, List<int>? outbreaks, List<int>? spreads)
+    {
+        if (!OS.GetCmdlineUserArgs().Contains("--dev-outbreak")) return;
+        var own = new List<int>();
+        for (int i = 0; i < frame.SettlementCount; i++)
+            if (frame.SettlementCiv[i] == Math.Max(0, frame.ViewerCiv) && (frame.SettlementFlags[i] & (ushort)SettlementViewFlags.Remembered) == 0 && frame.SettlementPopulation[i] > 0) own.Add(i);
+        if (own.Count < 2) return;
+        // the towns nearest the first one make the chain, so the jumps are short enough to see together
+        int firstTile = frame.SettlementTile[own[0]];
+        own.Sort((x, y) =>
+        {
+            int dx1 = frame.SettlementTile[x] % frame.Width - firstTile % frame.Width, dy1 = frame.SettlementTile[x] / frame.Width - firstTile / frame.Width;
+            int dx2 = frame.SettlementTile[y] % frame.Width - firstTile % frame.Width, dy2 = frame.SettlementTile[y] / frame.Width - firstTile / frame.Width;
+            return (dx1 * dx1 + dy1 * dy1).CompareTo(dx2 * dx2 + dy2 * dy2);
+        });
+        // (town, class, origin kind, source town, second season, seasons ago)
+        var chain = new (int town, int cls, int kind, int source, bool second, int ago)[]
+        {
+            (0, 1, 0, -1, true, 0), (1, 2, 1, 0, false, 0), (2, 3, 1, 1, false, 0), (3, 4, 2, 0, false, 0),
+        };
+        if (outbreaks is not null)
+        {
+            outbreaks.Clear();
+            foreach (var c in chain)
+            {
+                if (c.town >= own.Count) continue;
+                int row = own[c.town], strength = c.cls switch { 1 => 450, 2 => 600, 3 => 800, _ => 1000 };
+                if (c.second) strength = strength * 7 / 10;
+                outbreaks.Add(frame.SettlementTile[row]); outbreaks.Add(strength); outbreaks.Add(c.cls | c.kind << 3 | (c.second ? 1 << 5 : 0));
+            }
+        }
+        if (spreads is not null)
+        {
+            spreads.Clear();
+            foreach (var c in chain)
+            {
+                if (c.town >= own.Count || c.source < 0 || c.source >= own.Count) continue;
+                spreads.Add(frame.SettlementTile[own[c.source]]); spreads.Add(frame.SettlementTile[own[c.town]]); spreads.Add(c.kind | c.cls << 4); spreads.Add(c.ago);
+            }
+            // two older jumps still fading on the trail
+            if (own.Count >= 3) { spreads.Add(frame.SettlementTile[own[0]]); spreads.Add(frame.SettlementTile[own[2]]); spreads.Add(1 | 1 << 4); spreads.Add(7); }
+        }
+    }
+#endif
 
     private static int[] DiscoveryFoundings(MatchFrame frame, WorldView world)
     {

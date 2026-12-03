@@ -33,6 +33,12 @@ const SPREAD_COL := Color("#dbe63e")
 const SPREAD_UNDER := Color("#3d4a0e")
 const OUTBREAK_COL := Color("#c3d12a")
 const IMPORTED_COL := Color("#c9a02a")
+# the four sicknesses (docs/MVP/32 §8.4): fever the yellow-green of the stain it always had, flux a muddy brown, pox a hot orange, plague a dark violet
+const FLUX_COL := Color("#b0903c")
+const POX_COL := Color("#e0702c")
+const PLAGUE_COL := Color("#8a55c0")
+const BADGE_MESHES := ["badge_crowd", "badge_link", "badge_cart"]   # home-grown, caught from another town, came with a trade delivery
+const FRESH_SEASONS := 3             # a jump is shown on the ordinary map this long (it lingers to twelve in the Health layer)
 
 var b                                   # the M7WorldBuilder
 var holder: Node3D
@@ -46,6 +52,22 @@ var last_tick := -1.0
 var boost := 1.0
 var focus := Vector3.ZERO               # where the demo put its first route (the origin when none)
 var gate_focus := Vector3.ZERO          # where the first quarantine gate stands (the origin when none)
+var health_view := false                # the Health layer is on: the whole three-year trail and larger signs
+
+## The colour of a sickness (1 fever, 2 flux, 3 pox, 4 plague; anything else reads as fever).
+static func class_col(cls: int) -> Color:
+	match cls:
+		2: return FLUX_COL
+		3: return POX_COL
+		4: return PLAGUE_COL
+		_: return OUTBREAK_COL
+
+## Turns the Health layer's emphasis on or off and redraws.
+func set_health_view(on: bool) -> void:
+	if on == health_view:
+		return
+	health_view = on
+	sync(true)
 
 func _init(builder, parent: Node3D) -> void:
 	b = builder
@@ -70,13 +92,13 @@ func _clear() -> void:
 func sync(force: bool = false) -> void:
 	var w: M7WorldData = b.w
 	var sig := hash(w.pilgrim_routes) * 31 + hash(w.pilgrim_tiles) + hash(w.quarantine_links) * 17 + hash(w.quarantine_tiles) * 3 \
-		+ hash(w.spread_links) * 13 + hash(w.spread_tiles) * 7 + hash(w.outbreaks) * 5
+		+ hash(w.spread_links) * 13 + hash(w.spread_tiles) * 7 + hash(w.outbreaks) * 5 + hash(w.outbreak_spreads) * 19 + (23 if health_view else 0)
 	if sig == signature and not force:
 		return
 	signature = sig
 	_clear()
 	last_tick = -1.0
-	if w.pilgrim_routes.is_empty() and w.quarantine_links.is_empty() and w.spread_links.is_empty() and w.outbreaks.is_empty():
+	if w.pilgrim_routes.is_empty() and w.quarantine_links.is_empty() and w.spread_links.is_empty() and w.outbreaks.is_empty() and w.outbreak_spreads.is_empty():
 		return
 	_build_pilgrim(w)
 	_build_quarantine(w)
@@ -277,23 +299,79 @@ func _build_spread(w: M7WorldData) -> void:
 		# a dark olive underlay so the pulses read on any ground, then the pulses themselves
 		_ribbon(under, pts, 0.05, SPREAD_UNDER, 0.55, TRIM * 0.8, TRIM * 0.8, LIFT + 0.002)
 		_ribbon(line, pts, 0.036, SPREAD_COL, 0.7 + 0.3 * strength, TRIM * 0.8, TRIM * 0.8, LIFT + 0.005)
+	# the jumps the frame reports (docs/MVP/32 §8.4): the line runs from the town that gave the sickness to the town that took it, in the sickness's colour, bright the season it jumped and
+	# fading over three years; a trade delivery is drawn broader. The ordinary map shows the first few seasons, the Health layer all twelve.
+	var events := w.outbreak_spreads
+	for e in range(0, events.size() - 3, 4):
+		var age := int(events[e + 3])
+		if age > FRESH_SEASONS and not health_view:
+			continue
+		var cls := (int(events[e + 2]) >> 4) & 15
+		var kind := int(events[e + 2]) & 15
+		var run := _tile_line(int(events[e]), int(events[e + 1]))
+		if run.size() < 2:
+			continue
+		var fade := 1.0 - 0.65 * clampf(float(age) / 12.0, 0.0, 1.0)
+		var pts := M7TrailBuilder._smooth(w, run)
+		var half := (0.085 if health_view else 0.055) * (1.3 if kind == 2 else 1.0)
+		_ribbon(under, pts, half * 1.4, SPREAD_UNDER, 0.55 * fade, TRIM * 0.8, TRIM * 0.8, LIFT + 0.002)
+		_ribbon(line, pts, half, class_col(cls), 0.35 + 0.6 * fade, TRIM * 0.8, TRIM * 0.8, LIFT + 0.005)
 	_add_mesh("SpreadUnder", under, _route_material(3))
 	_add_mesh("SpreadLine", line, _route_material(1, 0.12, 0.45))
 
-## Outbreaks: a draped stain on the ground round each settlement where disease is raging, larger and stronger as it worsens.
+## The tiles from one town to another, a step at a time toward it (the straight way over the hex grid); the line the sickness's jump is drawn along.
+func _tile_line(from_tile: int, to_tile: int) -> PackedInt32Array:
+	var w: M7WorldData = b.w
+	var run := PackedInt32Array([from_tile])
+	var cur := from_tile
+	var goal := w.tile_center(to_tile)
+	for step in 48:
+		if cur == to_tile:
+			break
+		var best := -1
+		var best_d := 1e9
+		for k in 6:
+			var nb := w.neighbour(cur, k)
+			if nb < 0:
+				continue
+			var d := w.tile_center(nb).distance_to(goal)
+			if d < best_d:
+				best_d = d
+				best = nb
+		if best < 0 or best == cur:
+			break
+		cur = best
+		run.append(cur)
+	return run
+
+## Outbreaks: a draped stain on the ground round each settlement where disease is raging, larger and stronger as it worsens, in the colour of its sickness, with a sign beside the
+## town that says why it began (docs/MVP/32 §8.4): a crowd (it began in the town), an arrow (caught from another town) or a cart (it came with a trade delivery).
 func _build_outbreaks(w: M7WorldData) -> void:
 	var a := _arrays()
+	var signs := M7Batcher.new()
+	signs.chunk_size = 100.0
 	for r in range(0, w.outbreaks.size(), 3):
 		var tile := w.outbreaks[r]
 		if tile < 0 or tile >= w.width * w.height:
 			continue
 		var strength := clampf(float(w.outbreaks[r + 1]) / 1000.0, 0.2, 1.0)
-		var imported := (w.outbreaks[r + 2] & 1) != 0
+		var flags := int(w.outbreaks[r + 2])
+		var cls := flags & 7
+		var kind := (flags >> 3) & 3
 		var centre := w.tile_center(tile)
-		_disc(a, centre, 0.55 + 0.55 * strength, IMPORTED_COL if imported else OUTBREAK_COL, 0.55 + 0.4 * strength)
+		_disc(a, centre, (0.55 + 0.55 * strength) * (1.2 if health_view else 1.0), class_col(cls), 0.55 + 0.4 * strength)
+		if cls > 0:
+			var at := centre + Vector2(0.62, -0.5)
+			var scale := 2.6 if health_view else 1.9
+			signs.add(BADGE_MESHES[clampi(kind, 0, 2)], Transform3D(Basis(Vector3.UP, 0.0).scaled(Vector3.ONE * scale), Vector3(at.x, maxf(w.height_at(at), 0.0), at.y)), Color(1, 1, 1, 0.5), false)
 	var m := ShaderMaterial.new()
 	m.shader = load(OUTBREAK_SHADER)
 	_add_mesh("Outbreaks", a, m)
+	if signs.groups.size() > 0:
+		signs.build(holder, b.kit, Callable(b, "_material_for"))
+		for child in holder.get_children():
+			if not built.has(child) and (child as Node).name.begins_with("badge_"):
+				built.append(child)
 
 ## A disc draped on the terrain: a centre vertex and rings of vertices, UV running -1..1.
 func _disc(a: Dictionary, centre: Vector2, radius: float, col: Color, alpha: float) -> void:

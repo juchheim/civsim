@@ -280,6 +280,15 @@ hollow are free. A mill job with no pip is dormant. Sources: water wheel 5, wind
 - **Chimneys (FIR-10).** Smoke from house chimneys in winter (a small chimney mesh on the Fief house variant). This is also the cue for the
   winter death cut.
 
+### 8.4a Where sickness travels (built 2026-12-03, from the Industry playtest)
+The owner's playtest passed everything except the sickness haze: the stain showed *that* a town was sick but not *where it came from* or *where it was going*. What the map says now, all view only (no change to the simulation's state, hashes, saves or replays):
+- **The sim records the origin** of each outbreak while it runs (`CivicState.OutbreakKind/From/Since`, never hashed or saved, so a loaded game forgets it): 0 began in the town (crowding and foul water), 1 caught from another town of the same people (a sick sister within 15 hexes, 5% a season, 2.5% with quarantine), 2 arrived with a trade delivery (plague, from the seller). The plague import now carries its seller (`ImportOutbreak(..., fromSettlement)`).
+- **The frame** carries `SettlementOutbreakKind` and `SettlementOutbreakFrom` for the viewer's own sick towns, and a trail of the jumps of the last 12 seasons (`SpreadFrom/To/Kind/Class/Age`), kept by the frame builder. A trading partner's town is named only while the viewer sees it now; a rival's sickness is never shown.
+- **On the map:** the stain takes the colour of the sickness (fever yellow-green, flux brown, pox orange, plague violet); a sign stands beside each sick town (a crowd: began there; an arrow between two discs: caught from another of your towns; a cart: came with a trade delivery); and a pulsing line runs from the town that gave the sickness to the town that took it, bright when new and fading over three years. The ordinary map shows the first three seasons of each line; the **Health layer** (new in the Layers rail) greys the land, draws all twelve seasons, enlarges the signs and shows a legend.
+- **The toast and Chronicle** name the source ("Caught from Goldrise", "Came with a trade delivery from Tidemere") and the toast's button reads "Show both", which frames the two towns.
+- Dev: `--dev-outbreak` fakes a chain of four sick towns and two older jumps for captures; `--scenario=outbreak` photographs it; `--overlay=health` opens the layer.
+- Not built (ideas 3, 6 and 7 of the proposal): the at-risk rings round a sick town's neighbours, a patient-zero star with a dotted history, and a rival's sickness in sight.
+
 ### 8.5 Civic cues (P2)
 - **Chartered town (GOV-11).** A small charter banner on the Heart and a market bell sound.
 - **Guild, bank, courthouse.** Signs on the market square and the Heart (31a: small, Market or Council chains); drawn only if cheap.

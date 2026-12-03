@@ -113,7 +113,7 @@ public sealed partial class LivingEconomyModel
             SettlementState s = _settlements[i];
             if (s.Civic is not { } c || !CohesionLive(s)) continue;
             int pop = Population(s.Id);
-            if (pop == 0) { c.Outbreak = 0; continue; }
+            if (pop == 0) { c.Outbreak = 0; c.OutbreakKind = 0; c.OutbreakFrom = -1; continue; }
             for (int k = 1; k < OutbreakClasses; k++)
                 if (c.ImmuneSeasons[k] > 0 && c.ImmuneSeasons[k] < 255 && --c.ImmuneSeasons[k] == 0) c.Immune[k] = Fix64.Zero;
             c.Sanitation = ComputeSanitation(s, pop);
@@ -130,6 +130,7 @@ public sealed partial class LivingEconomyModel
                     }
                     c.Outbreak = 0;
                     c.OutbreakSeason = 0;
+                    c.OutbreakKind = 0; c.OutbreakFrom = -1;
                 }
             }
             if (c.Outbreak == 0)
@@ -137,20 +138,21 @@ public sealed partial class LivingEconomyModel
                 Fix64 pressure = DensityPressure(s, c, pop);
                 Pcg32 rng = Pcg32.ForStream(_seed, OutbreakStream, (ulong)(uint)s.Id, season);
                 int cls = 0;
-                if (c.ImportedOutbreak != 0) { cls = c.ImportedOutbreak; c.ImportedOutbreak = 0; }
+                byte originKind = 0; int originFrom = -1;   // view only: where this outbreak comes from
+                if (c.ImportedOutbreak != 0) { cls = c.ImportedOutbreak; c.ImportedOutbreak = 0; originKind = 2; originFrom = c.ImportFrom; c.ImportFrom = -1; }
                 else
                 {
                     // Spread from a sister settlement with an outbreak (09 §10.3: 0.25 × link traffic; own villages trade at 0.2).
-                    int sister = 0;
+                    int sister = 0, sisterAt = -1;
                     int reach = Math.Max(0, ShareReach(s.Civilization));
                     for (int o = 0; o < n && sister == 0; o++)
                         if (o != i && activeBefore[o] != 0 && _settlements[o].Civilization == s.Civilization &&
-                            HexGrid.Distance(_settlements[o].SiteTile, s.SiteTile, _world.Width) <= Math.Max(reach, 15)) sister = activeBefore[o];
+                            HexGrid.Distance(_settlements[o].SiteTile, s.SiteTile, _world.Width) <= Math.Max(reach, 15)) { sister = activeBefore[o]; sisterAt = o; }
                     Fix64 localRoll = rng.NextFix01();
                     Fix64 sisterRoll = FiefChain
                         ? Pcg32.ForStream(_seed, QuarantineStream, (ulong)(uint)s.Id, season).NextFix01()
                         : localRoll;
-                    if (sister != 0 && sisterRoll < InterSettlementOutbreakChance(s)) cls = sister;
+                    if (sister != 0 && sisterRoll < InterSettlementOutbreakChance(s)) { cls = sister; originKind = 1; originFrom = sisterAt; }
                     else if (localRoll < Fix64.Min(Fix64.FromRatio(1, 4), Fix64.FromRatio(1, 100) * pressure))
                     {
                         uint pick = rng.NextBelow(100);
@@ -168,7 +170,7 @@ public sealed partial class LivingEconomyModel
                     if (cls == (int)OutbreakClass.Flux) r0 *= Fix64.One - c.Sanitation;
                     Fix64 reff = r0 * (Fix64.One - c.Immune[cls]) * Fix64.Sqrt(Fix64.Min(Fix64.FromRatio(3, 2), pressure));
                     Fix64 z = FinalSize(reff);
-                    if (z > Fix64.Zero) { c.Outbreak = (byte)cls; c.OutbreakSeason = 1; c.AttackRate = z; c.CfrScale = AgeCfrNorm(s); }
+                    if (z > Fix64.Zero) { c.Outbreak = (byte)cls; c.OutbreakSeason = 1; c.AttackRate = z; c.CfrScale = AgeCfrNorm(s); c.OutbreakKind = originKind; c.OutbreakFrom = originFrom; c.OutbreakSince = season; }
                 }
             }
             if (c.Outbreak == 0) continue;
@@ -236,7 +238,7 @@ public sealed partial class LivingEconomyModel
         => ImportOutbreak(settlementIndex, cls, _seasonsCompleted);
 
     /// <summary>Attempts a route-borne import with stable event-keyed gates, so multiple arrivals do not share quarantine rolls.</summary>
-    public bool ImportOutbreak(int settlementIndex, OutbreakClass cls, long importEvent)
+    public bool ImportOutbreak(int settlementIndex, OutbreakClass cls, long importEvent, int fromSettlement = -1)
     {
         SettlementState s = _settlements[settlementIndex];
         if (cls == OutbreakClass.None || !CivInBronze(s.Civilization)) return false;
@@ -250,7 +252,9 @@ public sealed partial class LivingEconomyModel
                 return false;
             }
         }
-        EnsureCivic(s).ImportedOutbreak = (byte)cls;
+        CivicState imported = EnsureCivic(s);
+        imported.ImportedOutbreak = (byte)cls;
+        imported.ImportFrom = fromSettlement;   // view only: who sent it
         if (FiefChain) RecordFiefImportForDiagnostics(s.Civilization, blocked: false);
         return true;
     }
@@ -259,6 +263,10 @@ public sealed partial class LivingEconomyModel
         => FiefImportedOutbreakRolls(_settlements[settlementIndex], importEvent);
 
     /// <summary>The outbreak running at a settlement, if any, and its season (1 or 2): what a caravan leaving it carries.</summary>
+    /// <summary>View only: where the outbreak running in a settlement came from (0 home-grown or unknown, 1 caught from a sister settlement, 2 arrived with a trade delivery), that settlement's index (-1 none) and the season it began.</summary>
+    public (byte Kind, int From, int Since) OutbreakOrigin(int settlementIndex)
+        => (uint)settlementIndex < (uint)_settlements.Count && _settlements[settlementIndex].Civic is { Outbreak: > 0 } c ? (c.OutbreakKind, c.OutbreakFrom, c.OutbreakSince) : ((byte)0, -1, -1);
+
     public (OutbreakClass Class, int Season) OutbreakAt(int settlementIndex)
         => _settlements[settlementIndex].Civic is { Outbreak: > 0 } c ? ((OutbreakClass)c.Outbreak, c.OutbreakSeason) : (OutbreakClass.None, 0);
 }

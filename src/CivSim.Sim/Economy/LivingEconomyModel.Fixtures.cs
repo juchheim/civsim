@@ -833,6 +833,13 @@ public sealed partial class LivingEconomyModel
         foreach (FigureState f in Residents(_settlements[settlementIndex].Id)) f.Infected = outbreak != OutbreakClass.None;
     }
 
+    /// <summary>Fixture-only: names where the outbreak running in a settlement came from (view only; see <see cref="OutbreakOrigin"/>).</summary>
+    internal void FixtureSetOutbreakOrigin(int settlementIndex, byte kind, int from, int since)
+    {
+        CivicState civic = EnsureCivic(_settlements[settlementIndex]);
+        civic.OutbreakKind = kind; civic.OutbreakFrom = from; civic.OutbreakSince = since;
+    }
+
     internal Fix64 FixtureInterSettlementOutbreakChance(int settlementIndex)
         => InterSettlementOutbreakChance(_settlements[settlementIndex]);
 
