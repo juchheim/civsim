@@ -65,7 +65,10 @@ public sealed partial class LivingEconomyModel
     {
         if (!DiscoveryChain || FactoryCount(s) == 0) return Fix64.One;
         Fix64 coverage = FactoryCoverage(s);
-        return coverage <= Fix64.Zero ? Fix64.One : Fix64.One / (Fix64.One + FactoryCeilingGain(s) * coverage);
+        if (coverage <= Fix64.Zero) return Fix64.One;
+        Fix64 laborFactor = Fix64.One / (Fix64.One + FactoryCeilingGain(s) * coverage);
+        // MEC-12 triples an already powered factory's output; consumer-goods Cohesion remains a separate E8 effect.
+        return ModernChain && Done(s.Civilization, "MEC-12") ? laborFactor / Fix64.FromInt(3) : laborFactor;
     }
 
     /// <summary>
