@@ -1172,7 +1172,7 @@ public partial class Game
                 break;
             case "modern-gallery":
                 // the Modern meshes (docs/MVP/47) on a stage above the map (LowPoly3DView.show_modern_gallery), light only: rows z 2.4 the nine era type signs (x -1.6 .. 1.6 in steps of 0.4),
-                // -0.6 a generator house and a terrace block, two adults, three small signs at building size, then the slice-1 rows (below); --modern-only=sign,scale,power,oil,dam,road filters the shots by name prefix.
+                // -0.6 a generator house and a terrace block, two adults, three small signs at building size, then the slice-1 rows (below); --modern-only=sign,scale,power,oil,dam,road,city,sky,suburb,assembly,lab,hospital,studio,mast,voice,air filters the shots by name prefix.
                 // Later slices append their rows to the stage and their shots here (docs/MVP/47 §9).
                 Vector3 modOrigin = Vector3.Zero;
                 Step(() =>
@@ -1210,6 +1210,14 @@ public partial class Game
                     ("refinery", 0.175f, -6.6f, 2.2f, 30.0f, 0.0f), ("refinery-side", 0.175f, -6.6f, 2.2f, 30.0f, 60.0f), ("refinery-back", 0.175f, -6.6f, 2.2f, 32.0f, 150.0f), ("refinery-idle", 0.925f, -6.6f, 2.2f, 30.0f, 0.0f),
                     ("dam", 0.0f, -9.9f, 3.4f, 36.0f, 0.0f), ("dam-run", -0.65f, -9.9f, 2.4f, 30.0f, 0.0f), ("dam-back", -0.65f, -9.9f, 2.4f, 30.0f, 150.0f), ("dam-dry", 0.65f, -9.9f, 2.4f, 30.0f, 0.0f),
                     ("road", 0.0f, -12.6f, 2.6f, 34.0f, 0.0f), ("road-close", -0.7f, -12.6f, 1.3f, 26.0f, 35.0f), ("road-top", -0.7f, -12.6f, 1.8f, 70.0f, 0.0f),
+                    // slice 2 (docs/MVP/47 §9): row z 5.6 the skyscraper blocks (x -1.85, -1.25, -0.65), the suburb (0.05), the assembly hall (0.8) and idle (1.6); z 9.4 the laboratory (-1.45) and idle (-0.95),
+                    // the hospital (-0.4), the studio (0.07) and idle (0.45), the mast (0.76) and idle (0.99); z 13.0 the airfield (-1.0) and idle (0.0), the aircraft (0.7, 1.1) and an adult (1.45); the air route is at z 11.9
+                    ("city", 0.0f, 5.6f, 3.4f, 34.0f, 0.0f), ("sky-1", -1.85f, 5.6f, 1.7f, 26.0f, 0.0f), ("sky-2", -1.25f, 5.6f, 1.7f, 26.0f, 0.0f), ("sky-3", -0.65f, 5.6f, 1.7f, 26.0f, 0.0f), ("sky-3-side", -0.65f, 5.6f, 1.7f, 26.0f, 60.0f),
+                    ("suburb", 0.05f, 5.6f, 1.8f, 38.0f, 0.0f), ("suburb-low", 0.05f, 5.6f, 1.6f, 24.0f, 30.0f), ("assembly", 0.8f, 5.6f, 2.0f, 30.0f, 0.0f), ("assembly-side", 0.8f, 5.6f, 2.0f, 30.0f, 60.0f), ("assembly-idle", 1.6f, 5.6f, 2.0f, 30.0f, 0.0f),
+                    ("lab", -1.2f, 9.4f, 2.0f, 28.0f, 0.0f), ("lab-side", -1.45f, 9.4f, 1.9f, 26.0f, 60.0f), ("lab-idle", -0.95f, 9.4f, 2.0f, 28.0f, 0.0f), ("hospital", -0.4f, 9.4f, 1.8f, 28.0f, 0.0f), ("hospital-side", -0.4f, 9.4f, 1.8f, 28.0f, 60.0f),
+                    ("studio", 0.26f, 9.4f, 1.7f, 28.0f, 0.0f), ("studio-side", 0.07f, 9.4f, 1.6f, 26.0f, 60.0f), ("mast", 0.88f, 9.4f, 1.6f, 20.0f, 0.0f), ("mast-top", 0.88f, 9.4f, 1.0f, 12.0f, 20.0f),
+                    ("voice", 0.0f, 9.4f, 3.6f, 32.0f, 0.0f), ("air", 0.0f, 13.0f, 3.4f, 34.0f, 0.0f), ("air-field", -1.0f, 13.0f, 2.4f, 30.0f, 0.0f), ("air-field-side", -1.0f, 13.0f, 2.4f, 28.0f, 60.0f), ("air-idle", 0.0f, 13.0f, 2.4f, 30.0f, 0.0f),
+                    ("air-craft", 0.9f, 13.0f, 1.0f, 22.0f, 40.0f), ("air-flight", 0.0f, 12.0f, 3.6f, 20.0f, 0.0f),
                 })
                 {
                     string itemName = item;

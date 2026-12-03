@@ -770,7 +770,8 @@ func show_industry_gallery() -> Vector3:
 	return centre
 
 ## Dev aid for scenarios (modern-gallery, docs/MVP/47 §2): the Modern meshes on a stage above the map, each in its states, in rows from +Z (near) to -Z. Rows so far: 0 the nine era type signs,
-## 1 a scale row (an adult and the two Industry works Modern replaces), 2 the power stations and the grid, 3 the oil well and refinery, 4 the dam, 5 the highway with its vehicles. Each later slice
+## 1 a scale row (an adult and the two Industry works Modern replaces), 2 the power stations and the grid, 3 the oil well and refinery, 4 the dam, 5 the highway with its vehicles, 6 the city (skyscrapers,
+## suburb, assembly hall), 7 the laboratory, hospital, studio and mast, 8 the airfield and aircraft. Each later slice
 ## appends its rows to `rows` and its shots to the scenario. The working works smoke, nod and flicker through the Modern rig, driven from the wall clock. Returns the stage centre.
 func show_modern_gallery() -> Vector3:
 	kit.ensure_industry()   # the scale row borrows Industry meshes
@@ -809,8 +810,14 @@ func show_modern_gallery() -> Vector3:
 		# row 5 (z -12.6): five highway pieces laid end to end (the traffic runs on them), a car and a truck standing for scale beside two adults
 		[["highway_seg", 0.25, 1.0, -0.4], ["highway_seg", 0.0, 1.0, -0.2], ["highway_seg", 0.0, 1.0, 0.0], ["highway_seg", 0.0, 1.0, 0.2], ["highway_seg", 0.0, 1.0, 0.4],
 			["mod_car", 0.4, 1.7], ["mod_truck", 0.4, 1.7], ["person_plain", 0.3, 2.4], ["person_plain", 0.3, 2.4]],
+		# row 6 (z 5.6): the skyscraper block with one, two and three towers, the suburb, the assembly hall working and idle
+		[["sky_block_1", 0.6, 1.0], ["sky_block_2", 0.6, 1.0], ["sky_block_3", 0.6, 1.0], ["suburb_block", 0.7, 1.0], ["assembly_hall", 0.8, 1.0], ["assembly_hall_idle", 0.8, 1.0]],
+		# row 7 (z 9.4): the laboratory and the hospital, the studio and the broadcast mast, each working and idle where it has a state
+		[["laboratory", 0.5, 1.0], ["laboratory_idle", 0.5, 1.0], ["hospital", 0.55, 1.0], ["studio", 0.38, 1.0], ["studio_idle", 0.38, 1.0], ["broadcast_mast", 0.22, 1.1], ["broadcast_mast_idle", 0.22, 1.1]],
+		# row 8 (z 13.0): the airfield working and idle, an aircraft standing for scale beside an adult (the flying ones are the rig's, over z 12 from x -2.4 to 2.4)
+		[["airfield", 1.0, 0.9], ["airfield_idle", 1.0, 0.9], ["mod_aircraft", 0.4, 1.7], ["mod_aircraft_parked", 0.4, 1.7], ["person_plain", 0.3, 2.4]],
 	]
-	var zs := [2.4, -0.6, -3.6, -6.6, -9.6, -12.6]
+	var zs := [2.4, -0.6, -3.6, -6.6, -9.6, -12.6, 5.6, 9.4, 13.0]
 	var rig_works: Array = []
 	for r in rows.size():
 		var row: Array = rows[r]
@@ -844,6 +851,7 @@ func show_modern_gallery() -> Vector3:
 				"power_station_oil": rig_kind = "power_oil"
 				"oil_well": rig_kind = "oil_well"
 				"refinery": rig_kind = "refinery"
+				"assembly_hall": rig_kind = "assembly_hall"
 			if rig_kind != "":
 				rig_works.append({"kind": rig_kind, "pos": centre + Vector3(px, 0.0, pz), "yaw": 0.0, "scale": float(item[2]), "state": "work", "seed": "%s%d" % [name, r]})
 			if float(item[1]) > 0.0:
@@ -855,6 +863,9 @@ func show_modern_gallery() -> Vector3:
 	var tint0 := M7MeshBuilder.lin(M7WorldData.civ_color(0), 0.5)
 	rig_works.append({"kind": "traffic", "pos": centre, "path": [centre + Vector3(hx, 0.0, zs[5] - 0.5), centre + Vector3(hx, 0.0, zs[5] + 0.5)], "state": "work", "cars": 4, "trucks": 2,
 		"tint": Color(tint0.r, tint0.g, tint0.b, 0.5), "seed": "gallery-highway"})
+	# three aircraft shuttling over a route along the airfield row's front (x -2.4 to 2.4, z 11.9), climbing from one end and descending to the other
+	rig_works.append({"kind": "air", "pos": centre, "path": [centre + Vector3(-2.4, 0.0, 11.9), centre + Vector3(2.4, 0.0, 11.9)], "state": "work", "planes": 3,
+		"tint": Color(tint0.r, tint0.g, tint0.b, 0.5), "seed": "gallery-air"})
 	if modern_rig != null:
 		modern_rig.demo = true
 		modern_rig.sync(rig_works)

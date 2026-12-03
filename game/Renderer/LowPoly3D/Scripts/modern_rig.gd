@@ -16,6 +16,9 @@ extends RefCounted
 
 const MAX_COLUMNS := 40
 const MAX_VEHICLES := 96
+const MAX_AIRCRAFT := 8             # aircraft in flight in the whole scene (docs/MVP/47 §10)
+const AIRCRAFT_SCALE := 1.5         # the token is 0.17 long; this makes it a small airliner over a hex
+const AIRCRAFT_SPEED := 0.55        # world units per second along a route's ground track
 const VEHICLE_SCALE := 1.7          # the car mesh is 0.07 long; this makes it a road vehicle beside a hex, in a 0.15-wide highway's lane
 const CAR_SPEED := 0.45             # world units per second along a highway
 const TRUCK_SPEED := 0.32
@@ -23,8 +26,9 @@ const DECK_HEIGHT := 0.007          # the highway deck's top, where wheels stand
 const Power := preload("res://Renderer/LowPoly3D/Scripts/art_mod_power.gd")
 const Oil := preload("res://Renderer/LowPoly3D/Scripts/art_mod_oil.gd")
 const Land := preload("res://Renderer/LowPoly3D/Scripts/art_mod_land.gd")
+const City := preload("res://Renderer/LowPoly3D/Scripts/art_mod_city.gd")
 const Discovery := preload("res://Renderer/LowPoly3D/Scripts/discovery_rig.gd")   # its smoke recipes (soot, steam) are shared
-const MODERN_KINDS := ["power_coal", "power_oil", "oil_well", "refinery", "traffic"]
+const MODERN_KINDS := ["power_coal", "power_oil", "oil_well", "refinery", "assembly_hall", "traffic", "air"]
 
 var b                              # the M7WorldBuilder
 var parent: Node3D
@@ -33,8 +37,10 @@ var holder: Node3D
 var beams: Array = []              # {node, pos, rot, scale, phase}: a pumpjack's walking beam rocking about its pivot
 var flames: Array = []             # {node, pos, rot, scale, seed}: the refinery's flare, flickering in height and width
 var roads: Array = []              # {cars, trucks, path, length, items}: instanced vehicles on a highway; items = [{truck, index, speed, phase, dir}]
+var flights: Array = []            # {node, path, length, alt, items}: instanced aircraft shuttling over an air route; items = [{index, phase, speed}]
 var columns: Array = []            # {smoke}
 var vehicles := 0                  # vehicles instanced so far this sync, against MAX_VEHICLES
+var aircraft := 0                  # aircraft instanced so far this sync, against MAX_AIRCRAFT
 var soot_material: ShaderMaterial  # the shared smoke shader set near-black (it ignores a particle's own colour)
 var steam_material: ShaderMaterial # and white
 var demo := false                  # the gallery drives the rig from the wall clock, the game from the render tick
@@ -62,8 +68,10 @@ func _clear() -> void:
 	beams.clear()
 	flames.clear()
 	roads.clear()
+	flights.clear()
 	columns.clear()
 	vehicles = 0
+	aircraft = 0
 
 ## Rebuilds the moving parts for a list of works. `works` entries: {kind, pos: Vector3, yaw: float, scale: float, state: String, seed: String}; a highway also carries path, cars, trucks, tint.
 func sync(works: Array) -> void:
@@ -104,8 +112,13 @@ func sync(works: Array) -> void:
 					holder.add_child(flame)
 					flames.append({"node": flame, "pos": pos, "rot": rot, "scale": scale, "seed": phase})
 					_column(pos + rot * (Oil.REFINERY_SMOKE * scale), 0.06, 10, 4.5, false, scale)
+			"assembly_hall":
+				if working:
+					_column(pos + rot * (City.ASSEMBLY_SMOKE * scale), 0.06, 10, 4.0, false, scale, true)
 			"traffic":
 				_add_road(w, working)
+			"air":
+				_add_flight(w, working)
 
 ## Cars and trucks on a highway: one MultiMesh each, a vehicle to a lane going one way or the other, every one's place a pure function of the clock.
 func _add_road(w: Dictionary, working: bool) -> void:
@@ -136,6 +149,28 @@ func _add_road(w: Dictionary, working: bool) -> void:
 		items.append({"truck": true, "index": i, "speed": TRUCK_SPEED * (0.9 + 0.2 * fposmod(seed_phase * 5.0 + float(i) * 0.53, 1.0)), "phase": fposmod(seed_phase + 0.19 + float(i) * 0.5, 1.0), "dir": 1.0 if i % 2 == 1 else -1.0})
 	roads.append({"cars": cars_mm, "trucks": trucks_mm, "path": pts, "length": length, "items": items})
 
+## Aircraft over an air route: one MultiMesh, each aircraft shuttling end to end on the route's ground track, climbing from one airfield and descending into the other along a sine arc.
+func _add_flight(w: Dictionary, working: bool) -> void:
+	var pts: Array = w.get("path", [])
+	if not working or pts.size() < 2:
+		return
+	var length := 0.0
+	for i in pts.size() - 1:
+		length += (pts[i + 1] as Vector3).distance_to(pts[i] as Vector3)
+	if length < 0.8:
+		return
+	var want := mini(int(w.get("planes", 1)), MAX_AIRCRAFT - aircraft)
+	if want <= 0:
+		return
+	aircraft += want
+	var tint: Color = w.get("tint", Color(1, 1, 1, 0.5))
+	var seed_phase := float(absi(String(w.get("seed", 0)).hash()) % 100) / 100.0
+	var node := _vehicle_mm("mod_aircraft", want, tint)
+	var items: Array = []
+	for i in want:
+		items.append({"index": i, "phase": fposmod(seed_phase + float(i) * 0.5, 2.0), "speed": AIRCRAFT_SPEED * (0.92 + 0.16 * fposmod(seed_phase * 3.0 + float(i) * 0.41, 1.0))})
+	flights.append({"node": node, "path": pts, "length": length, "alt": clampf(length * 0.14, 0.12, 0.7), "items": items})
+
 ## A MultiMesh instance of one vehicle mesh, `count` instances, each carrying the owner's colour as its custom data like every other prop; null for a count of zero.
 func _vehicle_mm(mesh_name: String, count: int, tint: Color) -> MultiMeshInstance3D:
 	if count <= 0:
@@ -155,11 +190,14 @@ func _vehicle_mm(mesh_name: String, count: int, tint: Color) -> MultiMeshInstanc
 	holder.add_child(node)
 	return node
 
-func _column(at: Vector3, lift: float, amount: int, lifetime: float, dark: bool, scale: float) -> void:
+func _column(at: Vector3, lift: float, amount: int, lifetime: float, dark: bool, scale: float, steam: bool = false) -> void:
 	if columns.size() >= MAX_COLUMNS:
 		return
 	var smoke: GPUParticles3D = smoke_factory.call()
-	if dark:
+	if steam:
+		Discovery.steam(smoke, lift * scale, amount)
+		(smoke.draw_pass_1 as QuadMesh).material = steam_material
+	elif dark:
 		Discovery.soot(smoke, lift * scale, amount, lifetime)
 		(smoke.draw_pass_1 as QuadMesh).material = soot_material
 	else:
@@ -198,6 +236,20 @@ func update(seconds: float) -> void:
 		var wide := 1.0 - 0.14 * sin(seconds * 8.0 + ph) + 0.08 * sin(seconds * 15.0 + ph)
 		var rot3: Basis = fl.rot
 		(fl.node as MeshInstance3D).transform = Transform3D(rot3 * Basis.from_scale(Vector3(wide, tall, wide) * fs), (fl.pos as Vector3) + rot3 * (Oil.FLARE_POINT * fs))
+	for fl2 in flights:
+		for it in fl2.items:
+			# out and back: u runs 0 to 2, the second half the return leg; the height is one sine arc over each leg
+			var u := fposmod(seconds * float(it.speed) / float(fl2.length) + float(it.phase), 2.0)
+			var forward := u <= 1.0
+			var frac := u if forward else 2.0 - u
+			var at: Array = _along(fl2.path, frac * float(fl2.length))
+			var dir: Vector3 = at[1] if forward else -(at[1] as Vector3)
+			var alt: float = fl2.alt
+			var height := alt * sin(PI * frac)
+			# the climb angle follows the arc's slope along the ground track (nose up on the way up, down on the way down)
+			var slope := alt * PI * cos(PI * frac) / float(fl2.length) * (1.0 if forward else -1.0)
+			var basis := Basis(Vector3.UP, atan2(dir.x, dir.z)) * Basis(Vector3.RIGHT, -atan(slope)) * Basis.from_scale(Vector3.ONE * AIRCRAFT_SCALE)
+			fl2.node.multimesh.set_instance_transform(int(it.index), Transform3D(basis, (at[0] as Vector3) + Vector3(0.0, height + 0.01, 0.0)))
 	for rd in roads:
 		for it in rd.items:
 			var u := fposmod(seconds * float(it.speed) / float(rd.length) + float(it.phase), 1.0)
