@@ -294,10 +294,14 @@ public partial class Game
                 ? $"{UiText.AgeName(era)} Age. KEY-7 Industrial Revolution ends the match."
                 : _session.Mode == ChapterMode.Industry
                     ? $"Industry mode · {UiText.AgeName(era)} Age. KEY-8 Electrification ends the match, or a civilization that holds the world for five years."
-                    : UiText.AgeName(era);
+                    : _session.Mode == ChapterMode.Modern
+                        ? $"Modern mode · {UiText.AgeName(era)} Age. KEY-9 Digital Revolution ends this chapter."
+                        : UiText.AgeName(era);
         int done = frame.CivBreadthDone[civ], needed = Math.Max(1, (int)frame.CivBreadthNeeded[civ]);
         UiKit.SetText(_ageCountLabel!, $"{Math.Min(done, needed)}/{needed}");
-        _ageCountLabel!.TooltipText = $"Only completed regular {UiText.AgeName(era)} Age projects add to the next-age count. Required older-age projects unlock the route but don't add to this count. Projects in progress don't count yet.";
+        _ageCountLabel!.TooltipText = _session.Mode == ChapterMode.Modern
+            ? $"Completed {Math.Min(done, needed)} of {needed} Modern projects toward KEY-9. Apex preparation: {frame.Modern.ApexPreparationDone}/{ModernFrame.ApexPreparationTotal} documented E8 preparation rows completed."
+            : $"Only completed regular {UiText.AgeName(era)} Age projects add to the next-age count. Required older-age projects unlock the route but don't add to this count. Projects in progress don't count yet.";
         _ageBar!.SetValue(Math.Min(1.0f, done / (float)needed), false);
         UiKit.SetText(_yearLabel!, YearText(frame));
         UpdateDominionAlerts(frame);
