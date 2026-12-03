@@ -141,7 +141,8 @@ projects:
     status: draft
     requires: [LRN-10, COM-14]
     effects:
-      - {kind: rule, text: "Secondary and tertiary education for the masses: Commons Insight ×1.5; specialist roles fill instantly. *KEY-9 prerequisite.*"}
+      - {kind: mod, stat: mass_education_commons_insight, op: mult, value: 1.5, note: "secondary and tertiary education raises Commons Insight"}
+      - {kind: rule, text: "Secondary and tertiary education for the masses: Commons Insight ×1.5; specialist vacancies fill without the four-adult generalist reserve. *KEY-9 prerequisite.*"}
   - id: LRN-12
     name: "R&D Laboratories"
     era: 8

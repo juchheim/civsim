@@ -411,6 +411,7 @@ public sealed partial class LivingEconomyModel
     {
         if (s.Civic is not { } c || !CohesionLive(s)) return Fix64.Zero;
         int civ = s.Civilization;
+        bool massEducation = ModernChain && Done(civ, "LRN-11");
         int priests = Done(civ, "BEL-06") ? c.Temples : 0;
         int scribes = 0;
         if (Done(civ, "COM-05"))
@@ -469,7 +470,7 @@ public sealed partial class LivingEconomyModel
         for (int i = 0; i < residents.Count && (havePriests < priests || haveScribes < scribes || haveAdministrators < administrators || haveGovernors < governors || haveSoldiers < soldiers || haveMissionaries < missionaries || haveScholars < scholars || haveMonks < monks || havePhysicians < physicians || haveAttendants < attendants || haveMasterMasons < masterMasons || haveEngineers < engineers || haveOperators < operators || haveResearchers < researchers || haveOperatives < operatives || haveBrokers < brokers || haveBotanists < botanists || haveTeachers < teachers); i++)
         {
             // Keep at least four other working adults at home.
-            if (havePriests + haveScribes + haveAdministrators + haveGovernors + haveSoldiers + haveMissionaries + haveScholars + haveMonks + havePhysicians + haveAttendants + haveMasterMasons + haveEngineers + haveOperators + haveResearchers + haveOperatives + haveBrokers + haveBotanists + haveTeachers + 4 >= adults) break;
+            if (!massEducation && havePriests + haveScribes + haveAdministrators + haveGovernors + haveSoldiers + haveMissionaries + haveScholars + haveMonks + havePhysicians + haveAttendants + haveMasterMasons + haveEngineers + haveOperators + haveResearchers + haveOperatives + haveBrokers + haveBotanists + haveTeachers + 4 >= adults) break;
             FigureState f = residents[i];
             if (f.Role != Role.None || f.Age is < 14 or >= 60 || f.Camp >= 0 || f.Id == s.FireKeeperId) continue;
             if (havePriests < priests) { f.Role = Role.Priest; havePriests++; }
