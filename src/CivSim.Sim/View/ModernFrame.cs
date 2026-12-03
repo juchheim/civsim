@@ -12,5 +12,9 @@ public sealed class ModernFrame
     public int ClimateStressPercent;
     /// <summary>Viewer's population-weighted share with any grid coverage, 0–100 percent.</summary>
     public int GridCoveragePercent;
+    /// <summary>Total crude-oil stock in the viewer's settlements, rounded to litres.</summary>
+    public int CrudeOilLitres;
+    /// <summary>Total refined-fuel stock in the viewer's settlements, rounded to litres.</summary>
+    public int RefinedFuelLitres;
     public const int ApexPreparationTotal = 14;
 }

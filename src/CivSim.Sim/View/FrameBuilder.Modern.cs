@@ -20,15 +20,20 @@ public sealed partial class FrameBuilder
         modern.ClimateActive = false;
         modern.ClimateStressPercent = 0;
         modern.GridCoveragePercent = 0;
+        modern.CrudeOilLitres = 0;
+        modern.RefinedFuelLitres = 0;
         if (!modern.Active || _viewer < 0) return;
 
         ResearchSystem research = match.Research;
         modern.ClimateActive = _economy.ModernClimateActive;
         modern.ClimateStressPercent = (_economy.ModernClimateStress * Fix64.FromInt(100)).RoundToInt();
         Fix64 population = Fix64.Zero, coveredPopulation = Fix64.Zero;
+        Fix64 crude = Fix64.Zero, refinedFuel = Fix64.Zero;
         for (int settlement = 0; settlement < _economy.SettlementCount; settlement++)
         {
             if (_economy.SettlementLite(settlement).Civilization != _viewer) continue;
+            crude += _economy.CrudeOilLitres(settlement);
+            refinedFuel += _economy.RefinedFuelLitres(settlement);
             int residents = _economy.Population(settlement);
             if (residents <= 0) continue;
             population += Fix64.FromInt(residents);
@@ -36,6 +41,8 @@ public sealed partial class FrameBuilder
         }
         if (population > Fix64.Zero)
             modern.GridCoveragePercent = (coveredPopulation * Fix64.FromInt(100) / population).RoundToInt();
+        modern.CrudeOilLitres = crude.RoundToInt();
+        modern.RefinedFuelLitres = refinedFuel.RoundToInt();
 
         foreach (string id in ApexPreparationRows)
         {
