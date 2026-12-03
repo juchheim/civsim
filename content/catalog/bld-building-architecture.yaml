@@ -209,6 +209,7 @@ projects:
     requires: [BLD-14, MET-15, NRG-09, TRD-12]
     effects:
       - {kind: rule, text: "Elevators and steel: city density cap ×3 (more people per tile, so more pop per claimed tile)."}
+      - {kind: cap, cap: housing, mult: 2.0, take: 0.7, note: "doc 09 §5 E8 housing-cap target 2.0^0.7"}
   - id: BLD-16
     name: "Green & Smart Buildings"
     era: 9

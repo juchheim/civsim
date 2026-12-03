@@ -177,6 +177,7 @@ projects:
     requires: [TRN-12, NRG-10]
     effects:
       - {kind: rule, text: "▸ Haul/Travel: Motor. Door-to-door logistics; suburbs."}
+      - {kind: cap, cap: housing, mult: 1.10, note: "doc 09 §5 E8 housing-cap target"}
   - id: TRN-14
     name: Highways
     era: 8

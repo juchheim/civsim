@@ -163,6 +163,7 @@ projects:
     requires: [TER-12, TRN-13]
     effects:
       - {kind: rule, text: "Cities sprawl into suburbs: city claim radius +3."}
+      - {kind: cap, cap: housing, mult: 1.3, take: 0.6, note: "doc 09 §5 E8 housing-cap target 1.3^0.6"}
   - id: TER-14
     name: Self-Determination
     era: 8
