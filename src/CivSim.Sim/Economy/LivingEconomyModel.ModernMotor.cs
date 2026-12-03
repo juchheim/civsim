@@ -13,6 +13,10 @@ public sealed partial class LivingEconomyModel
     /// <summary>One litre powers four work-seasons of mechanized field work; provisional until the E8 balance pass.</summary>
     private static readonly Fix64 ModernTractorFuelPerWork = Fix64.FromRatio(1, 4);
 
+    /// <summary>WOD-13's chainsaw doubles chop output over the WOD-08 crosscut rate (docs/MVP/42 §5.2).</summary>
+    private Fix64 ModernChainsawChopMultiplier(int civilization)
+        => ModernChain && Done(civilization, "WOD-13") ? Fix64.FromInt(2) : Fix64.One;
+
     private bool ModernTrucksRunning(SettlementState s) => ModernChain && Done(s.Civilization, "TRN-13") && !RailRunning(s);
 
     private bool ModernTractorsRunning(SettlementState s)

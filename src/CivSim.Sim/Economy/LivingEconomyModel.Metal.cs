@@ -464,7 +464,7 @@ public sealed partial class LivingEconomyModel
         Fix64 rate = BaseRate("chop", Fix64.FromInt(3)) * ChopRungMult(f.Civilization, rung) * KitQuality(f);
         // The WOD-08 saw rides on a T12 kit only: chop x1.4 against the T12 iron axe (docs/MVP/26 §2.2).
         if (f.Kit == 12 && Done(f.Civilization, "WOD-08") && Done(f.Civilization, "MET-10")) rate *= SawChopMult;
-        return rate;
+        return rate * ModernChainsawChopMultiplier(f.Civilization);
     }
 
     private static readonly Fix64 SawChopMult = Fix64.FromRatio(14, 10);

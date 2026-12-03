@@ -6260,11 +6260,15 @@ public sealed partial class LivingEconomyModel : ISimModel
         int huntPartySize = int.MaxValue, Fix64 toolWork = default)
     {
         Fix64 baseRate = ActionBaseRate(baseAction, fallback);
+        Fix64 rate;
         if (toolWork > Fix64.Zero)
-            return BlendedActionRate(settlement, baseRate, methodAction, huntPartySize, toolWork);
-
-        int bestRung = BestActionRung(settlement, methodAction, huntPartySize);
-        return MethodRateAtRung(settlement, baseRate, methodAction, huntPartySize, bestRung, Fix64.Zero);
+            rate = BlendedActionRate(settlement, baseRate, methodAction, huntPartySize, toolWork);
+        else
+        {
+            int bestRung = BestActionRung(settlement, methodAction, huntPartySize);
+            rate = MethodRateAtRung(settlement, baseRate, methodAction, huntPartySize, bestRung, Fix64.Zero);
+        }
+        return methodAction == "chop" ? rate * ModernChainsawChopMultiplier(settlement.Civilization) : rate;
     }
 
     private Fix64 ActionBaseRate(string baseAction, Fix64 fallback)
