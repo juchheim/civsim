@@ -8,7 +8,7 @@ using CivSim.Sim.World;
 namespace CivSim.Sim.Economy;
 
 /// <summary>
-/// The first Modern grid slice (docs/MVP/42 §5.1; WP-E8-5). The capital's staffed coal stations feed connected towns through one shared capacity pool.
+/// The first Modern grid slice (docs/MVP/42 §5.1; WP-E8-5). Staffed coal/oil stations and hydro dams feed connected towns through one shared capacity pool.
 /// Capacity, fuel and line losses are conserved; short supply is rationed proportionally across connected population. The station input reuses the Industry
 /// Watt engine's provisional 30 units per 10 L until an integrated E8 fit is available. Grid state runs only in Modern and has its own snapshot tail.
 /// </summary>
@@ -52,7 +52,9 @@ public sealed partial class LivingEconomyModel
     }
 
     private int ModernOperatorsWanted(SettlementState s)
-        => ModernChain && Done(s.Civilization, "NRG-09") ? PowerStationCount(s) + HydroDamCount(s) : 0;
+        => ModernChain && Done(s.Civilization, "NRG-09")
+            ? PowerStationCount(s) + HydroDamCount(s) + OilWellCount(s) + RefineryCount(s)
+            : 0;
 
     private bool GridLineCut(SettlementState s)
     {
@@ -106,7 +108,7 @@ public sealed partial class LivingEconomyModel
     }
 
     /// <summary>
-    /// Called once at season end, after production and staffing. It prepares power for the coming season and burns its coal from the capital's one fuel stock.
+    /// Called once at season end, after production and staffing. It prepares power for the coming season and burns coal, then refined fuel, from the capital's stocks.
     /// A new station is staffed this season and starts contributing to the next; loading the saved coverage makes mid-season replays deterministic.
     /// </summary>
     private void PrepareModernGrid()
@@ -119,6 +121,7 @@ public sealed partial class LivingEconomyModel
         }
 
         int coalSlot = DiscoverySlot(DiscoveryGood.Coal);
+        int fuelSlot = ModernSlot(ModernGood.Fuel);
         for (int civ = 0; civ < CivilizationCount; civ++)
         {
             int capital = CapitalOf(civ);
@@ -126,8 +129,7 @@ public sealed partial class LivingEconomyModel
             SettlementState source = _settlements[capital];
             if (!Done(civ, "NRG-09")) continue;
 
-            Fix64 fullFuel = Fix64.Zero;
-            Fix64 fullCoalCapacity = Fix64.Zero;
+            Fix64 stationFuelCapacity = Fix64.Zero;
             Fix64 hydroCapacity = Fix64.Zero;
             var connected = new List<(SettlementState Settlement, Fix64 Demand)>(_settlements.Count);
             Fix64 lineEfficiency = Fix64.One - (Done(civ, "CER-13") ? ModernGridInsulatedLoss : ModernGridLineLoss);
@@ -138,8 +140,7 @@ public sealed partial class LivingEconomyModel
                 int operators = OperatorsHeld(destination);
                 int localStations = Math.Min(PowerStationCount(destination), operators);
                 int localDams = Math.Min(HydroDamCount(destination), Math.Max(0, operators - localStations));
-                fullFuel += ModernStationCoalPerSeason * Fix64.FromInt(localStations);
-                fullCoalCapacity += ModernStationPowerUnits * Fix64.FromInt(localStations);
+                stationFuelCapacity += ModernStationCoalPerSeason * Fix64.FromInt(localStations);
                 hydroCapacity += ModernHydroDamPowerUnits * Fix64.FromInt(localDams);
                 Fix64 localDemand = Fix64.FromInt(Population(destination.Id)) * ModernGridUnitsPerResident;
                 Fix64 sourceDemand = destination.Id == capital ? localDemand : localDemand / lineEfficiency;
@@ -148,21 +149,27 @@ public sealed partial class LivingEconomyModel
                 connected.Add((destination, localDemand));
             }
 
-            Fix64 fuelAvailable = fullFuel <= Fix64.Zero ? Fix64.Zero : Fix64.Min(fullFuel, Stock(source, coalSlot));
+            Fix64 coalFuelAvailable = Fix64.Min(stationFuelCapacity, Stock(source, coalSlot));
+            Fix64 refinedFuelAvailable = Fix64.Min(Fix64.Max(Fix64.Zero, stationFuelCapacity - coalFuelAvailable), Stock(source, fuelSlot));
             Fix64 outputFactor = Done(civ, "NRG-17") ? ModernEmissionControlOutput : Fix64.One;
-            Fix64 fullCoalOutput = fullCoalCapacity * outputFactor;
-            Fix64 coalCapacity = fullFuel <= Fix64.Zero ? Fix64.Zero : fullCoalOutput * fuelAvailable / fullFuel;
-            Fix64 capacity = hydroCapacity + coalCapacity;
+            Fix64 outputPerFuel = ModernStationPowerUnits / ModernStationCoalPerSeason * outputFactor;
+            Fix64 coalCapacity = coalFuelAvailable * outputPerFuel;
+            Fix64 refinedFuelCapacity = refinedFuelAvailable * outputPerFuel;
+            Fix64 fossilCapacity = coalCapacity + refinedFuelCapacity;
+            Fix64 capacity = hydroCapacity + fossilCapacity;
             if (demandAtCapital <= Fix64.Zero || capacity <= Fix64.Zero) continue;
 
             Fix64 coverage = Fix64.Min(Fix64.One, capacity / demandAtCapital);
             Fix64 sourceUse = coverage * demandAtCapital;
             Fix64 hydroUsed = Fix64.Min(hydroCapacity, sourceUse);
-            Fix64 coalUsed = Fix64.Max(Fix64.Zero, sourceUse - hydroUsed);
-            Fix64 fuelUsed = fullCoalOutput <= Fix64.Zero ? Fix64.Zero :
-                Fix64.Min(fuelAvailable, coalUsed * fullFuel / fullCoalOutput);
-            if (fuelUsed > Fix64.Zero) AddStock(source, coalSlot, -fuelUsed);
-            source.ModernGridFuelUsed = fuelUsed;
+            Fix64 fossilUsed = Fix64.Max(Fix64.Zero, sourceUse - hydroUsed);
+            Fix64 coalUsedOutput = Fix64.Min(coalCapacity, fossilUsed);
+            Fix64 refinedFuelUsedOutput = Fix64.Min(refinedFuelCapacity, Fix64.Max(Fix64.Zero, fossilUsed - coalUsedOutput));
+            Fix64 coalUsed = outputPerFuel <= Fix64.Zero ? Fix64.Zero : Fix64.Min(coalFuelAvailable, coalUsedOutput / outputPerFuel);
+            Fix64 refinedFuelUsed = outputPerFuel <= Fix64.Zero ? Fix64.Zero : Fix64.Min(refinedFuelAvailable, refinedFuelUsedOutput / outputPerFuel);
+            if (coalUsed > Fix64.Zero) AddStock(source, coalSlot, -coalUsed);
+            if (refinedFuelUsed > Fix64.Zero) AddStock(source, fuelSlot, -refinedFuelUsed);
+            source.ModernGridFuelUsed = coalUsed + refinedFuelUsed;
             foreach ((SettlementState destination, _) in connected) destination.ModernGridCoverage = coverage;
         }
     }

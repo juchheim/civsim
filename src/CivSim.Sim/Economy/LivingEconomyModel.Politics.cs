@@ -424,6 +424,7 @@ public sealed partial class LivingEconomyModel
         if (s.FiefGoods is { } bows) Array.Clear(bows);
         if (s.DiscoveryGoods is { } discovery) Array.Clear(discovery);
         if (s.IndustryGoods is { } industry) Array.Clear(industry);
+        if (s.ModernGoods is { } modern) Array.Clear(modern);
         s.EngineUnits = Fix64.Zero;
         s.EnginePumping = false;
         if (s.Metal is { } metal)

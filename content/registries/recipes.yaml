@@ -90,3 +90,5 @@ recipes:
   - {id: make_cable, name: Make submarine cable, unlocked_by: [COM-19], inputs: {G-COPPER: 1, G-TAR: 0.5, G-WROUGHT: 0.5}, outputs: {G-CABLE: 1}, labor: 1.0, order: 94, practice: craft}
   - {id: make_microscope, name: Make a microscope, unlocked_by: [CER-12], inputs: {G-PLATEGLASS: 0.5, G-PARTS: 1, G-BRONZE: 0.2}, outputs: {G-MICROSCOPE: 1}, labor: 2, order: 95, practice: craft}
   - {id: make_rifle, name: Make a rifle, unlocked_by: [WAR-14], structure: [forge], inputs: {G-STEEL: 0.4, G-WOOD: 0.5, G-PARTS: 0.2}, outputs: {G-RIFLE: 1}, labor: 0.8, order: 96, practice: craft, note: "powder, cap and shot folded into the weapon (docs/MVP/41 §5.7)"}
+  # E8 oil chain (docs/MVP/42 §5.2); provisional throughput, with finite crude input and staffed refinery gating.
+  - {id: refine_crude, name: Refine crude oil, unlocked_by: [MIN-13], structure: [refinery], inputs: {G-CRUDE: 1}, outputs: {G-FUEL: 0.8}, labor: 0.5, order: 97, practice: craft, note: "1.25 L crude per litre of refined fuel; provisional WP-E8-6 rate"}

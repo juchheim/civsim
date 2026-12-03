@@ -67,6 +67,8 @@ public enum BuildWhy : byte
     NeedsSteelPlate, PortNotNeeded,
     // Modern grid (appended).
     GridCapacityMet, GridLineNotNeeded, GridStationSite, GridNeedsConnection,
+    // Modern oil (appended).
+    NeedsModernFuel, NeedsOilEvidence, OilWellNotNeeded, NeedsOilWell, RefineryNotNeeded,
 }
 
 /// <summary>The first rule that stops a structure, with its number (people needed, tiles, routes) and the project that would lift it.</summary>
@@ -510,7 +512,7 @@ public sealed partial class LivingEconomyModel
                 if (!(gate = Size(80)).Open) return gate;
                 if (!Done(civ, "NRG-09")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "NRG-09");
                 if (CapitalOf(civ) != s.Id) return Stop(BuildCause.Site, BuildWhy.GridStationSite);
-                if (!CoalObtainable(s)) return Stop(BuildCause.Requires, BuildWhy.NeedsCoal);
+                if (!ModernPowerFuelObtainable(s)) return Stop(BuildCause.Requires, BuildWhy.NeedsModernFuel);
                 if (includeAppetite && !ModernPowerStationWanted(civ)) return Stop(BuildCause.NotNeeded, BuildWhy.GridCapacityMet);
                 return BuildGate.Pass;
             }
@@ -538,6 +540,30 @@ public sealed partial class LivingEconomyModel
                 if (!ModernGridConnected(s) && ModernPowerSourceCount(civ) > 0)
                     return Stop(BuildCause.Requires, BuildWhy.GridNeedsConnection);
                 if (includeAppetite && !ModernHydroDamWanted(civ)) return Stop(BuildCause.NotNeeded, BuildWhy.GridCapacityMet);
+                return BuildGate.Pass;
+            }
+            case IronStructure.OilWell:
+            {
+                if (!ModernChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
+                if (!(gate = Built()).Open) return gate;
+                if (!(gate = Town()).Open) return gate;
+                if (!(gate = Size(80)).Open) return gate;
+                if (!Done(civ, "MIN-13")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "MIN-13");
+                if (CivWorksCount(civ, kind) >= MaxModernOilWells) return Stop(BuildCause.Cap, BuildWhy.AtLimit, MaxModernOilWells);
+                if (!ModernOilDepositInReach(s)) return Stop(BuildCause.Site, BuildWhy.NeedsOilEvidence);
+                if (includeAppetite && !ModernOilWellWanted(s)) return Stop(BuildCause.NotNeeded, BuildWhy.OilWellNotNeeded);
+                return BuildGate.Pass;
+            }
+            case IronStructure.Refinery:
+            {
+                if (!ModernChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
+                if (!(gate = Built()).Open) return gate;
+                if (!(gate = Town()).Open) return gate;
+                if (!(gate = Size(80)).Open) return gate;
+                if (!Done(civ, "MIN-13")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "MIN-13");
+                if (OilWellCount(s) == 0) return Stop(BuildCause.Requires, BuildWhy.NeedsOilWell);
+                if (CivWorksCount(civ, kind) >= MaxModernRefineries) return Stop(BuildCause.Cap, BuildWhy.AtLimit, MaxModernRefineries);
+                if (includeAppetite && !ModernRefineryWanted(s)) return Stop(BuildCause.NotNeeded, BuildWhy.RefineryNotNeeded);
                 return BuildGate.Pass;
             }
             case IronStructure.PuddlingMill:

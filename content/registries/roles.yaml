@@ -40,4 +40,4 @@ roles:
   - {id: teacher, name: Teacher, insight: 1, unlocked_by: LRN-10, staffing: "1 per school and 2 per polytechnic institute; a school with no teacher has no effect"}
   - {id: inspector, name: Factory inspector, insight: 0, unlocked_by: GOV-16, staffing: "1 per factory district; the cap on coverage applies only where an inspector is staffed"}
   # E8 Modern additions (docs/MVP/42 §5); staffing remains inactive with draft content.
-  - {id: operator, name: Operator, insight: 0, unlocked_by: NRG-09, staffing: "1 per staffed power station or reactor"}
+  - {id: operator, name: Operator, insight: 0, unlocked_by: NRG-09, staffing: "1 per staffed power station, hydro dam, oil well or refinery; reactor staffing uses this role"}

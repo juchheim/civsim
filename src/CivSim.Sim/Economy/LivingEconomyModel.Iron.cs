@@ -86,7 +86,7 @@ public sealed partial class LivingEconomyModel
     }
 
     /// <summary>Slots the planner tracks: the E3 and Bronze goods, plus the Iron goods in the Iron chapter.</summary>
-    private int PlanSlots => SlotCount + (_ironChain ? (int)IronGood.Count : 0) + (_fiefChain ? (int)FiefGood.Count + (int)BowGood.Count + (int)DiscoveryGood.Count : 0) + (_industryChain ? (int)IndustryGood.Count : 0);
+    private int PlanSlots => SlotCount + (_ironChain ? (int)IronGood.Count : 0) + (_fiefChain ? (int)FiefGood.Count + (int)BowGood.Count + (int)DiscoveryGood.Count : 0) + (_industryChain ? (int)IndustryGood.Count : 0) + (ModernChain ? (int)ModernGood.Count : 0);
 
     /// <summary>
     /// True when the match plays the Iron chapter (<c>MatchModel</c> sets it from the chapter rules). Off, the Iron recipes cannot run, no Iron
@@ -1401,6 +1401,8 @@ public sealed partial class LivingEconomyModel
 
     private int SnapshotIronStructureCount => ModernChain && FiefSnapshotVersionForRestore == ModernGridSnapshotVersion
         ? (int)IronStructure.HydroelectricDam
+        : ModernChain && FiefSnapshotVersionForRestore == 52
+            ? (int)IronStructure.OilWell
         : IndustryChain ? (int)IronStructure.Count : DiscoveryChain ? (int)IronStructure.WattEngine : FiefChain ? (int)IronStructure.AtmosphericEngine : IronStructuresBeforeFief;
 
     private static void HashLaterIronKinds(ref StateHasher hash, int[]? works, int kindCount)
@@ -1455,7 +1457,7 @@ public sealed partial class LivingEconomyModel
             writer.Write(m.IronBuildKind);
             writer.Write(m.IronBuildProgress.Raw);
             writer.Write(m.IronSoldiersSupplied);
-            for (int k = 0; k < structureCount; k++) writer.Write(m.IronWorks is { } w ? w[k] : 0);
+            for (int k = 0; k < structureCount; k++) writer.Write(m.IronWorks is { } w && k < w.Length ? w[k] : 0);
             writer.Write(m.IronTerraces?.Count ?? 0);
             if (m.IronTerraces is not null) foreach (int tile in m.IronTerraces) writer.Write(tile);
             writer.Write(m.IronFacing?.Count ?? 0);
@@ -2610,6 +2612,8 @@ public sealed partial class LivingEconomyModel
         PowerStation, GridLine,
         // Modern clean grid sources (appended after the first Modern snapshot; WP-E8-5).
         HydroelectricDam,
+        // Oil extraction and refining (docs/MVP/42 §5.2, WP-E8-6).
+        OilWell, Refinery,
         Count
     }
 
@@ -2726,6 +2730,9 @@ public sealed partial class LivingEconomyModel
         new("grid_line", "NRG-09", 0, 0, 0, 0, 0, Infrastructure: true),
         // A staffed river dam supplies the shared grid without fuel (docs/MVP/42 §5.1; output provisional).
         new("hydroelectric_dam", "NRG-11", 100, 60, 0, 0, 0, Stone: true, Steel: 8),
+        // An oil well taps a finite, seep-signaled field; the refinery's recipe turns crude into fuel (docs/MVP/42 §5.2; yields provisional).
+        new("oil_well", "MIN-13", 35, 0, 0, 8, 0, Steel: 4),
+        new("refinery", "MIN-13", 60, 20, 0, 0, 0, Stone: true, Steel: 12),
     };
 
     /// <summary>
@@ -2754,7 +2761,8 @@ public sealed partial class LivingEconomyModel
     /// <summary>Crop output of a terraced hillside plot, in the same unit as a tile's field yield (provisional; a flat tile yields 0.6 to 3.0 by biome).</summary>
     private static readonly Fix64 TerraceYield = Fix64.FromInt(2);
 
-    private int IronWorksCount(SettlementState s, IronStructure kind) => s.Metal?.IronWorks is { } w ? w[(int)kind] : 0;
+    private int IronWorksCount(SettlementState s, IronStructure kind)
+        => s.Metal?.IronWorks is { } w && (uint)kind < (uint)w.Length ? w[(int)kind] : 0;
 
     private int IronTerraceCount(SettlementState s) => s.Metal?.IronTerraces?.Count ?? 0;
 
@@ -2793,6 +2801,8 @@ public sealed partial class LivingEconomyModel
             IronStructure.PowerStation => ModernChain && CapitalOf(s.Civilization) == s.Id && IronWorksCount(s, kind) < MaxModernPowerStations,
             IronStructure.GridLine => ModernChain && IronWorksCount(s, kind) == 0 && s.Id != CapitalOf(s.Civilization),
             IronStructure.HydroelectricDam => ModernChain && IronWorksCount(s, kind) == 0 && CivWorksCount(s.Civilization, kind) < MaxModernHydroDams,
+            IronStructure.OilWell => ModernChain && IronWorksCount(s, kind) == 0 && CivWorksCount(s.Civilization, kind) < MaxModernOilWells,
+            IronStructure.Refinery => ModernChain && OilWellCount(s) > 0 && IronWorksCount(s, kind) == 0 && CivWorksCount(s.Civilization, kind) < MaxModernRefineries,
             IronStructure.Terrace => NextTerraceTile(s) >= 0,
             IronStructure.WindlassWell => IronWorksCount(s, kind) < 2,
             IronStructure.Gatehouse => IronWorksCount(s, kind) == 0 && HasStoneWalls(s),
@@ -3140,7 +3150,12 @@ public sealed partial class LivingEconomyModel
     {
         if (kind == IronStructure.HydroelectricDam) _modernDamRiverComponents = null;
         if (kind == IronStructure.FrontierWall) (m.IronFacing ??= new List<int>()).Add(NextFrontierFacing(s)); // before the count rises: the facing is the civ this segment answers
-        (m.IronWorks ??= new int[(int)IronStructure.Count])[(int)kind]++;
+        if (m.IronWorks is not { } works || works.Length < (int)IronStructure.Count)
+        {
+            Array.Resize(ref m.IronWorks, (int)IronStructure.Count);
+            works = m.IronWorks!;
+        }
+        works[(int)kind]++;
         PayConcrete(s, kind);
         PayRails(s, kind);
         PayCable(s, kind);

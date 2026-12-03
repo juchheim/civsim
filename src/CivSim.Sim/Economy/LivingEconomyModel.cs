@@ -220,7 +220,8 @@ public sealed partial class LivingEconomyModel : ISimModel
     public const int IronSnapshotVersion = 31;
     private const int FiefSnapshotVersion = 50;
     private const int ModernGridSnapshotVersion = 51;
-    private const int ModernSnapshotVersion = 52;
+    private const int ModernClimateSnapshotVersion = 52;
+    private const int ModernSnapshotVersion = 53;
     internal int FiefSnapshotVersionForRestore { get; private set; } = FiefSnapshotVersion;
     private bool _fiefCraftNeedsMigration;
     private bool _toolWorkTailPresent;
@@ -385,9 +386,11 @@ public sealed partial class LivingEconomyModel : ISimModel
         public Fix64[]? DiscoveryGoods;
         /// <summary>Industry chapter's rails, dynamite and cement (docs/MVP/41 §5.1); null until one is stocked, and never set outside an Industry match.</summary>
         public Fix64[]? IndustryGoods;
+        /// <summary>Modern crude oil and refined fuel (docs/MVP/42 §5.2); null until one is stocked, and never set outside a Modern match.</summary>
+        public Fix64[]? ModernGoods;
         /// <summary>Modern grid coverage last prepared for the next season; absent from all non-Modern hashes and snapshots.</summary>
         public Fix64 ModernGridCoverage;
-        /// <summary>Coal consumed by this settlement's power stations while preparing the current grid allocation.</summary>
+        /// <summary>Coal and refined fuel consumed by this settlement's power stations while preparing the current grid allocation.</summary>
         public Fix64 ModernGridFuelUsed;
         /// <summary>Power units this town's atmospheric engines delivered to the shared ledger in the latest season, after pumping (docs/MVP/38 §5.1); zero outside Discovery.</summary>
         public Fix64 EngineUnits;
@@ -7202,6 +7205,7 @@ public sealed partial class LivingEconomyModel : ISimModel
         HashBuildFocus(ref hash);
         HashModernGrid(ref hash);
         HashModernClimate(ref hash);
+        HashModernOilGoods(ref hash);
         return hash.Finish();
     }
 
@@ -7311,6 +7315,7 @@ public sealed partial class LivingEconomyModel : ISimModel
         }
         WriteModernGrid(writer);
         WriteModernClimate(writer);
+        WriteModernOilGoods(writer);
     }
 
     public void ReadSnapshot(BinaryReader reader)
@@ -7325,7 +7330,7 @@ public sealed partial class LivingEconomyModel : ISimModel
     {
         int magic = reader.ReadInt32();
         int version = reader.ReadInt32();
-        if (magic != 0x45434F4E || (FiefChain ? version != ModernSnapshotVersion && version != ModernGridSnapshotVersion && version != FiefSnapshotVersion && version != 49 && version != 48 && version != 47 && version != 46 && version != 45 && version != 44 && version != 43 && version != 42 && version != 41 && version != 40 : version != SnapshotVersion && version != IronSnapshotVersion)) // a Bronze economy may read an Iron save's Bronze prefix (tested); MatchModel rejects the cross-mode save
+        if (magic != 0x45434F4E || (FiefChain ? version != ModernSnapshotVersion && version != 52 && version != ModernGridSnapshotVersion && version != FiefSnapshotVersion && version != 49 && version != 48 && version != 47 && version != 46 && version != 45 && version != 44 && version != 43 && version != 42 && version != 41 && version != 40 : version != SnapshotVersion && version != IronSnapshotVersion)) // a Bronze economy may read an Iron save's Bronze prefix (tested); MatchModel rejects the cross-mode save
             throw new InvalidDataException("Unsupported living-economy snapshot.");
         if (FiefChain) FiefSnapshotVersionForRestore = version;
         _toolWorkTailPresent = FiefChain ? version >= 49 : IronChain && version >= IronSnapshotVersion;
@@ -7493,12 +7498,13 @@ public sealed partial class LivingEconomyModel : ISimModel
             }
         }
         if (ModernChain && version >= ModernGridSnapshotVersion) ReadModernGrid(reader);
-        if (ModernChain && version >= ModernSnapshotVersion) ReadModernClimate(reader);
+        if (ModernChain && version >= ModernClimateSnapshotVersion) ReadModernClimate(reader);
+        if (ModernChain && version >= ModernSnapshotVersion) ReadModernOilGoods(reader);
         RefreshBronzeActive();
         RebuildWeirOwnership();
         ValidateSnapshotState();
         ValidateBronze();
-        if (ModernChain && version == ModernGridSnapshotVersion) FiefSnapshotVersionForRestore = ModernSnapshotVersion;
+        if (ModernChain && version < ModernSnapshotVersion) FiefSnapshotVersionForRestore = ModernSnapshotVersion;
     }
 
     private void ValidateSnapshotState()
@@ -7781,6 +7787,7 @@ public sealed partial class LivingEconomyModel : ISimModel
             FiefGoods = source.FiefGoods is null ? null : (Fix64[])source.FiefGoods.Clone(),
             DiscoveryGoods = source.DiscoveryGoods is null ? null : (Fix64[])source.DiscoveryGoods.Clone(),
             IndustryGoods = source.IndustryGoods is null ? null : (Fix64[])source.IndustryGoods.Clone(),
+            ModernGoods = source.ModernGoods is null ? null : (Fix64[])source.ModernGoods.Clone(),
             ModernGridCoverage = source.ModernGridCoverage,
             ModernGridFuelUsed = source.ModernGridFuelUsed,
             EngineUnits = source.EngineUnits,

@@ -567,6 +567,7 @@ public sealed partial class LivingEconomyModel
         if (slot < FiefSlotBase) return IronGoodId((IronGood)(slot - IronSlotBase));
         if (slot < BowSlotBase) return FiefGoodId((FiefGood)(slot - FiefSlotBase));
         if (slot < DiscoverySlotBase) return BowGoodId((BowGood)(slot - BowSlotBase));
+        if (slot >= ModernSlotBase) return ModernGoodId((ModernGood)(slot - ModernSlotBase));
         if (slot >= IndustrySlotBase) return IndustryGoodId((IndustryGood)(slot - IndustrySlotBase));
         return DiscoveryGoodId((DiscoveryGood)(slot - DiscoverySlotBase));
     }

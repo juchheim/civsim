@@ -265,12 +265,16 @@ public sealed partial class LivingEconomyModel
             if (DiscoveryGoodId((DiscoveryGood)g) == goodId) return DiscoverySlot((DiscoveryGood)g);
         for (int g = 0; g < (int)IndustryGood.Count; g++)
             if (IndustryGoodId((IndustryGood)g) == goodId) return IndustrySlot((IndustryGood)g);
+        if (ModernChain)
+            for (int g = 0; g < (int)ModernGood.Count; g++)
+                if (ModernGoodId((ModernGood)g) == goodId) return ModernSlot((ModernGood)g);
         return NoSlot;
     }
 
     private static Fix64 Stock(SettlementState s, int slot)
     {
         if (slot < (int)Good.Count) return s.Stores[slot];
+        if (slot >= ModernSlotBase) return s.ModernGoods is { Length: > 0 } modern ? modern[slot - ModernSlotBase] : Fix64.Zero;
         if (slot >= IndustrySlotBase) return s.IndustryGoods is { Length: > 0 } industry ? industry[slot - IndustrySlotBase] : Fix64.Zero;
         if (slot >= DiscoverySlotBase) return s.DiscoveryGoods is { Length: > 0 } discovery ? discovery[slot - DiscoverySlotBase] : Fix64.Zero;
         if (slot >= BowSlotBase) return s.FiefGoods is { Length: > 0 } bows ? bows[slot - BowSlotBase] : Fix64.Zero;
@@ -287,6 +291,11 @@ public sealed partial class LivingEconomyModel
         {
             if (slot == (int)Good.Wood && amount < Fix64.Zero) RecordLocalWoodUse(s, -amount, "metal");
             s.Stores[slot] = Fix64.Max(Fix64.Zero, s.Stores[slot] + amount);
+        }
+        else if (slot >= ModernSlotBase)
+        {
+            Fix64[] modern = s.ModernGoods ??= new Fix64[(int)ModernGood.Count];
+            modern[slot - ModernSlotBase] = Fix64.Max(Fix64.Zero, modern[slot - ModernSlotBase] + amount);
         }
         else if (slot >= IndustrySlotBase)
         {
@@ -1020,6 +1029,7 @@ public sealed partial class LivingEconomyModel
             if (id == "blast_furnace" && FiefChain && IronWorksCount(s, IronStructure.BlastFurnace) > 0) return true;
             if ((id == "puddling_mill" || id == "bessemer_converter") && IndustryWorksRunning(s, id)) return true;
             if (id == "gasworks" && GasworksCount(s) > 0) return true;
+            if (id == "refinery" && ModernRefineryRunning(s)) return true;
             if (id == "arsenal" && HasArsenal(s)) return true; // the powder mill is retired (docs/MVP/37): a legacy one no longer runs recipes
             if (id == "monastery" && MonasteryStaffed(s)) return true;
             if (id == "print_shop" && FiefChain && IronWorksCount(s, IronStructure.PrintShop) > 0 && RoleHeads(s.Id).Scribes > 0) return true;
@@ -1138,6 +1148,7 @@ public sealed partial class LivingEconomyModel
         PrimaryWants(s, m, plan, pop, needKits);
         if (DiscoveryChain) EngineCoalWants(s, plan);
         if (IndustryChain) IndustryWants(s, plan);
+        if (ModernChain) ModernOilWants(s, plan);
         var primaryTerminalUnscaled = (Fix64[])plan.Terminal.Clone();
         SecondaryWants(s, m, plan, pop);
         // Exports are secondary to equipping the supplier's own people. They still use residual chain capacity and are
@@ -1730,6 +1741,7 @@ public sealed partial class LivingEconomyModel
         if ((m.Access & (SourceArsenic | AccessArsenic)) != 0) potential[MetalSlot(MetalGood.ArsenicalOre)] = Plenty;
         if ((m.Access & (SourceTin | AccessTin)) != 0) potential[MetalSlot(MetalGood.TinOre)] = Plenty;
         if (IronChain && (m.Access & (SourceIron | AccessIron)) != 0) potential[MetalSlot(MetalGood.IronOre)] = Plenty; // own or shared hub supply
+        if (ModernOilCanBeProduced(s)) potential[ModernSlot(ModernGood.Crude)] = Plenty;
         if (blockedOres is not null)
             for (int slot = 0; slot < PlanSlots; slot++)
                 if (blockedOres[slot]) potential[slot] = Stock(s, slot);
@@ -2247,6 +2259,7 @@ public sealed partial class LivingEconomyModel
         MetalState m = s.Metal!;
         int civ = s.Civilization;
         SupplyFromHerds(s, m);
+        if (ModernChain) PumpModernOil(s, plan);
 
         // 1. The metal structure under construction.
         Fix64 spare = Fix64.Zero;

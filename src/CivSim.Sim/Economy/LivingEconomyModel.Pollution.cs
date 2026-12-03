@@ -34,12 +34,13 @@ public sealed partial class LivingEconomyModel
     /// <summary>True once the civilization has its own KEY-7 in an Industry match: from then its works write pollution instead of soot.</summary>
     private bool PollutionOn(int civ) => IndustryChain && Done(civ, "KEY-7");
 
-    /// <summary>The works a town is running that smoke: a powered factory, mills, converters and steam sawmills, fired engines, coke ovens beside coal, and the railway's trains at half.</summary>
+    /// <summary>The works a town is running that smoke: Industry plants and trains, Modern fossil power, and staffed oil wells and refineries.</summary>
     private Fix64 PollutionWorks(SettlementState s)
     {
         int n = (FactoryCoverage(s) > Fix64.Zero ? FactoryCount(s) : 0) + SootWorks(s);
         Fix64 engineWorks = SteamPowerHours(s) > Fix64.Zero ? Fix64.FromInt(EngineCount(s)) : Fix64.Zero;
         if (ModernChain && Done(s.Civilization, "NRG-17")) engineWorks *= Fix64.FromRatio(7, 10);
+        if (ModernChain) n += ModernOilOperators(s) + ModernRefineryOperators(s);
         if (IronWorksCount(s, IronStructure.CokeOven) > 0 && Stock(s, DiscoverySlot(DiscoveryGood.Coal)) > Fix64.Zero) n += IronWorksCount(s, IronStructure.CokeOven);
         if (GasworksCount(s) > 0 && Stock(s, DiscoverySlot(DiscoveryGood.Coal)) > Fix64.Zero) n += GasworksCount(s);
         Fix64 works = Fix64.FromInt(n) + engineWorks;

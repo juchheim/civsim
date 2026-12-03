@@ -37,7 +37,8 @@ public readonly record struct WorldEconomyTile(
     bool Lake = false,
     bool Coast = false,
     bool WildGrainStand = false,
-    byte Elevation = 0)
+    byte Elevation = 0,
+    SurfaceEvidence SurfaceClue = SurfaceEvidence.None)
 {
     /// <summary>The extra two ordinary seasons of fish growth delivered by the Autumn salmon run.</summary>
     public Fix64 SalmonAutumnGrowth => SalmonRun ? FishGrowthPerYear / 2 : Fix64.Zero;
@@ -144,6 +145,8 @@ public sealed class WorldEconomyInput
     public ulong DepositFingerprint { get; }
     /// <summary>The deposit on a tile; <see cref="DepositKind.None"/> where there is none.</summary>
     public WorldDeposit Deposit(int tile) => _deposits[tile];
+    /// <summary>The geology clue on a tile, independent from its economic deposit.</summary>
+    public SurfaceEvidence SurfaceEvidenceAt(int tile) => _tiles[tile].SurfaceClue;
     /// <summary>The ordered per-herd records retained from world generation.</summary>
     public ReadOnlySpan<WorldHerd> Herds => _herds;
     public WorldEconomyTile Tile(int index) => _tiles[index];
@@ -204,7 +207,7 @@ public sealed class WorldEconomyInput
                 source.IsLand ? Fix64.FromInt(3 * (2 + (source.Deposit == DepositKind.Stone ? source.DepositAmount : 0))) : Fix64.Zero,
                 source.Deposit == DepositKind.Clay ? Fix64.FromInt(3 * source.DepositAmount) : Fix64.Zero,
                 source.Deposit == DepositKind.Flint ? Fix64.FromInt(3 * source.DepositAmount) : Fix64.Zero,
-                salmonRun, river, lake, coast, (source.Flags & TileFlags.WildGrain) != 0, source.Elevation);
+                salmonRun, river, lake, coast, (source.Flags & TileFlags.WildGrain) != 0, source.Elevation, source.SurfaceEvidence);
         }
 
         int[] starts = new int[world.Starts.Length];
