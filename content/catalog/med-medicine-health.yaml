@@ -172,6 +172,7 @@ projects:
     status: draft
     requires: [MED-13, SOC-14]
     effects:
+      - {kind: hazard, cause: child, mult: 0.45, note: "mass vaccination brings child mortality near the doc 09 E8 target"}
       - {kind: rule, text: "Child mortality near-modern; population growth spike, then demographic transition."}
   - id: MED-15
     name: "Genomic Medicine & Imaging"
