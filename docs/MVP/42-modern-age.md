@@ -2,6 +2,8 @@
 
 > **Nuclear decision changed by the owner, 2026-11-28.** Nuclear weapons are **usable**, not deterrent only ("otherwise using them as a deterrent is hollow"). The atomic rows are E8 rows, so **E8 builds the whole arsenal** (§5.8a); E9 ([43 §6.5](43-information-age.md), which holds the full rules and numbers) adds only the uplink, Charter and end-rule interactions. D10, §5.8, §5.9, §8.6 Q6, M-T11, WP-E8-11 and the risks below are updated to match. The owner also confirmed doc 42's recommendations for whole-match length, a rival ending your game (by the Apex, and, decided later the same day as [43](43-information-age.md) D12, by Dominion too), building the Dominion victory and allowing sabotage ([43](43-information-age.md), table A1 to A10).
 >
+> **E8 and endgame decisions confirmed by the owner, 2026-12-03.** E8 is Modern and contains Industry; KEY-9 breadth is 22; all five proposed endgame projects are included; GOV-17 puts a public, irreversible Concord/Ascendancy/Renown Charter on the KEY-9 path; the match uses one Apex race; late-project cost doubling stays; soft claim never flips land alone; shared bounded climate stress starts in E8; retirement and elimination are supported; and the Apex ends the match without post-Apex watching. Recorded in §8.6 and §14, and mirrored in [43](43-information-age.md).
+>
 > **Planning draft, 2026-11-28.** The E8 counterpart of [41 — Industry](41-industry-age.md) (approved by the owner, commit `0f10a27`) and [38 — Discovery](38-discovery-age.md): which age comes after Industry, an audit of what exists, the mechanisms and their prices, pacing, gates, work packages, decisions and risks. Because the owner wants the endgame to "sort of begin with decisions made in E8", §8 frames **the endgame as a whole** (E8, E9 and the end of the match) and offers three shapes for it. E9 itself is not designed here. **E8 never changes an E7 rule**; every E8 number is a **draft input to an oracle**, not a fitted value.
 >
 > Audit baseline: worktree `civsim-e6`, branch `codex/e6-discovery` at `0f10a27`. *(verified)* means read from the catalog, registries or source in that tree; *(assumed)* means taken from docs or from doc 41's plan, which is not built yet. Doc 41's approved decisions are treated as settled: E7 Industry, KEY-7 to KEY-8, 55 projects plus KEY-8, breadth 20, about 32 minutes, draft era base 110,000. Sources: [01 §7, §8](01-game-structure.md), [02 §8.3, §13](02-research-structure.md), [03 §4.1](03-research-catalog.md), [04 §2, §8](04-research-paths.md), [05 §13-14](05-simulation-structure.md), [09](09-population-and-health.md), [13](13-contact-and-conflict.md), [14 §3.3, §7](14-ai-opponents.md), [17](17-vertical-slice.md), [22 §3](22-bronze-age.md), [28 §17](28-production-gap.md), [41](41-industry-age.md).
@@ -241,19 +243,19 @@ These are cost and behavior levers that go through existing terms (the diffusion
 - **Elimination:** today nothing defines a human with no settlements left *(assumed)*. Every shape needs a rule: the match ends for the human, standings shown, and the record kept.
 - **End reasons are appended**, never renumbered; the end screen title becomes data per chapter and reason (knock-on 4).
 
-### 8.6 Questions the owner must answer before E9 is designed
-1. **How long should a whole match be?** About three and a half hours to the Apex at today's targets. Is that right, or should E9 be shorter (25) or the early ages faster?
-2. **Can a rival end your game?** Shape 1 says yes for the Apex only; Shape 3 says never.
-3. **Dominion victory: build it or retire it?** It first becomes reachable in E7.
-4. **One finish or several?** Shape 1 (one race) or Shape 2 (three roads).
-5. **The Charter:** accept Concord, Ascendancy and Renown (neutral names, no real-world ideologies), and is the choice irreversible?
-6. **Nuclear weapons:** ~~deterrent only, or a usable weapon~~ **Decided by the owner 2026-11-28: usable** (§5.8a; [43 §6.5](43-information-age.md)).
-7. **Sabotage:** may the human and the AI sabotage uplinks (the catalog says yes), and may bloc partners?
-8. **Retire button and elimination:** accept both rules of §8.5?
-9. **Climate:** a bounded shared climate stress from E8 (recommended), or none until E9?
-10. **After the Apex:** does "Keep watching" continue the world, or is the Apex final?
+### 8.6 Owner decisions (recorded 2026-11-28 and 2026-12-03)
+1. **Whole-match length — confirmed 2026-11-28:** about 3 h 40 min at Standard, with E7 32 minutes, E8 32 minutes and E9 28 minutes ([43 A1](43-information-age.md)).
+2. **Rival finish — confirmed 2026-11-28:** yes. Any civilization can end the match by Dominion or the Apex ([43 A2-A3](43-information-age.md)).
+3. **Dominion victory — confirmed 2026-11-28:** build it, using the established 50% and 2× runner-up test for 5 years ([43 A3](43-information-age.md)).
+4. **Endgame shape — confirmed 2026-12-03:** one Apex race, Shape 1.
+5. **Charter — confirmed 2026-12-03:** Concord, Ascendancy and Renown; public and irreversible; GOV-17 is on the KEY-9 path.
+6. **Nuclear weapons — confirmed 2026-11-28:** usable (§5.8a; [43 §6.5](43-information-age.md)).
+7. **Sabotage — confirmed 2026-11-28:** allowed for the human and AI against rivals, never between pact members; Renown cannot order it ([43 A7](43-information-age.md)).
+8. **Retirement and elimination — confirmed 2026-12-03:** support both rules in §8.5.
+9. **Climate — confirmed 2026-12-03:** shared, bounded climate stress starts in E8; E9 owns the full system.
+10. **After the Apex — confirmed 2026-12-03:** the Apex ends the match; there is no post-Apex "Keep watching" mode.
 
-**Recommendation in plain English:** pick Shape 1. It is the ending the game was designed around, it is the only one where a rival can genuinely beat you without conquering you, it gives the hands-off player one clear thing to watch, and the Charter makes the E8 choice matter without tripling the work. Shape 2 can come later on top of it (the Charters are already its seeds); Shape 3 is the fallback if you never want the AI to end your game.
+**Chosen shape:** Shape 1, the Apex race steered by a Charter. It gives the hands-off player one clear finish to follow while making the E8 commitment matter.
 
 ## 9. Provisional targets (M-xx; none fitted)
 
@@ -281,7 +283,7 @@ Own worktree and branch (`civsim-e8`, `codex/e8-modern`), started only when E7's
 
 | WP | Deliverable | Exit gate | Size | Parallel with |
 |---|---|---|---|---|
-| **WP-E8-0 Scope** | This doc; owner answers §8.6 Q1 to Q5 and D1 to D5 | Answers recorded | S | — |
+| **WP-E8-0 Scope** | This doc; owner answers to §8.6 and D1 to D9 | **Owner decisions recorded 2026-12-03** | S | — |
 | WP-E8-1 Oracles | `e8_research_oracle.py`, `e8_anchors.py` (from E7's live fit), power, climate and combat oracles | `--check` passes; base printed for 30/32/35 | M | 2, 3 |
 | WP-E8-2 Content typing | 65 + KEY-9 typed in place (draft), the five new rows, goods (crude, fuel, aluminium, alloys, plastics, silicon, fertilizer, warhead), structures (enrichment works, power station, grid line, dam, reactor, oil well, refinery, highway, airfield, studio, lab, launch site), roles (researcher, operator), V25, era base and breadth 22, KEY-9 requires GOV-17 (D5) | Strict validation clean; draft inert | L | 1, 3 |
 | WP-E8-3 Audit | `e8-audit`: oil-seep and bauxite reach per start (the E6 coal lesson), river sites for dams, coastal and continental spread for the Apex's ≥ 15-tile uplink spacing | Report; no worldgen change | M | 1, 2 |
@@ -298,7 +300,7 @@ Own worktree and branch (`civsim-e8`, `codex/e8-modern`), started only when E7's
 | WP-E8-13 View, promotion and pacing | `ModernFrame`, cards, Charter Moment; promote all 66 rows together; `modern-match --grant-e8`; base sweep | M-T1 on fit seeds | L | — |
 | WP-E8-14 Large sample and playtest | 80+ matches, held out, owner hand playtest | All gates; owner approval | L | — |
 
-**Order:** WP-E8-4, then 2 and 3 together, then 1, then A → B → the rest; the Charter (WP-E8-10) only after the owner answers §8.6. The endgame's own work (end reasons, retire, elimination, Apex race) belongs to E9's doc, except the end-screen text fix, which should happen now (knock-on 4).
+**Order:** WP-E8-4, then 2 and 3 together, then 1, then A → B → the rest. The approved Charter design proceeds in WP-E8-10. The endgame's own work (end reasons, retire, elimination, Apex race) belongs to E9's doc, except the end-screen text fix, which should happen now (knock-on 4).
 
 ## 12. Acceptance series B8-xx (all proposed)
 
@@ -334,31 +336,31 @@ Own worktree and branch (`civsim-e8`, `codex/e8-modern`), started only when E7's
 
 ## 14. Decisions
 
-| ID | Question | Recommendation (plain English) | Needs the owner? |
+| ID | Question | Decision | Status |
 |---|---|---|---|
-| D1 | Is E8 Modern, `ChapterMode.Modern` containing Industry, the base game once accepted? | Yes. | **Yes** |
-| D2 | How long? | **32 minutes**, the same as E7; the whole-match length is a separate question (§8.6 Q1). | **Yes** |
-| D3 | How many projects for KEY-9? | **22 instead of 18**: a project about every 1.4 minutes, 6 free choices after the Charter, close to E7's rhythm. | **Yes** |
-| D4 | Add the five endgame projects? | **Yes.** E8 does not need them for length; it needs them so the endgame has levers. | **Yes** |
-| D5 | Put the World Charter on the KEY-9 path? | **Yes**, so every civilization commits before E9 (the hands-off player gets the Council's pick). | **Yes** |
-| D6 | Endgame shape | **Shape 1**, the Apex race steered by a Charter (§8.3). | **Yes** |
-| D7 | Late-project doubling (D9) | Keep it (36 of 60 rows); fit the base with it. | Please confirm |
-| D8 | Soft claim | Never flips land by itself; it moves Cohesion and Legacy only. | Please confirm |
-| D9 | Climate stress | Start it in E8, shared and bounded, only from emissions; E9 owns the full system. | Please confirm |
-| D10 | Nuclear weapons | **Decided by the owner 2026-11-28: usable** (was "deterrent only"). E8 builds the arsenal of §5.8a; the sizes and prices to confirm are listed as D13 to D17 in [43 §13.2](43-information-age.md) (strike size, DEF-14 as second strike instead of a ban on war, the price of first use, the human's retaliation order, no missile defense). | Settled; details to confirm in doc 43 |
-| D11 | Rival countdown on KEY-9 | None (as since E5). | No |
-| D12 | Era base | Type **400,000** as the first input (not 1,700,000) and fit it live; expect 320,000 to 525,000. | No |
-| D13 | Bauxite | Give aluminium no hidden gate: either no `[Has: Bauxite]` or a bauxite guarantee, chosen after the audit. | No |
-| D14 | Representation | Simulation 1:1; 1:250 only in the view if needed. | No |
+| D1 | Is E8 Modern, `ChapterMode.Modern` containing Industry, the base game once accepted? | Yes. | **Owner confirmed 2026-12-03** |
+| D2 | How long? | **32 minutes**, the same as E7; the whole-match length is about 3 h 40 min (§8.6 Q1; [43 A1](43-information-age.md)). | **Owner confirmed 2026-11-28** |
+| D3 | How many projects for KEY-9? | **22 instead of 18**: a project about every 1.4 minutes, 6 free choices after the Charter, close to E7's rhythm. | **Owner confirmed 2026-12-03** |
+| D4 | Add the five endgame projects? | **Yes.** E8 does not need them for length; it needs them so the endgame has levers. | **Owner confirmed 2026-12-03** |
+| D5 | Put the World Charter on the KEY-9 path? | **Yes**, with a public, irreversible commitment before E9. | **Owner confirmed 2026-12-03** |
+| D6 | Endgame shape | **Shape 1**, the single Apex race steered by a Charter (§8.3). | **Owner confirmed 2026-12-03** |
+| D7 | Late-project doubling (D9) | Keep it (36 of 60 rows); fit the base with it. | **Owner confirmed 2026-12-03** |
+| D8 | Soft claim | Never flips land by itself; it moves Cohesion and Legacy only. | **Owner confirmed 2026-12-03** |
+| D9 | Climate stress | Start it in E8, shared and bounded, only from emissions; E9 owns the full system. | **Owner confirmed 2026-12-03** |
+| D10 | Nuclear weapons | **Decided by the owner 2026-11-28: usable** (was "deterrent only"). E8 builds the arsenal of §5.8a; E9's remaining nuclear details are listed in [43 §13.2](43-information-age.md). | **Settled; details remain in doc 43** |
+| D11 | Rival countdown on KEY-9 | None (as since E5). | No owner decision needed |
+| D12 | Era base | Type **400,000** as the first input (not 1,700,000) and fit it live; expect 320,000 to 525,000. | No owner decision needed |
+| D13 | Bauxite | Give aluminium no hidden gate: either no `[Has: Bauxite]` or a bauxite guarantee, chosen after the audit. | No owner decision needed |
+| D14 | Representation | Simulation 1:1; 1:250 only in the view if needed. | No owner decision needed |
 
 ## 15. Risks
 
-- **Everything here stands on a plan.** E7 is not built; its fit replaces the 227,000 starting rate, and every E8 number moves with it. Re-anchor after E7 lands.
+- **Pacing is provisional.** The 227,000 KEY-8 Insight rate is a pre-E7 planning estimate. WP-E8-1 must anchor to the measured rate and growth from the integrated E7 build before fitting E8's base.
 - **Growth in E8 is the least certain number in the game.** The transition can slow Insight more than E8's institutions restore; the base range is wide for that reason.
 - **Oil and bauxite could soft-lock the Apex** the way coal nearly locked KEY-7. Audit before typing.
 - **The diplomacy backfill is large** (about 1.0 million). Civilizations that never used diplomacy may stall before KEY-9; watch the Warlord.
 - **Charters can unbalance the AI tournament.** Fit them on the A5 gate, not by feel.
 - **Climate stress is shared,** so one dirty civilization can hurt a clean one; keep the bound tight in E8.
 - **Performance:** grids, motor traffic, air and the largest populations yet; measure the tick budget early, and keep 1:250 ready for the view.
-- **Endgame drift:** if E9 is designed before §8.6 is answered, it will design its own ending. Answer those questions first.
+- **Endgame drift:** the owner decisions are now recorded in §8.6 and [43](43-information-age.md); keep E8 and E9 implementation aligned with that shared contract.
 - **A usable bomb can end a match abruptly and feel unfair** (D10). E8 is where it first appears, so E8 carries the guards: a public test when anyone gets the bomb, an alert when a hostile rival can deliver, a launch you can answer in the same season, one town per strike, radar against bombers, second strike, treaties, and a first-use price so high that the AI strikes first only when it would otherwise be eliminated or lose its capital (M-T11). Build and test the rules with seeded fixtures before the AI may use them; if play still feels unfair, shrink the strike, do not hollow out the deterrent.

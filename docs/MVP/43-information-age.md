@@ -2,7 +2,7 @@
 
 > **Planning draft, 2026-11-28.** The last age and the endgame doc proper; the counterpart of [41 — Industry](41-industry-age.md) and [42 — Modern](42-modern-age.md) (both committed; doc 42 at `3d87808`). It covers the audit, the Information-age systems and their prices, pacing and the length of the whole match, **the Apex** (how KEY-10 is built, raced, sabotaged and won), how a match ends for every player, how E9 pays off the E8 Charter, gates, work packages, decisions and risks, and a whole-arc roadmap (§14). **E9 never changes an E8 rule.** Every number is a **draft input to an oracle**.
 >
-> The owner confirmed on 2026-11-28 that the game has **ten eras, E0 to E9, plus the Apex finish** ([01 §4, §8](01-game-structure.md); `eras.yaml` ids 0 to 9; KEY-10 `enters: 10` = the Apex). E9 is therefore the final age. The ten questions of [42 §8.6](42-modern-age.md) are marked **[A1]** to **[A10]** in the text and listed in the table below. **On 2026-11-28 the owner confirmed A1, A2, A3 and A7, changed A6 (nuclear weapons are usable), and decided D12: a rival's Dominion also ends the match** ("otherwise using them as a deterrent is hollow"). §6.5 gives the nuclear rules that follow from that. A4, A5, A8, A9 and A10 are still working assumptions to confirm.
+> The owner confirmed on 2026-11-28 that the game has **ten eras, E0 to E9, plus the Apex finish** ([01 §4, §8](01-game-structure.md); `eras.yaml` ids 0 to 9; KEY-10 `enters: 10` = the Apex). E9 is therefore the final age. The ten questions of [42 §8.6](42-modern-age.md) are marked **[A1]** to **[A10]** in the text and listed in the table below. **On 2026-11-28 the owner confirmed A1, A2, A3 and A7, changed A6 (nuclear weapons are usable), and decided D12: a rival's Dominion also ends the match** ("otherwise using them as a deterrent is hollow"). On **2026-12-03** the owner confirmed **A4, A5, A8, A9 and A10** as shown below, and approved keeping late-project cost doubling. §6.5 gives the nuclear rules that follow from the earlier ruling.
 >
 > Audit baseline: worktree `civsim-e6` at `3d87808`. *(verified)* = read from catalog, registries or source; *(assumed)* = from docs, plans or older reports. Sources: [01 §6-§8](01-game-structure.md), [02 §8.3](02-research-structure.md), [03 §4.1](03-research-catalog.md), [03c](03c-research-reach.md), [04 §2, §8](04-research-paths.md), [05 §12-§15](05-simulation-structure.md), [07b](07b-territory-findings.md), [08](08-ui-and-world-display.md), [09](09-population-and-health.md), [13](13-contact-and-conflict.md), [14 §3.3, §7](14-ai-opponents.md), [22 §3.3](22-bronze-age.md), [28 §17](28-production-gap.md), [41](41-industry-age.md), [42](42-modern-age.md).
 
@@ -13,13 +13,13 @@
 | **A1** | How long is a whole match? | **Confirmed by the owner 2026-11-28** | **About 3 h 40 min at Standard** to the Apex (§7.3): E7 32, E8 32, E9 28 minutes | — |
 | **A2** | Can a rival end your game? | **Confirmed by the owner 2026-11-28** | **Yes, by the Apex or by Dominion** (owner, D12, 2026-11-28; this replaces the earlier "by the Apex only"). These are the exceptions to D11's "only the human's keystone ends the chapter": either victory by any civilization ends the match for everyone (§8.1, §8.1a). Being eliminated (for example by war or by nuclear strikes) ends the *human's* match, which is defeat, not a rival finish | — |
 | **A3** | Dominion victory: build or retire? | **Confirmed by the owner 2026-11-28** | **Build it** (≥ 50% of habitable land and ≥ 2× the runner-up for 5 years, [01 §7.2](01-game-structure.md)). Doc 41's E7 build must include it (§13.3-4). **Any civilization's Dominion ends the match for everyone** (D12), with the rules of §8.1a | — |
-| **A4** | One finish or several? | Still to confirm | **One race (Shape 1):** the Apex, steered by the Charter | Three roads (Shape 2): §9 gives each Charter its own finish instead |
-| **A5** | The Charter | Still to confirm | **Concord, Ascendancy, Renown**, chosen once at GOV-17 in E8, irreversible, public | Other names, or a Charter that can be changed once at a price |
+| **A4** | One finish or several? | **Confirmed by the owner 2026-12-03** | **One race (Shape 1):** the Apex, steered by the Charter | — |
+| **A5** | The Charter | **Confirmed by the owner 2026-12-03** | **Concord, Ascendancy, Renown**, chosen once at GOV-17 in E8, irreversible, public, and on the KEY-9 path | — |
 | **A6** | Nuclear weapons | **Changed by the owner 2026-11-28: usable** | **Usable weapons**, built and first fired in E8 (the catalog's atomic rows are E8), with a real strike, fallout, retaliation and a world punishment for first use (§6.5). Deterrence works because the threat is real: DEF-14 becomes **second-strike capability**, not a ban on war | — |
 | **A7** | Sabotage | **Confirmed by the owner 2026-11-28** | **Allowed** for the human and the AI against rival uplinks; **never between members of one pact**; Renown cannot order it | — |
-| **A8** | Retire button and elimination | Still to confirm | **Both** (§8.1): the player may end the match at any time; a civilization with no settlements is eliminated | Neither: a stalled game stays open, as today (but nuclear strikes make elimination likelier, so an elimination rule is strongly advised) |
-| **A9** | Climate | Still to confirm | **Shared climate stress from E8**, bounded; E9 has the full system and its answers; nuclear strikes add to it (§6.5) | No climate until E9, or none at all |
-| **A10** | After the Apex | Still to confirm | **"Keep watching"** continues the world with no further scoring | The Apex is final: the match closes to the end screen |
+| **A8** | Retire button and elimination | **Confirmed by the owner 2026-12-03** | **Both** (§8.1): the player may end the match at any time; a civilization with no settlements is eliminated | — |
+| **A9** | Climate | **Confirmed by the owner 2026-12-03** | **Shared climate stress from E8**, bounded; E9 has the full system and its answers; nuclear strikes add to it (§6.5) | — |
+| **A10** | After the Apex | **Confirmed by the owner 2026-12-03** | **The Apex is final:** the match closes to the end screen; no post-Apex "Keep watching" | — |
 
 ## 0. The short version (what to accept)
 
@@ -247,7 +247,7 @@ As docs 41 and 42, with `e9_anchors.py` reading E8's measured KEY-9 rate. It als
 
 | Reason | When | Who it ends for |
 |---|---|---|
-| **Apex** (4) | A civilization completes KEY-10 (§6.4) | Everyone; winner recorded |
+| **Apex** (4) [A4, A10] | A civilization completes KEY-10 (§6.4) | Everyone; winner recorded; match closes to the end screen |
 | **Dominion** (5) [A3, D12 decided] | **Any civilization** holds ≥ 50% of habitable land and ≥ 2× the runner-up for 5 consecutive years ([01 §7.2](01-game-structure.md)); a public warning at 40% (§8.1a) | Everyone; winner recorded |
 | **Eliminated** (6) [A8] | The human civilization has no settlements left (by conquest, secession or nuclear strikes, §6.5.7) | The human's match ends; the end screen shows the standings at that moment; "Keep watching" spectates the AIs until another reason fires |
 | **Retired** (7) [A8] | The human gives the `Retire` command | Everyone, at the next season end, on the current standings |
@@ -280,7 +280,7 @@ Earlier chapters keep their own endings unchanged (Bronze and Iron countdowns, t
 - **Title by (chapter, reason, winner)**: "Your people complete the Planetary Network", "The {civ} completes the Planetary Network", "Your people rule the world" and "The {civ} rules the world" (Dominion, §8.1a), "Your people have fallen", "Your people lay down the Spark" (retired). Earlier chapters keep today's titles.
 - **Standings**: People, Legacy, Dominion, Thriving, Land (as today), plus **Charter**, **uplinks**, the **Apex** column and an **Aggressor** mark for any first user of nuclear weapons.
 - **Record**: the Discovery-style record (settlements, people, wars, colonies) extended with each age's lines, plus a keystone timeline for every civilization (the end-screen promise of [22 §3.1](22-bronze-age.md)).
-- **Replay**: replays carry the end reason and winner (they follow from the commands, so a replay reproduces them; `Retire`, `Sabotage` and `Strike` are recorded commands, a Dominion win records its winner and the season its clock started, and the human's "Retaliate if struck" standing order is recorded when it changes). The replay viewer shows the same end screen. After the Apex, "Keep watching" continues the world with scoring stopped [A10].
+- **Replay**: replays carry the end reason and winner (they follow from the commands, so a replay reproduces them; `Retire`, `Sabotage` and `Strike` are recorded commands, a Dominion win records its winner and the season its clock started, and the human's "Retaliate if struck" standing order is recorded when it changes). The replay viewer shows the same end screen. An Apex replay ends there; it does not resume the simulation [A10].
 
 ## 9. How E9 pays off the E8 Charter [A5]
 
@@ -323,7 +323,7 @@ Own worktree (`civsim-e9`, `codex/e9-information`), after E8's mode plumbing exi
 
 | WP | Deliverable | Exit gate | Size | Parallel with |
 |---|---|---|---|---|
-| **WP-E9-0 Scope** | This doc; A1, A2, A3, A7 confirmed and A6 decided (usable) on 2026-11-28; D12 decided (a rival's Dominion ends the match); owner confirms or flips A4, A5, A8, A9, A10, the nuclear decisions D13 to D17 and the Dominion details D18 to D21 | Recorded | S | — |
+| **WP-E9-0 Scope** | This doc; A1, A2, A3, A7 confirmed and A6 decided (usable) on 2026-11-28; A4, A5, A8, A9 and A10 confirmed on 2026-12-03; D12 decided (a rival's Dominion ends the match); owner confirms or flips the remaining nuclear decisions D13 to D17 and Dominion details D18 to D21 | Recorded | S | — |
 | WP-E9-1 Oracles | Research, climate and race oracles, `e9_anchors.py` from E8's live fit | `--check`; base for 25/28 min | M | 2, 3 |
 | WP-E9-2 Content | 53 + KEY-10 typed (draft), the three capstones and the `[Charter]` gate kind, uplink structure, goods, roles, V26, base and breadth 19 | Strict validation clean | L | 1, 3 |
 | WP-E9-3 Audit | `e9-audit`: five-site feasibility at spacing 15 per start and per bloc, launch-site and wind/solar sites, rare-earth and lithium reach | Report | M | 1, 2 |
@@ -363,17 +363,17 @@ Own worktree (`civsim-e9`, `codex/e9-information`), after E8's mode plumbing exi
 
 ### 13.2 Decisions
 
-| ID | Question | Recommendation (plain English) | Needs the owner? |
+| ID | Question | Decision | Status |
 |---|---|---|---|
-| D1 | A4, A5, A8, A9, A10 (A1, A2, A3, A7 confirmed and A6 decided on 2026-11-28) | Accept the five remaining as written; each is doc 42's recommendation | **Yes** |
+| D1 | A4, A5, A8, A9, A10 (A1, A2, A3, A7 confirmed and A6 decided on 2026-11-28) | Accept the five remaining as written; each is doc 42's recommendation | **Owner confirmed 2026-12-03** |
 | D2 | E9 length | **28 minutes** from KEY-9 to the Apex (25 of research, the build race overlapping the end) | **Yes** |
 | D3 | Projects for KEY-10 | **19 instead of 17**: two more free choices for Apex preparation and the climate answers | **Yes** |
 | D4 | Add the three Charter capstones and the `[Charter]` gate | **Yes**: the Charter then shows up in the last age where it matters, without a separate minigame | **Yes** |
 | D5 | KEY-10 completion | Research paid **and** five working uplinks in the same season | **Yes** |
 | D6 | Apex bonus size | About 10% of a typical final Legacy, fitted so the race winner tops Legacy in about 2 of 3 matches | Please confirm |
-| D7 | New Standard length | Accept about 3 h 40 min; update doc 01 §6 when the arc is built; build Quick pace later | **Yes** |
+| D7 | New Standard length | Accept about 3 h 40 min; update doc 01 §6 when the arc is built; build Quick pace later | **Owner confirmed 2026-11-28** |
 | D8 | Uplink inputs | Only made goods from guaranteed or ubiquitous sources; never rare earths or bauxite | No |
-| D9 | Late doubling (D9) | Keep it (35 of 50) and fit the base with it | Please confirm |
+| D9 | Late doubling (D9) | Keep it (35 of 50) and fit the base with it | **Owner confirmed 2026-12-03** |
 | D10 | Era base | Type **1,100,000** as the first input (not 9,000,000); expect 880,000 to 1,420,000 | No |
 | D11 | Representation | Simulation 1:1; 1:500 only in the view if needed | No |
 | D12 | Does a rival's Dominion end the match? | **Decided by the owner 2026-11-28: yes.** Either victory by any civilization (Apex or Dominion) ends the match for everyone (§8.1a) | Settled |
