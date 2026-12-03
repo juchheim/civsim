@@ -24,6 +24,8 @@ public sealed class ModernFrame
     public int[] SettlementCrudeOilLitres = Array.Empty<int>();
     /// <summary>Per-settlement refined-fuel stock for the viewer's own live towns, rounded to litres and aligned with the MatchFrame settlement block.</summary>
     public int[] SettlementRefinedFuelLitres = Array.Empty<int>();
+    /// <summary>Per-season site emissions by the viewer's own live towns, aligned with the MatchFrame settlement block.</summary>
+    public int[] SettlementEmissions = Array.Empty<int>();
     public const int ApexPreparationTotal = 14;
 
     internal void EnsureSettlements(int count)
@@ -33,5 +35,6 @@ public sealed class ModernFrame
         SettlementGridCoveragePercent = new byte[size];
         SettlementCrudeOilLitres = new int[size];
         SettlementRefinedFuelLitres = new int[size];
+        SettlementEmissions = new int[size];
     }
 }

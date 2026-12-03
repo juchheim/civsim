@@ -302,9 +302,10 @@ public partial class Game
                     if (!own && visibility != TileVisibility.Visible) continue;
                     extra += $"\nCohesion: {CohesionName(frame.SettlementCohesion[s])}";
                     if (own && frame.Modern.Active && s < frame.Modern.SettlementGridCoveragePercent.Length &&
-                        s < frame.Modern.SettlementCrudeOilLitres.Length && s < frame.Modern.SettlementRefinedFuelLitres.Length)
+                        s < frame.Modern.SettlementCrudeOilLitres.Length && s < frame.Modern.SettlementRefinedFuelLitres.Length &&
+                        s < frame.Modern.SettlementEmissions.Length)
                     {
-                        extra += $"\nModern · grid {frame.Modern.SettlementGridCoveragePercent[s]}% · oil {frame.Modern.SettlementCrudeOilLitres[s]:N0} L crude / {frame.Modern.SettlementRefinedFuelLitres[s]:N0} L refined fuel";
+                        extra += $"\nModern · grid {frame.Modern.SettlementGridCoveragePercent[s]}% · oil {frame.Modern.SettlementCrudeOilLitres[s]:N0} L crude / {frame.Modern.SettlementRefinedFuelLitres[s]:N0} L refined fuel · emissions {frame.Modern.SettlementEmissions[s]:N0}/season";
                         if (frame.Modern.ClimateActive) extra += $"\nShared climate stress: {frame.Modern.ClimateStressPercent}%";
                     }
                     if (own && (frame.SettlementOverreach[s] != 0 || frame.SettlementSpanPenalty[s] != 0))

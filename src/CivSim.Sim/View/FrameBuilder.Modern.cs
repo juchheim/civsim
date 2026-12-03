@@ -28,6 +28,7 @@ public sealed partial class FrameBuilder
         Array.Clear(modern.SettlementGridCoveragePercent, 0, settlementRows);
         Array.Clear(modern.SettlementCrudeOilLitres, 0, settlementRows);
         Array.Clear(modern.SettlementRefinedFuelLitres, 0, settlementRows);
+        Array.Clear(modern.SettlementEmissions, 0, settlementRows);
         if (!modern.Active || _viewer < 0) return;
 
         ResearchSystem research = match.Research;
@@ -60,6 +61,7 @@ public sealed partial class FrameBuilder
             modern.SettlementGridCoveragePercent[row] = (byte)Math.Clamp((_economy.ModernGridAt(settlement).Coverage * Fix64.FromInt(100)).RoundToInt(), 0, 100);
             modern.SettlementCrudeOilLitres[row] = _economy.CrudeOilLitres(settlement).RoundToInt();
             modern.SettlementRefinedFuelLitres[row] = _economy.RefinedFuelLitres(settlement).RoundToInt();
+            modern.SettlementEmissions[row] = _economy.ModernSettlementEmissions(settlement).RoundToInt();
         }
 
         foreach (string id in ApexPreparationRows)

@@ -54,6 +54,15 @@ public sealed partial class LivingEconomyModel
         return works;
     }
 
+    /// <summary>The settlement's per-season site emissions, using the same source and controls as the shared Modern climate ledger.</summary>
+    internal Fix64 ModernSettlementEmissions(int settlementIndex)
+    {
+        if (!ModernChain || (uint)settlementIndex >= (uint)_settlements.Count) return Fix64.Zero;
+        SettlementState s = _settlements[settlementIndex];
+        if (!PollutionOn(s.Civilization)) return Fix64.Zero;
+        return PollutionWorks(s) * PollutionAtSite * Modifier(s.Civilization, "pollution_emitted");
+    }
+
     /// <summary>Season step: a civilization past its own KEY-7 writes pollution to the site, the ring beside it and, with tall stacks, the tiles two away.</summary>
     private void EmitPollution(SettlementState s)
     {
