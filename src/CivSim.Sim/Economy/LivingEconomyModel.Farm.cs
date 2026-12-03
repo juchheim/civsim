@@ -16,6 +16,8 @@ public sealed partial class LivingEconomyModel
     private static readonly Fix64 FarmMachineYield = Fix64.FromRatio(1354, 1000), FieldYieldCap = Fix64.FromRatio(18, 10);
     /// <summary>AGR-18's gain where superphosphate is spread (the typed field_output x1.2).</summary>
     private static readonly Fix64 FertilizerYield = Fix64.FromRatio(12, 10);
+    /// <summary>AGR-15's high-yield varieties double fields where AGR-18 fertilizer is actually spread.</summary>
+    private static readonly Fix64 GreenRevolutionYield = Fix64.FromInt(2);
     /// <summary>A town holds canned food enough to halve its famine when it has this share of a ration a head.</summary>
     private static readonly Fix64 CannedReservePerHead = Fix64.FromRatio(1, 10);
 
@@ -37,7 +39,9 @@ public sealed partial class LivingEconomyModel
         if (Done(civ, "AGR-13")) yield *= FarmMachineYield;
         if (Done(civ, "FOR-11")) yield *= Fix64.Max(Fix64.One, Modifier(civ, "crop_yield"));
         if (Fertilized(s)) yield *= FertilizerYield;
-        return Fix64.Min(yield, Fix64.Max(FieldYieldCap, FertilizerYield));
+        yield = Fix64.Min(yield, Fix64.Max(FieldYieldCap, FertilizerYield));
+        if (Done(civ, "AGR-15") && Fertilized(s)) yield *= GreenRevolutionYield;
+        return yield;
     }
 
     /// <summary>The share of the fields' labor a town still needs: AGR-13 takes it to 0.6; fueled AGR-14 tractors take it to 0.2.</summary>
