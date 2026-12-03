@@ -530,6 +530,7 @@ public partial class Game
                     Shot($"ind-coast-{nm}");
                 }
                 break;
+            case "mod-cost":   // docs/MVP/47 §10: the same counters for a Modern town (the slice-0 baseline is an Industry town, run as ind-cost; the budgets are measured against it)
             case "ind-cost":
                 // renderer counters for the town on screen (docs/MVP/46 §10): run once with --dev-ind-works and once with --dev-disc-works (Discovery chapter) at the same zoom to compare
                 foreach (float costZoom in new[] { 7.0f, 4.2f, 15.0f })
@@ -1167,6 +1168,56 @@ public partial class Game
                     }, 3.5f);
                     Step(() => GD.Print($"SCN {itemName} target={_target} yaw={_yaw} zoom={_zoom} pitch={_pitch} animating={_moveAnimating}"));
                     Shot($"ind-{itemName}");
+                }
+                break;
+            case "modern-gallery":
+                // the Modern meshes (docs/MVP/47) on a stage above the map (LowPoly3DView.show_modern_gallery), light only: rows z 2.4 the nine era type signs (x -1.6 .. 1.6 in steps of 0.4),
+                // -0.6 a generator house and a terrace block, two adults, three small signs at building size; --modern-only=sign,scale filters the shots by name prefix.
+                // Later slices append their rows to the stage and their shots here (docs/MVP/47 §9).
+                Vector3 modOrigin = Vector3.Zero;
+                Step(() =>
+                {
+                    if (_hudLayer is not null) _hudLayer.Visible = false;
+                    if (_scrimLayer is not null) _scrimLayer.Visible = false;
+                    _visualRenderer!.Call("lock_season", 0);
+                    _session!.SetPaused(true);
+                    FrameCapital(true);
+                }, 1.5f);
+                Step(() =>
+                {
+                    modOrigin = (Vector3)_visualRenderer!.Call("show_modern_gallery");
+                    _moveAnimating = false;
+                    _target = modOrigin + new Vector3(0.0f, 0.0f, 0.9f);   // the sign row (z 2.4) and the scale row (z -0.6) both in frame
+                    _yaw = _yawTarget = Mathf.DegToRad(0.0f);
+                    _pitch = Mathf.DegToRad(52.0f);
+                    ZoomTo(10.0f);
+                    UpdateCamera();
+                }, 1.5f);
+                Shot("mod-all");
+                foreach (var (item, dx, dz, zoom, pitchDeg, yawDeg) in new[]
+                {
+                    ("signs", 0.0f, 2.4f, 3.4f, 24.0f, 0.0f),
+                    ("sign-bolt", -1.6f, 2.4f, 1.0f, 18.0f, 0.0f), ("sign-drop", -1.2f, 2.4f, 1.0f, 18.0f, 0.0f), ("sign-tower", -0.8f, 2.4f, 1.0f, 18.0f, 0.0f),
+                    ("sign-wing", -0.4f, 2.4f, 1.0f, 18.0f, 0.0f), ("sign-wave", 0.0f, 2.4f, 1.0f, 18.0f, 0.0f), ("sign-atom", 0.4f, 2.4f, 1.0f, 18.0f, 0.0f),
+                    ("sign-arrow", 0.8f, 2.4f, 1.0f, 18.0f, 0.0f), ("sign-flask", 1.2f, 2.4f, 1.0f, 18.0f, 0.0f), ("sign-cross", 1.6f, 2.4f, 1.0f, 18.0f, 0.0f),
+                    ("scale", 0.0f, -0.6f, 3.0f, 30.0f, 0.0f), ("scale-side", 0.0f, -0.6f, 3.0f, 30.0f, 60.0f),
+                })
+                {
+                    string itemName = item;
+                    string? modOnly = ArgumentValue("--modern-only=");
+                    if (modOnly is not null && !Array.Exists(modOnly.Split(','), o => itemName.StartsWith(o))) continue;
+                    float x = dx, z = dz, zm = zoom, pitch = pitchDeg, yaw = yawDeg;
+                    Step(() =>
+                    {
+                        _pitch = Mathf.DegToRad(pitch);
+                        _yaw = _yawTarget = Mathf.DegToRad(yaw);
+                        _moveAnimating = false;
+                        _target = new Vector3(modOrigin.X + x, modOrigin.Y, modOrigin.Z + z);
+                        ZoomTo(zm);
+                        UpdateCamera();
+                    }, 3.5f);
+                    Step(() => GD.Print($"SCN {itemName} target={_target} yaw={_yaw} zoom={_zoom} pitch={_pitch} animating={_moveAnimating}"));
+                    Shot($"mod-{itemName}");
                 }
                 break;
             case "discovery-gallery":
