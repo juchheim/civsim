@@ -13,6 +13,13 @@
 ##   mod_sign_arrow     an upward arrow: launch pad (Orbital Launch)
 ##   mod_sign_flask     a conical flask: laboratory
 ##   mod_sign_cross     a plain cross: hospital
+##
+## Slice 3 adds the three Charter badges, the bloc pennant and the soft-claim halo tile, docs/MVP/47 §5.3 and §5.7:
+##   badge_concord       a deep teal plate with a gold rim, two interlocked gold rings and an olive sprig below them: the Charter of blocs and law (GOV-17), public and permanent
+##   badge_ascendancy    a deep red plate with a gold rim, an upright gold shield crossed by a lightning bar: the Charter of power and deterrence
+##   badge_renown        a royal-purple plate with a gold rim, two laurel branches round a lens with a wave across it: the Charter of culture and science
+##   bloc_pennant        a short pole with a swallow-tailed pennant in the owner's colour and a small white ring on it: a member town of a pact (DIP-16)
+##   halo_tile           a dotted hexagonal outline lying flat (y = 0.012) in the owner's colour: the faint soft-claim halo of one rival tile (docs/MVP/47 §5.3); instanced, never a fill
 extends RefCounted
 
 const P := preload("res://Renderer/LowPoly3D/Scripts/art_mod_palette.gd")
@@ -22,6 +29,13 @@ const SIZE := 0.03        # the plate's radius
 const FACE_Z := 0.0046    # the glyph stands this far in front of the plate's face
 
 ## The mesh names the gallery shows, in order.
+const BADGES := ["badge_concord", "badge_ascendancy", "badge_renown"]
+const GOLD := Color("#d8b24a")
+const GOLD_DARK := Color("#a98a30")
+const TEAL := Color("#1f5a5c")
+const CRIMSON := Color("#8a2a28")
+const PURPLE := Color("#4a2c6a")
+const OLIVE := Color("#6a8a3a")
 const SIGNS := ["mod_sign_bolt", "mod_sign_drop", "mod_sign_tower", "mod_sign_wing", "mod_sign_wave", "mod_sign_atom", "mod_sign_arrow", "mod_sign_flask", "mod_sign_cross"]
 
 static func build(kit) -> void:
@@ -34,6 +48,11 @@ static func build(kit) -> void:
 	kit.meshes["mod_sign_arrow"] = _sign(kit, 3107, _arrow)
 	kit.meshes["mod_sign_flask"] = _sign(kit, 3108, _flask)
 	kit.meshes["mod_sign_cross"] = _sign(kit, 3109, _cross)
+	kit.meshes["badge_concord"] = _badge(kit, 3120, TEAL, _concord)
+	kit.meshes["badge_ascendancy"] = _badge(kit, 3121, CRIMSON, _ascendancy)
+	kit.meshes["badge_renown"] = _badge(kit, 3122, PURPLE, _renown)
+	kit.meshes["bloc_pennant"] = _pennant(kit)
+	kit.meshes["halo_tile"] = _halo(kit)
 
 ## A dark round plate with the named glyph raised on its face.
 static func _sign(kit, seed: int, glyph: Callable) -> ArrayMesh:
@@ -151,3 +170,94 @@ static func _flask(b: M7MeshBuilder) -> void:
 static func _cross(b: M7MeshBuilder) -> void:
 	_bar(b, 0.0, 0.0, 0.0105, 0.044)
 	_bar(b, 0.0, 0.0, 0.044, 0.0105)
+
+# ------------------------------------------------------------------ Charter badges, bloc pennant, halo tile
+
+## A flat annulus on the plate's face: centre c, radii r0 to r1, drawn as short quads round the circle.
+static func _ringq(b: M7MeshBuilder, c: Vector2, r0: float, r1: float, col: Color, a_from: float = 0.0, a_to: float = TAU, segs: int = 16) -> void:
+	for i in segs:
+		var t0 := lerpf(a_from, a_to, float(i) / segs)
+		var t1 := lerpf(a_from, a_to, float(i + 1) / segs)
+		_q(b, c + Vector2(cos(t0), sin(t0)) * r0, c + Vector2(cos(t1), sin(t1)) * r0, c + Vector2(cos(t1), sin(t1)) * r1, c + Vector2(cos(t0), sin(t0)) * r1, col)
+
+## A badge: a coloured plate with a gold rim, then the glyph. Slightly bigger than a sign's plate so it reads over a name plate.
+static func _badge(kit, seed: int, plate: Color, glyph: Callable) -> ArrayMesh:
+	var b: M7MeshBuilder = kit._b(seed)
+	b.tag = PLAIN
+	_disc(b, Vector3.ZERO, SIZE * 1.15, plate)
+	_ringq(b, Vector2.ZERO, SIZE * 1.0, SIZE * 1.12, GOLD, 0.0, TAU, 18)
+	glyph.call(b)
+	return b.commit()
+
+static func _concord(b: M7MeshBuilder) -> void:
+	# two interlocked rings, side by side and overlapping, above a small olive sprig
+	_ringq(b, Vector2(-0.0085, 0.006), 0.0105, 0.0148, GOLD)
+	_ringq(b, Vector2(0.0085, 0.006), 0.0105, 0.0148, GOLD_DARK)
+	# the olive sprig: a short curved stem with three leaves each side
+	_ringq(b, Vector2(0.0, -0.002), 0.0215, 0.0235, OLIVE, deg_to_rad(230.0), deg_to_rad(310.0), 8)
+	for k in 3:
+		var a := deg_to_rad(245.0 + 25.0 * k)
+		var p := Vector2(cos(a), sin(a)) * 0.0225 + Vector2(0.0, -0.002)
+		_t(b, p, p + Vector2(-0.006, -0.002), p + Vector2(-0.003, 0.004), OLIVE)
+		_t(b, p, p + Vector2(0.006, -0.002), p + Vector2(0.003, 0.004), OLIVE)
+
+static func _ascendancy(b: M7MeshBuilder) -> void:
+	# an upright shield: a flat top and straight sides tapering to a point, in gold, with a red lightning bar across it
+	_q(b, Vector2(-0.016, 0.022), Vector2(0.016, 0.022), Vector2(0.016, 0.0), Vector2(-0.016, 0.0), GOLD)
+	_t(b, Vector2(-0.016, 0.0), Vector2(0.016, 0.0), Vector2(0.0, -0.026), GOLD)
+	_t(b, Vector2(-0.0105, 0.0185), Vector2(0.0105, 0.0185), Vector2(0.0, -0.016), GOLD_DARK.darkened(0.15))
+	_q(b, Vector2(-0.002, 0.02), Vector2(0.01, 0.02), Vector2(0.003, 0.002), Vector2(-0.009, 0.002), Color("#e8e0c0"))
+	_q(b, Vector2(-0.01, 0.004), Vector2(0.008, 0.004), Vector2(0.0, -0.016), Vector2(-0.003, -0.016), Color("#e8e0c0"))
+
+static func _renown(b: M7MeshBuilder) -> void:
+	# a lens (an eye of two arcs) with a wave across its middle, between two laurel branches
+	_ringq(b, Vector2(0.0, 0.0), 0.0125, 0.0155, GOLD, 0.0, TAU, 14)
+	b.blob(Vector3(0, 0.0, FACE_Z + 0.0005), Vector3(0.0085, 0.0085, 0.001), 6, 2, Color("#9fd8ff"), 0.0)
+	for k in 3:
+		_q(b, Vector2(-0.022 + 0.0146 * k, 0.001), Vector2(-0.016 + 0.0146 * k, 0.005), Vector2(-0.01 + 0.0146 * k, 0.001), Vector2(-0.016 + 0.0146 * k, -0.003), Color("#1f2430"))
+	# two laurel branches: a ring of small leaves along each arc below the lens
+	for sx in [-1.0, 1.0]:
+		var side: float = sx
+		for k in 6:
+			var a := deg_to_rad(200.0 + 20.0 * k) if side < 0.0 else deg_to_rad(340.0 - 20.0 * k)
+			var p := Vector2(cos(a), sin(a)) * 0.0235
+			var tip := p + Vector2(cos(a + side * 1.0), sin(a + side * 1.0)) * 0.007
+			_t(b, p, tip, p + Vector2(0.0, 0.004), GOLD)
+
+## A pennant on a short pole: swallow-tailed, in the owner's colour (TAG_CIV), a small white ring on the cloth; stands about 0.1 tall.
+static func _pennant(kit) -> ArrayMesh:
+	var b: M7MeshBuilder = kit._b(3130)
+	b.tag = PLAIN
+	b.prism(Vector3.ZERO, 0.007, 0.006, 0.01, 6, P.SIGN_PLATE, P.SIGN_PLATE)
+	b.pole(Vector3(0, 0.008, 0), Vector3(0, 0.1, 0), 0.0022, P.CONCRETE_DARK, 5)
+	b.tag = M7MeshBuilder.TAG_CIV
+	var top := Vector3(0, 0.095, 0)
+	var low := Vector3(0, 0.062, 0)
+	var tip := Vector3(0.06, 0.0785, 0)
+	var notch := Vector3(0.045, 0.0785, 0)
+	for z in [-1.0, 1.0]:
+		var away := Vector3(0, 0, z)
+		b.tri(top, tip + Vector3(0, 0.017, 0), notch, Color.WHITE, -away)
+		b.tri(low, tip - Vector3(0, 0.017, 0), notch, Color.WHITE, -away)
+		b.quad(top, notch, low, low, Color.WHITE, -away)
+	b.tag = PLAIN
+	b.prism(Vector3(0.016, 0.0785, 0.001), 0.0085, 0.0085, 0.001, 10, P.SIGN_FACE, P.SIGN_FACE)
+	return b.commit()
+
+## The soft-claim halo of one tile: a dotted pointy-topped hexagon lying flat, three dots to a side, in the owner's colour (TAG_CIV).
+static func _halo(kit) -> ArrayMesh:
+	var b: M7MeshBuilder = kit._b(3131)
+	b.tag = M7MeshBuilder.TAG_CIV
+	var radius := 0.52
+	for k in 6:
+		var a0 := deg_to_rad(30.0 + 60.0 * k)
+		var a1 := deg_to_rad(30.0 + 60.0 * (k + 1))
+		var v0 := Vector3(cos(a0), 0, sin(a0)) * radius
+		var v1 := Vector3(cos(a1), 0, sin(a1)) * radius
+		for j in 3:
+			var p := v0.lerp(v1, float(j) / 3.0) + Vector3(0, 0.012, 0)
+			for i in 6:
+				var t0 := TAU * i / 6.0
+				var t1 := TAU * (i + 1) / 6.0
+				b.tri(p, p + Vector3(cos(t1), 0, sin(t1)) * 0.03, p + Vector3(cos(t0), 0, sin(t0)) * 0.03, Color.WHITE, p + Vector3(0, -1, 0))
+	return b.commit()

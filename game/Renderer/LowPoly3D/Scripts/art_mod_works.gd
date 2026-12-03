@@ -11,6 +11,11 @@
 ##                               and the shed's end glow orange
 ##   arc_furnace / _idle         a round furnace shell on legs with three graphite electrodes through its lid, a gantry crane over it, a scrap heap and a ladle, a dust stack (`ARC_SMOKE`); working: the
 ##                               lid and the furnace door glow
+##
+## Slice 3 adds the enrichment works (WAR-16) and the emission-control scrubber (NRG-17):
+##   enrichment_works / _idle        a long plain hall with two ventilation stacks and a fenced yard: all a rival ever sees of one (docs/MVP/47 §4.10): it looks like a power works, with no sign of what it makes
+##   enrichment_works_own / _own_idle  the same hall as the owner sees it: a closed hangar door at the end and a covered warhead trailer in the yard; `_own` is working (vents breathe, a lit door), `_own_idle` dark
+##   emission_scrubber               a squat green-grey scrubber tower with a pipe elbow and a vapour cap, stood beside a stack (placed by the wiring where NRG-17 holds), a bolt-on, not a work
 extends RefCounted
 
 const P := preload("res://Renderer/LowPoly3D/Scripts/art_mod_palette.gd")
@@ -39,6 +44,7 @@ const INGOT := Color("#cfd6dd")
 
 const FERT_VENT := Vector3(-0.17, 0.3, -0.07)      # the reactor column's pale vent
 const ALU_SMOKE := Vector3(0.2, 0.26, -0.09)       # the first stack's top (the other stands beside it)
+const ENRICH_VENT := Vector3(0.12, 0.2, -0.05)     # the first ventilation stack's top (the second stands beside it)
 const ARC_SMOKE := Vector3(0.15, 0.3, -0.02)        # the dust stack's top
 
 static func build(kit) -> void:
@@ -52,6 +58,11 @@ static func build(kit) -> void:
 	kit.meshes["aluminium_works_idle"] = _aluminium(kit, false)
 	kit.meshes["arc_furnace"] = _arc(kit, true)
 	kit.meshes["arc_furnace_idle"] = _arc(kit, false)
+	kit.meshes["enrichment_works"] = _enrich(kit, true, false)
+	kit.meshes["enrichment_works_idle"] = _enrich(kit, false, false)
+	kit.meshes["enrichment_works_own"] = _enrich(kit, true, true)
+	kit.meshes["enrichment_works_own_idle"] = _enrich(kit, false, true)
+	kit.meshes["emission_scrubber"] = _scrubber(kit)
 
 # ------------------------------------------------------------------ open pit
 
@@ -271,4 +282,55 @@ static func _arc(kit, working: bool) -> ArrayMesh:
 	# the dust stack and its bag-house to the right: a slim stack on a box
 	b.box(Vector3(0.15, 0.008 + 0.035, -0.06), Vector3(0.1, 0.07, 0.08), P.CONCRETE_LIGHT, P.CONCRETE)
 	b.prism(Vector3(ARC_SMOKE.x, 0.078, ARC_SMOKE.z), 0.014, 0.01, ARC_SMOKE.y - 0.078, 8, STEEL, STEEL_DARK)
+	return b.commit()
+
+# ------------------------------------------------------------------ enrichment works and scrubber
+
+static func _enrich(kit, working: bool, own: bool) -> ArrayMesh:
+	var b: M7MeshBuilder = kit._b(3750 + (0 if working else 1) + (2 if own else 0))
+	b.tag = PLAIN
+	b.box(Vector3(0, 0.004, 0), Vector3(0.62, 0.008, 0.38), P.CONCRETE_DARK, P.CONCRETE)
+	# the hall: long and plain, a flat roof, a few high slit windows; it could be any works
+	b.box(Vector3(-0.04, 0.008 + 0.04, -0.03), Vector3(0.46, 0.08, 0.16), P.CONCRETE_LIGHT, P.CONCRETE)
+	b.box(Vector3(-0.04, 0.008 + 0.084, -0.03), Vector3(0.47, 0.008, 0.17), P.CONCRETE_DARK)
+	for k in 7:
+		var col: Color = P.GLASS_BLUE.darkened(0.45)
+		if working and own:
+			b.tag = EMISSIVE
+			col = P.GLASS_LIT.darkened(0.4)
+		b.box(Vector3(-0.24 + 0.065 * k, 0.008 + 0.062, 0.0515), Vector3(0.036, 0.008, 0.003), col)
+		b.tag = PLAIN
+	# two ventilation stacks on the roof's rear edge, short and thick
+	b.prism(Vector3(ENRICH_VENT.x, 0.092, ENRICH_VENT.z), 0.013, 0.011, ENRICH_VENT.y - 0.092, 8, P.CONCRETE_LIGHT, STEEL_DARK)
+	b.prism(Vector3(ENRICH_VENT.x - 0.07, 0.092, ENRICH_VENT.z), 0.013, 0.011, ENRICH_VENT.y - 0.092, 8, P.CONCRETE_LIGHT, STEEL_DARK)
+	# the yard: a fence round the front with a gate, a guard hut, and a couple of plain crates
+	for k in 9:
+		b.pole(Vector3(-0.28 + 0.07 * k, 0.008, 0.17), Vector3(-0.28 + 0.07 * k, 0.034, 0.17), 0.0018, STEEL, 4)
+	b.box(Vector3(0, 0.03, 0.17), Vector3(0.56, 0.002, 0.002), STEEL)
+	b.box(Vector3(0, 0.014, 0.17), Vector3(0.56, 0.002, 0.002), STEEL)
+	b.box(Vector3(0.24, 0.008 + 0.014, 0.14), Vector3(0.04, 0.028, 0.03), P.CONCRETE_LIGHT, P.CONCRETE)
+	b.box(Vector3(-0.2, 0.014, 0.12), Vector3(0.03, 0.012, 0.022), Color("#8a7a5a"))
+	if own:
+		# the owner's view: a closed hangar door at the hall's right end (a dark plate with a red bar) and a covered warhead trailer parked in the yard
+		b.box(Vector3(0.2, 0.008 + 0.036, 0.0515), Vector3(0.06, 0.07, 0.003), STEEL_DARK)
+		b.box(Vector3(0.2, 0.008 + 0.036, 0.0535), Vector3(0.06, 0.006, 0.002), Color("#c0392b"))
+		b.box(Vector3(0.0, 0.014, 0.13), Vector3(0.06, 0.012, 0.022), Color("#5b6350"), Color("#6a735c"))
+		b.box(Vector3(0.0, 0.007, 0.13), Vector3(0.064, 0.004, 0.018), Color("#2a2a2e"))
+		for sx in [-1.0, 1.0]:
+			var x: float = sx
+			b.box(Vector3(x * 0.026, 0.006, 0.145), Vector3(0.006, 0.01, 0.01), Color("#1e2024"))
+	return b.commit()
+
+static func _scrubber(kit) -> ArrayMesh:
+	var b: M7MeshBuilder = kit._b(3760)
+	b.tag = PLAIN
+	b.box(Vector3(0, 0.004, 0), Vector3(0.14, 0.008, 0.14), P.CONCRETE_DARK, P.CONCRETE)
+	# the tower: a squat green-grey cylinder with a darker band, a conical cap and a short vapour pipe
+	b.prism(Vector3(0, 0.008, 0), 0.034, 0.034, 0.11, 10, Color("#7d9488"), Color("#9bb0a4"))
+	b.prism(Vector3(0, 0.06, 0), 0.035, 0.035, 0.012, 10, Color("#4c6358"), Color("#4c6358"))
+	b.prism(Vector3(0, 0.118, 0), 0.034, 0.012, 0.022, 10, Color("#4c6358"), Color("#4c6358"))
+	b.pole(Vector3(0, 0.14, 0), Vector3(0, 0.17, 0), 0.006, STEEL, 6)
+	# the duct from the stack: an elbow running in from the side
+	b.pole(Vector3(-0.07, 0.04, 0.0), Vector3(-0.034, 0.04, 0.0), 0.009, STEEL, 6)
+	b.pole(Vector3(-0.07, 0.04, 0.0), Vector3(-0.07, 0.008, 0.0), 0.009, STEEL, 6)
 	return b.commit()

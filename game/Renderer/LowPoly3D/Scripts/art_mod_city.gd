@@ -12,6 +12,7 @@
 ##                                lights and bay doors lit
 ##   laboratory / _idle           a tall glass-fronted slab on a lower wing, a rooftop array of a dish and two antennas and a plant box; working: the front panes lit
 ##   hospital                     a pale block and a lower wing with rows of windows, a red cross on the front, a canopy over an ambulance bay (one state: it is a building, not a work)
+##   intelligence_office / _idle  a nondescript grey office block with narrow windows, a rooftop forest of antennas and a dish, a flagpole and a barrier gate (WAR-19); working: a few windows lit late
 ##   studio / _idle               a windowless shed with a marquee over the door, a billboard on the roof and a short mast; working: the marquee and the billboard lit
 ##   broadcast_mast / _idle       a tall lattice mast banded red and white near the top with two dishes and a dark lamp cap; the rig adds the blinking lamp (`mast_lamp`) and the radiating pulse rings
 ##                                (`mast_ring`) while it is working
@@ -50,6 +51,8 @@ static func build(kit) -> void:
 	kit.meshes["laboratory"] = _lab(kit, true)
 	kit.meshes["laboratory_idle"] = _lab(kit, false)
 	kit.meshes["hospital"] = _hospital(kit)
+	kit.meshes["intelligence_office"] = _office(kit, true)
+	kit.meshes["intelligence_office_idle"] = _office(kit, false)
 	kit.meshes["studio"] = _studio(kit, true)
 	kit.meshes["studio_idle"] = _studio(kit, false)
 	kit.meshes["broadcast_mast"] = _mast(kit, true)
@@ -382,4 +385,34 @@ static func _mast_ring(kit) -> ArrayMesh:
 		var a1 := TAU * (i + 1) / sides
 		b.quad(Vector3(cos(a0) * r0, 0, sin(a0) * r0), Vector3(cos(a1) * r0, 0, sin(a1) * r0), Vector3(cos(a1) * r1, 0, sin(a1) * r1), Vector3(cos(a0) * r1, 0, sin(a0) * r1), LAMP_RED.lightened(0.35), Vector3(0, -1, 0))
 		b.quad(Vector3(cos(a0) * r0, 0, sin(a0) * r0), Vector3(cos(a1) * r0, 0, sin(a1) * r0), Vector3(cos(a1) * r1, 0, sin(a1) * r1), Vector3(cos(a0) * r1, 0, sin(a0) * r1), LAMP_RED.lightened(0.35), Vector3(0, 1, 0))
+	return b.commit()
+
+# ------------------------------------------------------------------ intelligence office
+
+static func _office(kit, working: bool) -> ArrayMesh:
+	var b: M7MeshBuilder = kit._b(3570 if working else 3571)
+	b.tag = PLAIN
+	b.box(Vector3(0, 0.004, 0), Vector3(0.36, 0.008, 0.28), P.CONCRETE_DARK, P.CONCRETE)
+	# a plain three-storey block in dark grey concrete, windows narrow and few
+	b.box(Vector3(-0.02, 0.008 + 0.06, -0.02), Vector3(0.24, 0.12, 0.13), Color("#8a919a"), Color("#a0a7b0"))
+	for r in 3:
+		for c in 5:
+			var col: Color = P.GLASS_BLUE.darkened(0.55)
+			# a few windows lit late: the same four panes each night
+			if working and ((r * 5 + c) % 4 == 1):
+				b.tag = EMISSIVE
+				col = P.GLASS_LIT.darkened(0.3)
+			b.box(Vector3(-0.1 + 0.05 * c, 0.008 + 0.025 + 0.036 * r, 0.0465), Vector3(0.012, 0.022, 0.003), col)
+			b.tag = PLAIN
+	# the roof: a plant box, a dish on a short mast, and a cluster of thin antennas of different heights
+	b.box(Vector3(0.06, 0.008 + 0.128, -0.04), Vector3(0.08, 0.016, 0.05), P.CONCRETE_DARK)
+	b.pole(Vector3(-0.08, 0.128, -0.03), Vector3(-0.08, 0.17, -0.03), 0.003, STEEL, 4)
+	b.prism(Vector3(-0.08, 0.17, -0.03), 0.02, 0.005, 0.01, 8, P.ALUMINIUM, P.ALUMINIUM_DARK)
+	for k in 5:
+		b.pole(Vector3(-0.0 + 0.016 * k, 0.128, 0.0), Vector3(0.0 + 0.016 * k, 0.15 + 0.014 * (k % 3), 0.0), 0.0016, STEEL, 3)
+	# a flagpole and a barrier gate at the front, with a guard booth
+	b.pole(Vector3(0.14, 0.008, 0.1), Vector3(0.14, 0.15, 0.1), 0.0025, STEEL, 4)
+	b.box(Vector3(0.158, 0.13, 0.1), Vector3(0.03, 0.02, 0.002), Color("#3a4a6a"))
+	b.box(Vector3(-0.1, 0.008 + 0.014, 0.115), Vector3(0.04, 0.028, 0.03), P.CONCRETE_LIGHT, P.CONCRETE)
+	b.box(Vector3(-0.04, 0.02, 0.115), Vector3(0.08, 0.004, 0.004), Color("#c0392b"))
 	return b.commit()

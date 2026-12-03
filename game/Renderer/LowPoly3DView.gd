@@ -9,6 +9,7 @@ const M7ZigguratRig = preload("res://Renderer/LowPoly3D/Scripts/zig_rig.gd")
 const M7WarRig = preload("res://Renderer/LowPoly3D/Scripts/war_rig.gd")
 const M7DiscoveryRig = preload("res://Renderer/LowPoly3D/Scripts/discovery_rig.gd")
 const M7ModernRig = preload("res://Renderer/LowPoly3D/Scripts/modern_rig.gd")
+const M7ModernWorldLayer = preload("res://Renderer/LowPoly3D/Scripts/world_layer.gd")
 const M7SkirmishRig = preload("res://Renderer/LowPoly3D/Scripts/skirmish_rig.gd")
 const M7FiefOverlay = preload("res://Renderer/LowPoly3D/Scripts/fief_overlay.gd")
 const M7LaneOverlay = preload("res://Renderer/LowPoly3D/Scripts/lane_overlay.gd")
@@ -50,6 +51,7 @@ var skirmish_rig: M7SkirmishRig
 var zig_rig: M7ZigguratRig
 var war_rig: M7WarRig
 var discovery_rig: M7DiscoveryRig
+var world_layer: M7ModernWorldLayer    # Modern world layer: soft-claim halo, fallout, Charter badges, bloc pennants and strikes (docs/MVP/47 §5); empty until the frame has the data
 var modern_rig: M7ModernRig            # Modern works that move: station smoke, pumpjacks, the refinery flare and highway traffic (docs/MVP/47 §7); empty until the frame has the data
 var golden_hour := false
 var camera_focus := Vector3.ZERO
@@ -100,6 +102,8 @@ func setup_frame(frame_data: Dictionary) -> void:
 	war_rig.sync()
 	discovery_rig = M7DiscoveryRig.new(builder, world_root, Callable(self, "_make_smoke"))
 	modern_rig = M7ModernRig.new(builder, world_root, Callable(self, "_make_smoke"))
+	world_layer = M7ModernWorldLayer.new(builder, world_root)
+	world_layer.camera = camera
 	_apply_season(world.season)
 	_set_villages()
 	_sync_hearth_fx()
@@ -234,6 +238,8 @@ func set_render_tick(tick: float, profile: bool = false) -> void:
 		discovery_rig.update(tick * 0.1)
 	if modern_rig != null and not modern_rig.demo:
 		modern_rig.update(tick * 0.1)
+	if world_layer != null and not world_layer.demo:
+		world_layer.update(tick * 0.1)
 	if lane_overlay != null and not lane_overlay.demo:
 		lane_overlay.update(tick * 0.1)
 	if colony_overlay != null and not colony_overlay.demo:
@@ -783,9 +789,9 @@ func show_modern_gallery() -> Vector3:
 	world_root.add_child(stage)
 	var floor_mesh := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(14.0, 40.0)
+	plane.size = Vector2(16.0, 64.0)
 	floor_mesh.mesh = plane
-	floor_mesh.position = Vector3(0.0, -0.01, -6.0)
+	floor_mesh.position = Vector3(0.0, -0.01, -10.0)
 	var floor_material := StandardMaterial3D.new()
 	floor_material.albedo_color = Color("#7a9a52")
 	floor_material.roughness = 1.0
@@ -821,8 +827,17 @@ func show_modern_gallery() -> Vector3:
 		# row 10 (z -18.6): the aluminium works and the arc furnace working and idle, a steel freighter, a tractor, and two researchers and two operators for scale
 		[["aluminium_works", 0.75, 0.9], ["aluminium_works_idle", 0.75, 0.9], ["arc_furnace", 0.65, 1.0], ["arc_furnace_idle", 0.65, 1.0], ["steel_freighter", 0.7, 1.0], ["mod_tractor", 0.3, 1.7],
 			["person_researcher", 0.3, 2.4], ["person_researcher", 0.3, 2.4], ["person_operator", 0.3, 2.4], ["person_operator", 0.3, 2.4]],
+		# row 11 (z -21.6): the reactor working, idle and melted down, and the enrichment works as a rival sees it (working, idle) and as its owner does (working, idle)
+		[["reactor", 1.0, 0.9], ["reactor_idle", 1.0, 0.9], ["reactor_melted", 1.0, 0.9], ["enrichment_works", 0.75, 0.9], ["enrichment_works_idle", 0.75, 0.9], ["enrichment_works_own", 0.75, 0.9], ["enrichment_works_own_idle", 0.75, 0.9]],
+		# row 12 (z -24.6): the radar mast working and idle, a tank and a bomber, three trench pieces laid end to end, the intelligence office working and idle, an emission scrubber
+		[["radar_mast", 0.3, 1.2], ["radar_mast_idle", 0.3, 1.2], ["mod_tank", 0.3, 1.7], ["mod_bomber", 0.4, 1.7], ["trench_seg", 0.3, 1.0, -0.2], ["trench_seg", 0.0, 1.0, 0.0], ["trench_seg", 0.0, 1.0, 0.2],
+			["intelligence_office", 0.5, 1.0], ["intelligence_office_idle", 0.5, 1.0], ["emission_scrubber", 0.3, 1.0]],
+		# row 13 (z -27.6): the three Charter badges, a bloc pennant, a crater, the strike flash, the rocket and the launch trail (the strike itself is the world layer's)
+		[["badge_concord", 0.35, 4.0], ["badge_ascendancy", 0.35, 4.0], ["badge_renown", 0.35, 4.0], ["bloc_pennant", 0.25, 2.2], ["crater", 0.5, 1.4], ["strike_flash", 0.4, 0.8], ["mod_rocket", 0.25, 0.9], ["launch_trail", 0.5, 2.0]],
+		# row 14 (z -31.0): the Orbital Launch Wonder in its four stages
+		[["launch_pad_1", 1.1, 0.95], ["launch_pad_2", 1.1, 0.95], ["launch_pad_3", 1.1, 0.95], ["launch_pad_4", 1.1, 0.95]],
 	]
-	var zs := [2.4, -0.6, -3.6, -6.6, -9.6, -12.6, 5.6, 9.4, 13.0, -15.6, -18.6]
+	var zs := [2.4, -0.6, -3.6, -6.6, -9.6, -12.6, 5.6, 9.4, 13.0, -15.6, -18.6, -21.6, -24.6, -27.6, -31.0]
 	var rig_works: Array = []
 	for r in rows.size():
 		var row: Array = rows[r]
@@ -842,7 +857,9 @@ func show_modern_gallery() -> Vector3:
 				custom = Color(float(i % 4) + 0.5 * 0.98, 0.0, 0.0, 0.0)
 			# a small sign floats at roof height, as it will over a building at overview zoom
 			var y := 0.0
-			if name.begins_with("mod_sign"):
+			if name.begins_with("badge_"):
+				y = 0.0345 * float(item[2]) + 0.01
+			elif name.begins_with("mod_sign"):
 				# a plate is centred on its origin, so a sign stands on its own radius; small ones hang at roof height instead
 				y = 0.42 if float(item[2]) < 4.0 else 0.03 * float(item[2]) + 0.01
 			# a piece with a zero width shares the x of the one before it (a reservoir behind its dam, highway pieces end to end)
@@ -861,6 +878,9 @@ func show_modern_gallery() -> Vector3:
 				"aluminium_works": rig_kind = "aluminium_works"
 				"arc_furnace": rig_kind = "arc_furnace"
 				"broadcast_mast": rig_kind = "broadcast_mast"
+				"reactor": rig_kind = "reactor"
+				"enrichment_works_own": rig_kind = "enrichment_works_own"
+				"radar_mast": rig_kind = "radar"
 				"sky_block_1", "sky_block_2", "sky_block_3", "suburb_block": rig_kind = "glow"   # a lit town's night glow; it shows only under the night look
 			if rig_kind != "":
 				rig_works.append({"kind": rig_kind, "pos": centre + Vector3(px, 0.0, pz), "yaw": 0.0, "scale": float(item[2]), "state": "work", "seed": "%s%d" % [name, r]})
@@ -898,6 +918,59 @@ static func _gallery_x(row: Array, index: int) -> float:
 			last_x = x
 		x += float(item[1]) * 0.5
 	return 0.0
+
+## The climate's tint on the world (docs/MVP/47 §5.6, D6): the shared climate stress, 0 to 100, warms and dirties the distance haze, capped so the map stays readable. The depth fog's colour is the only
+## thing touched (the day and night looks leave it alone); 0 restores the clear day.
+const CLEAR_FOG := Color("#c9dbe2")
+const SMOG_FOG := Color("#c9ab7c")
+func set_climate(stress: float) -> void:
+	if environment == null:
+		return
+	var k := clampf(stress / 100.0, 0.0, 1.0)
+	environment.fog_light_color = CLEAR_FOG.lerp(SMOG_FOG, 0.6 * k)
+
+## Dev aid for scenarios (modern-world, docs/MVP/47 §5): the Modern world layer over a real stretch of map around `centre` (the capital's view): a soft-claim halo over a ring of rival tiles to the north-west,
+## fallout over a poisoned patch to the east that a strike has just hit (it replays every 9 s), Charter badges over the town and over a rival's, a bloc pennant, and the climate at `climate`. Returns `centre`.
+func show_modern_world(centre: Vector3, climate: float) -> Vector3:
+	set_climate(climate)
+	var ground := func(x: float, z: float) -> Vector3:
+		return Vector3(x, maxf(world.height_at(Vector2(x, z)), 0.0), z)
+	# the hex neighbours of a tile: two on its row, four on the rows above and below
+	var ring1 := [Vector2(1.0, 0.0), Vector2(-1.0, 0.0), Vector2(0.5, 0.866), Vector2(-0.5, 0.866), Vector2(0.5, -0.866), Vector2(-0.5, -0.866)]
+	var ring2 := [Vector2(2.0, 0.0), Vector2(-2.0, 0.0), Vector2(1.0, 1.732), Vector2(-1.0, 1.732), Vector2(1.0, -1.732), Vector2(-1.0, -1.732), Vector2(1.5, 0.866), Vector2(-1.5, 0.866), Vector2(1.5, -0.866), Vector2(-1.5, -0.866)]
+	var halo_centre := Vector2(centre.x - 2.5, centre.z - 1.8)
+	var halo: Array = []
+	var tint := M7MeshBuilder.lin(M7WorldData.civ_color(1), 0.5)
+	halo.append({"pos": ground.call(halo_centre.x, halo_centre.y), "tint": Color(tint.r, tint.g, tint.b, 0.5), "strength": 1.0})
+	for off in ring1:
+		halo.append({"pos": ground.call(halo_centre.x + off.x, halo_centre.y + off.y), "tint": Color(tint.r, tint.g, tint.b, 0.5), "strength": 0.8})
+	for off in ring2:
+		halo.append({"pos": ground.call(halo_centre.x + off.x, halo_centre.y + off.y), "tint": Color(tint.r, tint.g, tint.b, 0.5), "strength": 0.35})
+	var hit := Vector2(centre.x + 2.6, centre.z + 1.2)
+	var fallout: Array = [{"pos": ground.call(hit.x, hit.y), "level": 90.0}]
+	for off in ring1:
+		fallout.append({"pos": ground.call(hit.x + off.x, hit.y + off.y), "level": 55.0})
+	for k in ring2.size():
+		if k % 2 == 0:
+			fallout.append({"pos": ground.call(hit.x + ring2[k].x, hit.y + ring2[k].y), "level": 18.0})
+	var tint0 := M7MeshBuilder.lin(M7WorldData.civ_color(0), 0.5)
+	var data := {
+		"halo": halo,
+		"fallout": fallout,
+		"badges": [{"pos": ground.call(centre.x, centre.z), "charter": 1}, {"pos": ground.call(halo_centre.x, halo_centre.y), "charter": 3}, {"pos": ground.call(hit.x, hit.y), "charter": 2}],
+		"blocs": [{"pos": ground.call(centre.x, centre.z), "tint": Color(tint0.r, tint0.g, tint0.b, 0.5)}],
+		"strikes": [{"from": ground.call(centre.x - 4.2, centre.z + 3.4), "to": ground.call(hit.x, hit.y), "t0": 0.0, "loop": 9.0}],
+	}
+	if world_layer != null:
+		world_layer.demo = true
+		world_layer.camera = camera
+		world_layer.sync(data)
+	return centre
+
+## Dev aid: holds every strike of the world layer at `t` seconds into its run (-1 lets it play), so a capture can photograph the trail (0 to 1.5), the flash (1.5 to 2.4) or the crater (after).
+func hold_modern_strike(t: float) -> void:
+	if world_layer != null:
+		world_layer.fixed_time = t
 
 func show_discovery_gallery() -> Vector3:
 	kit.ensure_discovery()
@@ -1057,6 +1130,8 @@ func _process(_delta: float) -> void:
 		discovery_rig.update(Time.get_ticks_msec() / 1000.0)
 	if modern_rig != null and modern_rig.demo:
 		modern_rig.update(Time.get_ticks_msec() / 1000.0)
+	if world_layer != null and world_layer.demo:
+		world_layer.update(Time.get_ticks_msec() / 1000.0)
 	if lane_overlay != null and lane_overlay.demo:
 		lane_overlay.update(Time.get_ticks_msec() / 1000.0)
 	if colony_overlay != null and colony_overlay.demo:

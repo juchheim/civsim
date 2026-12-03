@@ -10,6 +10,9 @@
 ##   pylon_span                   a lattice pylon with two crossarms and three insulators on each, and the six wires sagging to where the next pylon stands `PYLON_SPAN` along +Z
 ##   substation                   a small fenced yard at the town edge: two transformer boxes, a gantry and the line's last pylon head
 ##   dam / dam_dry                a curved concrete wall across a gorge with a crest road, three spillway gates and a powerhouse at its foot; `dam`: white water pours over the gates, `dam_dry`: shut
+##   reactor / reactor_idle      a white containment dome on a squat base with a turbine hall, a tall vent stack and two hyperbolic cooling towers (`REACTOR_STEAM` over the first), inside a security fence with
+##                                a gate; working: the hall's windows lit and the rig's steam over the towers; idle: dark and still
+##   reactor_melted              the same site after a meltdown (docs/MVP/47 §4.4): the dome greyed and cracked open at the top, the hall dark, a few embers glowing in the breach, no towers' steam
 ##   reservoir_water              a flat blue lake on the drowned tiles, a 16-sided plate with a pale shallow rim (about 0.56 by 0.44), its centre 0.5 behind the dam wall
 extends RefCounted
 
@@ -37,6 +40,7 @@ const STATION_SMOKE := Vector3(0.115, 0.335, -0.06)     # the first stack's top 
 const STATION_SMOKE_B := Vector3(0.175, 0.335, -0.06)   # the second stack (coal only)
 const PYLON_SPAN := 0.9                                  # a pylon's distance to the next along +Z
 const PYLON_TOP := 0.3                                   # the height of the pylon's top crossarm
+const REACTOR_STEAM := Vector3(0.17, 0.27, -0.09)       # the first cooling tower's mouth (the second stands beside it)
 const DAM_SPILL := Vector3(0.0, 0.2, 0.0)                # the middle of the spillway gates' crest (where the white water starts)
 
 static func build(kit) -> void:
@@ -49,6 +53,9 @@ static func build(kit) -> void:
 	kit.meshes["dam"] = _dam(kit, true)
 	kit.meshes["dam_dry"] = _dam(kit, false)
 	kit.meshes["reservoir_water"] = _reservoir(kit)
+	kit.meshes["reactor"] = _reactor(kit, 0)
+	kit.meshes["reactor_idle"] = _reactor(kit, 1)
+	kit.meshes["reactor_melted"] = _reactor(kit, 2)
 
 ## A stack banded red and white, from y0 up h tall, r at the foot.
 static func _banded_stack(b: M7MeshBuilder, x: float, z: float, y0: float, h: float, r: float) -> void:
@@ -261,4 +268,73 @@ static func _reservoir(kit) -> ArrayMesh:
 		var i1 := o1 * 0.78
 		b.tri(c, c + i1, c + i0, WATER_DARK, c + Vector3(0, -1, 0))
 		b.quad(c + i0, c + i1, c + o1, c + o0, WATER, c + Vector3(0, -1, 0))
+	return b.commit()
+
+# ------------------------------------------------------------------ reactor
+
+## A hyperbolic cooling tower: a stack of rings narrowing to a waist and flaring a little at the mouth.
+static func _cooling_tower(b: M7MeshBuilder, x: float, z: float, h: float, r_foot: float, col: Color) -> void:
+	var rings := 6
+	var radii := [1.0, 0.86, 0.76, 0.74, 0.8, 0.88]
+	var next := [0.86, 0.76, 0.74, 0.8, 0.88, 0.92]
+	for k in rings:
+		var y0 := 0.008 + h * float(k) / rings
+		b.prism(Vector3(x, y0, z), r_foot * float(radii[k]), r_foot * float(next[k]), h / rings, 10, col, col)
+
+## state 0 working, 1 idle, 2 melted down.
+static func _reactor(kit, state: int) -> ArrayMesh:
+	var b: M7MeshBuilder = kit._b(3250 + state)
+	b.tag = PLAIN
+	var working := state == 0
+	var melted := state == 2
+	b.box(Vector3(0, 0.004, 0), Vector3(0.6, 0.008, 0.46), P.CONCRETE_DARK, P.CONCRETE)
+	# the containment: a cylinder base and a dome built from a few narrowing rings, white (greyed and cracked after a meltdown)
+	var wall: Color = P.REACTOR_WHITE if not melted else Color("#8a8a86")
+	b.prism(Vector3(-0.1, 0.008, 0.0), 0.095, 0.095, 0.075, 14, wall, wall)
+	var rings := [[0.095, 0.083, 0.02], [0.083, 0.062, 0.02], [0.062, 0.036, 0.018], [0.036, 0.0, 0.016]]
+	var y := 0.083
+	for r in rings:
+		var r0: float = r[0]
+		var r1: float = r[1]
+		var hh: float = r[2]
+		b.prism(Vector3(-0.1, y, 0.0), r0, r1, hh, 14, wall, wall)
+		y += hh
+	if melted:
+		# a ragged breach at the crown with embers glowing, and soot streaks down the dome
+		b.box(Vector3(-0.1, 0.152, 0.0), Vector3(0.05, 0.03, 0.04), Color("#23221f"))
+		b.tag = EMISSIVE
+		b.box(Vector3(-0.1, 0.148, 0.012), Vector3(0.024, 0.008, 0.014), Color("#ff6a2a"))
+		b.box(Vector3(-0.112, 0.15, -0.01), Vector3(0.012, 0.006, 0.01), Color("#ff9a3a"))
+		b.tag = PLAIN
+		for k in 3:
+			b.box(Vector3(-0.1 + 0.03 * (k - 1), 0.12, 0.085), Vector3(0.008, 0.07, 0.003), Color("#3a3834"))
+	# the turbine hall: low and wide beside the dome, with a row of windows
+	b.box(Vector3(0.04, 0.008 + 0.035, 0.1), Vector3(0.2, 0.07, 0.12), P.CONCRETE, P.CONCRETE_LIGHT)
+	for k in 5:
+		var col: Color = P.GLASS_BLUE.darkened(0.45)
+		if working:
+			b.tag = EMISSIVE
+			col = P.GLASS_LIT.darkened(0.2)
+		b.box(Vector3(-0.04 + 0.04 * k, 0.008 + 0.04, 0.1615), Vector3(0.024, 0.026, 0.003), col)
+		b.tag = PLAIN
+	# the vent stack: tall and slim, banded, beside the hall
+	b.prism(Vector3(0.17, 0.008, 0.12), 0.012, 0.009, 0.2, 8, P.CONCRETE_LIGHT, STEEL_DARK)
+	# two cooling towers at the back right
+	_cooling_tower(b, REACTOR_STEAM.x, REACTOR_STEAM.z, REACTOR_STEAM.y - 0.008, 0.07, P.CONCRETE_LIGHT)
+	_cooling_tower(b, REACTOR_STEAM.x + 0.12, REACTOR_STEAM.z + 0.03, REACTOR_STEAM.y - 0.03, 0.06, P.CONCRETE_LIGHT)
+	# the security fence: a rectangle of posts with two rails, a gate at the front, a guard hut beside it
+	var fx := 0.29
+	var fz := 0.21
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			var x: float = sx
+			var z: float = sz
+			b.pole(Vector3(x * fx, 0.008, z * fz), Vector3(x * fx, 0.04, z * fz), 0.002, STEEL, 4)
+	for z in [-fz, fz]:
+		b.box(Vector3(0, 0.034, z), Vector3(fx * 2.0, 0.002, 0.002), STEEL)
+		b.box(Vector3(0, 0.016, z), Vector3(fx * 2.0, 0.002, 0.002), STEEL)
+	for x in [-fx, fx]:
+		b.box(Vector3(x, 0.034, 0), Vector3(0.002, 0.002, fz * 2.0), STEEL)
+		b.box(Vector3(x, 0.016, 0), Vector3(0.002, 0.002, fz * 2.0), STEEL)
+	b.box(Vector3(0.2, 0.008 + 0.014, fz - 0.02), Vector3(0.04, 0.028, 0.03), P.CONCRETE_LIGHT, P.CONCRETE)
 	return b.commit()

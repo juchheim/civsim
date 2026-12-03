@@ -1172,7 +1172,7 @@ public partial class Game
                 break;
             case "modern-gallery":
                 // the Modern meshes (docs/MVP/47) on a stage above the map (LowPoly3DView.show_modern_gallery), light only: rows z 2.4 the nine era type signs (x -1.6 .. 1.6 in steps of 0.4),
-                // -0.6 a generator house and a terrace block, two adults, three small signs at building size, then the slice-1 rows (below); --modern-only=sign,scale,power,oil,dam,road,city,sky,suburb,assembly,lab,hospital,studio,mast,voice,air,works,pit,fert,cold,heavy,alu,arc,freighter,tractor,folk filters the shots by name prefix.
+                // -0.6 a generator house and a terrace block, two adults, three small signs at building size, then the slice-1 rows (below); --modern-only=sign,scale,power,oil,dam,road,city,sky,suburb,assembly,lab,hospital,studio,mast,voice,air,works,pit,fert,cold,heavy,alu,arc,freighter,tractor,folk,war,reactor,enrich,radar,tank,bomber,trench,office,scrubber,badges,pennant,crater,flash,rocket,trail,pad filters the shots by name prefix.
                 // Later slices append their rows to the stage and their shots here (docs/MVP/47 §9).
                 Vector3 modOrigin = Vector3.Zero;
                 Step(() =>
@@ -1228,6 +1228,15 @@ public partial class Game
                     ("arc", -0.525f, -18.6f, 1.9f, 28.0f, 0.0f), ("arc-side", -0.525f, -18.6f, 1.9f, 28.0f, 60.0f), ("arc-idle", 0.125f, -18.6f, 1.9f, 28.0f, 0.0f),
                     ("freighter", 0.8f, -18.6f, 2.2f, 30.0f, 0.0f), ("freighter-side", 0.8f, -18.6f, 2.2f, 24.0f, 80.0f), ("tractor", 1.3f, -18.6f, 0.9f, 22.0f, 40.0f),
                     ("folk", 2.05f, -18.6f, 1.1f, 14.0f, 0.0f),
+                    // slice 3 (docs/MVP/47 §9): row z -21.6 the reactor (x -2.0), idle (-1.0), melted (0.0), the enrichment works as a rival sees it (1.1) and idle (1.85), as its owner sees it (2.6) and idle (3.35);
+                    // z -24.6 the radar (-2.05) and idle (-1.75), the tank (-1.45), the bomber (-1.1), the trench (-0.75, three pieces), the office (-0.2) and idle (0.3), the scrubber (0.7);
+                    // z -27.6 the badges (-1.4, -1.05, -0.7), the pennant (-0.45), the crater (-0.05), the flash (0.4), the rocket (0.7), the trail (1.1); z -31.0 the launch pad stages (-1.65, -0.55, 0.55, 1.65)
+                    ("war", 0.0f, -21.6f, 4.8f, 36.0f, 0.0f), ("reactor", -2.0f, -21.6f, 2.3f, 28.0f, 0.0f), ("reactor-side", -2.0f, -21.6f, 2.3f, 28.0f, 60.0f), ("reactor-idle", -1.0f, -21.6f, 2.3f, 28.0f, 0.0f), ("reactor-melted", 0.0f, -21.6f, 2.3f, 28.0f, 0.0f), ("reactor-melted-side", 0.0f, -21.6f, 2.3f, 28.0f, 60.0f),
+                    ("enrich", 1.1f, -21.6f, 2.0f, 28.0f, 0.0f), ("enrich-own", 2.6f, -21.6f, 2.0f, 28.0f, 0.0f), ("enrich-own-side", 2.6f, -21.6f, 2.0f, 28.0f, 60.0f), ("enrich-idle", 1.85f, -21.6f, 2.0f, 28.0f, 0.0f),
+                    ("radar", -1.9f, -24.6f, 1.5f, 26.0f, 0.0f), ("radar-side", -1.9f, -24.6f, 1.5f, 26.0f, 70.0f), ("tank", -1.45f, -24.6f, 0.9f, 24.0f, 30.0f), ("bomber", -1.1f, -24.6f, 1.1f, 24.0f, 30.0f),
+                    ("trench", -0.75f, -24.6f, 1.2f, 40.0f, 0.0f), ("office", 0.05f, -24.6f, 1.9f, 28.0f, 0.0f), ("office-side", 0.05f, -24.6f, 1.9f, 28.0f, 60.0f), ("scrubber", 0.7f, -24.6f, 1.2f, 26.0f, 30.0f),
+                    ("badges", -1.05f, -27.6f, 1.6f, 16.0f, 0.0f), ("pennant", -0.45f, -27.6f, 1.0f, 20.0f, 0.0f), ("crater", -0.05f, -27.6f, 1.4f, 40.0f, 0.0f), ("flash", 0.4f, -27.6f, 1.0f, 20.0f, 0.0f), ("rocket", 0.7f, -27.6f, 1.2f, 18.0f, 0.0f), ("trail", 1.1f, -27.6f, 1.4f, 24.0f, 40.0f),
+                    ("pad", 0.0f, -31.0f, 5.0f, 40.0f, 0.0f), ("pad-1", -1.65f, -31.0f, 2.6f, 36.0f, 0.0f), ("pad-2", -0.55f, -31.0f, 2.6f, 36.0f, 0.0f), ("pad-3", 0.55f, -31.0f, 2.6f, 36.0f, 0.0f), ("pad-4", 1.65f, -31.0f, 2.6f, 36.0f, 0.0f), ("pad-4-side", 1.65f, -31.0f, 2.6f, 26.0f, 60.0f),
                 })
                 {
                     string itemName = item;
@@ -1246,6 +1255,67 @@ public partial class Game
                     Step(() => GD.Print($"SCN {itemName} target={_target} yaw={_yaw} zoom={_zoom} pitch={_pitch} animating={_moveAnimating}"));
                     Shot($"mod-{itemName}");
                 }
+                break;
+            case "modern-charter":
+                // the Charter Moment (docs/MVP/47 §5.7, GOV-17): three Charters side by side with what each makes easier, costs, how others see it and what it does to the bomb; the Council's pick (--council=N, default 1)
+                // is marked on its card. Shot as the Moment opens, then after the Ascendancy card is chosen, to show the map again.
+                Step(() => { FrameCapital(true); }, 1.5f);
+                Step(() =>
+                {
+                    int pick = ArgumentValue("--council=") is { } cv && int.TryParse(cv, out int cvi) ? cvi : 1;
+                    ShowCharterMoment(pick, c => GD.Print($"CHARTER chosen {c}"));
+                }, 1.6f);
+                Shot("charter-moment");
+                Step(() => ChooseCharter(2), 1.0f);
+                Shot("charter-after");
+                break;
+            case "modern-gauge":
+                // the climate gauge at three readings with the map's haze following it (docs/MVP/47 §5.6)
+                Step(() => { FrameCapital(true); ZoomTo(9.0f); SetClimateGauge(true, 8.0f, 60.0f); }, 2.0f);
+                Shot("gauge-low");
+                Step(() => SetClimateGauge(true, 55.0f, 60.0f), 1.2f);
+                Shot("gauge-mid");
+                Step(() => SetClimateGauge(true, 92.0f, 60.0f), 1.2f);
+                Shot("gauge-high");
+                Step(() => SetClimateGauge(false, 0.0f, 60.0f), 0.4f);
+                break;
+            case "modern-world":
+                // the Modern world layer over the capital's map (docs/MVP/47 §5, LowPoly3DView.show_modern_world): the soft-claim halo over a ring of rival tiles to the north-west, fallout and a replaying strike
+                // to the east, Charter badges and a bloc pennant; --climate=NN sets the world tint (0 to 100, default 60). Shots at the world, town and tile zoom.
+                Step(() =>
+                {
+                    if (_hudLayer is not null) _hudLayer.Visible = false;
+                    if (_scrimLayer is not null) _scrimLayer.Visible = false;
+                    _session!.SetPaused(true);
+                    FrameCapital(true);
+                }, 1.5f);
+                Step(() =>
+                {
+                    float climate = ArgumentValue("--climate=") is { } cv && float.TryParse(cv, System.Globalization.CultureInfo.InvariantCulture, out float cvf) ? cvf : 60.0f;
+                    _visualRenderer!.Call("show_modern_world", _target, climate);
+                    _pitch = Mathf.DegToRad(50.0f);
+                    ZoomTo(12.0f);
+                    UpdateCamera();
+                }, 2.0f);
+                Shot("world-wide");
+                Step(() => { _pitch = Mathf.DegToRad(46.0f); ZoomTo(7.0f); }, 1.8f);
+                Shot("world-mid");
+                foreach (var (wname, dx, dz, wzoom, wpitch, wyaw) in new[] { ("halo", -2.5f, -1.8f, 4.0f, 48.0f, 0.0f), ("fallout", 2.6f, 1.2f, 4.2f, 48.0f, 0.0f), ("badge", 0.0f, 0.0f, 2.6f, 30.0f, 0.0f) })
+                {
+                    string nm2 = wname; float x = dx, z = dz, zm = wzoom, pt = wpitch, yw = wyaw;
+                    Step(() => { var origin = _target; _moveAnimating = false; _target = new Vector3(origin.X + x, origin.Y, origin.Z + z); _pitch = Mathf.DegToRad(pt); _yaw = _yawTarget = Mathf.DegToRad(yw); ZoomTo(zm); UpdateCamera(); }, 2.4f);
+                    Shot($"world-{nm2}");
+                    Step(() => { _target = _target - new Vector3(x, 0.0f, z); }, 0.1f);
+                }
+                Step(() => FrameCapital(true), 0.8f);
+                Step(() => { _target += new Vector3(1.0f, 0.0f, 0.6f); _yaw = _yawTarget = Mathf.DegToRad(0.0f); _pitch = Mathf.DegToRad(40.0f); ZoomTo(6.5f); UpdateCamera(); }, 1.6f);
+                foreach (var (sname, phase) in new[] { ("a-trail", 0.75f), ("b-flash", 1.8f), ("c-crater", 3.2f) })
+                {
+                    string sn = sname; float ph = phase;
+                    Step(() => _visualRenderer!.Call("hold_modern_strike", ph), 0.8f);
+                    Shot($"world-strike-{sn}");
+                }
+                Step(() => _visualRenderer!.Call("hold_modern_strike", -1.0f), 0.1f);
                 break;
             case "discovery-gallery":
                 // the Discovery meshes (docs/MVP/39) on a stage above the map (LowPoly3DView.show_discovery_gallery): coal mine, engine, factory, bastion fort,

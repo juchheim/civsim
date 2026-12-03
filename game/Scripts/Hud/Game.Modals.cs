@@ -98,7 +98,7 @@ public partial class Game
 
     private void LayoutModals()
     {
-        foreach (ModalView? view in new[] { _introModal, _helpModal, _settingsModal, _confirmModal, _endModal, _eraModal, _newMatchModal, _directionModal })
+        foreach (ModalView? view in new[] { _introModal, _helpModal, _settingsModal, _confirmModal, _endModal, _eraModal, _newMatchModal, _directionModal, _charterModal })
         {
             if (view is null) continue;
             float w = Math.Min(view.Width, _logicalSize.X - 2 * Margin);
@@ -126,6 +126,7 @@ public partial class Game
         BuildNewMatch();
         BuildEndScreen(seed);
         BuildEraReport();
+        BuildCharterMoment();
         BuildGameMenu();
         if (!_introDismissed && (!IsDevelopmentPresentationRun() || forceIntro)) ShowIntroModal(false);
     }

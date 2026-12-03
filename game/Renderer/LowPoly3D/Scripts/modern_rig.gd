@@ -28,11 +28,13 @@ const Oil := preload("res://Renderer/LowPoly3D/Scripts/art_mod_oil.gd")
 const Land := preload("res://Renderer/LowPoly3D/Scripts/art_mod_land.gd")
 const City := preload("res://Renderer/LowPoly3D/Scripts/art_mod_city.gd")
 const Works := preload("res://Renderer/LowPoly3D/Scripts/art_mod_works.gd")
+const War := preload("res://Renderer/LowPoly3D/Scripts/art_mod_war.gd")
+const RADAR_PERIOD := 5.0           # seconds per turn of a radar's dish
 const MAST_BLINK_PERIOD := 1.2      # seconds per blink of the mast's warning lamp
 const MAST_PULSE_PERIOD := 2.6      # seconds per radio pulse ring, a second ring half a period behind
 const GLOW_SIZE := 1.05             # a city glow's billboard size at strength 100
 const Discovery := preload("res://Renderer/LowPoly3D/Scripts/discovery_rig.gd")   # its smoke recipes (soot, steam) are shared
-const MODERN_KINDS := ["power_coal", "power_oil", "oil_well", "refinery", "assembly_hall", "fertilizer_works", "aluminium_works", "arc_furnace", "broadcast_mast", "glow", "traffic", "air"]
+const MODERN_KINDS := ["power_coal", "power_oil", "oil_well", "refinery", "assembly_hall", "fertilizer_works", "aluminium_works", "arc_furnace", "broadcast_mast", "reactor", "enrichment_works_own", "radar", "glow", "traffic", "air"]
 
 var b                              # the M7WorldBuilder
 var parent: Node3D
@@ -41,6 +43,7 @@ var holder: Node3D
 var beams: Array = []              # {node, pos, rot, scale, phase}: a pumpjack's walking beam rocking about its pivot
 var flames: Array = []             # {node, pos, rot, scale, seed}: the refinery's flare, flickering in height and width
 var roads: Array = []              # {cars, trucks, path, length, items}: instanced vehicles on a highway; items = [{truck, index, speed, phase, dir}]
+var dishes: Array = []             # {node, pos, rot, scale, phase}: a working radar's dish turning about its pivot
 var masts: Array = []              # {lamp, rings, pos, rot, scale, phase}: a working broadcast mast's blinking lamp and its two radio pulse rings
 var glows: Array = []              # {node}: a city's night glow, a soft additive billboard over a lit town; visible only at night
 var flights: Array = []            # {node, path, length, alt, items}: instanced aircraft shuttling over an air route; items = [{index, phase, speed}]
@@ -76,6 +79,7 @@ func _clear() -> void:
 	beams.clear()
 	flames.clear()
 	masts.clear()
+	dishes.clear()
 	glows.clear()
 	roads.clear()
 	flights.clear()
@@ -137,6 +141,22 @@ func sync(works: Array) -> void:
 			"broadcast_mast":
 				if working:
 					_add_mast(pos, rot, scale, phase)
+			"reactor":
+				if working:
+					# two plumes of white steam over the cooling towers (the second tower stands 0.12 right and 0.03 forward of the first, a little shorter)
+					_column(pos + rot * (Power.REACTOR_STEAM * scale), 0.07, 14, 5.0, false, scale, true)
+					_column(pos + rot * ((Power.REACTOR_STEAM + Vector3(0.12, -0.022, 0.03)) * scale), 0.06, 10, 4.5, false, scale, true)
+			"enrichment_works_own":
+				if working:
+					_column(pos + rot * (Works.ENRICH_VENT * scale), 0.04, 6, 3.5, false, scale, true)
+			"radar":
+				if working:
+					var dish := MeshInstance3D.new()
+					dish.mesh = b.kit.get_mesh("radar_dish")
+					dish.material_override = b.mats.prop
+					dish.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+					holder.add_child(dish)
+					dishes.append({"node": dish, "pos": pos, "rot": rot, "scale": scale, "phase": phase})
 			"glow":
 				_add_glow(pos, float(w.get("strength", 60)))
 			"traffic":
@@ -308,6 +328,11 @@ func update(seconds: float) -> void:
 		var cycle := fposmod(seconds / 3.4 + float(bm.phase), 1.0)
 		var swing := Oil.PUMPJACK_SWING * (sin(TAU * cycle) + 0.18 * sin(TAU * cycle * 2.0))
 		(bm.node as MeshInstance3D).transform = Transform3D(rot * Basis.from_scale(Vector3.ONE * s) * Basis(Vector3.RIGHT, swing), (bm.pos as Vector3) + rot * (Oil.PUMPJACK_PIVOT * s))
+	for dh in dishes:
+		var drot: Basis = dh.rot
+		var dsc: float = dh.scale
+		var turn := TAU * fposmod(seconds / RADAR_PERIOD + float(dh.phase), 1.0)
+		(dh.node as MeshInstance3D).transform = Transform3D(drot * Basis.from_scale(Vector3.ONE * dsc) * Basis(Vector3.UP, turn), (dh.pos as Vector3) + drot * (War.RADAR_HUB * dsc))
 	for ms in masts:
 		var mrot: Basis = ms.rot
 		var msc: float = ms.scale
