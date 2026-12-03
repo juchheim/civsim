@@ -3634,7 +3634,7 @@ public sealed partial class LivingEconomyModel
         return amount;
     }
 
-    private void SpoilMetalFood(SettlementState s, Fix64 storageFactor)
+    private void SpoilMetalFood(SettlementState s, Fix64 storageFactor, Fix64 modernModifier)
     {
         if (s.Metal is not { } m) return;
         foreach (MetalGood good in new[] { MetalGood.Milk, MetalGood.Cheese, MetalGood.Salted })
@@ -3645,7 +3645,7 @@ public sealed partial class LivingEconomyModel
                 if (_content.Goods[i].Id == MetalGoodId(good)) { spoilage = _content.Goods[i].Spoilage; break; }
             _ = t;
             Fix64 factor = good == MetalGood.Milk ? Fix64.One : storageFactor;
-            m.Goods[(int)good] *= Fix64.One - Fix64.Clamp(spoilage * factor, Fix64.Zero, Fix64.One);
+            m.Goods[(int)good] *= Fix64.One - Fix64.Clamp(spoilage * factor * modernModifier, Fix64.Zero, Fix64.One);
         }
     }
 

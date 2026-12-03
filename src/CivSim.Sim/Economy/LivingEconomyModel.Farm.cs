@@ -45,6 +45,13 @@ public sealed partial class LivingEconomyModel
         => ModernTractorsRunning(s) ? Fix64.FromRatio(2, 10)
             : IndustryChain && Done(s.Civilization, "AGR-13") ? Modifier(s.Civilization, "farm_labor") : Fix64.One;
 
+    /// <summary>FOD-12 reduces food spoilage in proportion to actual grid coverage; without power there is no refrigeration.</summary>
+    private Fix64 RefrigerationSpoilageFactor(SettlementState s)
+    {
+        if (!ModernChain || !Done(s.Civilization, "FOD-12")) return Fix64.One;
+        return Fix64.One - Fix64.FromRatio(9, 10) * s.ModernGridCoverage;
+    }
+
     /// <summary>Season step at the harvest (once a year): the superphosphate a town spread this year leaves its store.</summary>
     private void SpendFertilizer(SettlementState s)
     {

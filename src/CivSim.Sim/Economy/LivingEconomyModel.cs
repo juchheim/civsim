@@ -4055,15 +4055,17 @@ public sealed partial class LivingEconomyModel : ISimModel
     {
         Fix64 storageFactor = StorageFactor(settlement);
         Fix64 modifier = Modifier(settlement.Civilization, "spoilage_of_stored_food");
+        Fix64 refrigeration = RefrigerationSpoilageFactor(settlement);
         for (int i = 0; i < FoodGoods.Length; i++)
         {
             Good good = FoodGoods[i];
             Fix64 spoilage = SpoilageFor(good);
             if (good == Good.Plant || good == Good.Fruit || good == Good.Meat || good == Good.Fish || good == Good.Grain || good == Good.DriedFood)
                 spoilage *= modifier;
+            spoilage *= refrigeration;
             settlement.Stores[(int)good] *= Fix64.One - Fix64.Clamp(spoilage * storageFactor, Fix64.Zero, Fix64.One);
         }
-        SpoilMetalFood(settlement, storageFactor);
+        SpoilMetalFood(settlement, storageFactor, refrigeration);
         settlement.LedgerAfterSpoil = FoodStores(settlement);
         TrimFoodToCapacity(settlement, FoodStorageCapacity(settlement));
         settlement.LedgerEnd = FoodStores(settlement);
