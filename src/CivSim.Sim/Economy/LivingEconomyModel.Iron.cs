@@ -1405,6 +1405,8 @@ public sealed partial class LivingEconomyModel
             ? (int)IronStructure.OilWell
         : ModernChain && FiefSnapshotVersionForRestore == ModernOilSnapshotVersion
             ? (int)IronStructure.ResearchLaboratory
+        : ModernChain && FiefSnapshotVersionForRestore == ModernResearchLabSnapshotVersion
+            ? (int)IronStructure.ComputingCenter
         : IndustryChain ? (int)IronStructure.Count : DiscoveryChain ? (int)IronStructure.WattEngine : FiefChain ? (int)IronStructure.AtmosphericEngine : IronStructuresBeforeFief;
 
     private static void HashLaterIronKinds(ref StateHasher hash, int[]? works, int kindCount)
@@ -2617,7 +2619,7 @@ public sealed partial class LivingEconomyModel
         // Oil extraction and refining (docs/MVP/42 §5.2, WP-E8-6).
         OilWell, Refinery,
         // R&D laboratories (docs/MVP/42 §5.4, WP-E8-8); appended after Modern snapshot v53.
-        ResearchLaboratory,
+        ResearchLaboratory, ComputingCenter,
         Count
     }
 
@@ -2739,6 +2741,8 @@ public sealed partial class LivingEconomyModel
         new("refinery", "MIN-13", 60, 20, 0, 0, 0, Stone: true, Steel: 12),
         // A staffed R&D laboratory adds one researcher (docs/MVP/42 §5.4; registry materials).
         new("research_laboratory", "LRN-12", 40, 16, 0, 0, 0, Stone: true, Glass: 8, Steel: 4),
+        // The staffed computing center raises researcher output (docs/MVP/42 §5.4; provisional materials).
+        new("computing_center", "MEC-13", 50, 20, 0, 0, 0, Stone: true, Glass: 4, Copper: 6, Steel: 8),
     };
 
     /// <summary>
@@ -2810,6 +2814,7 @@ public sealed partial class LivingEconomyModel
             IronStructure.OilWell => ModernChain && IronWorksCount(s, kind) == 0 && CivWorksCount(s.Civilization, kind) < MaxModernOilWells,
             IronStructure.Refinery => ModernChain && OilWellCount(s) > 0 && IronWorksCount(s, kind) == 0 && CivWorksCount(s.Civilization, kind) < MaxModernRefineries,
             IronStructure.ResearchLaboratory => ModernChain && IronWorksCount(s, kind) == 0,
+            IronStructure.ComputingCenter => ModernChain && IronWorksCount(s, kind) == 0 && CivWorksCount(s.Civilization, kind) < 1,
             IronStructure.Terrace => NextTerraceTile(s) >= 0,
             IronStructure.WindlassWell => IronWorksCount(s, kind) < 2,
             IronStructure.Gatehouse => IronWorksCount(s, kind) == 0 && HasStoneWalls(s),

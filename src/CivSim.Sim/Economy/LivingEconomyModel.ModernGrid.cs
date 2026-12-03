@@ -57,7 +57,9 @@ public sealed partial class LivingEconomyModel
             : 0;
 
     private int ModernResearcherSlots(SettlementState s)
-        => ModernChain && Done(s.Civilization, "LRN-12") ? ResearchLaboratoryCount(s) : 0;
+        => ModernChain && Done(s.Civilization, "LRN-12")
+            ? ResearchLaboratoryCount(s) + IronWorksCount(s, IronStructure.ComputingCenter)
+            : 0;
 
     private int ResearchLaboratoryCount(SettlementState s)
         => ModernChain ? IronWorksCount(s, IronStructure.ResearchLaboratory) : 0;
@@ -70,6 +72,22 @@ public sealed partial class LivingEconomyModel
         foreach (FigureState figure in _figures)
             if (figure.Role == Role.Researcher && figure.Civilization == civ) count++;
         return count;
+    }
+
+    private int ResearcherHeadsAt(int settlementId)
+    {
+        int count = 0;
+        foreach (FigureState figure in Residents(settlementId)) if (figure.Role == Role.Researcher) count++;
+        return count;
+    }
+
+    /// <summary>Whether a Modern computing center has its researcher post filled and can raise researcher Insight.</summary>
+    internal bool ModernComputingCenterStaffed(int civ)
+    {
+        if (!ModernChain) return false;
+        foreach (SettlementState s in _settlements)
+            if (s.Civilization == civ && IronWorksCount(s, IronStructure.ComputingCenter) > 0 && ResearcherHeadsAt(s.Id) > 0) return true;
+        return false;
     }
 
     private bool GridLineCut(SettlementState s)

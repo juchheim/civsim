@@ -156,6 +156,8 @@ public static class BuildText
             BuildWhy.OilWellNotNeeded => "The civilization has enough oil wells for now; you can still order one.",
             BuildWhy.NeedsOilWell => "A refinery needs a staffed oil well in this town first.",
             BuildWhy.RefineryNotNeeded => "The civilization has enough refineries for now; you can still order one.",
+            BuildWhy.NeedsResearchLaboratory => "It needs a research laboratory in the town first.",
+            BuildWhy.NeedsResearchers => "It needs a researcher at work in the town first.",
             BuildWhy.InstituteNotNeeded => "No engines or factories need trained hands here, or the town is too small for it; you can still order one.",
             BuildWhy.SanitationNotNeeded => "The town is not crowded enough to need it yet; you can still order one.",
             BuildWhy.GasNotNeeded => "No city or mill town needs gas lighting yet; you can still order a gasworks.",

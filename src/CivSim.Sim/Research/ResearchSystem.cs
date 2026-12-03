@@ -91,7 +91,7 @@ public sealed partial class ResearchSystem : IResearchView
     private readonly Fix64 _commonsCoef, _commonsExp, _elderCommons, _knowHowOfCommons, _lowTies;
     private readonly Fix64 _eraLag, _diffusionStep, _diffusionFloor, _eraBoon, _calibration;
     private readonly int[] _slotWeight = new int[CivResearch.SlotCount];
-    private readonly int _statCommons, _statElder, _roleElder, _rolePriest, _roleScribe, _statScribe, _statPriest, _statRoleInsight, _roleScholar, _statScholar, _statScribeLearning, _statMecNrgCost, _statWritingRoleOutput, _statDiffusionDiscount, _wonderLibrary;
+    private readonly int _statCommons, _statElder, _roleElder, _rolePriest, _roleScribe, _statScribe, _statPriest, _statRoleInsight, _roleScholar, _roleResearcher, _statScholar, _statResearcherComputer, _statScribeLearning, _statMecNrgCost, _statWritingRoleOutput, _statDiffusionDiscount, _wonderLibrary;
     private readonly int _statProjectCost, _statInqProjectCost, _statInsightTotal, _statSchool, _statMassEducation, _statChmMetCost; // INQ-08, NUM-11 (Discovery), LRN-10 and LRN-11
     private readonly int _lrn09, _dip09;
 
@@ -135,7 +135,9 @@ public sealed partial class ResearchSystem : IResearchView
         _statPriest = catalog.StatIndex("priest_insight");
         _statRoleInsight = catalog.StatIndex("role_insight");
         _roleScholar = catalog.RoleIndex("scholar");
+        _roleResearcher = catalog.RoleIndex("researcher");
         _statScholar = catalog.StatIndex("scholar_insight");            // INQ-04, BEL-08, LRN-06 (Iron chapter)
+        _statResearcherComputer = catalog.StatIndex("researcher_computer_insight"); // MEC-13 (Modern)
         _statScribeLearning = catalog.StatIndex("scribe_learning_output"); // COM-07
         _statMecNrgCost = catalog.StatIndex("mec_nrg_project_cost");     // INQ-05
         _statProjectCost = catalog.StatIndex("project_cost");            // INQ-08 (Discovery)
@@ -872,6 +874,8 @@ public sealed partial class ResearchSystem : IResearchView
             if (r == _rolePriest && _statPriest >= 0) output = output + heads * civ.ModFlat[_statPriest];
             // The Iron chapter's learning mods apply to one role each (docs/MVP/26 §2.3 "Insight +x%" names its pool): scholars, and the scribes' own output.
             if (r == _roleScholar && _statScholar >= 0) output = output * civ.ModMult[_statScholar];
+            if (r == _roleResearcher && _statResearcherComputer >= 0 && inputs.ModernComputingCenterStaffed)
+                output = output * civ.ModMult[_statResearcherComputer];
             if (r == _roleScribe && _statScribeLearning >= 0) output = output * civ.ModMult[_statScribeLearning];
             if (Rules.IsFief && _com09 >= 0 && civ.Done[_com09] && (r == _roleScribe || r == _roleScholar) && _statWritingRoleOutput >= 0)
                 output = output * civ.ModMult[_statWritingRoleOutput];

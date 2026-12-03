@@ -89,6 +89,8 @@ public struct InsightInputs
     public Fix64 InsightScale, RolesScale, KnowHowScale;
     /// <summary>ART-10 (Discovery): a patron court or Wonder stands, so the monks' (the masters') Insight carries the row's <c>art_insight</c>.</summary>
     public bool PatronFundsMasters;
+    /// <summary>A staffed Modern computing center raises researcher output (MEC-13).</summary>
+    public bool ModernComputingCenterStaffed;
 }
 
 /// <summary>Read access to a civilization's research state, for the economy and the planner.</summary>

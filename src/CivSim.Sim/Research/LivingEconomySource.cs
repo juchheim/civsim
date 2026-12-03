@@ -289,6 +289,7 @@ public sealed class LivingEconomySource : IResearchSource
             RolesScale = roles,
             KnowHowScale = knowHow,
             PatronFundsMasters = _economy.PatronFundsMasters(civ),
+            ModernComputingCenterStaffed = _economy.ModernComputingCenterStaffed(civ),
         };
     }
 

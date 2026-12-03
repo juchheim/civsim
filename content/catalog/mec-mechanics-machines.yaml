@@ -166,7 +166,8 @@ projects:
     status: draft
     requires: [MEC-12, NUM-13]
     effects:
-      - {kind: rule, text: "Build: Computing center. +Insight (Researcher output ×1.5); planners optimize logistics. *KEY-9 prerequisite.*"}
+      - {kind: mod, stat: researcher_computer_insight, op: mult, value: 1.5, note: "only while a computing center and researcher are staffed"}
+      - {kind: rule, text: "Build: Computing center. Researcher output ×1.5 while staffed; planners optimize logistics. *KEY-9 prerequisite.*"}
   - id: MEC-14
     name: Integrated Circuits
     era: 9

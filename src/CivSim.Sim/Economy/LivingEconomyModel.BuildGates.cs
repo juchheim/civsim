@@ -69,6 +69,8 @@ public enum BuildWhy : byte
     GridCapacityMet, GridLineNotNeeded, GridStationSite, GridNeedsConnection,
     // Modern oil (appended).
     NeedsModernFuel, NeedsOilEvidence, OilWellNotNeeded, NeedsOilWell, RefineryNotNeeded,
+    // Modern research (appended).
+    NeedsResearchLaboratory, NeedsResearchers,
 }
 
 /// <summary>The first rule that stops a structure, with its number (people needed, tiles, routes) and the project that would lift it.</summary>
@@ -572,6 +574,16 @@ public sealed partial class LivingEconomyModel
                 if (!(gate = Town()).Open) return gate;
                 if (!(gate = Size(80)).Open) return gate;
                 return Done(civ, "LRN-12") ? BuildGate.Pass : Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "LRN-12");
+            case IronStructure.ComputingCenter:
+                if (!ModernChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
+                if (!(gate = Built()).Open) return gate;
+                if (!(gate = Town()).Open) return gate;
+                if (!(gate = Size(80)).Open) return gate;
+                if (!Done(civ, "MEC-13")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "MEC-13");
+                if (ResearchLaboratoryCount(s) == 0) return Stop(BuildCause.Requires, BuildWhy.NeedsResearchLaboratory);
+                if (CivWorksCount(civ, kind) >= 1) return Stop(BuildCause.Taken, BuildWhy.OnePerCivilization);
+                if (includeAppetite && ResearcherHeadsAt(s.Id) == 0) return Stop(BuildCause.NotNeeded, BuildWhy.NeedsResearchers);
+                return BuildGate.Pass;
             case IronStructure.PuddlingMill:
                 // MET-14 (docs/MVP/41 §5.1): an Industry-only mill in a Town with a forge, coal and a power source, wanted where iron is smelted or held.
                 if (!IndustryChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
