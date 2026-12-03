@@ -458,7 +458,9 @@ public partial class Game
         int seen = 0;
         for (int i = 0; i < frame.SettlementCount; i++)
             if (frame.SettlementCiv[i] == target && (frame.SettlementFlags[i] & (ushort)(SettlementViewFlags.FreeFolk | SettlementViewFlags.Empty)) == 0) seen++;
-        UiKit.SetText(_diploMeta!, seen == 0 ? "None of their settlements seen yet." : $"{seen} of their {(seen == 1 ? "settlement" : "settlements")} seen.");
+        string settlements = seen == 0 ? "None of their settlements seen yet." : $"{seen} of their {(seen == 1 ? "settlement" : "settlements")} seen.";
+        string charter = frame.CivCharter[target] > 0 ? $" Their public Charter is {CharterName(frame.CivCharter[target])}." : "";
+        UiKit.SetText(_diploMeta!, settlements + charter);
         UiKit.SetText(_diploStanding!, StandingText(contacted, atWar, allied, truce, relations));
         string ai = "";
         if (contacted)
