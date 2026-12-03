@@ -271,6 +271,8 @@ public sealed class LivingEconomySource : IResearchSource
         if (monkRole >= 0) heads[monkRole] += Fix64.FromInt(_economy.MonkHeads(civ)); // Fief chapter only; zero everywhere else
         int teacherRole = _catalog.RoleIndex("teacher");
         if (teacherRole >= 0) heads[teacherRole] += Fix64.FromInt(_economy.TeacherHeads(civ)); // Industry chapter only; zero everywhere else
+        int researcherRole = _catalog.RoleIndex("researcher");
+        if (researcherRole >= 0) heads[researcherRole] += Fix64.FromInt(_economy.ResearcherHeads(civ)); // Modern laboratories staff one researcher each
         Fix64 workers = adults + elders;
         (Fix64 insight, Fix64 roles, Fix64 knowHow) = ArchetypeScales(_archetypes[civ]);
         return new InsightInputs

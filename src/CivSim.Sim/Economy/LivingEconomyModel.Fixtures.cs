@@ -815,7 +815,7 @@ public sealed partial class LivingEconomyModel
         byte id = role switch
         {
             "administrator" => Role.Administrator, "governor" => Role.Governor,
-            "physician" => Role.Physician, "attendant" => Role.Attendant, "master_mason" => Role.MasterMason, "engineer" => Role.Engineer, "operator" => Role.Operator, "botanist" => Role.Botanist, "scholar" => Role.Scholar,
+            "physician" => Role.Physician, "attendant" => Role.Attendant, "master_mason" => Role.MasterMason, "engineer" => Role.Engineer, "operator" => Role.Operator, "researcher" => Role.Researcher, "botanist" => Role.Botanist, "scholar" => Role.Scholar,
             _ => throw new ArgumentException(role, nameof(role))
         };
         int n = 0;

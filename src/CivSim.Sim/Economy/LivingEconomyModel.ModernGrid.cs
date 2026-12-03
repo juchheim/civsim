@@ -56,6 +56,22 @@ public sealed partial class LivingEconomyModel
             ? PowerStationCount(s) + HydroDamCount(s) + OilWellCount(s) + RefineryCount(s)
             : 0;
 
+    private int ModernResearcherSlots(SettlementState s)
+        => ModernChain && Done(s.Civilization, "LRN-12") ? ResearchLaboratoryCount(s) : 0;
+
+    private int ResearchLaboratoryCount(SettlementState s)
+        => ModernChain ? IronWorksCount(s, IronStructure.ResearchLaboratory) : 0;
+
+    /// <summary>Researchers staffed across the civilization for LRN-12 Insight (docs/MVP/42 §5.4).</summary>
+    public int ResearcherHeads(int civ)
+    {
+        if (!ModernChain) return 0;
+        int count = 0;
+        foreach (FigureState figure in _figures)
+            if (figure.Role == Role.Researcher && figure.Civilization == civ) count++;
+        return count;
+    }
+
     private bool GridLineCut(SettlementState s)
     {
         int capital = CapitalOf(s.Civilization);

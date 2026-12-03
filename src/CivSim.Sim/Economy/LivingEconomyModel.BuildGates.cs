@@ -566,6 +566,12 @@ public sealed partial class LivingEconomyModel
                 if (includeAppetite && !ModernRefineryWanted(s)) return Stop(BuildCause.NotNeeded, BuildWhy.RefineryNotNeeded);
                 return BuildGate.Pass;
             }
+            case IronStructure.ResearchLaboratory:
+                if (!ModernChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
+                if (!(gate = Built()).Open) return gate;
+                if (!(gate = Town()).Open) return gate;
+                if (!(gate = Size(80)).Open) return gate;
+                return Done(civ, "LRN-12") ? BuildGate.Pass : Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "LRN-12");
             case IronStructure.PuddlingMill:
                 // MET-14 (docs/MVP/41 §5.1): an Industry-only mill in a Town with a forge, coal and a power source, wanted where iron is smelted or held.
                 if (!IndustryChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
