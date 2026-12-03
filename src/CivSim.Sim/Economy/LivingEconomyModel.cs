@@ -5792,10 +5792,29 @@ public sealed partial class LivingEconomyModel : ISimModel
         capacity += Fix64.FromInt(8 * settlement.Structures[(int)Structure.WattleHouse]);
         capacity += Fix64.FromInt(8 * settlement.Structures[(int)Structure.MudbrickHouse]);
         capacity += Fix64.FromInt(25 * settlement.Structures[(int)Structure.Longhouse]);
-        if (settlement.Civic is null) return capacity;
+        if (settlement.Civic is null) return capacity * ModernHousingCapMultiplier(settlement.Civilization);
         Fix64 housing = CivicHousing(settlement, capacity);
         Fix64 glazed = DiscoveryChain ? housing * GlazedHousingFactor(settlement) : housing; // CER-11 glazed windows
-        return IndustryChain ? glazed * TerraceHousingFactor(settlement) * SewerHousingFactor(settlement) : glazed; // BLD-18 terrace blocks, MED-12 sewers
+        Fix64 civic = IndustryChain ? glazed * TerraceHousingFactor(settlement) * SewerHousingFactor(settlement) : glazed; // BLD-18 terrace blocks, MED-12 sewers
+        return civic * ModernHousingCapMultiplier(settlement.Civilization);
+    }
+
+    /// <summary>Modern housing-cap steps in doc 09 §5 are project effects on every settlement's cap, separate from structures built.</summary>
+    private Fix64 ModernHousingCapMultiplier(int civilization)
+    {
+        if (!ModernChain) return Fix64.One;
+        Fix64 multiplier = Fix64.One;
+        foreach (EconomyProject project in _content.Projects)
+        {
+            if (project.Era != 8 || !_completedProjects[civilization][project.Index]) continue;
+            for (int i = project.EffectStart; i < project.EffectStart + project.EffectCount; i++)
+            {
+                EconomyEffect effect = _content.Effects[i];
+                if (effect.Kind != "cap" || effect.Cap != "housing" || effect.Mult is not { } value) continue;
+                multiplier *= FixMath.Pow(value, effect.Take ?? Fix64.One);
+            }
+        }
+        return multiplier;
     }
 
     private Fix64 GroupCap(SettlementState settlement)
