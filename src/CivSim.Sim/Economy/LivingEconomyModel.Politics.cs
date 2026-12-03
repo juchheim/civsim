@@ -257,6 +257,16 @@ public sealed partial class LivingEconomyModel
         return (s.Id, s.Civilization, s.SiteTile, s.FoodSecurity, s.LateWinterForecast, s.Fissions);
     }
 
+    /// <summary>Surviving settlements with at least one resident, for the Modern elimination rule.</summary>
+    public int LivingSettlementCount(int civilization)
+    {
+        if ((uint)civilization >= (uint)CivilizationCount) return 0;
+        int count = 0;
+        foreach (SettlementState settlement in _settlements)
+            if (settlement.Civilization == civilization && Population(settlement.Id) > 0) count++;
+        return count;
+    }
+
     public Fix64 SettlementCohesion(int settlementIndex) => _settlements[settlementIndex].Cohesion;
 
     /// <summary>Changes a settlement's Cohesion factor within its 0.6 to 1.2 range.</summary>

@@ -548,8 +548,11 @@ public partial class Game
             _ => (4, "The Iron Age dawns", "The Iron Age has come"),
         };
         bool dominion = _session?.EndReason == MatchEndReason.Dominion && _session.EndCiv >= 0;
+        bool eliminated = _session?.EndReason == MatchEndReason.Eliminated;
         int dominionWinner = dominion ? _session!.EndCiv : -1;
-        _endModal.Title.Text = dominion
+        _endModal.Title.Text = eliminated
+            ? "Your civilization has been eliminated"
+            : dominion
             ? dominionWinner == viewer ? "Your people rule the world" : $"The {UiText.CivName(dominionWinner)} rules the world"
             : _session?.EndReason == MatchEndReason.HumanKeystone || frame.CivEra[viewer] >= endEra
             ? won

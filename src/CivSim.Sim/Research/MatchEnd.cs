@@ -25,6 +25,8 @@ public enum MatchEndReason : byte
     /// obsolete value 3; never renumber.
     /// </summary>
     Dominion = 4,
+    /// <summary>The human has no surviving settlements in a Modern match (docs/MVP/42 §8.5).</summary>
+    Eliminated = 5,
 }
 
 /// <summary>
@@ -32,8 +34,8 @@ public enum MatchEndReason : byte
 /// (1) the human completes the chapter's last keystone, (2) the chapter countdown after the first rival completes it. There is no
 /// year cap (removed 2026-11-08, docs/MVP/28 §17): until a keystone is completed the match has no end, which is
 /// <see cref="MatchEndReason.None"/> with <see cref="NoEndSeason"/>. A headless or AI-only match has no human seat and uses clause 2
-/// only, so every headless loop must bound itself by its own horizon. A pure function of the research state, whose keystone
-/// completion ticks are checksummed, so it is the same in every replay and every restore.
+/// only, so every headless loop must bound itself by its own horizon. The end is derived from research and supplied chapter state;
+/// the research ticks, settlement state and Dominion clock are checksummed, so every replay and restore agrees.
 /// </summary>
 /// <param name="Reason">The clause that closes the chapter as things stand, or <see cref="MatchEndReason.None"/> while the chapter is open; may be replaced by an earlier one later.</param>
 /// <param name="EndSeason">The season (tick / 150) whose last tick closes the match, or <see cref="NoEndSeason"/> while the chapter is open.</param>
@@ -75,12 +77,17 @@ public readonly record struct MatchEnd(MatchEndReason Reason, int EndSeason, int
 
     /// <summary>
     /// Evaluates the rule. <paramref name="humanSeat"/> is the human's civilization, or -1 for a headless or AI-only
-    /// match (clause 1 off). A tie on the end season goes to the human clause, then the countdown.
+    /// match (human clauses off). On a shared season, a human keystone keeps priority over elimination and countdown.
     /// </summary>
-    public static MatchEnd Evaluate(ResearchSystem research, int humanSeat = -1, Politics.DominionClock? dominion = null)
+    public static MatchEnd Evaluate(ResearchSystem research, int humanSeat = -1, Politics.DominionClock? dominion = null,
+        int humanLivingSettlements = -1, int currentSeason = -1)
     {
         ArgumentNullException.ThrowIfNull(research);
         MatchEnd end = EvaluateKeystone(research, humanSeat);
+        // Elimination closes a Modern match at season end. A human keystone completed in the same season keeps
+        // the established tie priority; elimination beats a later rival countdown.
+        if (research.Rules.IsModern && humanSeat >= 0 && humanLivingSettlements == 0 && currentSeason >= 0 && currentSeason < end.EndSeason)
+            end = end with { Reason = MatchEndReason.Eliminated, EndSeason = currentSeason, Civ = humanSeat };
         // A Dominion win (Industry chapter only, so the clock is null elsewhere) ends the match for everyone, the human included, at the end of the season
         // in which its clock completed. A keystone clause that closes the match in the same season or earlier keeps it.
         if (dominion is { HasWinner: true } && dominion.WinSeason < end.EndSeason)
