@@ -2997,11 +2997,24 @@ public sealed partial class LivingEconomyModel
     }
 
     /// <summary>The camps' season: build, then dig and haul home what the parent wants; returns the crews' work.</summary>
+    private Fix64 DigCampAmount(SettlementState s, int tile, MetalGood? good, FiefGood? fiefGood,
+        DiscoveryGood? discoveryGood, Fix64 rate, Fix64 amount, bool mineHead)
+    {
+        Fix64 productive = amount / rate;
+        return good is { } metalGood
+            ? Dig(s, tile, rate, productive, amount, mineHead)
+            : fiefGood is { } fiefOre
+                ? DigFiefOre(s, tile, fiefOre, rate, productive, amount)
+                : DigDiscoveryOre(s, tile, discoveryGood!.Value, rate, productive, amount);
+    }
+
     private Fix64 WorkCamps(SettlementState s, MetalPlan plan, Fix64[] toolWork, int season)
     {
         MetalState m = s.Metal!;
         int civ = s.Civilization;
         Fix64 total = Fix64.Zero;
+        Fix64 truckFuelRemaining = ModernTrucksRunning(s) ? ModernStock(s, ModernGood.Fuel) : Fix64.Zero;
+        Fix64 truckFuelUsed = Fix64.Zero;
         Fix64 copperCampDug = Fix64.Zero;
         Fix64 copperStockBefore = s.Metal!.Goods[(int)MetalGood.CopperOre];
         foreach (MiningCampState camp in _camps)
@@ -3019,6 +3032,7 @@ public sealed partial class LivingEconomyModel
             if (discoveryGood is not null) haulDivisor = CoalHaulDivisor(s, haulDivisor);
             if (IndustryChain && RailRunning(s)) haulDivisor = Fix64.Max(haulDivisor, RailHaulDivisor); // docs/MVP/41 §5.2: x20 on everything a linked town hauls
             Fix64 haul = HaulPerLitreTile * camp.Distance / haulDivisor * FiefHorseHaulFactor(s);
+            Fix64 truckHaul = ModernTruckHaul(s, haul, camp.Distance, out Fix64 truckFuelPerLitre);
             Fix64 idle = Fix64.Zero;
             int crewCount = 0;
             foreach (FigureState f in Residents(s.Id))
@@ -3051,21 +3065,49 @@ public sealed partial class LivingEconomyModel
                     Fix64 effective = rate * SkillMultiplier(f, SkillFamily.Gather) * KitMod(f, "mine");
                     if (effective > Fix64.Zero)
                     {
-                        // Each litre costs its digging plus its haul home (0.1 ws per L per 4 walking tiles, ÷5 by cart).
-                        Fix64 perLitre = Fix64.One / effective + haul;
-                        Fix64 litres = Fix64.Min(net, left / perLitre);
-                        Fix64 dug = good is { } g
-                            ? Dig(s, camp.Tile, effective, litres / effective, litres, camp.MineHead)
-                            : fiefGood is not null
-                                ? DigFiefOre(s, camp.Tile, fiefGood.Value, effective, litres / effective, litres)
-                                : DigDiscoveryOre(s, camp.Tile, discoveryGood!.Value, effective, litres / effective, litres);
+                        // Each litre costs digging plus haul. Trucks use fuel to cut off-rail haul; rail keeps its existing x20 rate.
+                        Fix64 digPerLitre = Fix64.One / effective;
+                        Fix64 dug = Fix64.Zero;
+                        Fix64 spent = Fix64.Zero;
+                        Fix64 haulSpent = Fix64.Zero;
+                        if (truckFuelPerLitre > Fix64.Zero && truckFuelRemaining > Fix64.Zero)
+                        {
+                            Fix64 truckPerLitre = digPerLitre + truckHaul;
+                            Fix64 motorLitres = Fix64.Min(net, Fix64.Min(left / truckPerLitre, truckFuelRemaining / truckFuelPerLitre));
+                            if (motorLitres > Fix64.Zero)
+                            {
+                                Fix64 motorDug = DigCampAmount(s, camp.Tile, good, fiefGood, discoveryGood, effective, motorLitres, camp.MineHead);
+                                Fix64 motorSpent = motorDug * truckPerLitre;
+                                Fix64 fuel = motorDug * truckFuelPerLitre;
+                                dug += motorDug;
+                                spent += motorSpent;
+                                haulSpent += motorDug * truckHaul;
+                                net -= motorDug;
+                                left -= motorSpent;
+                                truckFuelRemaining -= fuel;
+                                truckFuelUsed += fuel;
+                            }
+                        }
+                        if (net > Fix64.Zero && left > Fix64.Zero && _ore[camp.Tile] > Fix64.Zero)
+                        {
+                            Fix64 manualPerLitre = digPerLitre + haul;
+                            Fix64 manualLitres = Fix64.Min(net, left / manualPerLitre);
+                            if (manualLitres > Fix64.Zero)
+                            {
+                                Fix64 manualDug = DigCampAmount(s, camp.Tile, good, fiefGood, discoveryGood, effective, manualLitres, camp.MineHead);
+                                Fix64 manualSpent = manualDug * manualPerLitre;
+                                dug += manualDug;
+                                spent += manualSpent;
+                                haulSpent += manualDug * haul;
+                                net -= manualDug;
+                                left -= manualSpent;
+                            }
+                        }
                         if (B12CopperShareTraceEnabled && s.Id == 11 && season is >= 255 and <= 267 && good == MetalGood.CopperOre)
                             copperCampDug += dug;
                         if (blasting > Fix64.One) PayBlastingPowder(s, dug);
-                        Fix64 spent = dug * perLitre;
-                        if (good is { } hauledGood) RecordIT6OreHaul(civ, dug * haul, hauledGood == MetalGood.IronOre);
+                        if (good is { } hauledGood) RecordIT6OreHaul(civ, haulSpent, hauledGood == MetalGood.IronOre);
                         used += spent;
-                        net -= dug;
                         PracticeFigure(f, SkillFamily.Gather, spent);
                     }
                 }
@@ -3086,6 +3128,7 @@ public sealed partial class LivingEconomyModel
             Fix64 copperWant = plan.Want[MetalSlot(MetalGood.CopperOre)];
             B12CopperShareTrace.Add($"season={season} phase=s11-camp copperWant={F(copperWant)} stockBefore={F(copperStockBefore)} campNetProductionDelivered={F(copperCampDug)} stockAfter={F(s.Metal!.Goods[(int)MetalGood.CopperOre])}");
         }
+        if (truckFuelUsed > Fix64.Zero) AddStock(s, ModernSlot(ModernGood.Fuel), -truckFuelUsed);
         _ = season;
         return total;
     }
