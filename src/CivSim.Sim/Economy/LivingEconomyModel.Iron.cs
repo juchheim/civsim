@@ -823,7 +823,16 @@ public sealed partial class LivingEconomyModel
             if (extraHaulDistance > 0)
             {
                 Fix64 haulDivisor = Done(civ, "TRN-05") ? Fix64.FromInt(5) : Fix64.One;
-                Fix64 haulLabor = move * HaulPerLitreTile * extraHaulDistance / haulDivisor * FiefHorseHaulFactor(supplier);
+                Fix64 manualHaulPerLitre = HaulPerLitreTile * extraHaulDistance / haulDivisor * FiefHorseHaulFactor(supplier);
+                Fix64 truckHaulPerLitre = ModernTruckHaul(supplier, manualHaulPerLitre, extraHaulDistance, out Fix64 truckFuelPerLitre);
+                Fix64 truckFuelAvailable = truckFuelPerLitre > Fix64.Zero ? ModernStock(supplier, ModernGood.Fuel) : Fix64.Zero;
+                Fix64 motorizedMove = truckFuelPerLitre > Fix64.Zero
+                    ? Fix64.Min(move, truckFuelAvailable / truckFuelPerLitre)
+                    : Fix64.Zero;
+                Fix64 manualMove = move - motorizedMove;
+                Fix64 haulLabor = motorizedMove * truckHaulPerLitre + manualMove * manualHaulPerLitre;
+                if (motorizedMove > Fix64.Zero)
+                    AddStock(supplier, ModernSlot(ModernGood.Fuel), -motorizedMove * truckFuelPerLitre);
                 AddMetalStat(civ, StatMetalLabor, haulLabor);
                 RecordIT6OreHaul(civ, haulLabor, ironOre: true);
             }
