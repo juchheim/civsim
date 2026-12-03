@@ -6,9 +6,9 @@ using CivSim.Sim.Numerics;
 namespace CivSim.Sim.Economy;
 
 /// <summary>
-/// First E8 climate slice (docs/MVP/42 §5.8; WP-E8-11): emissions from civilizations that have reached KEY-8 feed one bounded world stress value.
-/// Each year stress decays 1%, then adds pollution emitted / 10,000. Stress raises existing seeded regional drought and river-flood odds by up to 50%.
-/// The 10,000 threshold and event response are provisional pending a live climate fit; this slice does not yet model storms or emissions before KEY-8.
+/// First E8 climate slice (docs/MVP/42 §5.8; WP-E8-11): emissions from civilizations past KEY-7 feed one bounded world stress value, preserving E7's carry-over.
+/// Stress decays 1% each year and adds pollution emitted / 10,000; event effects remain dormant until any civilization reaches KEY-8. Then stress raises
+/// seeded regional drought and river-flood odds by up to 50%. The threshold and event response are provisional; storms remain pending.
 /// </summary>
 public sealed partial class LivingEconomyModel
 {
@@ -20,12 +20,29 @@ public sealed partial class LivingEconomyModel
 
     private Fix64 _modernClimateStress;
     private Fix64 _modernClimateAnnualEmissions;
+    private bool _modernClimateEffectsActive;
 
-    internal Fix64 ModernClimateStress => ModernChain ? _modernClimateStress : Fix64.Zero;
+    internal Fix64 ModernClimateStress => ModernClimateStarted ? _modernClimateStress : Fix64.Zero;
+
+    private bool ModernClimateStarted
+    {
+        get
+        {
+            if (_modernClimateEffectsActive) return true;
+            if (!ModernChain) return false;
+            for (int civ = 0; civ < CivilizationCount; civ++)
+            {
+                if (!Done(civ, "KEY-8")) continue;
+                _modernClimateEffectsActive = true;
+                return true;
+            }
+            return false;
+        }
+    }
 
     private void AccumulateModernClimateEmissions(SettlementState settlement, Fix64 emissions)
     {
-        if (!ModernChain || emissions <= Fix64.Zero || !Done(settlement.Civilization, "KEY-8")) return;
+        if (!ModernChain || emissions <= Fix64.Zero || !Done(settlement.Civilization, "KEY-7")) return;
         _modernClimateAnnualEmissions += emissions;
     }
 
@@ -40,7 +57,7 @@ public sealed partial class LivingEconomyModel
 
     private int ModernClimateChancePermille(int baselinePercent)
     {
-        if (!ModernChain || _modernClimateStress <= Fix64.Zero) return baselinePercent * 10;
+        if (!ModernClimateStarted || _modernClimateStress <= Fix64.Zero) return baselinePercent * 10;
         Fix64 chance = Fix64.FromInt(baselinePercent * 10) *
             (Fix64.One + ModernClimateFullEventBonus * _modernClimateStress);
         return Math.Min(1000, chance.FloorToInt());

@@ -162,7 +162,7 @@ No Apex uplinks (E9), no sabotage orders (E9), no satellites (E9), no internet o
 |---|---|---|---|
 | Bronze to Industry | as their own docs | as their own docs | unchanged |
 | Modern, before own KEY-8 | as in Industry | Industry rules | KEY-8 does not end this mode |
-| Modern, after own KEY-8 | E8 opens by prerequisite and gate | E8 systems eligible; climate stress counts emissions of every civilization past KEY-8 | the human's **KEY-9**; no rival countdown, no year cap |
+| Modern, after own KEY-8 | E8 opens by prerequisite and gate | E8 systems eligible; the bounded climate effect activates at the first civilization's KEY-8, using the shared emissions ledger collected from every civilization past KEY-7 | the human's **KEY-9**; no rival countdown, no year cap |
 | Modern, after own KEY-9 | E9 Hidden | E8 economy continues | as above |
 
 Mode byte 5; older modes byte-identical; E8 state written only in Modern. The base game moves to Modern only after promotion and the owner's playtest. Simulation 1:1; view 1:250 only if the figure budget breaks (the balance model's E8 civilization reaches about 92,000 people, [09 §11.2](09-population-and-health.md); the live game's E8 populations are unknown).
