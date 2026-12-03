@@ -5536,7 +5536,27 @@ public sealed partial class LivingEconomyModel : ISimModel
         Fix64 annual = SustainableFoodIncome(settlement, out _, out _, out _, out _, out _);
         Fix64 annualNeedPerPerson = AnnualFoodNeedPerPerson(settlement);
         if (annualNeedPerPerson <= Fix64.Zero) return Fix64.Zero;
-        return (annual + FoodStores(settlement)) / annualNeedPerPerson;
+        Fix64 capacity = (annual + FoodStores(settlement)) / annualNeedPerPerson;
+        return capacity * ModernFoodProcessingCapMultiplier(settlement.Civilization);
+    }
+
+    /// <summary>FOD-13's doc 09 §5 food-cap step is separate from its still-pending processing and distribution labor rules.</summary>
+    private Fix64 ModernFoodProcessingCapMultiplier(int civilization)
+    {
+        if (!ModernChain) return Fix64.One;
+        for (int p = 0; p < _content.Projects.Length; p++)
+        {
+            EconomyProject project = _content.Projects[p];
+            if (project.Id != "FOD-13" || !_completedProjects[civilization][project.Index]) continue;
+            for (int i = project.EffectStart; i < project.EffectStart + project.EffectCount; i++)
+            {
+                EconomyEffect effect = _content.Effects[i];
+                if (effect.Kind == "cap" && effect.Cap == "food" && effect.Mult is { } value)
+                    return FixMath.Pow(value, effect.Take ?? Fix64.One);
+            }
+            break;
+        }
+        return Fix64.One;
     }
 
     private Fix64 AnnualFoodNeedPerPerson(SettlementState settlement)
