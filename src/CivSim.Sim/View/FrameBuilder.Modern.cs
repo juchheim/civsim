@@ -17,6 +17,8 @@ public sealed partial class FrameBuilder
     {
         ModernFrame modern = target.Modern;
         modern.Active = match.Research.Rules.IsModern;
+        modern.Charter = 0;
+        modern.CharterPending = false;
         modern.ApexPreparationDone = 0;
         modern.ClimateActive = false;
         modern.ClimateStressPercent = 0;
@@ -32,6 +34,9 @@ public sealed partial class FrameBuilder
         if (!modern.Active || _viewer < 0) return;
 
         ResearchSystem research = match.Research;
+        modern.Charter = (byte)match.Politics.CharterOf(_viewer);
+        int gov17 = research.Catalog.IndexOf("GOV-17");
+        modern.CharterPending = modern.Charter == 0 && gov17 >= 0 && research.IsDone(_viewer, gov17);
         modern.ClimateActive = _economy.ModernClimateActive;
         modern.ClimateStressPercent = (_economy.ModernClimateStress * Fix64.FromInt(100)).RoundToInt();
         Fix64 population = Fix64.Zero, coveredPopulation = Fix64.Zero;

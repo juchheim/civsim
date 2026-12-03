@@ -83,6 +83,8 @@ public enum CommandKind : ushort
     SetCivilizationDirection = 28,
     /// <summary>A = own origin settlement; B = own destination settlement: order a BEL-11 pilgrimage over completed connected roads.</summary>
     Pilgrimage = 29,
+    /// <summary>A = <see cref="CivSim.Sim.Politics.WorldCharter"/>; irreversible after GOV-17 in a Modern match.</summary>
+    ChooseWorldCharter = 30,
 }
 
 /// <summary>How an alerted settlement responds to an ordinary raid. Surprise always forces a normal fight.</summary>

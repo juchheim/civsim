@@ -95,6 +95,9 @@ public static class PlayerCommands
     public static Command ImposeTribute(long tick, int civ, int onCiv) => new(tick, (byte)civ, CommandKind.ImposeTribute, onCiv, 0, 0);
     /// <summary>Found a league with an ally, or bring the ally into your league.</summary>
     public static Command FormLeague(long tick, int civ, int withCiv) => new(tick, (byte)civ, CommandKind.FormLeague, withCiv, 0, 0);
+    /// <summary>Make the once-per-match Modern Charter choice unlocked by GOV-17.</summary>
+    public static Command ChooseWorldCharter(long tick, int civ, Politics.WorldCharter charter)
+        => new(tick, (byte)civ, CommandKind.ChooseWorldCharter, (int)charter, 0, 0);
 
     public static Command Decree(long tick, int civ, DecreeKind kind, int target, int extra)
         => new(tick, (byte)civ, CommandKind.IssueDecree, (int)kind, target, extra);

@@ -300,7 +300,7 @@ public partial class Game
         int done = frame.CivBreadthDone[civ], needed = Math.Max(1, (int)frame.CivBreadthNeeded[civ]);
         UiKit.SetText(_ageCountLabel!, $"{Math.Min(done, needed)}/{needed}");
         _ageCountLabel!.TooltipText = _session.Mode == ChapterMode.Modern
-            ? $"Completed {Math.Min(done, needed)} of {needed} Modern projects toward KEY-9. Apex preparation: {frame.Modern.ApexPreparationDone}/{ModernFrame.ApexPreparationTotal} documented E8 preparation rows completed. Grid coverage: {frame.Modern.GridCoveragePercent}% of your population. Oil stores: {frame.Modern.CrudeOilLitres:N0} L crude, {frame.Modern.RefinedFuelLitres:N0} L refined fuel. Shared climate stress: {(frame.Modern.ClimateActive ? $"{frame.Modern.ClimateStressPercent}%" : "inactive until the first KEY-8")}."
+            ? $"Completed {Math.Min(done, needed)} of {needed} Modern projects toward KEY-9. Apex preparation: {frame.Modern.ApexPreparationDone}/{ModernFrame.ApexPreparationTotal} documented E8 preparation rows completed. Grid coverage: {frame.Modern.GridCoveragePercent}% of your population. Oil stores: {frame.Modern.CrudeOilLitres:N0} L crude, {frame.Modern.RefinedFuelLitres:N0} L refined fuel. Shared climate stress: {(frame.Modern.ClimateActive ? $"{frame.Modern.ClimateStressPercent}%" : "inactive until the first KEY-8")}. World Charter: {CharterName(frame.Modern.Charter)}."
             : $"Only completed regular {UiText.AgeName(era)} Age projects add to the next-age count. Required older-age projects unlock the route but don't add to this count. Projects in progress don't count yet.";
         _ageBar!.SetValue(Math.Min(1.0f, done / (float)needed), false);
         UiKit.SetText(_yearLabel!, YearText(frame));
@@ -343,7 +343,10 @@ public partial class Game
         }
         string rank = LegacyRankText(frame, civ);
         string tip = $"Your people. Next age: complete {needed} regular {UiText.AgeName(era)} Age projects and meet the turning point's prerequisites. A star adds to this count; a link marks a required prerequisite or one possible route, as shown in Needs.{rank}";
-        _civCard!.TooltipText = "Click for People & Stores (Y). " + tip;
+        string charterTip = frame.Modern.Active
+            ? $" World Charter: {CharterName(frame.Modern.Charter)}{(frame.Modern.CharterPending ? " (choice pending)" : "")}."
+            : "";
+        _civCard!.TooltipText = "Click for People & Stores (Y). " + tip + charterTip;
         _civCard.MouseFilter = Control.MouseFilterEnum.Stop;
     }
 

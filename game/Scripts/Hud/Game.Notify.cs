@@ -303,6 +303,7 @@ public partial class Game
     private void RefreshNotifications(MatchFrame frame)
     {
         ProcessViewEvents(frame);
+        TryShowCharterMoment(frame);
         ProcessLegends(frame);
         ProcessCoachTriggers(frame);
         UpdateMomentButtons();
@@ -1087,13 +1088,17 @@ public partial class Game
                 ShowAlert($"The elders chose {project}", ToastKind.Info, UiText.Sentence(UiText.CouncilReason(item.B)) + ".", key: "council-pick");
                 break;
             case ViewEventKind.ProjectCompleted:
+            {
                 AddChronicle(item, $"Your people learned {project}.", ChronicleClass.Research, true);
-                QueueMoment(item.Project, item.Tile);
+                bool charterMoment = frame.Modern.Active && _catalog is not null && (uint)item.Project < (uint)_catalog.Projects.Count &&
+                    _catalog.Projects[item.Project].Id == "GOV-17";
+                if (!charterMoment) QueueMoment(item.Project, item.Tile);
                 if (mine && item.Tile >= 0)
                     StartPulse(item.Tile, _catalog is not null && (uint)item.Project < (uint)_catalog.Projects.Count && _catalog.Projects[item.Project].IsKeystone);
-                if (mine && !_researchWebVisible) _completedWhileClosed = item.Project;
+                if (mine && !_researchWebVisible && !charterMoment) _completedWhileClosed = item.Project;
                 OnResearchProjectCompleted(item.Project);
                 break;
+            }
             case ViewEventKind.FirstClaimed:
                 if (item.Civ == viewer)
                 {

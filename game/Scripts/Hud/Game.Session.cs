@@ -80,6 +80,7 @@ public partial class Game
     private void ReplaceSession(SimulationSession replacement)
     {
         ClearSkirmishes();
+        ResetCharterMoment();
         if (_peopleOpen) ClosePeoplePanel();
         _session?.Dispose();
         _session = replacement;

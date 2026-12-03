@@ -6,6 +6,10 @@ namespace CivSim.Sim.View;
 public sealed class ModernFrame
 {
     public bool Active;
+    /// <summary>The viewer's public Modern Charter, or 0 before the GOV-17 choice.</summary>
+    public byte Charter;
+    /// <summary>True while the viewer has GOV-17 and has not yet made the once-per-match Charter choice.</summary>
+    public bool CharterPending;
     /// <summary>Completed E8 rows on the documented KEY-10 preparation list; populated only for the viewer.</summary>
     public int ApexPreparationDone;
     /// <summary>True after any civilization reaches KEY-8 and shared climate effects begin.</summary>

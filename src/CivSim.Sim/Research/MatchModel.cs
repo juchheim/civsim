@@ -105,6 +105,7 @@ public sealed class MatchModel : ISimModel
         var research = new ResearchSystem(catalog, source, seed, setups, rules);
         var politics = new PoliticsSystem(economy, research, generated, profiles, seed, gentleStart);
         research.EmbassyOracle = politics.ResidentEmbassy; // DIP-09
+        research.ModernCharterResearchCostFactor = politics.CharterResearchCostFactor;
         economy.ConquestProspectProbe = politics.ConquestProspect; // the Arsenal's planner appetite (docs/MVP/37)
         AiSystem? ai = null;
         foreach (CivControl control in controls)
@@ -204,6 +205,7 @@ public sealed class MatchModel : ISimModel
         Legends.WriteOptionalTrailer(writer);
         Dominion?.WriteTrailer(writer); // Industry only; between the Legends and the guidance trailer, so each older reader meets the bytes it knows
         Guidance.WriteOptionalTrailer(writer);
+        Politics.WriteWorldCharterSnapshot(writer);
     }
 
     public void ReadSnapshot(BinaryReader reader)
@@ -220,5 +222,6 @@ public sealed class MatchModel : ISimModel
         Legends.ReadOptionalTrailer(reader);
         Dominion?.ReadTrailer(reader);
         Guidance.ReadOptionalTrailer(reader);
+        Politics.ReadWorldCharterSnapshot(reader);
     }
 }

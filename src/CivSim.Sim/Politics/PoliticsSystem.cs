@@ -223,6 +223,8 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     private static readonly ulong ForecastStream = Hash64.OfString("politics.forecast");
     private static readonly ulong AssaultStream = Hash64.OfString("politics.assault");
     private static readonly ulong CaptureStream = Hash64.OfString("politics.capture");
+    private const uint ModernCharterSnapshotMagic = 0x52544843; // "CHTR"
+    private const int ModernCharterSnapshotVersion = 1;
 
     /// <summary>Tiles a party covers in a season on foot.</summary>
     public const int TilesPerSeason = 10;
@@ -262,6 +264,8 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     private readonly List<PoliticsEvent> _events = new();
     private readonly int[] _failedCampaigns;
     private readonly int[] _warSince;
+    private readonly byte[] _worldCharters;
+    private readonly int _gov17;
     private readonly P _p;
     private int _season;
     private long _tick;
@@ -318,6 +322,8 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         _archetypes = archetypes.ToArray();
         if (_archetypes.Length != _civs) throw new ArgumentException("One archetype per civilization.", nameof(archetypes));
         _p = new P(_catalog);
+        _gov17 = _catalog.IndexOf("GOV-17");
+        _worldCharters = new byte[_civs];
         _tileArray = generated.Tiles.ToArray();
         _passable = HexGrid.BuildWalkingPassability(_tileArray, _width, _height);
         InitVoyages();
@@ -380,6 +386,26 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     public Diplomacy Diplomacy => _dip;
     public IReadOnlyList<PoliticsEvent> Events => _events;
     public void ClearEvents() => _events.Clear();
+
+    /// <summary>The civilization's public Modern Charter, or <see cref="WorldCharter.None"/> before its choice.</summary>
+    public WorldCharter CharterOf(int civ) => (uint)civ < (uint)_worldCharters.Length ? (WorldCharter)_worldCharters[civ] : WorldCharter.None;
+
+    /// <summary>GOV-17's 15% cost cut for the lineages favored by a civilization's Charter.</summary>
+    internal Fix64 CharterResearchCostFactor(int civ, string projectId)
+    {
+        WorldCharter charter = CharterOf(civ);
+        if (charter == WorldCharter.None || string.IsNullOrEmpty(projectId)) return Fix64.One;
+        string prefix = projectId.Length >= 3 ? projectId[..3] : projectId;
+        bool favored = charter switch
+        {
+            WorldCharter.Concord => prefix is "DIP" or "TRD",
+            WorldCharter.Ascendancy => prefix is "WAR" or "DEF" or "MEC" or "NRG" or "MET" or "MIN" or "TRN" or "CHM",
+            WorldCharter.Renown => prefix is "ART" or "COM" or "LRN" or "INQ",
+            _ => false,
+        };
+        return favored ? Fix64.FromRatio(85, 100) : Fix64.One;
+    }
+
     internal void UseMaxCampaignOriginForDiagnostics(int civ, bool enabled) => _maxCampaignOriginForDiagnostics[civ] = enabled;
 
     internal void SetWarlordE3ExpandFissionThresholdOverrideForDiagnostics(int civ, Fix64 threshold)
@@ -483,6 +509,9 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
                 case CommandKind.RemoveBeacon:
                     if (command.A >= 0 && command.A < _beacons[civ].Count) _beacons[civ].RemoveAt(command.A);
                     break;
+                case CommandKind.ChooseWorldCharter:
+                    ApplyWorldCharterCommand(civ, (WorldCharter)command.A);
+                    break;
                 // A human player's politics orders: the AI's Order* rules, checked here (docs/MVP/18 §7).
                 case CommandKind.SendGift:
                 {
@@ -576,7 +605,64 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
                     break;
             }
         }
+        ResolveUnchosenWorldCharters(tick);
         AdvanceScoutSimulation(tick);
+    }
+
+    private void ApplyWorldCharterCommand(int civ, WorldCharter charter)
+    {
+        if (!_research.Rules.IsModern || _gov17 < 0 || !_research.IsDone(civ, _gov17) ||
+            CharterOf(civ) != WorldCharter.None || charter is < WorldCharter.Concord or > WorldCharter.Renown)
+            return;
+        SetWorldCharter(civ, charter);
+    }
+
+    private void ResolveUnchosenWorldCharters(long tick)
+    {
+        if (!_research.Rules.IsModern || _gov17 < 0) return;
+        for (int civ = 0; civ < _civs; civ++)
+        {
+            if (CharterOf(civ) != WorldCharter.None || !_research.IsDone(civ, _gov17)) continue;
+            bool ai = _research.IsAiControlled(civ);
+            bool council = _research.CouncilOn(civ);
+            long councilAt = _research.CompletedTick(civ, _gov17) + (ai || council ? 0 : ResearchSystem.SeasonTicks);
+            if (tick < councilAt) continue;
+            WorldCharter choice = ai ? AiWorldCharter(civ) : CouncilWorldCharter(civ);
+            SetWorldCharter(civ, choice);
+        }
+    }
+
+    private WorldCharter CouncilWorldCharter(int civ)
+    {
+        int craft = _research.Leaning(civ, 0);
+        int kin = _research.Leaning(civ, 1);
+        int reach = _research.Leaning(civ, 2);
+        if (Math.Max(craft, Math.Max(kin, reach)) - Math.Min(craft, Math.Min(kin, reach)) <= 1)
+            return WorldCharter.Concord;
+        return craft >= kin && craft >= reach ? WorldCharter.Ascendancy
+            : kin >= reach ? WorldCharter.Renown : WorldCharter.Concord;
+    }
+
+    private WorldCharter AiWorldCharter(int civ)
+    {
+        int concord = _research.Leaning(civ, 2);
+        int ascendancy = _research.Leaning(civ, 0);
+        int renown = _research.Leaning(civ, 1);
+        switch (_archetypes[civ])
+        {
+            case EconomyArchetype.Grower: concord += 12; break;
+            case EconomyArchetype.Builder: ascendancy += 16; break;
+            case EconomyArchetype.Wanderer: concord += 12; break;
+            case EconomyArchetype.Warlord: ascendancy += 20; break;
+            case EconomyArchetype.Sage: renown += 18; break;
+        }
+        if (concord >= ascendancy && concord >= renown) return WorldCharter.Concord;
+        return ascendancy >= renown ? WorldCharter.Ascendancy : WorldCharter.Renown;
+    }
+
+    private void SetWorldCharter(int civ, WorldCharter charter)
+    {
+        _worldCharters[civ] = (byte)charter;
     }
 
     /// <summary>Expand lowers the threshold 20% before E3 and 17% in Bronze; Prosper raises it 20% (docs/MVP/05 §6.2; 07d B17).</summary>
@@ -2402,6 +2488,35 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         if (_economy.FiefChain) HashPilgrimageState(ref h);
         HashScoutSimulation(ref h);
         HashRaidResponses(ref h);
+        if (_research.Rules.IsModern)
+        {
+            h.Add(ModernCharterSnapshotMagic);
+            foreach (byte charter in _worldCharters) h.Add(charter);
+        }
+    }
+
+    /// <summary>Writes the Modern-only charter tail after the match's existing optional snapshot trailers.</summary>
+    internal void WriteWorldCharterSnapshot(BinaryWriter w)
+    {
+        if (!_research.Rules.IsModern) return;
+        w.Write(ModernCharterSnapshotMagic);
+        w.Write(ModernCharterSnapshotVersion);
+        foreach (byte charter in _worldCharters) w.Write(charter);
+    }
+
+    /// <summary>Restores the Modern-only charter tail; absent tails are older E8 saves and mean no charter chosen yet.</summary>
+    internal void ReadWorldCharterSnapshot(BinaryReader r)
+    {
+        Array.Clear(_worldCharters);
+        if (!_research.Rules.IsModern || !r.BaseStream.CanSeek || r.BaseStream.Position >= r.BaseStream.Length) return;
+        if (r.ReadUInt32() != ModernCharterSnapshotMagic || r.ReadInt32() != ModernCharterSnapshotVersion)
+            throw new InvalidDataException("The snapshot has an unsupported Modern Charter state.");
+        for (int civ = 0; civ < _worldCharters.Length; civ++)
+        {
+            byte charter = r.ReadByte();
+            if (charter > (byte)WorldCharter.Renown) throw new InvalidDataException("The snapshot contains an invalid Modern Charter.");
+            _worldCharters[civ] = charter;
+        }
     }
 
     public void WriteSnapshot(BinaryWriter w)

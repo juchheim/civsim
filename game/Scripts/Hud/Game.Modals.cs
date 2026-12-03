@@ -27,7 +27,7 @@ public partial class Game
         public bool Open;
     }
 
-    private ModalView? _introModal, _helpModal, _settingsModal, _confirmModal, _endModal, _newMatchModal, _directionModal;
+    private ModalView? _introModal, _helpModal, _settingsModal, _confirmModal, _endModal, _newMatchModal, _directionModal, _charterModal;
     private bool _introPanelVisible, _helpOpen, _gameMenuOpen, _endScreenShown, _endScreenDismissed, _introDismissed;
     private UiPopover? _gameMenu;
     private UiLayer? _gameMenuLayer;
@@ -99,7 +99,7 @@ public partial class Game
 
     private void LayoutModals()
     {
-        foreach (ModalView? view in new[] { _introModal, _helpModal, _settingsModal, _confirmModal, _endModal, _eraModal, _newMatchModal, _directionModal })
+        foreach (ModalView? view in new[] { _introModal, _helpModal, _settingsModal, _confirmModal, _endModal, _eraModal, _newMatchModal, _directionModal, _charterModal })
         {
             if (view is null) continue;
             float w = Math.Min(view.Width, _logicalSize.X - 2 * Margin);
@@ -128,6 +128,7 @@ public partial class Game
         BuildEndScreen(seed);
         BuildEraReport();
         BuildGameMenu();
+        BuildCharterMoment();
         if (!_introDismissed && (!IsDevelopmentPresentationRun() || forceIntro)) ShowIntroModal(false);
     }
 

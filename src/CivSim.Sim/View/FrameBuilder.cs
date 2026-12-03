@@ -1374,6 +1374,7 @@ public sealed partial class FrameBuilder
             target.CivEmbargoByViewer[c] = (byte)(_omniscient || c == _viewer ? 0 : pol.EmbargoMask(_viewer, c));
             target.CivEmbargoOnViewer[c] = (byte)(_omniscient || c == _viewer ? 0 : pol.EmbargoMask(c, _viewer));
             target.CivFlags[c] = (ushort)flags;
+            target.CivCharter[c] = (byte)(_omniscient || c == _viewer || dip.Contacted(_viewer, c) ? pol.CharterOf(c) : WorldCharter.None);
             int era = research.Era(c);
             target.CivEra[c] = (byte)era;
             target.CivBreadthDone[c] = (short)research.DoneInEra(c, era);

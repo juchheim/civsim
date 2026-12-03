@@ -378,6 +378,8 @@ public sealed class MatchFrame
     public ushort[] CivFlags = Array.Empty<ushort>();
     /// <summary>Public: era, keystone breadth, total Legacy, Dominion, current land share, posture and Relations with the viewer.</summary>
     public byte[] CivEra = Array.Empty<byte>();
+    /// <summary>Public on contact: Modern Charter (0 none, 1 Concord, 2 Ascendancy, 3 Renown).</summary>
+    public byte[] CivCharter = Array.Empty<byte>();
     public short[] CivBreadthDone = Array.Empty<short>(), CivBreadthNeeded = Array.Empty<short>();
     /// <summary>Bronze Age metals some settlement of the civ holds in stores: bit 0 copper, 1 arsenical, 2 tin (the research [Has] gates). Filled for the viewer's own civ only, and 0 before the Bronze Age begins.</summary>
     public byte[] CivMetalAccess = Array.Empty<byte>();
@@ -634,7 +636,7 @@ public sealed class MatchFrame
     internal void EnsureCivs(int n)
     {
         if (CivFlags.Length >= n) return;
-        CivFlags = new ushort[n]; CivEra = new byte[n]; CivBreadthDone = new short[n]; CivBreadthNeeded = new short[n]; CivMetalAccess = new byte[n];
+        CivFlags = new ushort[n]; CivEra = new byte[n]; CivCharter = new byte[n]; CivBreadthDone = new short[n]; CivBreadthNeeded = new short[n]; CivMetalAccess = new byte[n];
         CivLegacy = new long[n]; CivThrivingLegacy = new long[n]; CivDominion = new long[n]; CivLandBasisPoints = new int[n];
         CivPosture = new byte[n]; CivRelations = new short[n]; CivWeaponTier = new byte[n]; CivPopulation = new int[n];
         CivSettlements = new int[n]; CivProjectsDone = new int[n]; CivInsightPerYear = new long[n];

@@ -97,6 +97,8 @@ public sealed partial class ResearchSystem : IResearchView
 
     /// <summary>DIP-09: whether civilization <c>a</c> keeps a resident embassy with <c>b</c> (set by the match from diplomacy; null means every contacted rival counts, as before DIP-09 was modelled).</summary>
     public Func<int, int, bool>? EmbassyOracle { get; set; }
+    /// <summary>Modern Charter research-cost factor, provided by the match's politics state.</summary>
+    internal Func<int, string, Fix64>? ModernCharterResearchCostFactor { get; set; }
     /// <summary>LRN-09's typed Know-how spillover share (the row's know_how_spillover), read once from the catalog.</summary>
     private readonly Fix64 _societySpillover;
     private readonly int _soc03, _trd04, _bel05, _bld05, _bld07, _com09, _com10, _cer10, _roleMonk, _statMonasteryInsight, _statArtInsight, _statAdminCapacity;
@@ -342,6 +344,7 @@ public sealed partial class ResearchSystem : IResearchView
             if (g.Kind == GateKind.Climate && g.Target == c.ClimateTarget) cost = cost * ClimateDiscount;
         // INQ-05: machine (MEC) and energy (NRG) projects cost 10% less, applied to the current cost like every other discount (no credit for work already done).
         if (_statMecNrgCost >= 0 && (def.Id.StartsWith("MEC-", StringComparison.Ordinal) || def.Id.StartsWith("NRG-", StringComparison.Ordinal))) cost = cost * c.ModMult[_statMecNrgCost];
+        if (Rules.IsModern && ModernCharterResearchCostFactor is { } charterFactor) cost *= charterFactor(civ, def.Id);
         return cost;
     }
 
