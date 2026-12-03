@@ -1931,6 +1931,7 @@ public sealed partial class LivingEconomyModel
         if (dug > Fix64.Zero)
         {
             _ore[tile] -= dug;
+            MarkModernOpenPitScar(s.Civilization, tile);
             AddStock(s, FiefSlot(good), dug);
         }
         return dug;
@@ -2939,6 +2940,7 @@ public sealed partial class LivingEconomyModel
         litres = Fix64.Max(Fix64.Zero, Fix64.Min(litres, _ore[tile]));
         Fix64 oreBeforeMining = _ore[tile];
         _ore[tile] -= litres;
+        MarkModernOpenPitScar(s.Civilization, tile);
         if (good == MetalGood.IronOre && oreBeforeMining > Fix64.Zero && _ore[tile] <= Fix64.Zero)
             InvalidateIronOreSupplierAssignments();
         m.Goods[(int)good] += litres;

@@ -127,6 +127,7 @@ public sealed partial class LivingEconomyModel
         if (dug > Fix64.Zero)
         {
             _ore[tile] -= dug;
+            MarkModernOpenPitScar(s.Civilization, tile);
             AddStock(s, DiscoverySlot(good), dug);
         }
         return dug;

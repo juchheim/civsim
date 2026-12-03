@@ -223,7 +223,8 @@ public sealed partial class LivingEconomyModel : ISimModel
     private const int ModernClimateSnapshotVersion = 52;
     private const int ModernOilSnapshotVersion = 53;
     private const int ModernResearchLabSnapshotVersion = 54;
-    private const int ModernSnapshotVersion = 55;
+    private const int ModernPreOpenPitSnapshotVersion = 55;
+    private const int ModernSnapshotVersion = 56;
     internal int FiefSnapshotVersionForRestore { get; private set; } = FiefSnapshotVersion;
     private bool _fiefCraftNeedsMigration;
     private bool _toolWorkTailPresent;
@@ -7253,6 +7254,7 @@ public sealed partial class LivingEconomyModel : ISimModel
         HashModernGrid(ref hash);
         HashModernClimate(ref hash);
         HashModernOilGoods(ref hash);
+        HashModernOpenPitScars(ref hash);
         return hash.Finish();
     }
 
@@ -7363,6 +7365,7 @@ public sealed partial class LivingEconomyModel : ISimModel
         WriteModernGrid(writer);
         WriteModernClimate(writer);
         WriteModernOilGoods(writer);
+        WriteModernOpenPitScars(writer);
     }
 
     public void ReadSnapshot(BinaryReader reader)
@@ -7377,7 +7380,7 @@ public sealed partial class LivingEconomyModel : ISimModel
     {
         int magic = reader.ReadInt32();
         int version = reader.ReadInt32();
-        if (magic != 0x45434F4E || (FiefChain ? version != ModernSnapshotVersion && version != ModernResearchLabSnapshotVersion && version != ModernOilSnapshotVersion && version != 52 && version != ModernGridSnapshotVersion && version != FiefSnapshotVersion && version != 49 && version != 48 && version != 47 && version != 46 && version != 45 && version != 44 && version != 43 && version != 42 && version != 41 && version != 40 : version != SnapshotVersion && version != IronSnapshotVersion)) // a Bronze economy may read an Iron save's Bronze prefix (tested); MatchModel rejects the cross-mode save
+        if (magic != 0x45434F4E || (FiefChain ? version != ModernSnapshotVersion && version != ModernPreOpenPitSnapshotVersion && version != ModernResearchLabSnapshotVersion && version != ModernOilSnapshotVersion && version != 52 && version != ModernGridSnapshotVersion && version != FiefSnapshotVersion && version != 49 && version != 48 && version != 47 && version != 46 && version != 45 && version != 44 && version != 43 && version != 42 && version != 41 && version != 40 : version != SnapshotVersion && version != IronSnapshotVersion)) // a Bronze economy may read an Iron save's Bronze prefix (tested); MatchModel rejects the cross-mode save
             throw new InvalidDataException("Unsupported living-economy snapshot.");
         if (FiefChain) FiefSnapshotVersionForRestore = version;
         _toolWorkTailPresent = FiefChain ? version >= 49 : IronChain && version >= IronSnapshotVersion;
@@ -7547,6 +7550,7 @@ public sealed partial class LivingEconomyModel : ISimModel
         if (ModernChain && version >= ModernGridSnapshotVersion) ReadModernGrid(reader);
         if (ModernChain && version >= ModernClimateSnapshotVersion) ReadModernClimate(reader);
         if (ModernChain && version >= ModernOilSnapshotVersion) ReadModernOilGoods(reader);
+        if (ModernChain && version >= ModernSnapshotVersion) ReadModernOpenPitScars(reader);
         RefreshBronzeActive();
         RebuildWeirOwnership();
         ValidateSnapshotState();
@@ -7737,6 +7741,7 @@ public sealed partial class LivingEconomyModel : ISimModel
         InvalidateForageSettlementOwners();
         _soot = source._soot is null ? null : (Fix64[])source._soot.Clone();
         _pollution = source._pollution is null ? null : (Fix64[])source._pollution.Clone();
+        _modernOpenPitScars = source._modernOpenPitScars is null ? null : (bool[])source._modernOpenPitScars.Clone();
         CopyUnrestFrom(source);
         FiefSnapshotVersionForRestore = source.FiefSnapshotVersionForRestore;
         Array.Copy(source._fissionThresholdScale, _fissionThresholdScale, _fissionThresholdScale.Length);
