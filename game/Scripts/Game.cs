@@ -145,6 +145,7 @@ public partial class Game : Node3D
             int startMinute = ReadStartMinute();
             int viewerCiv = ReadViewerCiv();
             _session = new SimulationSession(seed, pack, startMinute, viewerCiv, CivSim.Game.Ui.UiSettings.Load().Difficulty, ReadChapter());
+            GD.Print($"chapter: {_session.Mode}");
             if (_session.Mode == CivSim.Sim.Research.ChapterMode.Fief)
                 DisplayServer.WindowSetTitle($"CivSim — {_look.Name} · Faith & Fief");
             _width = _session.WorldView.Width;
@@ -340,14 +341,13 @@ public partial class Game : Node3D
     }
 
     /// <summary>
-    /// New matches play the whole game: every existing age, Discovery (E6) included, ending with the Industrial Revolution (KEY-7). An earlier chapter can still be
-    /// selected explicitly (<c>--chapter=industry|discovery|fief|iron|bronze</c>, or <c>--fief-playtest</c>) for inspection and replays; saves and replays keep the chapter they were made in.
+    /// New matches play the whole game: every age, E0 to E7, ending with the human's KEY-8 (Electrification) or a civilization that holds the world for five years. An earlier chapter can still be
+    /// selected explicitly (<c>--chapter=discovery|fief|iron|bronze</c>, or <c>--discovery-playtest</c>, <c>--fief-playtest</c>) for inspection and replays; saves and replays keep the chapter they were made in.
     /// </summary>
     private static CivSim.Sim.Research.ChapterMode ReadChapter()
     {
         foreach (string arg in OS.GetCmdlineUserArgs())
         {
-            // The Industry chapter (E7, docs/MVP/41) is not the default until it is promoted and approved; until then it is for inspection only.
             if (string.Equals(arg, "--chapter=industry", StringComparison.OrdinalIgnoreCase))
                 return CivSim.Sim.Research.ChapterMode.Industry;
             if (string.Equals(arg, "--discovery-playtest", StringComparison.OrdinalIgnoreCase) ||
@@ -361,7 +361,7 @@ public partial class Game : Node3D
             if (string.Equals(arg, "--chapter=bronze", StringComparison.OrdinalIgnoreCase))
                 return CivSim.Sim.Research.ChapterMode.Bronze;
         }
-        return CivSim.Sim.Research.ChapterMode.Discovery;
+        return CivSim.Sim.Research.ChapterMode.Industry;
     }
 
     private static int ReadViewerCiv()

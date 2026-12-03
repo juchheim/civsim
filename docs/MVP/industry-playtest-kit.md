@@ -1,6 +1,6 @@
 # Industry hand playtest: launch and checklist
 
-Status: 2026-12-02 (updated). For the owner to play; nothing here changes the game. Industry (E7) is **not** the default chapter yet (D1: the base game switches only after your playtest); the script below selects it. Everything is on `main` (3e54708 or later) and in the worktree `/Users/ejuchheim/Projects/CivSim/civsim-e7-art`.
+Status: 2026-12-02 (updated). For the owner to play; nothing here changes the game. Industry (E7) became the default chapter on 2026-12-03 (D1), so a plain launch plays it; the script below still names it explicitly. Everything is on `main` (3e54708 or later) and in the worktree `/Users/ejuchheim/Projects/CivSim/civsim-e7-art`.
 
 ## Launch
 
