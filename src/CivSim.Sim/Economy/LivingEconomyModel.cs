@@ -4422,7 +4422,7 @@ public sealed partial class LivingEconomyModel : ISimModel
             Fix64.Zero);
 
         if (figure.Age >= 45)
-            hazards = Scale(hazards, Fix64.Parse("0.6")) with { Senescence = annual * Fix64.Parse("0.4") * seasonalScale };
+            hazards = Scale(hazards, Fix64.Parse("0.6")) with { Senescence = annual * Fix64.Parse("0.4") * seasonalScale * CauseModifier(civ, "senescence") };
         if (child)
         {
             hazards = Scale(hazards, CauseModifier(civ, "child"));
@@ -4436,7 +4436,7 @@ public sealed partial class LivingEconomyModel : ISimModel
         hazards = hazards with
         {
             Exposure = exposureHazard,
-            WinterShortfall = famine == Fix64.One ? starvationHazard : starvationHazard * Fix64.Half,
+            WinterShortfall = (famine == Fix64.One ? starvationHazard : starvationHazard * Fix64.Half) * CauseModifier(civ, "starvation"),
         };
         if (discrete && figure.Infected) hazards = hazards with { Epidemic = hazards.Epidemic + InfectedHazard(figure) };
         return figure.Age == 0 && figure.MidwifeAttended ? Scale(hazards, Fix64.Parse("0.75")) : hazards;
@@ -4453,8 +4453,8 @@ public sealed partial class LivingEconomyModel : ISimModel
         if (slot < 0) return ComputeCauseModifier(civ, cause, adultExposure);
         _causeModifierValues ??= new Fix64[_completedProjects.Length][];
         _causeModifierValid ??= new bool[_completedProjects.Length][];
-        Fix64[] values = _causeModifierValues[civ] ??= new Fix64[20];
-        bool[] valid = _causeModifierValid[civ] ??= new bool[20];
+        Fix64[] values = _causeModifierValues[civ] ??= new Fix64[22];
+        bool[] valid = _causeModifierValid[civ] ??= new bool[22];
         if (valid[slot]) return values[slot];
         values[slot] = ComputeCauseModifier(civ, cause, adultExposure);
         valid[slot] = true;
@@ -6790,6 +6790,7 @@ public sealed partial class LivingEconomyModel : ISimModel
             "violence" => 7,
             "child" => 8,
             "age0" => 9,
+            "senescence" => 10,
             _ => -1,
         };
         return causeSlot < 0 ? -1 : causeSlot * 2 + (adultExposure ? 1 : 0);

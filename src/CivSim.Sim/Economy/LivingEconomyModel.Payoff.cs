@@ -174,7 +174,8 @@ public sealed partial class LivingEconomyModel
     {
         "endemic" => (int)EconomyDeathCause.Endemic, "epidemic" => (int)EconomyDeathCause.Epidemic,
         "injury" => (int)EconomyDeathCause.Injury, "predators" => (int)EconomyDeathCause.Predators,
-        "violence" => (int)EconomyDeathCause.Violence, "starvation" => (int)EconomyDeathCause.Starvation, _ => -1,
+        "violence" => (int)EconomyDeathCause.Violence, "starvation" => (int)EconomyDeathCause.Starvation,
+        "senescence" => (int)EconomyDeathCause.Senescence, _ => -1,
     };
 
     private bool IsMeasurable(in EconomyEffect e)

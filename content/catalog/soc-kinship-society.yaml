@@ -180,7 +180,10 @@ projects:
     status: draft
     requires: [SOC-13, GOV-13]
     effects:
-      - {kind: rule, text: "Social safety net: Cohesion +, famine and old-age deaths −; life expectancy +."}
+      - {kind: hazard, cause: starvation, mult: 0.5, note: "social safety net halves famine deaths (P)"}
+      - {kind: hazard, cause: senescence, mult: 0.2, note: "pensions and care reduce old-age deaths (P)"}
+      - {kind: cohesion, value: 3, note: "social insurance strengthens public trust (P)"}
+      - {kind: rule, text: "Social safety net: Cohesion +3; famine deaths ×0.5; old-age senescence deaths ×0.2."}
   - id: SOC-15
     name: Networked Society
     era: 9

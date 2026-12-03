@@ -169,7 +169,7 @@ public sealed partial class LivingEconomyModel
     }
 
     /// <summary>An E3 project's `cohesion` effect as a term of the target (docs/MVP/23 §1.2).</summary>
-    private readonly record struct CohesionTerm(int Project, int Value, string Scope, int Radius, CivicBuild Structure, bool Wonder, bool Iron = false, bool Fief = false, bool Discovery = false, bool Industry = false);
+    private readonly record struct CohesionTerm(int Project, int Value, string Scope, int Radius, CivicBuild Structure, bool Wonder, bool Iron = false, bool Fief = false, bool Discovery = false, bool Industry = false, bool Modern = false);
 
     private CivicConstants _civic;
     /// <summary>GOV-12 nation-state (docs/MVP/38 §5.4): Overreach counts no farther than this many tiles past the free radius ("uniform across the realm"), and what is left is cut 40% (the row's x0.6). Needs a living capital; both are provisional.</summary>
@@ -206,7 +206,7 @@ public sealed partial class LivingEconomyModel
         var terms = new List<CohesionTerm>();
         foreach (EconomyProject p in _content.Projects)
         {
-            if (p.Era is not (3 or 4 or 5 or 6 or 7)) continue; // E4 to E7 terms are read only when the matching Iron/Fief/Discovery/Industry chapter is active
+            if (p.Era is not (3 or 4 or 5 or 6 or 7 or 8)) continue; // E4 to E8 terms are read only when the matching chapter is active
             CivicBuild structure = CivicBuild.None;
             bool wonder = false;
             for (int i = p.EffectStart; i < p.EffectStart + p.EffectCount; i++)
@@ -222,7 +222,7 @@ public sealed partial class LivingEconomyModel
             {
                 EconomyEffect e = _content.Effects[i];
                 if (e.Kind == "cohesion" && e.Value is { } v)
-                    terms.Add(new CohesionTerm(p.Index, v.RoundToInt(), e.Scope ?? "all", e.Radius ?? 0, structure, wonder, Iron: p.Era == 4, Fief: p.Era == 5, Discovery: p.Era == 6, Industry: p.Era == 7));
+                    terms.Add(new CohesionTerm(p.Index, v.RoundToInt(), e.Scope ?? "all", e.Radius ?? 0, structure, wonder, Iron: p.Era == 4, Fief: p.Era == 5, Discovery: p.Era == 6, Industry: p.Era == 7, Modern: p.Era == 8));
                 if (e.Kind == "tier")
                 {
                     if (e.Tier == "town" && e.Radius is { } tr) _townRadius = tr;
@@ -1296,6 +1296,7 @@ public sealed partial class LivingEconomyModel
             if (term.Iron && !IronChain) continue;
             if (term.Discovery && (!DiscoveryChain || DiscoveryTermCancelled(civ, term.Project))) continue;
             if (term.Industry && !IndustryChain) continue;
+            if (term.Modern && !ModernChain) continue;
             if (term.Fief && (!FiefChain || IronWorksCount(s, IronStructure.GothicCathedral) == 0)) continue;
             if (term.Wonder && !term.Fief && !CivHasZiggurat(civ)) continue;
             Fix64 value = Fix64.FromInt(term.Value) * (term.Wonder && term.Scope == "radius" ? wonderMult : Fix64.One);

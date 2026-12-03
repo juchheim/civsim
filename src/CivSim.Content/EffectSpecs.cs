@@ -15,7 +15,7 @@ public static class EffectSpecs
     public const string Prose = "prose";
 
     private static readonly string[] HazardCauses =
-        { "endemic", "epidemic", "starvation", "exposure", "injury", "predators", "violence", "child", "age0", "maternal" };
+        { "endemic", "epidemic", "starvation", "exposure", "injury", "predators", "violence", "child", "age0", "maternal", "senescence" };
 
     private static readonly string[] TextKinds =
     {

@@ -149,11 +149,11 @@ public sealed class RoleDef
 public sealed class ResearchCatalog
 {
     public const int EraCount = 10;
-    public const int CauseCount = 10;
+    public const int CauseCount = 11;
 
     /// <summary>Hazard causes in index order (the order of EffectSpecs).</summary>
     public static readonly string[] HazardCauses =
-        { "endemic", "epidemic", "starvation", "exposure", "injury", "predators", "violence", "child", "age0", "maternal" };
+        { "endemic", "epidemic", "starvation", "exposure", "injury", "predators", "violence", "child", "age0", "maternal", "senescence" };
 
     public IReadOnlyList<ProjectDef> Projects { get; }
     public IReadOnlyList<string> LineageCodes { get; }
