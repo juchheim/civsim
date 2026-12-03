@@ -615,6 +615,9 @@ public sealed partial class LivingEconomyModel
         if (rate > Fix64.Zero && FiefChain && (d.Kind is DepositKind.Tin or DepositKind.CopperOre or DepositKind.ArsenicalCopper or
             DepositKind.Iron or DepositKind.Saltpeter or DepositKind.Sulfur))
             rate *= Fix64.FromRatio(3, 2);
+        // MIN-14 (Modern): open-pit extraction on shallow deposits triples yield and halves labor per litre.
+        // MineRate is litres per work-season, so both documented factors combine into x6 productivity.
+        if (rate > Fix64.Zero && ModernChain && d.Depth <= 1 && Done(civ, "MIN-14")) rate *= Fix64.FromInt(6);
         return rate;
     }
 
