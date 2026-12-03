@@ -1172,7 +1172,7 @@ public partial class Game
                 break;
             case "modern-gallery":
                 // the Modern meshes (docs/MVP/47) on a stage above the map (LowPoly3DView.show_modern_gallery), light only: rows z 2.4 the nine era type signs (x -1.6 .. 1.6 in steps of 0.4),
-                // -0.6 a generator house and a terrace block, two adults, three small signs at building size, then the slice-1 rows (below); --modern-only=sign,scale,power,oil,dam,road,city,sky,suburb,assembly,lab,hospital,studio,mast,voice,air filters the shots by name prefix.
+                // -0.6 a generator house and a terrace block, two adults, three small signs at building size, then the slice-1 rows (below); --modern-only=sign,scale,power,oil,dam,road,city,sky,suburb,assembly,lab,hospital,studio,mast,voice,air,works,pit,fert,cold,heavy,alu,arc,freighter,tractor,folk filters the shots by name prefix.
                 // Later slices append their rows to the stage and their shots here (docs/MVP/47 §9).
                 Vector3 modOrigin = Vector3.Zero;
                 Step(() =>
@@ -1186,6 +1186,7 @@ public partial class Game
                 Step(() =>
                 {
                     modOrigin = (Vector3)_visualRenderer!.Call("show_modern_gallery");
+                    if (HasArgument("--modern-night")) _visualRenderer!.Call("set_dev_night", true);   // the Modern night look: lit windows, the mast's lamp and rings, the city glows
                     _moveAnimating = false;
                     _target = modOrigin + new Vector3(0.0f, 0.0f, 0.9f);   // the sign row (z 2.4) and the scale row (z -0.6) both in frame
                     _yaw = _yawTarget = Mathf.DegToRad(0.0f);
@@ -1218,6 +1219,15 @@ public partial class Game
                     ("studio", 0.26f, 9.4f, 1.7f, 28.0f, 0.0f), ("studio-side", 0.07f, 9.4f, 1.6f, 26.0f, 60.0f), ("mast", 0.88f, 9.4f, 1.6f, 20.0f, 0.0f), ("mast-top", 0.88f, 9.4f, 1.0f, 12.0f, 20.0f),
                     ("voice", 0.0f, 9.4f, 3.6f, 32.0f, 0.0f), ("air", 0.0f, 13.0f, 3.4f, 34.0f, 0.0f), ("air-field", -1.0f, 13.0f, 2.4f, 30.0f, 0.0f), ("air-field-side", -1.0f, 13.0f, 2.4f, 28.0f, 60.0f), ("air-idle", 0.0f, 13.0f, 2.4f, 30.0f, 0.0f),
                     ("air-craft", 0.9f, 13.0f, 1.0f, 22.0f, 40.0f), ("air-flight", 0.0f, 12.0f, 3.6f, 20.0f, 0.0f),
+                    // the rest of slice 2: row z -15.6 the pit (x -1.65) and idle (-0.85), the fertilizer works (-0.125) and idle (0.525), the cold store (1.15) and idle (1.75);
+                    // z -18.6 the aluminium works (-1.975) and idle (-1.225), the arc furnace (-0.525) and idle (0.125), the freighter (0.8), the tractor (1.3), two researchers (1.6, 1.9), two operators (2.2, 2.5)
+                    ("works", 0.0f, -15.6f, 3.6f, 34.0f, 0.0f), ("pit", -1.25f, -15.6f, 2.2f, 36.0f, 0.0f), ("pit-low", -1.65f, -15.6f, 2.0f, 22.0f, 20.0f), ("pit-idle", -0.85f, -15.6f, 2.2f, 36.0f, 0.0f),
+                    ("fert", -0.125f, -15.6f, 1.9f, 28.0f, 0.0f), ("fert-side", -0.125f, -15.6f, 1.9f, 28.0f, 60.0f), ("fert-idle", 0.525f, -15.6f, 1.9f, 28.0f, 0.0f),
+                    ("cold", 1.15f, -15.6f, 1.9f, 28.0f, 0.0f), ("cold-side", 1.15f, -15.6f, 1.9f, 28.0f, 60.0f), ("cold-idle", 1.75f, -15.6f, 1.9f, 28.0f, 0.0f),
+                    ("heavy", 0.0f, -18.6f, 3.8f, 34.0f, 0.0f), ("alu", -1.975f, -18.6f, 2.1f, 28.0f, 0.0f), ("alu-side", -1.975f, -18.6f, 2.1f, 28.0f, 60.0f), ("alu-idle", -1.225f, -18.6f, 2.1f, 28.0f, 0.0f),
+                    ("arc", -0.525f, -18.6f, 1.9f, 28.0f, 0.0f), ("arc-side", -0.525f, -18.6f, 1.9f, 28.0f, 60.0f), ("arc-idle", 0.125f, -18.6f, 1.9f, 28.0f, 0.0f),
+                    ("freighter", 0.8f, -18.6f, 2.2f, 30.0f, 0.0f), ("freighter-side", 0.8f, -18.6f, 2.2f, 24.0f, 80.0f), ("tractor", 1.3f, -18.6f, 0.9f, 22.0f, 40.0f),
+                    ("folk", 2.05f, -18.6f, 1.1f, 14.0f, 0.0f),
                 })
                 {
                     string itemName = item;

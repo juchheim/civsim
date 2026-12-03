@@ -13,7 +13,10 @@
 ##   laboratory / _idle           a tall glass-fronted slab on a lower wing, a rooftop array of a dish and two antennas and a plant box; working: the front panes lit
 ##   hospital                     a pale block and a lower wing with rows of windows, a red cross on the front, a canopy over an ambulance bay (one state: it is a building, not a work)
 ##   studio / _idle               a windowless shed with a marquee over the door, a billboard on the roof and a short mast; working: the marquee and the billboard lit
-##   broadcast_mast / _idle       a tall lattice mast banded red and white near the top with two dishes and a lamp; working: the lamp lit (the rig adds a pulse ring)
+##   broadcast_mast / _idle       a tall lattice mast banded red and white near the top with two dishes and a dark lamp cap; the rig adds the blinking lamp (`mast_lamp`) and the radiating pulse rings
+##                                (`mast_ring`) while it is working
+##   mast_lamp                    the red aircraft-warning lamp alone, centred at the origin and emissive, blinked by the rig at `MAST_TOP`
+##   mast_ring                    a thin flat ring in the horizontal plane (radius 0.05), emissive pale red, scaled up and in again by the rig as a broadcast pulse
 extends RefCounted
 
 const P := preload("res://Renderer/LowPoly3D/Scripts/art_mod_palette.gd")
@@ -51,6 +54,8 @@ static func build(kit) -> void:
 	kit.meshes["studio_idle"] = _studio(kit, false)
 	kit.meshes["broadcast_mast"] = _mast(kit, true)
 	kit.meshes["broadcast_mast_idle"] = _mast(kit, false)
+	kit.meshes["mast_lamp"] = _mast_lamp(kit)
+	kit.meshes["mast_ring"] = _mast_ring(kit)
 
 # ------------------------------------------------------------------ helpers
 
@@ -356,10 +361,25 @@ static func _mast(kit, working: bool) -> ArrayMesh:
 		var x: float = sx
 		b.prism(Vector3(x * 0.022, 0.4, 0.02), 0.016, 0.005, 0.01, 8, P.ALUMINIUM, P.ALUMINIUM_DARK)
 	b.pole(Vector3(0, height - 0.02, 0), Vector3(0, height + 0.005, 0), 0.0025, STEEL, 4)
-	if working:
-		b.tag = EMISSIVE
-		b.blob(Vector3(0, height + 0.012, 0), Vector3(0.007, 0.007, 0.007), 5, 3, LAMP_RED, 0.0)
-		b.tag = PLAIN
-	else:
-		b.blob(Vector3(0, height + 0.012, 0), Vector3(0.007, 0.007, 0.007), 5, 3, STEEL_DARK, 0.0)
+	# the lamp cap: dark; the rig puts the lit, blinking lamp on it while the mast is working
+	b.blob(Vector3(0, height + 0.012, 0), Vector3(0.007, 0.007, 0.007), 5, 3, STEEL_DARK, 0.0)
+	return b.commit()
+
+static func _mast_lamp(kit) -> ArrayMesh:
+	var b: M7MeshBuilder = kit._b(3562)
+	b.tag = EMISSIVE
+	b.blob(Vector3.ZERO, Vector3(0.0085, 0.0085, 0.0085), 5, 3, LAMP_RED, 0.0)
+	return b.commit()
+
+static func _mast_ring(kit) -> ArrayMesh:
+	var b: M7MeshBuilder = kit._b(3563)
+	b.tag = EMISSIVE
+	var sides := 18
+	var r0 := 0.047
+	var r1 := 0.05
+	for i in sides:
+		var a0 := TAU * i / sides
+		var a1 := TAU * (i + 1) / sides
+		b.quad(Vector3(cos(a0) * r0, 0, sin(a0) * r0), Vector3(cos(a1) * r0, 0, sin(a1) * r0), Vector3(cos(a1) * r1, 0, sin(a1) * r1), Vector3(cos(a0) * r1, 0, sin(a0) * r1), LAMP_RED.lightened(0.35), Vector3(0, -1, 0))
+		b.quad(Vector3(cos(a0) * r0, 0, sin(a0) * r0), Vector3(cos(a1) * r0, 0, sin(a1) * r0), Vector3(cos(a1) * r1, 0, sin(a1) * r1), Vector3(cos(a0) * r1, 0, sin(a0) * r1), LAMP_RED.lightened(0.35), Vector3(0, 1, 0))
 	return b.commit()

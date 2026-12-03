@@ -1106,7 +1106,7 @@ public partial class Game
                 if (item.Civ == viewer)
                 {
                     AddChronicle(item, $"Your people entered the {UiText.AgeName(item.A)} age through {project}.", ChronicleClass.Age, true);
-                    if (item.A == 8) _visualRenderer?.Call("play_night_moment", 9.0f);   // Electrification: the lamps come on over the map (docs/MVP/46 §8)
+                    if (item.A == 8 || item.A == 9) _visualRenderer?.Call("play_night_moment", 9.0f);   // Electrification (KEY-8) and, in a Modern match, the Digital Revolution (KEY-9, docs/MVP/47 §5.4): the lamps come on over the map (docs/MVP/46 §8)
                     if (!TryShowEraReport(item, frame, viewer)) ShowAgeBanner(item.Project, item.A);
                     // The Bronze age (KEY-3) is when Mandate and Decrees open. Say so and where to find them, and keep the notice up until
                     // the player acts on it or dismisses it: a playtest found the one-time coach tip too easy to miss.

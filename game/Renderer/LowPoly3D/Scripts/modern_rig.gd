@@ -27,8 +27,12 @@ const Power := preload("res://Renderer/LowPoly3D/Scripts/art_mod_power.gd")
 const Oil := preload("res://Renderer/LowPoly3D/Scripts/art_mod_oil.gd")
 const Land := preload("res://Renderer/LowPoly3D/Scripts/art_mod_land.gd")
 const City := preload("res://Renderer/LowPoly3D/Scripts/art_mod_city.gd")
+const Works := preload("res://Renderer/LowPoly3D/Scripts/art_mod_works.gd")
+const MAST_BLINK_PERIOD := 1.2      # seconds per blink of the mast's warning lamp
+const MAST_PULSE_PERIOD := 2.6      # seconds per radio pulse ring, a second ring half a period behind
+const GLOW_SIZE := 1.05             # a city glow's billboard size at strength 100
 const Discovery := preload("res://Renderer/LowPoly3D/Scripts/discovery_rig.gd")   # its smoke recipes (soot, steam) are shared
-const MODERN_KINDS := ["power_coal", "power_oil", "oil_well", "refinery", "assembly_hall", "traffic", "air"]
+const MODERN_KINDS := ["power_coal", "power_oil", "oil_well", "refinery", "assembly_hall", "fertilizer_works", "aluminium_works", "arc_furnace", "broadcast_mast", "glow", "traffic", "air"]
 
 var b                              # the M7WorldBuilder
 var parent: Node3D
@@ -37,12 +41,16 @@ var holder: Node3D
 var beams: Array = []              # {node, pos, rot, scale, phase}: a pumpjack's walking beam rocking about its pivot
 var flames: Array = []             # {node, pos, rot, scale, seed}: the refinery's flare, flickering in height and width
 var roads: Array = []              # {cars, trucks, path, length, items}: instanced vehicles on a highway; items = [{truck, index, speed, phase, dir}]
+var masts: Array = []              # {lamp, rings, pos, rot, scale, phase}: a working broadcast mast's blinking lamp and its two radio pulse rings
+var glows: Array = []              # {node}: a city's night glow, a soft additive billboard over a lit town; visible only at night
 var flights: Array = []            # {node, path, length, alt, items}: instanced aircraft shuttling over an air route; items = [{index, phase, speed}]
 var columns: Array = []            # {smoke}
 var vehicles := 0                  # vehicles instanced so far this sync, against MAX_VEHICLES
 var aircraft := 0                  # aircraft instanced so far this sync, against MAX_AIRCRAFT
 var soot_material: ShaderMaterial  # the shared smoke shader set near-black (it ignores a particle's own colour)
 var steam_material: ShaderMaterial # and white
+var night := false                 # the dev night look (and the KEY-8 and KEY-9 Moments) is on: city glows show
+var glow_texture: GradientTexture2D # the soft radial falloff every glow shares
 var demo := false                  # the gallery drives the rig from the wall clock, the game from the render tick
 var signature := -1
 
@@ -67,6 +75,8 @@ func _clear() -> void:
 	parent.add_child(holder)
 	beams.clear()
 	flames.clear()
+	masts.clear()
+	glows.clear()
 	roads.clear()
 	flights.clear()
 	columns.clear()
@@ -115,6 +125,20 @@ func sync(works: Array) -> void:
 			"assembly_hall":
 				if working:
 					_column(pos + rot * (City.ASSEMBLY_SMOKE * scale), 0.06, 10, 4.0, false, scale, true)
+			"fertilizer_works":
+				if working:
+					_column(pos + rot * (Works.FERT_VENT * scale), 0.05, 8, 4.0, false, scale, true)
+			"aluminium_works":
+				if working:
+					_column(pos + rot * (Works.ALU_SMOKE * scale), 0.07, 12, 5.0, false, scale)
+			"arc_furnace":
+				if working:
+					_column(pos + rot * (Works.ARC_SMOKE * scale), 0.08, 20, 5.5, true, scale)
+			"broadcast_mast":
+				if working:
+					_add_mast(pos, rot, scale, phase)
+			"glow":
+				_add_glow(pos, float(w.get("strength", 60)))
 			"traffic":
 				_add_road(w, working)
 			"air":
@@ -148,6 +172,62 @@ func _add_road(w: Dictionary, working: bool) -> void:
 	for i in want_trucks:
 		items.append({"truck": true, "index": i, "speed": TRUCK_SPEED * (0.9 + 0.2 * fposmod(seed_phase * 5.0 + float(i) * 0.53, 1.0)), "phase": fposmod(seed_phase + 0.19 + float(i) * 0.5, 1.0), "dir": 1.0 if i % 2 == 1 else -1.0})
 	roads.append({"cars": cars_mm, "trucks": trucks_mm, "path": pts, "length": length, "items": items})
+
+## A working broadcast mast: a red warning lamp on its cap that blinks, and two thin rings that spread out from the cap and thin away, half a period apart.
+func _add_mast(pos: Vector3, rot: Basis, scale: float, phase: float) -> void:
+	var lamp := MeshInstance3D.new()
+	lamp.mesh = b.kit.get_mesh("mast_lamp")
+	lamp.material_override = b.mats.prop
+	holder.add_child(lamp)
+	var rings: Array = []
+	for k in 2:
+		var ring := MeshInstance3D.new()
+		ring.mesh = b.kit.get_mesh("mast_ring")
+		ring.material_override = b.mats.prop
+		holder.add_child(ring)
+		rings.append(ring)
+	masts.append({"lamp": lamp, "rings": rings, "pos": pos, "rot": rot, "scale": scale, "phase": phase})
+
+## A city's night glow: one soft warm billboard over a lit town (a skyscraper, a suburb, a lit grid link); it exists always and shows only while the night look is on.
+func _add_glow(pos: Vector3, strength: float) -> void:
+	if glow_texture == null:
+		var gradient := Gradient.new()
+		gradient.set_color(0, Color(1.0, 0.78, 0.45, 0.6))
+		gradient.set_color(1, Color(1.0, 0.7, 0.35, 0.0))
+		gradient.add_point(0.4, Color(1.0, 0.74, 0.4, 0.2))   # a long soft tail, so the glow washes the sky over a town without hiding it
+		glow_texture = GradientTexture2D.new()
+		glow_texture.gradient = gradient
+		glow_texture.fill = GradientTexture2D.FILL_RADIAL
+		glow_texture.fill_from = Vector2(0.5, 0.5)
+		glow_texture.fill_to = Vector2(1.0, 0.5)
+		glow_texture.width = 128
+		glow_texture.height = 128
+	var quad := QuadMesh.new()
+	var size := GLOW_SIZE * clampf(strength / 100.0, 0.2, 1.4)
+	quad.size = Vector2(size, size)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.albedo_texture = glow_texture
+	mat.albedo_color = Color(1, 1, 1, clampf(0.2 + strength / 300.0, 0.2, 0.55))
+	mat.disable_receive_shadows = true
+	mat.no_depth_test = false
+	quad.material = mat
+	var node := MeshInstance3D.new()
+	node.mesh = quad
+	node.position = pos + Vector3(0.0, 0.42, 0.0)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.visible = night
+	holder.add_child(node)
+	glows.append({"node": node})
+
+## Turns the glows on and off with the night look (the view calls this from set_dev_night).
+func set_night(on: bool) -> void:
+	night = on
+	for g in glows:
+		(g.node as MeshInstance3D).visible = on
 
 ## Aircraft over an air route: one MultiMesh, each aircraft shuttling end to end on the route's ground track, climbing from one airfield and descending into the other along a sine arc.
 func _add_flight(w: Dictionary, working: bool) -> void:
@@ -228,6 +308,19 @@ func update(seconds: float) -> void:
 		var cycle := fposmod(seconds / 3.4 + float(bm.phase), 1.0)
 		var swing := Oil.PUMPJACK_SWING * (sin(TAU * cycle) + 0.18 * sin(TAU * cycle * 2.0))
 		(bm.node as MeshInstance3D).transform = Transform3D(rot * Basis.from_scale(Vector3.ONE * s) * Basis(Vector3.RIGHT, swing), (bm.pos as Vector3) + rot * (Oil.PUMPJACK_PIVOT * s))
+	for ms in masts:
+		var mrot: Basis = ms.rot
+		var msc: float = ms.scale
+		var top: Vector3 = (ms.pos as Vector3) + mrot * (City.MAST_TOP * msc)
+		# the lamp blinks on for the first third of each period
+		(ms.lamp as MeshInstance3D).visible = fposmod(seconds / MAST_BLINK_PERIOD + float(ms.phase), 1.0) < 0.34
+		(ms.lamp as MeshInstance3D).transform = Transform3D(mrot * Basis.from_scale(Vector3.ONE * msc), top + Vector3(0.0, 0.012 * msc, 0.0))
+		for k in 2:
+			var u := fposmod(seconds / MAST_PULSE_PERIOD + float(ms.phase) + 0.5 * k, 1.0)
+			var ring: MeshInstance3D = ms.rings[k]
+			# the ring spreads from the cap to about four times its first size, then is gone until its next turn
+			ring.visible = u < 0.85
+			ring.transform = Transform3D(mrot * Basis.from_scale(Vector3(1.0, 1.0, 1.0) * msc * lerpf(0.3, 3.2, u)), top)
 	for fl in flames:
 		var fs: float = fl.scale
 		var ph: float = float(fl.seed) * TAU

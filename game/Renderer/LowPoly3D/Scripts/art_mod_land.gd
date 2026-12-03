@@ -7,6 +7,7 @@
 ##   highway_seg      0.2 of highway: a wide asphalt deck with pale shoulders, pale edge lines and a dashed centre line (laid every 0.2 so the pieces run together)
 ##   mod_car          a low saloon: a body in the owner's colour, a dark glass cabin, four wheels, two headlamps; about 0.07 long
 ##   mod_truck        a cab in the owner's colour pulling a pale box trailer on a dark chassis, six wheels, two headlamps; about 0.14 long
+##   mod_tractor      a farm tractor (AGR-14): a body and hood in the owner's colour, big rear wheels and small front ones, an open cab frame with a roof, an exhaust stack; about 0.07 long
 extends RefCounted
 
 const P := preload("res://Renderer/LowPoly3D/Scripts/art_mod_palette.gd")
@@ -26,6 +27,7 @@ static func build(kit) -> void:
 	kit.meshes["highway_seg"] = _highway_seg(kit)
 	kit.meshes["mod_car"] = _car(kit)
 	kit.meshes["mod_truck"] = _truck(kit)
+	kit.meshes["mod_tractor"] = _tractor(kit)
 
 static func _highway_seg(kit) -> ArrayMesh:
 	var b: M7MeshBuilder = kit._b(3400)
@@ -83,5 +85,34 @@ static func _truck(kit) -> ArrayMesh:
 	for sx in [-1.0, 1.0]:
 		var x: float = sx
 		b.box(Vector3(x * 0.012, 0.0115, 0.0685), Vector3(0.007, 0.004, 0.0015), LAMP)
+	b.tag = PLAIN
+	return b.commit()
+
+static func _tractor(kit) -> ArrayMesh:
+	var b: M7MeshBuilder = kit._b(3403)
+	# the body and the long hood in the owner's colour (a tractor is its owner's most visible machine on a field)
+	b.tag = CIV
+	b.box(Vector3(0, 0.0215, -0.006), Vector3(0.028, 0.018, 0.034), Color.WHITE, Color.WHITE)
+	b.box(Vector3(0, 0.0235, 0.026), Vector3(0.022, 0.016, 0.034), Color.WHITE, Color.WHITE)
+	b.tag = PLAIN
+	b.box(Vector3(0, 0.0165, 0.045), Vector3(0.024, 0.008, 0.004), CHASSIS)         # the grille bar
+	# the open cab: four posts and a flat roof, a dark seat and a small steering wheel
+	for sx in [-1.0, 1.0]:
+		var x: float = sx
+		b.pole(Vector3(x * 0.012, 0.03, -0.018), Vector3(x * 0.012, 0.056, -0.018), 0.0012, CHASSIS, 4)
+		b.pole(Vector3(x * 0.012, 0.03, 0.002), Vector3(x * 0.012, 0.056, 0.002), 0.0012, CHASSIS, 4)
+	b.box(Vector3(0, 0.0565, -0.008), Vector3(0.03, 0.002, 0.026), P.CONCRETE_DARK)
+	b.box(Vector3(0, 0.034, -0.014), Vector3(0.014, 0.006, 0.01), GLASS_DARK)
+	# the exhaust stack on the hood, and the big rear and small front wheels
+	b.pole(Vector3(0.006, 0.031, 0.034), Vector3(0.006, 0.054, 0.034), 0.0018, CHASSIS, 4)
+	for sx in [-1.0, 1.0]:
+		var x2: float = sx
+		b.box(Vector3(x2 * 0.0215, 0.0145, -0.012), Vector3(0.008, 0.029, 0.029), TYRE)
+		b.box(Vector3(x2 * 0.0215, 0.0145, -0.012), Vector3(0.009, 0.012, 0.012), P.ALUMINIUM_DARK)
+		b.box(Vector3(x2 * 0.0155, 0.0085, 0.036), Vector3(0.006, 0.017, 0.017), TYRE)
+	b.tag = EMISSIVE
+	for sx in [-1.0, 1.0]:
+		var x3: float = sx
+		b.box(Vector3(x3 * 0.008, 0.021, 0.0445), Vector3(0.006, 0.004, 0.0015), LAMP)
 	b.tag = PLAIN
 	return b.commit()

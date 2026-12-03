@@ -771,7 +771,7 @@ func show_industry_gallery() -> Vector3:
 
 ## Dev aid for scenarios (modern-gallery, docs/MVP/47 §2): the Modern meshes on a stage above the map, each in its states, in rows from +Z (near) to -Z. Rows so far: 0 the nine era type signs,
 ## 1 a scale row (an adult and the two Industry works Modern replaces), 2 the power stations and the grid, 3 the oil well and refinery, 4 the dam, 5 the highway with its vehicles, 6 the city (skyscrapers,
-## suburb, assembly hall), 7 the laboratory, hospital, studio and mast, 8 the airfield and aircraft. Each later slice
+## suburb, assembly hall), 7 the laboratory, hospital, studio and mast, 8 the airfield and aircraft, 9 the pit, fertilizer works and cold store, 10 the aluminium works, arc furnace, freighter, tractor and figures. Each later slice
 ## appends its rows to `rows` and its shots to the scenario. The working works smoke, nod and flicker through the Modern rig, driven from the wall clock. Returns the stage centre.
 func show_modern_gallery() -> Vector3:
 	kit.ensure_industry()   # the scale row borrows Industry meshes
@@ -816,8 +816,13 @@ func show_modern_gallery() -> Vector3:
 		[["laboratory", 0.5, 1.0], ["laboratory_idle", 0.5, 1.0], ["hospital", 0.55, 1.0], ["studio", 0.38, 1.0], ["studio_idle", 0.38, 1.0], ["broadcast_mast", 0.22, 1.1], ["broadcast_mast_idle", 0.22, 1.1]],
 		# row 8 (z 13.0): the airfield working and idle, an aircraft standing for scale beside an adult (the flying ones are the rig's, over z 12 from x -2.4 to 2.4)
 		[["airfield", 1.0, 0.9], ["airfield_idle", 1.0, 0.9], ["mod_aircraft", 0.4, 1.7], ["mod_aircraft_parked", 0.4, 1.7], ["person_plain", 0.3, 2.4]],
+		# row 9 (z -15.6): the open pit, the fertilizer works and the cold store, each working and idle
+		[["open_pit", 0.8, 0.9], ["open_pit_idle", 0.8, 0.9], ["fertilizer_works", 0.65, 1.0], ["fertilizer_works_idle", 0.65, 1.0], ["cold_store", 0.6, 1.0], ["cold_store_idle", 0.6, 1.0]],
+		# row 10 (z -18.6): the aluminium works and the arc furnace working and idle, a steel freighter, a tractor, and two researchers and two operators for scale
+		[["aluminium_works", 0.75, 0.9], ["aluminium_works_idle", 0.75, 0.9], ["arc_furnace", 0.65, 1.0], ["arc_furnace_idle", 0.65, 1.0], ["steel_freighter", 0.7, 1.0], ["mod_tractor", 0.3, 1.7],
+			["person_researcher", 0.3, 2.4], ["person_researcher", 0.3, 2.4], ["person_operator", 0.3, 2.4], ["person_operator", 0.3, 2.4]],
 	]
-	var zs := [2.4, -0.6, -3.6, -6.6, -9.6, -12.6, 5.6, 9.4, 13.0]
+	var zs := [2.4, -0.6, -3.6, -6.6, -9.6, -12.6, 5.6, 9.4, 13.0, -15.6, -18.6]
 	var rig_works: Array = []
 	for r in rows.size():
 		var row: Array = rows[r]
@@ -852,6 +857,11 @@ func show_modern_gallery() -> Vector3:
 				"oil_well": rig_kind = "oil_well"
 				"refinery": rig_kind = "refinery"
 				"assembly_hall": rig_kind = "assembly_hall"
+				"fertilizer_works": rig_kind = "fertilizer_works"
+				"aluminium_works": rig_kind = "aluminium_works"
+				"arc_furnace": rig_kind = "arc_furnace"
+				"broadcast_mast": rig_kind = "broadcast_mast"
+				"sky_block_1", "sky_block_2", "sky_block_3", "suburb_block": rig_kind = "glow"   # a lit town's night glow; it shows only under the night look
 			if rig_kind != "":
 				rig_works.append({"kind": rig_kind, "pos": centre + Vector3(px, 0.0, pz), "yaw": 0.0, "scale": float(item[2]), "state": "work", "seed": "%s%d" % [name, r]})
 			if float(item[1]) > 0.0:
@@ -1439,6 +1449,8 @@ var dev_night := false
 
 func set_dev_night(on: bool) -> void:
 	dev_night = on
+	if modern_rig != null:
+		modern_rig.set_night(on)   # the Modern city glows show only at night (docs/MVP/47 §5.4)
 	if on:
 		sun.light_color = Color("#7f95d6")
 		sun.light_energy = 0.7
