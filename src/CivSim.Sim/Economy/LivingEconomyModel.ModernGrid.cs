@@ -32,6 +32,13 @@ public sealed partial class LivingEconomyModel
     private int GridLineCount(SettlementState s) => ModernChain ? IronWorksCount(s, IronStructure.GridLine) : 0;
     private int HydroDamCount(SettlementState s) => ModernChain ? IronWorksCount(s, IronStructure.HydroelectricDam) : 0;
 
+    private int StaffedHydroDamCount(SettlementState s)
+    {
+        int operators = OperatorsHeld(s);
+        int staffedStations = Math.Min(PowerStationCount(s), operators);
+        return Math.Min(HydroDamCount(s), Math.Max(0, operators - staffedStations));
+    }
+
     private int ModernGridLineTiles(SettlementState s)
     {
         int capital = CapitalOf(s.Civilization);
@@ -173,7 +180,7 @@ public sealed partial class LivingEconomyModel
                 if (destination.Civilization != civ || !ModernGridConnected(destination)) continue;
                 int operators = OperatorsHeld(destination);
                 int localStations = Math.Min(PowerStationCount(destination), operators);
-                int localDams = Math.Min(HydroDamCount(destination), Math.Max(0, operators - localStations));
+                int localDams = StaffedHydroDamCount(destination);
                 stationFuelCapacity += ModernStationCoalPerSeason * Fix64.FromInt(localStations);
                 hydroCapacity += ModernHydroDamPowerUnits * Fix64.FromInt(localDams);
                 Fix64 localDemand = Fix64.FromInt(Population(destination.Id)) * ModernGridUnitsPerResident;
@@ -284,7 +291,7 @@ public sealed partial class LivingEconomyModel
             for (int i = 0; i < _settlements.Count; i++)
             {
                 SettlementState dam = _settlements[i];
-                if (HydroDamCount(dam) == 0) continue;
+                if (StaffedHydroDamCount(dam) == 0) continue;
                 for (int tile = 0; tile < _world.TileCount; tile++)
                 {
                     int component = _riverComponentByTile[tile];
