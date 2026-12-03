@@ -4606,7 +4606,8 @@ public sealed partial class LivingEconomyModel : ISimModel
     {
         int era = CurrentEra(civ);
         Fix64 eraMultiplier = era switch { 0 => Fix64.One, 1 => Fix64.Parse("1.15"), _ => Fix64.Parse("1.3") };
-        return eraMultiplier * Profile(civ).Fertility;
+        Fix64 modernTransition = ModernChain ? Fix64.Parse("0.55") : Fix64.One;
+        return eraMultiplier * modernTransition * Profile(civ).Fertility;
     }
 
     // Grower fertility 1.12 to 1.03 and food capacity 1.11 to 1.03, Sage fertility 1.05 to 1.0 and adult mortality 0.95 to 1.0 (docs/MVP/28 §14): with Firsts paying
