@@ -413,9 +413,9 @@ Own worktree (`civsim-e9`, `codex/e9-information`), after E8's mode plumbing exi
 | E5 Faith & Fief | **Built and complete**, all 50 rows numeric; human study owner-reported pass | [27](27-faith-and-fief-age.md), [final closeout](balance/m12-e5-nonhuman-closeout-status-2026-11-29.md) | None. B5-03 closed by owner-approved partial cohort (180/1,000 Mac; 310/1,000 Windows); full matrices were not run |
 | E6 Discovery | **Built**, 41 + KEY-7 numeric, **the base game's default**, hand playtest approved | [38](38-discovery-age.md), [39](39-discovery-art-pass.md) | A-5 rerun, figure budget, 80-match sample |
 | E7 Industry | Nothing built; 43 + KEY-8 draft | [41](41-industry-age.md) (approved) | Everything: 12 new rows, pollution, rail, unrest; Dominion victory [A3] |
-| E8 Modern | Nothing built; 60 + KEY-9 draft | [42](42-modern-age.md) (nuclear decision taken; some questions open) | Everything: 5 new rows, Charter, blocs, climate stress, the usable nuclear arsenal |
+| E8 Modern | In progress on `codex/e8-modern`: mode and typed content plumbing, grid, bounded climate stress, oil and motor slices, first Plenty and electronics effects, and retirement/elimination support | [42](42-modern-age.md) (implementation status §3.5) | Charter, blocs, soft claim, war and nuclear systems; remaining economy effects and overlays; promotion and pacing fit |
 | E9 Information | Nothing built; 50 + KEY-10 draft | **this doc** | Everything: 3 capstones, networks, climate answers, the Apex |
-| Apex and endgame | Not built: no Apex, no Dominion victory, no retire or elimination; legacy ranking and chapter end screen exist | [01 §7](01-game-structure.md), [42 §8](42-modern-age.md), this doc | End reasons 4 to 7, race AI, end screen by reason |
+| Apex and endgame | Legacy ranking and chapter end screen exist; the game session supports retirement and Modern elimination. Apex and Dominion victories remain unbuilt. | [01 §7](01-game-structure.md), [42 §8](42-modern-age.md), this doc | Dominion and Apex end reasons, race AI, and end screens for those reasons |
 | Across the arc | One pace (Standard); single player; 4 civilizations | [01 §6, §14](01-game-structure.md) | Quick and Epic paces; art docs for E7 to E9; multiplayer (post-MVP) |
 
 ## 15. Risks

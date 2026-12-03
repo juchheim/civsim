@@ -37,6 +37,7 @@ public partial class Game
     private Action? _confirmAction;
     private Label? _confirmBody;
     private UiButton? _confirmOk;
+    private UiButton? _endKeepWatching;
     private VBoxContainer? _endContent;
     private readonly List<ViewEvent> _endTimeline = new(64);
     private long _endTimelineSequence;
@@ -501,6 +502,8 @@ public partial class Game
         Row("Settings…", OpenSettings);
         Row("Help", () => ToggleHelp(true), true, null, "H");
         column.AddChild(UiKit.Divider());
+        if (_session.CanRetire)
+            Row("Retire…", () => ShowConfirm("Retire from this match?", "The match will end now and show the current Legacy standings.", "Retire", () => _session?.Retire()));
         Row("New match…", OpenNewMatch);
         Row("Quit…", () => ShowConfirm("Quit CivSim?", "Unsaved progress will be lost.", "Quit", () => GetTree().Quit()));
         _gameMenu.Body.AddChild(column);
@@ -520,7 +523,8 @@ public partial class Game
         _endModal.Actions.AddChild(UiKit.Ghost("Save replay", SaveLatestReplay, null, UiGlyph.None, UiTokens.ControlM));
         _endModal.Actions.AddChild(UiKit.Ghost("Watch replay", WatchLatestReplay, null, UiGlyph.None, UiTokens.ControlM));
         _endModal.Actions.AddChild(UiKit.Secondary("New match", OpenNewMatch, null, UiGlyph.None, UiTokens.ControlM, true));
-        _endModal.Actions.AddChild(UiKit.Primary("Keep watching", HideEndScreen, null, UiGlyph.None, UiTokens.ControlM, true));
+        _endKeepWatching = UiKit.Primary("Keep watching", HideEndScreen, null, UiGlyph.None, UiTokens.ControlM, true);
+        _endModal.Actions.AddChild(_endKeepWatching);
     }
 
     private ulong _matchSeed;
@@ -549,9 +553,12 @@ public partial class Game
         };
         bool dominion = _session?.EndReason == MatchEndReason.Dominion && _session.EndCiv >= 0;
         bool eliminated = _session?.EndReason == MatchEndReason.Eliminated;
+        bool retired = _session?.EndReason == MatchEndReason.Retired;
         int dominionWinner = dominion ? _session!.EndCiv : -1;
         _endModal.Title.Text = eliminated
             ? "Your civilization has been eliminated"
+            : retired
+            ? "You retired from the match"
             : dominion
             ? dominionWinner == viewer ? "Your people rule the world" : $"The {UiText.CivName(dominionWinner)} rules the world"
             : _session?.EndReason == MatchEndReason.HumanKeystone || frame.CivEra[viewer] >= endEra
@@ -569,6 +576,7 @@ public partial class Game
         }
         _endModal.Subtitle.Text = $"{hold}{leader} the world in Legacy. Your people finished {myRank} of {frame.CivCount}.";
         _endModal.Subtitle.Visible = true;
+        if (_endKeepWatching is not null) _endKeepWatching.Visible = !retired;
 
         foreach (Node child in _endContent.GetChildren()) { _endContent.RemoveChild(child); child.QueueFree(); }
         var columns = UiKit.Row(UiTokens.Sp4);

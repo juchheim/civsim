@@ -63,6 +63,8 @@ public sealed class SimulationSession : IDisposable
     private int _replayChecksumsMatched;
     private long _publishedTick;
     private int _matchEnded;
+    private int _retireRequested;
+    private int _retired;
     private int _chapterSeasonsLeft = -1;
     private int _endReason;
     private int _endCiv = -1;
@@ -227,6 +229,8 @@ public sealed class SimulationSession : IDisposable
     public bool Paused => Volatile.Read(ref _paused) != 0;
     public double Speed => SpeedAt(Volatile.Read(ref _speedIndex));
     public bool MatchEnded => Volatile.Read(ref _matchEnded) != 0;
+    /// <summary>True when a live human seat may end the match and show the current standings.</summary>
+    public bool CanRetire => !_replayMode && _humanSeat >= 0 && !MatchEnded;
     /// <summary>Years between a rival's final keystone and the end of the age.</summary>
     public int CountdownYears => Math.Max(1, _match.Rules.CountdownSeasons(_match.Research.Catalog) / 4);
     /// <summary>True when the match plays the opt-in Iron chapter, which ends on KEY-5 rather than KEY-4.</summary>
@@ -269,6 +273,14 @@ public sealed class SimulationSession : IDisposable
     }
 
     public void TogglePaused() => SetPaused(!Paused);
+
+    /// <summary>Ends the current live match at the next simulation publish and displays its Legacy standings.</summary>
+    public void Retire()
+    {
+        if (!CanRetire) return;
+        Volatile.Write(ref _retireRequested, 1);
+        SetPaused(false);
+    }
 
     public void SetSpeedIndex(int index)
     {
@@ -406,35 +418,44 @@ public sealed class SimulationSession : IDisposable
             {
                 if (!_running) break;
                 if (Paused) continue;
-                while (_commands.TryDequeue(out Command command))
+                if (Volatile.Read(ref _retireRequested) != 0 && !_replayMode)
                 {
-                    Command applied = command with { Tick = _runner.Tick };
-                    _runner.Submit(applied);
-                    if (!_replayMode) _recordedCommands.Add(applied);
+                    Volatile.Write(ref _retired, 1);
+                    Volatile.Write(ref _matchEnded, 1);
+                    stop = true;
                 }
-
-                long steps = PublishEveryTicks;
-                if (_replayMode) steps = Math.Min(steps, Math.Max(0, _replayTargetTick - _runner.Tick));
-                for (long step = 0; step < steps; step++)
+                if (!stop)
                 {
-                    _runner.Advance(1);
-                    CaptureNewChecksums();
-                    if (_replayMode && ReplayFinished)
+                    while (_commands.TryDequeue(out Command command))
                     {
-                        stop = true;
-                        break;
+                        Command applied = command with { Tick = _runner.Tick };
+                        _runner.Submit(applied);
+                        if (!_replayMode) _recordedCommands.Add(applied);
                     }
-                    if (_replayMode && _runner.Tick >= _replayTargetTick)
+
+                    long steps = PublishEveryTicks;
+                    if (_replayMode) steps = Math.Min(steps, Math.Max(0, _replayTargetTick - _runner.Tick));
+                    for (long step = 0; step < steps; step++)
                     {
-                        FinishReplay();
-                        stop = true;
-                        break;
-                    }
-                    if (!_replayMode && IsMatchOver())
-                    {
-                        Volatile.Write(ref _matchEnded, 1);
-                        stop = true;
-                        break;
+                        _runner.Advance(1);
+                        CaptureNewChecksums();
+                        if (_replayMode && ReplayFinished)
+                        {
+                            stop = true;
+                            break;
+                        }
+                        if (_replayMode && _runner.Tick >= _replayTargetTick)
+                        {
+                            FinishReplay();
+                            stop = true;
+                            break;
+                        }
+                        if (!_replayMode && IsMatchOver())
+                        {
+                            Volatile.Write(ref _matchEnded, 1);
+                            stop = true;
+                            break;
+                        }
                     }
                 }
                 Frames.BuildAndPublish(_builder, _match);
@@ -492,6 +513,13 @@ public sealed class SimulationSession : IDisposable
     /// <summary>Publishes the countdown and the end reason for the front end (called on the simulation thread).</summary>
     private void UpdateChapter()
     {
+        if (Volatile.Read(ref _retired) != 0)
+        {
+            Volatile.Write(ref _chapterSeasonsLeft, -1);
+            Volatile.Write(ref _endReason, (int)MatchEndReason.Retired);
+            Volatile.Write(ref _endCiv, -1);
+            return;
+        }
         MatchEnd end = Chapter();
         Volatile.Write(ref _chapterSeasonsLeft, end.CountdownRunning ? end.SeasonsLeft(_runner.Tick) : -1);
         Volatile.Write(ref _endReason, end.IsOver(_runner.Tick) ? (int)end.Reason : 0);

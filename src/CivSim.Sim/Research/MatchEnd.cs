@@ -27,6 +27,8 @@ public enum MatchEndReason : byte
     Dominion = 4,
     /// <summary>The human has no surviving settlements in a Modern match (docs/MVP/42 §8.5).</summary>
     Eliminated = 5,
+    /// <summary>The human chose to end the match and see the current Legacy standings (docs/MVP/42 §8.5).</summary>
+    Retired = 6,
 }
 
 /// <summary>
