@@ -199,7 +199,7 @@ projects:
     status: draft
     requires: [HNT-13, INQ-14]
     effects:
-      - {kind: prose, text: "Build: Fish farm. Fish independent of wild stocks."}
+      - {kind: rule, text: "Build: Fish farm. Fish independent of wild stocks."}
   - id: HNT-15
     name: "Sustainable Fisheries & Sonar"
     era: 9

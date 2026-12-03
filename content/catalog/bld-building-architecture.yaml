@@ -208,7 +208,7 @@ projects:
     status: draft
     requires: [BLD-14, MET-15, NRG-09, TRD-12]
     effects:
-      - {kind: prose, text: "Elevators and steel: city density cap ×3 (more people per tile, so more pop per claimed tile)."}
+      - {kind: rule, text: "Elevators and steel: city density cap ×3 (more people per tile, so more pop per claimed tile)."}
   - id: BLD-16
     name: "Green & Smart Buildings"
     era: 9

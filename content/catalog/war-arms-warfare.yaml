@@ -196,7 +196,7 @@ projects:
     status: draft
     requires: [WAR-14, NRG-10, TRN-15]
     effects:
-      - {kind: prose, text: "Tanks and aircraft: break trench lines; air raids."}
+      - {kind: rule, text: "Tanks and aircraft: break trench lines; air raids."}
   - id: WAR-16
     name: Nuclear Weapons
     era: 8
@@ -204,7 +204,7 @@ projects:
     status: draft
     requires: [WAR-15, INQ-16]
     effects:
-      - {kind: prose, text: Ultimate deterrent (enables DEF-14). Use triggers global catastrophe and Legacy penalties.}
+      - {kind: rule, text: Ultimate deterrent (enables DEF-14). Use triggers global catastrophe and Legacy penalties.}
   - id: WAR-17
     name: "Precision & Drone Warfare"
     era: 9
@@ -221,3 +221,13 @@ projects:
     requires: [WAR-17, DIP-14]
     effects:
       - {kind: prose, text: "Deploy into neutral or allied zones: conflicts there end; Legacy bonus for peace."}
+  - id: WAR-19
+    name: Intelligence Services
+    era: 8
+    type: I
+    status: draft
+    requires: [COM-14, GOV-14]
+    effects:
+      - {kind: rule, text: "Staffed intelligence service reveals a rival's next-keystone progress and uplink count, halves sabotage odds against you, and enables sabotage orders in E9."}
+    flavor: "The secret report arrives before the public announcement."
+    moment: "An analyst lays a rival's intercepted plans beside a map."

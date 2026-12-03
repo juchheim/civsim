@@ -181,7 +181,7 @@ projects:
     status: draft
     requires: [AGR-13, NRG-10]
     effects:
-      - {kind: prose, text: "▸ Till/Harvest: Motorized ×4; farm labor −80%."}
+      - {kind: rule, text: "▸ Till/Harvest: Motorized ×4; farm labor −80%."}
   - id: AGR-15
     name: Green Revolution
     era: 8
@@ -189,7 +189,7 @@ projects:
     status: draft
     requires: [AGR-14, CHM-12, FOR-11]
     effects:
-      - {kind: prose, text: "High-yield varieties with fertilizer: yield ×2. Famine nearly ends where adopted."}
+      - {kind: rule, text: "High-yield varieties with fertilizer: yield ×2. Famine nearly ends where adopted."}
   - id: AGR-16
     name: Precision Farming
     era: 9

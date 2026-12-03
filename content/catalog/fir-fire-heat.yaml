@@ -192,7 +192,7 @@ projects:
     status: draft
     requires: [FIR-13, NRG-09]
     effects:
-      - {kind: prose, text: "▸ Smelt: Electric arc. Scrap recycling; steel output +50% with no ore needed."}
+      - {kind: rule, text: "▸ Smelt: Electric arc. Scrap recycling; steel output +50% with no ore needed."}
   - id: FIR-15
     name: "Induction & Plasma Heating"
     era: 9

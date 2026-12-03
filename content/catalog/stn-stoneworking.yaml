@@ -185,4 +185,4 @@ projects:
     status: draft
     requires: [STN-13, FIR-14]
     effects:
-      - {kind: prose, text: "Carborundum grinding wheels: precision finishing; machine-tool output +20%."}
+      - {kind: rule, text: "Carborundum grinding wheels: precision finishing; machine-tool output +20%."}

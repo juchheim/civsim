@@ -8,19 +8,18 @@ using CivSim.Sim.World;
 namespace CivSim.Sim.Economy;
 
 /// <summary>
-/// The Industry chapter's switch on the economy (docs/MVP/41, M14 WP-E7-4). Like <see cref="DiscoveryChain"/> it is set once from the chapter
-/// rules; off, the economy is byte-for-byte the Discovery, Fief, Iron or Bronze economy. It contains the Discovery chain: turning it on turns that
-/// chain (and so the Faith &amp; Fief and Iron chains) on.
+/// The Industry chain's switch on the economy (docs/MVP/41, M14 WP-E7-4). Like <see cref="DiscoveryChain"/> it is set once from the chapter
+/// rules; Modern also enables it because Modern contains Industry. It contains the Discovery chain: turning it on turns that chain (and so the
+/// Faith &amp; Fief and Iron chains) on.
 /// <para>
-/// **Plumbing only.** No E7 system reads it yet, so an Industry economy plays exactly like a Discovery one. Each E7 system added later gates on this
-/// flag and keeps its state in its own snapshot and hash section, written only when the flag is on, as the Discovery state is.
+/// E7 systems gate on this flag and keep their state in their own snapshot and hash section, written only when the flag is on, as the Discovery state is.
 /// </para>
 /// </summary>
 public sealed partial class LivingEconomyModel
 {
     private bool _industryChain;
 
-    /// <summary>True when the match plays the Industry chapter. Setting it also turns the Discovery chain on.</summary>
+    /// <summary>True when Industry systems run in Industry or Modern. Setting it also turns the Discovery chain on.</summary>
     public bool IndustryChain
     {
         get => _industryChain;

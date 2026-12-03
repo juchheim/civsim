@@ -186,7 +186,7 @@ projects:
     status: draft
     requires: [FIB-13, CHM-13]
     effects:
-      - {kind: prose, text: "Nylon and polyester: cloth no longer needs farmland (sheep/flax land freed)."}
+      - {kind: rule, text: "Nylon and polyester: cloth no longer needs farmland (sheep/flax land freed)."}
   - id: FIB-15
     name: Technical Textiles
     era: 9

@@ -154,7 +154,7 @@ projects:
     status: draft
     requires: [WAY-11, TRN-15, INQ-15]
     effects:
-      - {kind: prose, text: "Reveal: large radius around airfields; enemy movements visible."}
+      - {kind: rule, text: "Reveal: large radius around airfields; enemy movements visible."}
   - id: WAY-13
     name: Satellite Constellation
     era: 9
@@ -171,3 +171,13 @@ projects:
     requires: [WAY-13, MEC-15]
     effects:
       - {kind: prose, text: "Planners optimize land use: all settlement layouts +10% efficiency."}
+  - id: WAY-15
+    name: Orbital Launch
+    era: 8
+    type: W
+    status: draft
+    requires: [INQ-17, MET-17]
+    effects:
+      - {kind: rule, text: "Wonder built at a launch site: Wonder Legacy, one-time reveal of the contacted world, and the builder's WAY-13 satellite cost −20%."}
+    flavor: "The horizon is no longer the edge of the map."
+    moment: "A rocket lifts from a launch site as crowds watch from the plain."

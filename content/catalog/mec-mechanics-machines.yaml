@@ -158,7 +158,7 @@ projects:
     status: draft
     requires: [MEC-11, NRG-09]
     effects:
-      - {kind: prose, text: "Mass production ×3; consumer goods abundant (+Cohesion via prosperity)."}
+      - {kind: rule, text: "Mass production ×3; consumer goods abundant (+Cohesion via prosperity)."}
   - id: MEC-13
     name: Electronic Computer
     era: 8
@@ -166,7 +166,7 @@ projects:
     status: draft
     requires: [MEC-12, NUM-13]
     effects:
-      - {kind: prose, text: "Build: Computing center. +Insight (Researcher output ×1.5); planners optimize logistics. *KEY-9 prerequisite.*"}
+      - {kind: rule, text: "Build: Computing center. +Insight (Researcher output ×1.5); planners optimize logistics. *KEY-9 prerequisite.*"}
   - id: MEC-14
     name: Integrated Circuits
     era: 9

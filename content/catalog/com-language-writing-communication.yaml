@@ -169,7 +169,7 @@ projects:
     status: draft
     requires: [COM-12, NRG-09]
     effects:
-      - {kind: prose, text: "Voice at distance: business and admin efficiency +15%."}
+      - {kind: rule, text: "Voice at distance: business and admin efficiency +15%."}
   - id: COM-14
     name: Radio
     era: 8
@@ -177,7 +177,7 @@ projects:
     status: draft
     requires: [COM-13, INQ-15]
     effects:
-      - {kind: prose, text: "Broadcast: national Cohesion +; soft power reaches abroad."}
+      - {kind: rule, text: "Broadcast: national Cohesion +; soft power reaches abroad."}
   - id: COM-15
     name: Television
     era: 8
@@ -185,7 +185,7 @@ projects:
     status: draft
     requires: [COM-14, ART-12]
     effects:
-      - {kind: prose, text: "Mass culture at home: Cohesion +10%; soft power ×1.5."}
+      - {kind: rule, text: "Mass culture at home: Cohesion +10%; soft power ×1.5."}
   - id: COM-16
     name: Internet
     era: 9

@@ -49,7 +49,7 @@ public sealed partial class LivingEconomyModel
     private static class Role
     {
         public const byte None = 0, Priest = 1, Scribe = 2, Administrator = 3, Governor = 4, Soldier = 5, Missionary = 6, Scholar = 7, Monk = 8,
-            Physician = 9, Attendant = 10, MasterMason = 11, Engineer = 12, Operative = 13, Broker = 14, Botanist = 15, Teacher = 16;
+            Physician = 9, Attendant = 10, MasterMason = 11, Engineer = 12, Operative = 13, Broker = 14, Botanist = 15, Teacher = 16, Operator = 17;
     }
 
     private sealed class CivicState
@@ -430,12 +430,13 @@ public sealed partial class LivingEconomyModel
         int attendants = physicians > 0 ? 2 : 0;
         int masterMasons = FiefChain && Done(civ, "STN-13") && WantsMasterMason(s) ? 1 : 0;
         int engineers = EngineersWanted(s);
+        int operators = ModernOperatorsWanted(s);
         int operatives = OperativesWanted(s);
         int brokers = BrokersWanted(s);
         int botanists = BotanistsWanted(s);
         int teachers = TeachersWanted(s);
         int havePriests = 0, haveScribes = 0, haveAdministrators = 0, haveGovernors = 0, haveSoldiers = 0, haveMissionaries = 0,
-            haveScholars = 0, haveMonks = 0, havePhysicians = 0, haveAttendants = 0, haveMasterMasons = 0, haveEngineers = 0, haveOperatives = 0, haveBrokers = 0, haveBotanists = 0, haveTeachers = 0;
+            haveScholars = 0, haveMonks = 0, havePhysicians = 0, haveAttendants = 0, haveMasterMasons = 0, haveEngineers = 0, haveOperators = 0, haveOperatives = 0, haveBrokers = 0, haveBotanists = 0, haveTeachers = 0;
         List<FigureState> residents = Residents(s.Id);
         for (int i = residents.Count - 1; i >= 0; i--)
         {
@@ -454,6 +455,7 @@ public sealed partial class LivingEconomyModel
             if (keep && f.Role == Role.Attendant && haveAttendants < attendants) { haveAttendants++; continue; }
             if (keep && f.Role == Role.MasterMason && haveMasterMasons < masterMasons) { haveMasterMasons++; continue; }
             if (keep && f.Role == Role.Engineer && haveEngineers < engineers) { haveEngineers++; continue; }
+            if (keep && f.Role == Role.Operator && haveOperators < operators) { haveOperators++; continue; }
             if (keep && f.Role == Role.Operative && haveOperatives < operatives) { haveOperatives++; continue; }
             if (keep && f.Role == Role.Broker && haveBrokers < brokers) { haveBrokers++; continue; }
             if (keep && f.Role == Role.Botanist && haveBotanists < botanists) { haveBotanists++; continue; }
@@ -462,10 +464,10 @@ public sealed partial class LivingEconomyModel
         }
         int adults = 0;
         foreach (FigureState f in residents) if (f.Age is >= 14 and < 60 && f.Camp < 0) adults++;
-        for (int i = 0; i < residents.Count && (havePriests < priests || haveScribes < scribes || haveAdministrators < administrators || haveGovernors < governors || haveSoldiers < soldiers || haveMissionaries < missionaries || haveScholars < scholars || haveMonks < monks || havePhysicians < physicians || haveAttendants < attendants || haveMasterMasons < masterMasons || haveEngineers < engineers || haveOperatives < operatives || haveBrokers < brokers || haveBotanists < botanists || haveTeachers < teachers); i++)
+        for (int i = 0; i < residents.Count && (havePriests < priests || haveScribes < scribes || haveAdministrators < administrators || haveGovernors < governors || haveSoldiers < soldiers || haveMissionaries < missionaries || haveScholars < scholars || haveMonks < monks || havePhysicians < physicians || haveAttendants < attendants || haveMasterMasons < masterMasons || haveEngineers < engineers || haveOperators < operators || haveOperatives < operatives || haveBrokers < brokers || haveBotanists < botanists || haveTeachers < teachers); i++)
         {
             // Keep at least four other working adults at home.
-            if (havePriests + haveScribes + haveAdministrators + haveGovernors + haveSoldiers + haveMissionaries + haveScholars + haveMonks + havePhysicians + haveAttendants + haveMasterMasons + haveEngineers + haveOperatives + haveBrokers + haveBotanists + haveTeachers + 4 >= adults) break;
+            if (havePriests + haveScribes + haveAdministrators + haveGovernors + haveSoldiers + haveMissionaries + haveScholars + haveMonks + havePhysicians + haveAttendants + haveMasterMasons + haveEngineers + haveOperators + haveOperatives + haveBrokers + haveBotanists + haveTeachers + 4 >= adults) break;
             FigureState f = residents[i];
             if (f.Role != Role.None || f.Age is < 14 or >= 60 || f.Camp >= 0 || f.Id == s.FireKeeperId) continue;
             if (havePriests < priests) { f.Role = Role.Priest; havePriests++; }
@@ -480,6 +482,7 @@ public sealed partial class LivingEconomyModel
             else if (haveAttendants < attendants) { f.Role = Role.Attendant; haveAttendants++; }
             else if (haveMasterMasons < masterMasons) { f.Role = Role.MasterMason; haveMasterMasons++; }
             else if (haveEngineers < engineers) { f.Role = Role.Engineer; haveEngineers++; }
+            else if (haveOperators < operators) { f.Role = Role.Operator; haveOperators++; }
             else if (haveOperatives < operatives) { f.Role = Role.Operative; haveOperatives++; }
             else if (haveBrokers < brokers) { f.Role = Role.Broker; haveBrokers++; }
             else if (haveBotanists < botanists) { f.Role = Role.Botanist; haveBotanists++; }
@@ -493,7 +496,7 @@ public sealed partial class LivingEconomyModel
             Fix64 amount = WorkCapacity(f) - f.CareWorkThisSeason - f.FireWorkThisSeason;
             if (amount <= Fix64.Zero) continue;
             Assign(f, EconomyJob.Craft, amount);
-            f.Task = f.Role is Role.Priest or Role.Monk ? MetalTask.Ritual : f.Role is Role.Administrator or Role.Governor ? MetalTask.Administer : f.Role == Role.Soldier ? MetalTask.Drill : f.Role == Role.Missionary ? MetalTask.Preach : f.Role is Role.Engineer or Role.Operative or Role.Broker or Role.Botanist ? MetalTask.Craft : MetalTask.Records; // scholars, like scribes, work at records
+            f.Task = f.Role is Role.Priest or Role.Monk ? MetalTask.Ritual : f.Role is Role.Administrator or Role.Governor ? MetalTask.Administer : f.Role == Role.Soldier ? MetalTask.Drill : f.Role == Role.Missionary ? MetalTask.Preach : f.Role is Role.Engineer or Role.Operator or Role.Operative or Role.Broker or Role.Botanist ? MetalTask.Craft : MetalTask.Records; // scholars, like scribes, work at records
             spent += amount;
             if (f.Role is Role.Administrator or Role.Governor) administrationWork += amount;
         }

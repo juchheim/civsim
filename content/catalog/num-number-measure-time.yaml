@@ -152,7 +152,7 @@ projects:
     status: draft
     requires: [NUM-12]
     effects:
-      - {kind: prose, text: "Theory of computation: enables Electronic Computer."}
+      - {kind: rule, text: "Theory of computation: enables Electronic Computer."}
   - id: NUM-14
     name: Data Science
     era: 9

@@ -189,7 +189,7 @@ projects:
     status: draft
     requires: [GOV-13, LRN-10]
     effects:
-      - {kind: prose, text: "Whole population participates: Cohesion +15%, Commons Insight +10%."}
+      - {kind: rule, text: "Whole population participates: Cohesion +15%, Commons Insight +10%."}
   - id: GOV-15
     name: Digital Governance
     era: 9
@@ -213,3 +213,13 @@ projects:
     practice: [{action: inspect_works, share: 100}]
     flavor: "The law steps inside the mill."
     moment: "An inspector measures a room and writes a number on the door."
+  - id: GOV-17
+    name: World Charter
+    era: 8
+    type: I
+    status: draft
+    requires: [GOV-14, DIP-12]
+    effects:
+      - {kind: rule, text: "On completion, commit publicly and permanently to Concord, Ascendancy or Renown; the Council or AI chooses from its leaning and forecast. This is on the KEY-9 path."}
+    flavor: "Three promises are set before the world."
+    moment: "Delegates stand beneath a charter as the three seals are placed on the table."

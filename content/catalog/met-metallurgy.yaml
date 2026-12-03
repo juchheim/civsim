@@ -239,7 +239,7 @@ projects:
     status: draft
     requires: [MET-15, NRG-09, INQ-11]
     effects:
-      - {kind: prose, text: "Good: Aluminium (needs Bauxite). Light alloys for aviation and transmission lines."}
+      - {kind: rule, text: "Good: Aluminium (needs Bauxite). Light alloys for aviation and transmission lines."}
   - id: MET-17
     name: "Alloy Steels & Superalloys"
     era: 8
@@ -247,7 +247,7 @@ projects:
     status: draft
     requires: [MET-16, INQ-15]
     effects:
-      - {kind: prose, text: "Stainless steel and superalloys: machine durability ×2; jet engines; turbine blades."}
+      - {kind: rule, text: "Stainless steel and superalloys: machine durability ×2; jet engines; turbine blades."}
   - id: MET-18
     name: "Advanced Materials & Recycling"
     era: 9

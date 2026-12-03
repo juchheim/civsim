@@ -152,7 +152,7 @@ projects:
     status: draft
     requires: [DEF-11, MET-15]
     effects:
-      - {kind: prose, text: "Defensive lines: front-line tiles near-impossible to flip by infantry."}
+      - {kind: rule, text: "Defensive lines: front-line tiles near-impossible to flip by infantry."}
   - id: DEF-13
     name: "Radar & Air Defense"
     era: 8
@@ -160,7 +160,7 @@ projects:
     status: draft
     requires: [DEF-12, WAY-12]
     effects:
-      - {kind: prose, text: "Build: Radar station. Air raids −60%."}
+      - {kind: rule, text: "Build: Radar station. Air raids −60%."}
   - id: DEF-14
     name: Nuclear Deterrence
     era: 8
@@ -168,7 +168,7 @@ projects:
     status: draft
     requires: [DEF-13, WAR-16]
     effects:
-      - {kind: prose, text: Rivals cannot declare war of conquest on you (raids and proxy pressure still possible).}
+      - {kind: rule, text: Rivals cannot declare war of conquest on you (raids and proxy pressure still possible).}
   - id: DEF-15
     name: Cyber Defense
     era: 9

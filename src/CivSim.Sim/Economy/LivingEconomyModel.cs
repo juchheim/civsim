@@ -219,6 +219,7 @@ public sealed partial class LivingEconomyModel : ISimModel
     /// <summary>The non-Fief Iron chapter's snapshot version: 31 added the tool-work tail (<see cref="WriteToolWorkFlags"/>); Bronze keeps <see cref="SnapshotVersion"/> unchanged.</summary>
     public const int IronSnapshotVersion = 31;
     private const int FiefSnapshotVersion = 50;
+    private const int ModernSnapshotVersion = 51;
     internal int FiefSnapshotVersionForRestore { get; private set; } = FiefSnapshotVersion;
     private bool _fiefCraftNeedsMigration;
     private bool _toolWorkTailPresent;
@@ -383,6 +384,10 @@ public sealed partial class LivingEconomyModel : ISimModel
         public Fix64[]? DiscoveryGoods;
         /// <summary>Industry chapter's rails, dynamite and cement (docs/MVP/41 §5.1); null until one is stocked, and never set outside an Industry match.</summary>
         public Fix64[]? IndustryGoods;
+        /// <summary>Modern grid coverage last prepared for the next season; absent from all non-Modern hashes and snapshots.</summary>
+        public Fix64 ModernGridCoverage;
+        /// <summary>Coal consumed by this settlement's power stations while preparing the current grid allocation.</summary>
+        public Fix64 ModernGridFuelUsed;
         /// <summary>Power units this town's atmospheric engines delivered to the shared ledger in the latest season, after pumping (docs/MVP/38 §5.1); zero outside Discovery.</summary>
         public Fix64 EngineUnits;
         /// <summary>Whether the engines drained this town's flooded coal seams in the latest season.</summary>
@@ -621,10 +626,11 @@ public sealed partial class LivingEconomyModel : ISimModel
         // run only after this constructor returns and would otherwise leave Fief deposits empty.
         // Keep the signed-off Iron initialization order unchanged; Fief needs its containing chain
         // active from initialization because its additional ores/state are seeded at construction.
-        _ironChain = contentFingerprintMode is ChapterMode.Fief or ChapterMode.Discovery or ChapterMode.Industry;
-        _fiefChain = contentFingerprintMode is ChapterMode.Fief or ChapterMode.Discovery or ChapterMode.Industry;
-        _discoveryChain = contentFingerprintMode is ChapterMode.Discovery or ChapterMode.Industry;
-        _industryChain = contentFingerprintMode == ChapterMode.Industry;
+        _ironChain = contentFingerprintMode is ChapterMode.Fief or ChapterMode.Discovery or ChapterMode.Industry or ChapterMode.Modern;
+        _fiefChain = contentFingerprintMode is ChapterMode.Fief or ChapterMode.Discovery or ChapterMode.Industry or ChapterMode.Modern;
+        _discoveryChain = contentFingerprintMode is ChapterMode.Discovery or ChapterMode.Industry or ChapterMode.Modern;
+        _industryChain = contentFingerprintMode is ChapterMode.Industry or ChapterMode.Modern;
+        _modernChain = contentFingerprintMode == ChapterMode.Modern;
         _methodEffectsByAction = BuildMethodEffectsByAction(content);
         _world = world;
         _archetypes = new EconomyArchetype[world.CivilizationCount];
@@ -1341,6 +1347,7 @@ public sealed partial class LivingEconomyModel : ISimModel
         _deadwoodUsed = null;
         for (int s = 0; s < _settlements.Count; s++)
             TryFission(_settlements[s], season);
+        if (ModernChain) PrepareModernGrid();
         RotateMetalOutputSeason();
     }
 
@@ -7032,7 +7039,11 @@ public sealed partial class LivingEconomyModel : ISimModel
         if ((uint)figure.SettlementId < (uint)_settlements.Count && _settlements[figure.SettlementId].Civic is { } c && c.WorkMult != Fix64.One)
             work *= c.WorkMult;
         if ((uint)figure.SettlementId < (uint)_settlements.Count)
-            work *= ClockTowerWorkFactor(_settlements[figure.SettlementId]);
+        {
+            SettlementState settlement = _settlements[figure.SettlementId];
+            work *= ClockTowerWorkFactor(settlement);
+            if (ModernChain) work *= ModernGridWorkFactor(settlement);
+        }
         return work;
     }
 
@@ -7181,12 +7192,13 @@ public sealed partial class LivingEconomyModel : ISimModel
         HashUnrest(ref hash);
         HashDecrees(ref hash);
         HashBuildFocus(ref hash);
+        HashModernGrid(ref hash);
         return hash.Finish();
     }
 
     public void WriteSnapshot(BinaryWriter writer)
     {
-        writer.Write(0x45434F4E); writer.Write(FiefChain ? FiefSnapshotVersion : IronChain ? IronSnapshotVersion : SnapshotVersion); writer.Write(_seed);
+        writer.Write(0x45434F4E); writer.Write(ModernChain ? ModernSnapshotVersion : FiefChain ? FiefSnapshotVersion : IronChain ? IronSnapshotVersion : SnapshotVersion); writer.Write(_seed);
         writer.Write(_world.Fingerprint); writer.Write(_world.DepositFingerprint); writer.Write(_contentFingerprint);
         writer.Write(_gentleStart);
         writer.Write(_archetypes.Length); foreach (EconomyArchetype archetype in _archetypes) writer.Write((byte)archetype);
@@ -7288,12 +7300,13 @@ public sealed partial class LivingEconomyModel : ISimModel
             writer.Write(_fissionThresholdScale.Length);
             foreach (Fix64 scale in _fissionThresholdScale) writer.Write(scale.Raw);
         }
+        WriteModernGrid(writer);
     }
 
     public void ReadSnapshot(BinaryReader reader)
     {
         // Parse and validate off to the side so malformed snapshots cannot leave this model half-mutated.
-        var candidate = new LivingEconomyModel(_seed, _content, _world, _archetypes, _gentleStart, _contentFingerprintMode) { MaxEra = MaxEra, IronChain = IronChain, FiefChain = FiefChain, DiscoveryChain = DiscoveryChain, IndustryChain = IndustryChain };
+        var candidate = new LivingEconomyModel(_seed, _content, _world, _archetypes, _gentleStart, _contentFingerprintMode) { MaxEra = MaxEra, IronChain = IronChain, FiefChain = FiefChain, DiscoveryChain = DiscoveryChain, IndustryChain = IndustryChain, ModernChain = ModernChain };
         candidate.ReadSnapshotCore(reader);
         CopySnapshotStateFrom(candidate);
     }
@@ -7302,7 +7315,7 @@ public sealed partial class LivingEconomyModel : ISimModel
     {
         int magic = reader.ReadInt32();
         int version = reader.ReadInt32();
-        if (magic != 0x45434F4E || (FiefChain ? version != FiefSnapshotVersion && version != 49 && version != 48 && version != 47 && version != 46 && version != 45 && version != 44 && version != 43 && version != 42 && version != 41 && version != 40 : version != SnapshotVersion && version != IronSnapshotVersion)) // a Bronze economy may read an Iron save's Bronze prefix (tested); MatchModel rejects the cross-mode save
+        if (magic != 0x45434F4E || (FiefChain ? version != ModernSnapshotVersion && version != FiefSnapshotVersion && version != 49 && version != 48 && version != 47 && version != 46 && version != 45 && version != 44 && version != 43 && version != 42 && version != 41 && version != 40 : version != SnapshotVersion && version != IronSnapshotVersion)) // a Bronze economy may read an Iron save's Bronze prefix (tested); MatchModel rejects the cross-mode save
             throw new InvalidDataException("Unsupported living-economy snapshot.");
         if (FiefChain) FiefSnapshotVersionForRestore = version;
         _toolWorkTailPresent = FiefChain ? version >= 49 : IronChain && version >= IronSnapshotVersion;
@@ -7469,6 +7482,7 @@ public sealed partial class LivingEconomyModel : ISimModel
                 _fissionThresholdScale[civ] = scale;
             }
         }
+        if (ModernChain && version >= ModernSnapshotVersion) ReadModernGrid(reader);
         RefreshBronzeActive();
         RebuildWeirOwnership();
         ValidateSnapshotState();
@@ -7753,6 +7767,8 @@ public sealed partial class LivingEconomyModel : ISimModel
             FiefGoods = source.FiefGoods is null ? null : (Fix64[])source.FiefGoods.Clone(),
             DiscoveryGoods = source.DiscoveryGoods is null ? null : (Fix64[])source.DiscoveryGoods.Clone(),
             IndustryGoods = source.IndustryGoods is null ? null : (Fix64[])source.IndustryGoods.Clone(),
+            ModernGridCoverage = source.ModernGridCoverage,
+            ModernGridFuelUsed = source.ModernGridFuelUsed,
             EngineUnits = source.EngineUnits,
             EnginePumping = source.EnginePumping,
             FoodSecurity = source.FoodSecurity,
@@ -7824,11 +7840,12 @@ public sealed partial class LivingEconomyModel : ISimModel
         // typed E4/E5 effects because both eras are playable there.
         // Discovery (docs/MVP/38) does the same for E6: its rows stay one prose placeholder in every other mode, so typing them (WP-E6-2)
         // cannot move a Bronze, Iron or Fief checksum. Today every E6 row has exactly one prose effect, so this is byte-neutral.
-        bool fingerprintEraFour = mode is ChapterMode.Fief or ChapterMode.Discovery or ChapterMode.Industry;
-        bool fingerprintEraFive = mode is ChapterMode.Fief or ChapterMode.Discovery or ChapterMode.Industry;
-        bool fingerprintEraSix = mode is ChapterMode.Discovery or ChapterMode.Industry;
+        bool fingerprintEraFour = mode is ChapterMode.Fief or ChapterMode.Discovery or ChapterMode.Industry or ChapterMode.Modern;
+        bool fingerprintEraFive = mode is ChapterMode.Fief or ChapterMode.Discovery or ChapterMode.Industry or ChapterMode.Modern;
+        bool fingerprintEraSix = mode is ChapterMode.Discovery or ChapterMode.Industry or ChapterMode.Modern;
+        bool fingerprintEraEight = mode == ChapterMode.Modern;
         bool legacyProject(EconomyProject project) =>
-            project.Era == 4 ? !fingerprintEraFour : project.Era == 5 ? !fingerprintEraFive : project.Era == 6 && !fingerprintEraSix;
+            project.Era == 4 ? !fingerprintEraFour : project.Era == 5 ? !fingerprintEraFive : project.Era == 6 ? !fingerprintEraSix : project.Era == 8 && !fingerprintEraEight;
         int effectCount = 0;
         foreach (EconomyProject project in content.Projects) effectCount += legacyProject(project) ? 1 : project.EffectCount;
         hash.Add(effectCount);
@@ -7847,7 +7864,15 @@ public sealed partial class LivingEconomyModel : ISimModel
                     effect.Rung, effect.Value, effect.Mult, effect.Take, effect.Rate, effect.Unit);
             }
         }
-        int registryEraCeiling = mode == ChapterMode.Industry ? ChapterRules.Industry.LastResearchEra : mode == ChapterMode.Discovery ? ChapterRules.Discovery.LastResearchEra : mode == ChapterMode.Fief ? ChapterRules.Fief.LastResearchEra : 3;
+        int registryEraCeiling = mode switch
+        {
+            ChapterMode.Modern => ChapterRules.Modern.LastResearchEra,
+            ChapterMode.Industry => ChapterRules.Industry.LastResearchEra,
+            ChapterMode.Discovery => ChapterRules.Discovery.LastResearchEra,
+            ChapterMode.Fief => ChapterRules.Fief.LastResearchEra,
+            ChapterMode.Iron => ChapterRules.Iron.LastResearchEra,
+            _ => 3,
+        };
         int actionCount = 0;
         foreach (EconomyAction action in content.Actions) if (action.IntroducedEra <= registryEraCeiling) actionCount++;
         hash.Add(actionCount);

@@ -175,7 +175,7 @@ projects:
     status: draft
     requires: [HUS-12, FOD-12]
     effects:
-      - {kind: prose, text: "Meat output ×3 per tile; meat traded globally. Pollution +."}
+      - {kind: rule, text: "Meat output ×3 per tile; meat traded globally. Pollution +."}
   - id: HUS-14
     name: "Animal Genetics & Welfare"
     era: 9

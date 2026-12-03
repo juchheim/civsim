@@ -105,7 +105,7 @@ public sealed partial class LivingEconomyModel
     }
 
     /// <summary>The last era whose project completions the economy records: one past <see cref="MaxEra"/> in the Iron chapter, two past it in Faith &amp; Fief, three in Discovery.</summary>
-    private int ProjectCeiling => IndustryChain ? MaxEra + 4 : DiscoveryChain ? MaxEra + 3 : FiefChain ? MaxEra + 2 : IronChain ? MaxEra + 1 : MaxEra;
+    private int ProjectCeiling => ModernChain ? MaxEra + 5 : IndustryChain ? MaxEra + 4 : DiscoveryChain ? MaxEra + 3 : FiefChain ? MaxEra + 2 : IronChain ? MaxEra + 1 : MaxEra;
 
     /// <summary>Stock of an Iron good in a settlement (zero before the chapter's first batch).</summary>
     private Fix64 IronStock(SettlementState s, IronGood good) => Stock(s, IronSlot(good));
@@ -1960,18 +1960,20 @@ public sealed partial class LivingEconomyModel
         if (!IronChain || s.Metal is not { IronBuildKind: >= 0 } m) return "";
         IronSpec spec = IronSpecs[m.IronBuildKind];
         var parts = new List<string>();
-        void Check(string name, Fix64 have, int need)
+        void Check(string name, Fix64 have, Fix64 need)
         {
-            if (need > 0 && have < Fix64.FromInt(need)) parts.Add($"{name} {have.FloorToInt()}/{need}");
+            if (need > Fix64.Zero && have < need) parts.Add($"{name} {have.ToDoubleForDisplay():0.##}/{need.ToDoubleForDisplay():0.##}");
         }
-        Check("block", m.Goods[(int)MetalGood.Block], spec.Block);
-        Check("ashlar", m.Goods[(int)MetalGood.Ashlar], spec.Ashlar);
-        Check("wood", s.Stores[(int)Good.Wood], spec.Wood);
-        Check("bloom", m.Goods[(int)MetalGood.Iron], spec.Bloom);
-        Check("wheel", m.Goods[(int)MetalGood.Wheel], spec.Wheel);
-        Check("plank", IronStock(s, IronGood.Plank), spec.Plank);
-        Check("glass", m.Goods[(int)MetalGood.Glass], spec.Glass);
-        Check("plate glass", RealmPlateGlass(s.Civilization), spec.PlateGlass);
+        Check("block", m.Goods[(int)MetalGood.Block], Fix64.FromInt(spec.Block));
+        Check("ashlar", m.Goods[(int)MetalGood.Ashlar], Fix64.FromInt(spec.Ashlar));
+        Check("wood", s.Stores[(int)Good.Wood], Fix64.FromInt(spec.Wood));
+        Check("bloom", m.Goods[(int)MetalGood.Iron], Fix64.FromInt(spec.Bloom));
+        Check("wheel", m.Goods[(int)MetalGood.Wheel], Fix64.FromInt(spec.Wheel));
+        Check("plank", IronStock(s, IronGood.Plank), Fix64.FromInt(spec.Plank));
+        Check("glass", m.Goods[(int)MetalGood.Glass], Fix64.FromInt(spec.Glass));
+        Check("plate glass", RealmPlateGlass(s.Civilization), Fix64.FromInt(spec.PlateGlass));
+        Check("copper", m.Goods[(int)MetalGood.Copper], Fix64.FromInt(spec.Copper) + ModernGridCopperNeed(s, spec));
+        Check("steel", IronStock(s, IronGood.Steel), Fix64.FromInt(spec.Steel) + ModernGridSteelNeed(s, spec));
         return string.Join(" ", parts);
     }
 
@@ -2602,12 +2604,15 @@ public sealed partial class LivingEconomyModel
         Polytechnic, Museum, GreatExhibitionHall,
         // War (docs/MVP/41 §5.7, M14 WP-E7-10): built and counted only in an Industry match.
         CoastalBattery, Ironclad,
+        // Modern grid (docs/MVP/42 §5.1): structures and link rows, inert outside Modern.
+        PowerStation, GridLine,
         Count
     }
 
     /// <summary>What a structure needs: its unlocking project, labor in work-seasons, and materials paid at completion (docs/MVP/26 §3.2; all provisional).</summary>
     private readonly record struct IronSpec(string Name, string Unlock, int Labor, int Block, int Ashlar, int Wood, int Bloom,
-        bool Large = false, bool Stone = false, bool Infrastructure = false, int Wheel = 0, int Plank = 0, int Glass = 0, int PlateGlass = 0);
+        bool Large = false, bool Stone = false, bool Infrastructure = false, int Wheel = 0, int Plank = 0, int Glass = 0, int PlateGlass = 0,
+        int Copper = 0, int Steel = 0);
 
     // Large: a treadwheel crane halves the labor (MEC-06). Stone: STN-12 shortens stone work. Infrastructure: surveying (NUM-07) shortens fields, roads and aqueducts.
     private static readonly IronSpec[] IronSpecs =
@@ -2711,6 +2716,10 @@ public sealed partial class LivingEconomyModel
         // A coastal battery (DEF-11, registry: 20 block and 8 cast iron) and an ironclad (SEA-17: iron plate and timber from a harbor yard, steel plate paid on completion).
         new("coastal_battery", "DEF-11", 40, 20, 0, 0, 8, Large: true, Stone: true),
         new("ironclad", "SEA-17", 90, 0, 0, 12, 24),
+        // Modern coal power (docs/MVP/42 §5.1; 30 units on 10 L reuses the E7 Watt input until E8 fit data exists).
+        new("power_station", "NRG-09", 80, 30, 0, 0, 0, Stone: true, Copper: 8, Steel: 12),
+        // One capital link to a settlement; labor and copper/steel scale with route length (0.5 ws and 0.1 of each per tile).
+        new("grid_line", "NRG-09", 0, 0, 0, 0, 0, Infrastructure: true),
     };
 
     /// <summary>
@@ -2721,7 +2730,7 @@ public sealed partial class LivingEconomyModel
     private Fix64 IronLaborOf(SettlementState s, IronSpec spec)
     {
         int civ = s.Civilization;
-        Fix64 labor = Fix64.FromInt(spec.Labor) * Modifier(civ, "build_labor");
+        Fix64 labor = (spec.Name == "grid_line" ? Fix64.FromRatio(ModernGridLineTiles(s), 2) : Fix64.FromInt(spec.Labor)) * Modifier(civ, "build_labor");
         labor *= CityBuildLaborFactor(s); // BLD-13 (Discovery): a City builds faster
         if (spec.Stone) labor *= Modifier(civ, "stone_build_labor");
         if (spec.Infrastructure)
@@ -2775,6 +2784,8 @@ public sealed partial class LivingEconomyModel
             // Fief windmills are the one repeatable mill structure: a second source may be built while the
             // coverage appetite remains open, and an in-progress build must remain feasible at count 1.
             IronStructure.Windmill => FiefChain && IronWorksCount(s, kind) < 2,
+            IronStructure.PowerStation => ModernChain && CapitalOf(s.Civilization) == s.Id && IronWorksCount(s, kind) < MaxModernPowerStations,
+            IronStructure.GridLine => ModernChain && IronWorksCount(s, kind) == 0 && s.Id != CapitalOf(s.Civilization),
             IronStructure.Terrace => NextTerraceTile(s) >= 0,
             IronStructure.WindlassWell => IronWorksCount(s, kind) < 2,
             IronStructure.Gatehouse => IronWorksCount(s, kind) == 0 && HasStoneWalls(s),
@@ -2876,12 +2887,27 @@ public sealed partial class LivingEconomyModel
             plan.Terminal[slot] = Fix64.Max(plan.Terminal[slot], Fix64.Max(IronStock(s, IronGood.Plank), Fix64.FromInt(spec.Plank)));
         }
         if (spec.Glass > 0) SetMetalMaterial(MetalGood.Glass, spec.Glass);
+        if (spec.Copper > 0) SetMetalMaterial(MetalGood.Copper, spec.Copper);
+        if (spec.Steel > 0) SetIronMaterial(IronGood.Steel, Fix64.FromInt(spec.Steel));
+        if (spec.Name == "grid_line")
+        {
+            SetMetalMaterialAmount(MetalGood.Copper, ModernGridCopperNeed(s, spec));
+            SetIronMaterial(IronGood.Steel, ModernGridSteelNeed(s, spec));
+        }
         // Plate glass is drawn from the whole realm's stores (see RealmPlateGlass), so it is wanted by DiscoveryInstrumentWants, where it can be made, not here.
 
-        void SetMetalMaterial(MetalGood good, int amount)
+        void SetMetalMaterial(MetalGood good, int amount) => SetMetalMaterialAmount(good, Fix64.FromInt(amount));
+
+        void SetMetalMaterialAmount(MetalGood good, Fix64 amount)
         {
             int slot = MetalSlot(good);
-            plan.Terminal[slot] = Fix64.Max(plan.Terminal[slot], Fix64.Max(m.Goods[(int)good], Fix64.FromInt(amount)));
+            plan.Terminal[slot] = Fix64.Max(plan.Terminal[slot], Fix64.Max(m.Goods[(int)good], amount));
+        }
+
+        void SetIronMaterial(IronGood good, Fix64 amount)
+        {
+            int slot = IronSlot(good);
+            plan.Terminal[slot] = Fix64.Max(plan.Terminal[slot], Fix64.Max(IronStock(s, good), amount));
         }
     }
 
@@ -2977,6 +3003,8 @@ public sealed partial class LivingEconomyModel
            m.Goods[(int)MetalGood.Iron] >= Fix64.FromInt(spec.Bloom) && s.Stores[(int)Good.Wood] >= Fix64.FromInt(spec.Wood) &&
            m.Goods[(int)MetalGood.Wheel] >= Fix64.FromInt(spec.Wheel) && IronStock(s, IronGood.Plank) >= Fix64.FromInt(spec.Plank) &&
            m.Goods[(int)MetalGood.Glass] >= Fix64.FromInt(spec.Glass) &&
+           m.Goods[(int)MetalGood.Copper] >= Fix64.FromInt(spec.Copper) + ModernGridCopperNeed(s, spec) &&
+           IronStock(s, IronGood.Steel) >= Fix64.FromInt(spec.Steel) + ModernGridSteelNeed(s, spec) &&
            (spec.PlateGlass == 0 || RealmPlateGlass(s.Civilization) >= Fix64.FromInt(spec.PlateGlass));
 
     /// <summary>Work-seasons per litre of stone dressed from a block into ashlar (the E3 recipe: 0.5 with a T8+ kit).</summary>
@@ -3082,6 +3110,8 @@ public sealed partial class LivingEconomyModel
             m.Goods[(int)MetalGood.Iron] < Fix64.FromInt(spec.Bloom) || s.Stores[(int)Good.Wood] < Fix64.FromInt(spec.Wood) ||
             m.Goods[(int)MetalGood.Wheel] < Fix64.FromInt(spec.Wheel) || IronStock(s, IronGood.Plank) < Fix64.FromInt(spec.Plank) ||
             m.Goods[(int)MetalGood.Glass] < Fix64.FromInt(spec.Glass) ||
+            m.Goods[(int)MetalGood.Copper] < Fix64.FromInt(spec.Copper) + ModernGridCopperNeed(s, spec) ||
+            IronStock(s, IronGood.Steel) < Fix64.FromInt(spec.Steel) + ModernGridSteelNeed(s, spec) ||
             spec.PlateGlass > 0 && RealmPlateGlass(s.Civilization) < Fix64.FromInt(spec.PlateGlass)) return false;
         if (m.IronBuildKind == (int)IronStructure.Terrace && NextTerraceTile(s) < 0) return false;
         if (m.IronBuildKind == (int)IronStructure.FrontierWall && NextFrontierFacing(s) < 0) return false;
@@ -3093,6 +3123,8 @@ public sealed partial class LivingEconomyModel
         AddStock(s, (int)Good.Wood, -Fix64.FromInt(spec.Wood));
         AddStock(s, IronSlot(IronGood.Plank), -Fix64.FromInt(spec.Plank));
         AddStock(s, MetalSlot(MetalGood.Glass), -Fix64.FromInt(spec.Glass));
+        AddStock(s, MetalSlot(MetalGood.Copper), -(Fix64.FromInt(spec.Copper) + ModernGridCopperNeed(s, spec)));
+        AddStock(s, IronSlot(IronGood.Steel), -(Fix64.FromInt(spec.Steel) + ModernGridSteelNeed(s, spec)));
         if (spec.PlateGlass > 0) PayRealmPlateGlass(s, spec.PlateGlass);
         return true;
     }

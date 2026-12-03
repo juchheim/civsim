@@ -21,7 +21,7 @@ public enum MatchEndReason : byte
     YearCap = 3,
     /// <summary>
     /// A civilization held at least half of the habitable land and at least twice the runner-up's share for five years (docs/MVP/01 §7.2, docs/MVP/43 §8.1a).
-    /// Only the Industry chapter produces it; a rival's win ends the match for everyone and <see cref="MatchEnd.Civ"/> is the winner. Appended after the
+    /// The Industry chapter and later chapters produce it; a rival's win ends the match for everyone and <see cref="MatchEnd.Civ"/> is the winner. Appended after the
     /// obsolete value 3; never renumber.
     /// </summary>
     Dominion = 4,

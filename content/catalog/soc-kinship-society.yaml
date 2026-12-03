@@ -180,7 +180,7 @@ projects:
     status: draft
     requires: [SOC-13, GOV-13]
     effects:
-      - {kind: prose, text: "Social safety net: Cohesion +, famine and old-age deaths −; life expectancy +."}
+      - {kind: rule, text: "Social safety net: Cohesion +, famine and old-age deaths −; life expectancy +."}
   - id: SOC-15
     name: Networked Society
     era: 9

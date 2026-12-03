@@ -164,7 +164,7 @@ projects:
     status: draft
     requires: [CER-12, NRG-09]
     effects:
-      - {kind: prose, text: "Grid losses −30%; high-voltage transmission (power reaches far settlements)."}
+      - {kind: rule, text: "Grid losses −30%; high-voltage transmission (power reaches far settlements)."}
   - id: CER-14
     name: Silicon Crystal Growing
     era: 8
@@ -172,7 +172,7 @@ projects:
     status: draft
     requires: [CER-13, INQ-15]
     effects:
-      - {kind: prose, text: "Good: Pure silicon. Required for transistors and solar cells."}
+      - {kind: rule, text: "Good: Pure silicon. Required for transistors and solar cells."}
   - id: CER-15
     name: Fiber Optics
     era: 9

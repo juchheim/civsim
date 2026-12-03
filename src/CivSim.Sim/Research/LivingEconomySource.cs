@@ -283,7 +283,7 @@ public sealed class LivingEconomySource : IResearchSource
             StructureOutput = _cities[civ] * _cityInsight,
             HearthShare = workers.Raw == 0 ? Fix64.Zero : hearthAdults / workers,
             TaughtShare = _economy.TaughtShare(civ),
-            InsightScale = insight,
+            InsightScale = insight * _economy.ModernGridInsightFactor(civ),
             RolesScale = roles,
             KnowHowScale = knowHow,
             PatronFundsMasters = _economy.PatronFundsMasters(civ),

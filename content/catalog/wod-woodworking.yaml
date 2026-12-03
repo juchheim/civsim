@@ -149,7 +149,7 @@ projects:
     status: draft
     requires: [WOD-11, CHM-13]
     effects:
-      - {kind: prose, text: "Timber build cost −30%; prefab housing."}
+      - {kind: rule, text: "Timber build cost −30%; prefab housing."}
   - id: WOD-13
     name: Chainsaw
     era: 8
@@ -157,7 +157,7 @@ projects:
     status: draft
     requires: [WOD-11, NRG-10]
     effects:
-      - {kind: prose, text: "▸ Chop: Chainsaw (×2 over crosscut). Forest clearing ×3."}
+      - {kind: rule, text: "▸ Chop: Chainsaw (×2 over crosscut). Forest clearing ×3."}
   - id: WOD-14
     name: Mechanized Forestry
     era: 9

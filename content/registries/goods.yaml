@@ -155,3 +155,11 @@ goods:
   - {id: G-CABLE, name: Submarine cable, category: material, first_from: [COM-19], durability: durable, load: 3, barter: 80, introduced_era: 7}
   - {id: G-MICROSCOPE, name: Microscope, category: tool, first_from: [CER-12], durability: 100 seasons, load: 0.2, barter: 60, introduced_era: 7}
   - {id: G-RIFLE, name: Rifle, category: arms, first_from: [WAR-14], durability: 60 seasons, load: 0.6, barter: 20, introduced_era: 7}
+  # E8 Modern goods (docs/MVP/42 §5); draft items, quantities and exchange values remain provisional.
+  - {id: G-CRUDE, name: Crude oil, category: fuel, first_from: [MIN-13], durability: durable, load: 1, barter: 3, introduced_era: 8}
+  - {id: G-FUEL, name: Refined fuel, category: fuel, first_from: [MIN-13], durability: durable, load: 1, barter: 5, introduced_era: 8}
+  - {id: G-ALUMINIUM, name: Aluminium, category: metal, first_from: [MET-16], durability: durable, load: 1, barter: 20, introduced_era: 8}
+  - {id: G-ALLOY, name: Alloy steel, category: metal, first_from: [MET-17], durability: durable, load: 1, barter: 28, introduced_era: 8}
+  - {id: G-PLASTIC, name: Plastics, category: processed, first_from: [CHM-13], durability: durable, load: 0.5, barter: 8, introduced_era: 8}
+  - {id: G-SILICON, name: Silicon, category: material, first_from: [CER-14], durability: durable, load: 0.5, barter: 12, introduced_era: 8}
+  - {id: G-WARHEAD, name: Nuclear warhead, category: arms, first_from: [WAR-16], durability: durable, load: 1, barter: 0, introduced_era: 8}

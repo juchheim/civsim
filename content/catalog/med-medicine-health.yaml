@@ -162,7 +162,7 @@ projects:
     status: draft
     requires: [MED-12, CHM-12]
     effects:
-      - {kind: prose, text: "Infection deaths −80%; life expectancy +10 years."}
+      - {kind: rule, text: "Infection deaths −80%; life expectancy +10 years."}
   - id: MED-14
     name: "Public Health & Mass Vaccination"
     era: 8
@@ -170,7 +170,7 @@ projects:
     status: draft
     requires: [MED-13, SOC-14]
     effects:
-      - {kind: prose, text: "Child mortality near-modern; population growth spike, then demographic transition."}
+      - {kind: rule, text: "Child mortality near-modern; population growth spike, then demographic transition."}
   - id: MED-15
     name: "Genomic Medicine & Imaging"
     era: 9

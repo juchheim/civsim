@@ -155,7 +155,7 @@ projects:
     status: draft
     requires: [ART-11, CER-12, NRG-09]
     effects:
-      - {kind: prose, text: "Soft claim: your culture projects influence into rival border tiles (claim pressure without settlers)."}
+      - {kind: rule, text: "Soft claim: your culture projects influence into rival border tiles (claim pressure without settlers)."}
   - id: ART-13
     name: Broadcast Media
     era: 8
@@ -163,7 +163,7 @@ projects:
     status: draft
     requires: [ART-12, COM-14]
     effects:
-      - {kind: prose, text: "Soft-claim range ×2; national Cohesion +10%."}
+      - {kind: rule, text: "Soft-claim range ×2; national Cohesion +10%."}
   - id: ART-14
     name: Global Pop Culture
     era: 9

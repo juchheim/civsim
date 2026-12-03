@@ -172,7 +172,7 @@ projects:
     status: draft
     requires: [TRD-12, GOV-13]
     effects:
-      - {kind: prose, text: "Economic stabilization: bust events −60%."}
+      - {kind: rule, text: "Economic stabilization: bust events −60%."}
   - id: TRD-14
     name: Global Trade Order
     era: 8
@@ -180,7 +180,7 @@ projects:
     status: draft
     requires: [TRD-13, DIP-12]
     effects:
-      - {kind: prose, text: "Tariff agreements: trade with *all* contacted civilizations +30%; diffusion +. *KEY-9 prerequisite.*"}
+      - {kind: rule, text: "Tariff agreements: trade with *all* contacted civilizations +30%; diffusion +. *KEY-9 prerequisite.*"}
   - id: TRD-15
     name: "Digital Finance & E-Commerce"
     era: 9

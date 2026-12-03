@@ -38,10 +38,17 @@ public sealed partial class LivingEconomyModel
     private Fix64 PollutionWorks(SettlementState s)
     {
         int n = (FactoryCoverage(s) > Fix64.Zero ? FactoryCount(s) : 0) + SootWorks(s);
-        if (SteamPowerHours(s) > Fix64.Zero) n += EngineCount(s);
+        Fix64 engineWorks = SteamPowerHours(s) > Fix64.Zero ? Fix64.FromInt(EngineCount(s)) : Fix64.Zero;
+        if (ModernChain && Done(s.Civilization, "NRG-17")) engineWorks *= Fix64.FromRatio(7, 10);
         if (IronWorksCount(s, IronStructure.CokeOven) > 0 && Stock(s, DiscoverySlot(DiscoveryGood.Coal)) > Fix64.Zero) n += IronWorksCount(s, IronStructure.CokeOven);
         if (GasworksCount(s) > 0 && Stock(s, DiscoverySlot(DiscoveryGood.Coal)) > Fix64.Zero) n += GasworksCount(s);
-        Fix64 works = Fix64.FromInt(n);
+        Fix64 works = Fix64.FromInt(n) + engineWorks;
+        if (ModernChain && s.ModernGridFuelUsed > Fix64.Zero)
+        {
+            Fix64 stationWorks = s.ModernGridFuelUsed / ModernStationCoalPerSeason;
+            if (Done(s.Civilization, "NRG-17")) stationWorks *= Fix64.FromRatio(7, 10);
+            works += stationWorks;
+        }
         if (RailRunning(s)) works += RailSmokeWorks;
         return works;
     }

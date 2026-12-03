@@ -144,7 +144,7 @@ projects:
     status: draft
     requires: [DIP-11, COM-14]
     effects:
-      - {kind: prose, text: "Diplo: World assembly votes (sanctions, embargoes)."}
+      - {kind: rule, text: "Diplo: World assembly votes (sanctions, embargoes)."}
   - id: DIP-13
     name: Arms Control
     era: 8
@@ -152,7 +152,7 @@ projects:
     status: draft
     requires: [DIP-12, WAR-16]
     effects:
-      - {kind: prose, text: "Nuclear catastrophe risk −90%; military upkeep −20%."}
+      - {kind: rule, text: "Nuclear catastrophe risk −90%; military upkeep −20%."}
   - id: DIP-14
     name: Global Governance Forum
     era: 9
@@ -169,3 +169,13 @@ projects:
     requires: [DIP-14, INQ-19]
     effects:
       - {kind: prose, text: "Global pollution and climate damage −40% for signatories."}
+  - id: DIP-16
+    name: Collective Security Pacts
+    era: 8
+    type: I
+    status: draft
+    requires: [DIP-12, GOV-14]
+    effects:
+      - {kind: rule, text: "Form a standing bloc of two or more civilizations: mutual defense, shared embargoes and no sabotage between members; leaving costs Relations and reputation."}
+    flavor: "A promise to one becomes a promise to all."
+    moment: "Several flags are joined beneath a signed mutual-defense pact."

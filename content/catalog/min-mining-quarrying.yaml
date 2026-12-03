@@ -170,7 +170,7 @@ projects:
     requires: [MIN-12, INQ-13]
     gates: [{kind: seen, target: Oil seep}]
     effects:
-      - {kind: prose, text: "Oil seeps mark nearby fields. Good: Crude oil. Build: Oil well."}
+      - {kind: rule, text: "Oil seeps mark nearby fields. Good: Crude oil. Build: Oil well."}
   - id: MIN-14
     name: "Open-Pit & Heavy Machinery"
     era: 8
@@ -178,7 +178,7 @@ projects:
     status: draft
     requires: [MIN-12, NRG-10]
     effects:
-      - {kind: prose, text: "▸ Mine: Open pit ×3; labor −50%; scars terrain (+pollution)."}
+      - {kind: rule, text: "▸ Mine: Open pit ×3; labor −50%; scars terrain (+pollution)."}
   - id: MIN-15
     name: "Rare Earths & Lithium"
     era: 9

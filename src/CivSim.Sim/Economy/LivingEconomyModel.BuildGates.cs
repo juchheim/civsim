@@ -65,6 +65,8 @@ public enum BuildWhy : byte
     InstituteNotNeeded,
     // War (appended): a battery or an ironclad needs a harbor and, for the ship, steel plate; neither is wanted in a small port.
     NeedsSteelPlate, PortNotNeeded,
+    // Modern grid (appended).
+    GridCapacityMet, GridLineNotNeeded, GridStationSite,
 }
 
 /// <summary>The first rule that stops a structure, with its number (people needed, tiles, routes) and the project that would lift it.</summary>
@@ -498,6 +500,31 @@ public sealed partial class LivingEconomyModel
                 int tiles = RailTiles(s);
                 if (RealmRails(civ) < Fix64.FromInt(tiles)) return Stop(BuildCause.Materials, BuildWhy.NeedsRails, tiles);
                 if (includeAppetite && !RailWanted(s)) return Stop(BuildCause.NotNeeded, BuildWhy.RailNotNeeded);
+                return BuildGate.Pass;
+            }
+            case IronStructure.PowerStation:
+            {
+                if (!ModernChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
+                if (!(gate = Built(MaxModernPowerStations)).Open) return gate;
+                if (!(gate = Town()).Open) return gate;
+                if (!(gate = Size(80)).Open) return gate;
+                if (!Done(civ, "NRG-09")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "NRG-09");
+                if (CapitalOf(civ) != s.Id) return Stop(BuildCause.Site, BuildWhy.GridStationSite);
+                if (!CoalObtainable(s)) return Stop(BuildCause.Requires, BuildWhy.NeedsCoal);
+                if (includeAppetite && !ModernPowerStationWanted(civ)) return Stop(BuildCause.NotNeeded, BuildWhy.GridCapacityMet);
+                return BuildGate.Pass;
+            }
+            case IronStructure.GridLine:
+            {
+                if (!ModernChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
+                if (!(gate = Built()).Open) return gate;
+                if (!IsMember(s, civ)) return Stop(BuildCause.Taken, BuildWhy.NotMember);
+                if (!Done(civ, "NRG-09")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "NRG-09");
+                int capital = CapitalOf(civ);
+                if (capital < 0 || capital == s.Id) return Stop(BuildCause.Site, BuildWhy.IsCapital);
+                if (!LandConnected(_settlements[capital].SiteTile, s.SiteTile)) return Stop(BuildCause.Site, BuildWhy.NoLandRoute);
+                if (RiversOnLink(s) > 0 && IronWorksCount(s, IronStructure.Bridge) == 0) return Stop(BuildCause.Requires, BuildWhy.NeedsBridge);
+                if (includeAppetite && !ModernGridLineWanted(s)) return Stop(BuildCause.NotNeeded, BuildWhy.GridLineNotNeeded);
                 return BuildGate.Pass;
             }
             case IronStructure.PuddlingMill:

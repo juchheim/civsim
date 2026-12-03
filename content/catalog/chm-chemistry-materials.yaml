@@ -154,7 +154,7 @@ projects:
     status: draft
     requires: [CHM-11, NRG-09, AGR-13]
     effects:
-      - {kind: prose, text: "Haber–Bosch nitrogen: farm yield ×1.8 (supports billions in the real world)."}
+      - {kind: rule, text: "Haber–Bosch nitrogen: farm yield ×1.8 (supports billions in the real world)."}
   - id: CHM-13
     name: "Petrochemicals & Plastics"
     era: 8
@@ -162,7 +162,7 @@ projects:
     status: draft
     requires: [CHM-12, MIN-13]
     effects:
-      - {kind: prose, text: "Good: Plastics. Consumer goods cost −40%; pollution +."}
+      - {kind: rule, text: "Good: Plastics. Consumer goods cost −40%; pollution +."}
   - id: CHM-14
     name: "Green Chemistry & Recycling"
     era: 9

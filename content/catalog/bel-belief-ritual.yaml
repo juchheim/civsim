@@ -180,7 +180,7 @@ projects:
     status: draft
     requires: [BEL-13, DIP-11]
     effects:
-      - {kind: prose, text: "Universal norms: Cohesion +; atrocity backlash (wars of annihilation impossible)."}
+      - {kind: rule, text: "Universal norms: Cohesion +; atrocity backlash (wars of annihilation impossible)."}
   - id: BEL-15
     name: "Pluralism & Interfaith Dialogue"
     era: 9

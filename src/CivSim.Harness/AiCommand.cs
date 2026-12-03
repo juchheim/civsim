@@ -28,7 +28,7 @@ namespace CivSim.Harness;
 /// Bare --check-m10, or either omitted sample dimension, defaults to a quick diagnostic (1 seed, 2 minutes).
 /// Full-sample classification requires explicitly supplying both dimensions at acceptance size (at least 8 seeds, 64 minutes).
 /// civsim-harness ai --pack FILE --exploit [--generations N] [--children N] [--seeds N] [--screen-minutes N] [--minutes N]
-///   [--exploit-screen-first-seed N] [--exploit-validation-first-seed N] [--exploit-output FILE] [--mode bronze|iron|fief]
+///   [--exploit-screen-first-seed N] [--exploit-validation-first-seed N] [--exploit-output FILE] [--mode bronze|iron|fief|discovery|industry|modern]
 /// Bare --exploit defaults to a quick diagnostic (1 generation, 1 child, 1 seed, 2-minute screen); acceptance
 /// requires 10,000 distinct candidates and 64-minute validation of 16 finalists on fresh mirrored seeds.
 /// </code>
@@ -103,7 +103,7 @@ internal static class AiCommand
                 case "--duel": duelA = args[++i]; duelB = args[++i]; break;
                 case "--ladder": ladder = args[++i]; break;
                 case "--ffa": ffa = args[++i]; break;
-                case "--mode": Tournament.ChapterOverride = args[++i].ToLowerInvariant() switch { "iron" => CivSim.Sim.Research.ChapterRules.Iron, "fief" => CivSim.Sim.Research.ChapterRules.Fief, "discovery" => CivSim.Sim.Research.ChapterRules.Discovery, "industry" => CivSim.Sim.Research.ChapterRules.Industry, _ => null }; break;
+                case "--mode": Tournament.ChapterOverride = args[++i].ToLowerInvariant() switch { "iron" => CivSim.Sim.Research.ChapterRules.Iron, "fief" => CivSim.Sim.Research.ChapterRules.Fief, "discovery" => CivSim.Sim.Research.ChapterRules.Discovery, "industry" => CivSim.Sim.Research.ChapterRules.Industry, "modern" => CivSim.Sim.Research.ChapterRules.Modern, _ => null }; break;
                 case "--check-m6": check = true; break;
                 case "--check-m10": checkM10 = true; break;
                 case "--check-b27": checkB27 = true; break;

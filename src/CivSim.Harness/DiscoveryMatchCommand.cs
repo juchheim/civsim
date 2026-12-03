@@ -58,7 +58,7 @@ internal static class DiscoveryMatchCommand
                 case "--minutes": minutes = int.Parse(args[++i]); break;
                 case "--grant-e5": grantE5 = true; break;
                 case "--grant-e6": grantE6 = true; break;
-                case "--mode": rules = args[++i] switch { "fief" => ChapterRules.Fief, "industry" => ChapterRules.Industry, _ => ChapterRules.Discovery }; break;
+                case "--mode": rules = args[++i] switch { "fief" => ChapterRules.Fief, "industry" => ChapterRules.Industry, "modern" => ChapterRules.Modern, _ => ChapterRules.Discovery }; break;
                 case "--resume-at": resumeAt = int.Parse(args[++i]); break;
                 case "--trace-civ": _traceCiv = int.Parse(args[++i]); break;
                 case "--council-civ0": _councilCiv0 = true; break;

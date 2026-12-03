@@ -114,7 +114,7 @@ projects:
     status: draft
     requires: [NRG-08, MET-14]
     effects:
-      - {kind: prose, text: "Build: Power station, lines. Electric light and motors in all connected settlements: work +20%, Insight +10%."}
+      - {kind: rule, text: "Build: Power station, lines. Electric light and motors in all connected settlements: work +20%, Insight +10%."}
   - id: NRG-10
     name: Internal Combustion Engine
     era: 8
@@ -122,7 +122,7 @@ projects:
     status: draft
     requires: [NRG-07, MIN-13, INQ-12]
     effects:
-      - {kind: prose, text: "Portable power: tractors, trucks, cars, aircraft."}
+      - {kind: rule, text: "Portable power: tractors, trucks, cars, aircraft."}
   - id: NRG-11
     name: Hydroelectric Dams
     era: 8
@@ -130,7 +130,7 @@ projects:
     status: draft
     requires: [NRG-09, BLD-14]
     effects:
-      - {kind: prose, text: "Build: Dam [Near: River]. Clean power; floods −; reservoir displaces tiles."}
+      - {kind: rule, text: "Build: Dam [Near: River]. Clean power; floods −; reservoir displaces tiles."}
   - id: NRG-12
     name: Nuclear Fission Power
     era: 8
@@ -138,7 +138,7 @@ projects:
     status: draft
     requires: [NRG-11, INQ-16]
     effects:
-      - {kind: prose, text: "Build: Reactor. Huge power, low pollution; small meltdown risk (lowered by INQ and GOV)."}
+      - {kind: rule, text: "Build: Reactor. Huge power, low pollution; small meltdown risk (lowered by INQ and GOV)."}
   - id: NRG-13
     name: Solar Photovoltaics
     era: 9
@@ -171,3 +171,13 @@ projects:
     requires: [NRG-13, NRG-14, NRG-15, INQ-19]
     effects:
       - {kind: prose, text: "Pollution from energy −80%; climate-damage events −50%. *KEY-10 prerequisite.*"}
+  - id: NRG-17
+    name: Emission Controls
+    era: 8
+    type: M
+    status: draft
+    requires: [NRG-09, CHM-13, MED-13]
+    effects:
+      - {kind: rule, text: "Engines and power stations emit 30% less at 10% lower output; the E8 brake on shared climate stress."}
+    flavor: "The smokestack grows quiet, and the engine gives a little less."
+    moment: "A technician fits a control valve to a factory stack."

@@ -38,7 +38,7 @@ public sealed class MatchModel : ISimModel
         research.Guidance = Guidance;
         politics.Guidance = Guidance;
         source.FreeFolk = politics;
-        // Only an Industry match carries a Dominion clock (docs/MVP/43 D18): every older chapter keeps its own endings and its bytes.
+        // Industry and Modern matches carry a Dominion clock (docs/MVP/43 D18); later chapters contain this rule.
         if (research.Rules.IsIndustry) Dominion = new DominionClock(economy.CivilizationCount);
         Legends = new LegendSystem(research.Seed, economy, research);
         politics.Legends = Legends;
@@ -58,7 +58,7 @@ public sealed class MatchModel : ISimModel
     public AiSystem? Ai { get; }
     /// <summary>The Legends of the match (docs/MVP/40). Scored, recorded, saved (an optional snapshot trailer), hashed into the match checksum, and read by the economy, the fighters and the frame.</summary>
     public LegendSystem Legends { get; }
-    /// <summary>The Dominion clock (docs/MVP/43 §8.1a): the victory by land, for any civilization. Null outside the Industry chapter.</summary>
+    /// <summary>The Dominion clock (docs/MVP/43 §8.1a): the victory by land, for any civilization. Null before the Industry chapter.</summary>
     public DominionClock? Dominion { get; }
 
     /// <summary>
@@ -91,7 +91,7 @@ public sealed class MatchModel : ISimModel
         if (!controls.IsEmpty && controls.Length != profiles.Length) throw new ArgumentException("One control per civilization.", nameof(controls));
         for (int c = 0; c < controls.Length; c++)
             if (controls[c].Kind == ControlKind.Ai) profiles[c] = controls[c].Spec.Archetype;
-        var economy = new LivingEconomyModel(seed, EconomyContent.FromPack(pack), world, profiles, gentleStart, rules.Mode) { MaxEra = rules.EconomyMaxEra, IronChain = rules.IsIron, FiefChain = rules.IsFief, DiscoveryChain = rules.IsDiscovery, IndustryChain = rules.IsIndustry };
+        var economy = new LivingEconomyModel(seed, EconomyContent.FromPack(pack), world, profiles, gentleStart, rules.Mode) { MaxEra = rules.EconomyMaxEra, IronChain = rules.IsIron, FiefChain = rules.IsFief, DiscoveryChain = rules.IsDiscovery, IndustryChain = rules.IsIndustry, ModernChain = rules.IsModern };
         var source = new LivingEconomySource(economy, world, generated, catalog, profiles);
         var setups = new ResearchCivSetup[profiles.Length];
         for (int c = 0; c < setups.Length; c++)

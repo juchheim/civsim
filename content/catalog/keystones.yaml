@@ -138,10 +138,10 @@ keystones:
     enters: 9
     type: K
     status: draft
-    requires: [INQ-18, MEC-13, LRN-11, TRD-14]
-    breadth: {era: 8, min: 18}
+    requires: [INQ-18, MEC-13, LRN-11, TRD-14, GOV-17]
+    breadth: {era: 8, min: 22}
     effects:
-      - {kind: prose, text: "Information (post-modern) era; scale 1:500; data-link layer appears on the map."}
+      - {kind: rule, text: "Information (post-modern) era; scale 1:500; data-link layer appears on the map."}
   - id: KEY-10
     name: Planetary Network
     era: 9

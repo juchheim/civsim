@@ -171,7 +171,7 @@ projects:
     status: draft
     requires: [INQ-13, FOR-11]
     effects:
-      - {kind: prose, text: "Crop and livestock improvement ×1.2; enables biotech."}
+      - {kind: rule, text: "Crop and livestock improvement ×1.2; enables biotech."}
   - id: INQ-15
     name: "Relativity & Quantum Physics"
     era: 8
@@ -179,7 +179,7 @@ projects:
     status: draft
     requires: [INQ-11, NUM-12]
     effects:
-      - {kind: prose, text: "Modern physics: enables nuclear, electronics and radio."}
+      - {kind: rule, text: "Modern physics: enables nuclear, electronics and radio."}
   - id: INQ-16
     name: Nuclear Physics
     era: 8
@@ -187,7 +187,7 @@ projects:
     status: draft
     requires: [INQ-15]
     effects:
-      - {kind: prose, text: Enables reactors and weapons.}
+      - {kind: rule, text: Enables reactors and weapons.}
   - id: INQ-17
     name: Rocketry
     era: 8
@@ -195,7 +195,7 @@ projects:
     status: draft
     requires: [INQ-15, CHM-13]
     effects:
-      - {kind: prose, text: "Rockets: enables satellites (WAY-13)."}
+      - {kind: rule, text: "Rockets: enables satellites (WAY-13)."}
   - id: INQ-18
     name: Transistor
     era: 8
@@ -203,7 +203,7 @@ projects:
     status: draft
     requires: [INQ-15, CER-14]
     effects:
-      - {kind: prose, text: "Solid-state electronics: all electronic devices ×10 cheaper. *KEY-9 prerequisite.*"}
+      - {kind: rule, text: "Solid-state electronics: all electronic devices ×10 cheaper. *KEY-9 prerequisite.*"}
   - id: INQ-19
     name: "Ecology & Climate Science"
     era: 9

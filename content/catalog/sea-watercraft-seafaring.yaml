@@ -202,7 +202,7 @@ projects:
     status: draft
     requires: [SEA-14, MET-15]
     effects:
-      - {kind: prose, text: "Large ships: cargo ×5; battleships."}
+      - {kind: rule, text: "Large ships: cargo ×5; battleships."}
   - id: SEA-16
     name: Container Ships
     era: 9

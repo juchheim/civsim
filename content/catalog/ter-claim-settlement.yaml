@@ -162,7 +162,7 @@ projects:
     status: draft
     requires: [TER-12, TRN-13]
     effects:
-      - {kind: prose, text: "Cities sprawl into suburbs: city claim radius +3."}
+      - {kind: rule, text: "Cities sprawl into suburbs: city claim radius +3."}
   - id: TER-14
     name: Self-Determination
     era: 8
@@ -170,7 +170,7 @@ projects:
     status: draft
     requires: [TER-11, DIP-12]
     effects:
-      - {kind: prose, text: "Former colonies become autonomous allies, not rebels: Overreach losses become Legacy-neutral partnerships."}
+      - {kind: rule, text: "Former colonies become autonomous allies, not rebels: Overreach losses become Legacy-neutral partnerships."}
   - id: TER-15
     name: Smart Megacities
     era: 9

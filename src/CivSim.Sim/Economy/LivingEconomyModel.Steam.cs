@@ -150,6 +150,7 @@ public sealed partial class LivingEconomyModel
             if (burn > Fix64.Zero)
             {
                 AddStock(s, slot, -burn);
+                if (ModernChain && Done(s.Civilization, "NRG-17")) delivered *= ModernEmissionControlOutput;
                 units = delivered;
                 if (units >= Fix64.FromInt(EnginePumpUnits) && HasFloodedCoalCamp(s))
                 {
@@ -170,6 +171,8 @@ public sealed partial class LivingEconomyModel
         Fix64 target = Fix64.Zero;
         if (engines > 0 && Done(s.Civilization, "NRG-06"))
             target += WattCount(s) == 0 ? Fix64.FromInt(engines * EngineUnitsPerEngine * 2) * EngineCoalPerUnit : EngineCoalFor(s, AtmosphericCount(s), WattCount(s)) * 2;
+        if (ModernChain && CapitalOf(s.Civilization) == s.Id)
+            target += ModernStationCoalPerSeason * Fix64.FromInt(PowerStationCount(s) * 2);
         target += CoalHeatNeed(s, winter: true) * 2;                // FIR-11 coal firing: two winter seasons of heat coal on hand
         Fix64 have = Stock(s, slot);
         if (target > have) plan.Terminal[slot] += target - have;

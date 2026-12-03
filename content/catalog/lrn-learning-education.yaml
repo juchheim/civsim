@@ -141,7 +141,7 @@ projects:
     status: draft
     requires: [LRN-10, COM-14]
     effects:
-      - {kind: prose, text: "Secondary and tertiary education for the masses: Commons Insight ×1.5; specialist roles fill instantly. *KEY-9 prerequisite.*"}
+      - {kind: rule, text: "Secondary and tertiary education for the masses: Commons Insight ×1.5; specialist roles fill instantly. *KEY-9 prerequisite.*"}
   - id: LRN-12
     name: "R&D Laboratories"
     era: 8
@@ -149,7 +149,7 @@ projects:
     status: draft
     requires: [LRN-11, INQ-15]
     effects:
-      - {kind: prose, text: "Build: Research lab. Role: Researcher (Insight 15)."}
+      - {kind: rule, text: "Build: Research lab. Role: Researcher (Insight 15)."}
   - id: LRN-13
     name: Open Knowledge
     era: 9

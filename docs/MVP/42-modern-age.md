@@ -59,7 +59,7 @@ With the five the age is Craft 21, Kin 16, Reach 28; 28 M, 15 D, 14 I, 7 S, 1 W.
 ### 3.2 KEY-9 closure and what the Apex already asks of E8 *(verified by script)*
 
 1. **KEY-9's in-era closure is 14 projects** (CER-13, CER-14, COM-13, COM-14, DIP-12, INQ-15, INQ-18, LRN-11, MEC-12, MEC-13, NRG-09, NUM-13, TRD-13, TRD-14), matching [04 §2](04-research-paths.md) (14 critical, breadth 18, 4 free). Making GOV-17 a KEY-9 prerequisite (D5) adds GOV-14 and GOV-17: **16 critical**.
-2. **KEY-9 needs the whole diplomacy line.** TRD-14 needs DIP-12, which needs DIP-11 and so DIP-01 to DIP-11 back to E0, plus BEL-11 to BEL-13, GOV-12/13, LRN-10, MEC-11, NUM-12 and TRD-11/12: **21 older rows, about 1.0 million Insight of backfill** at the bases of E5 6,400, E6 18,000 and E7 110,000 with EraLag 0.7. A civilization that never practised diplomacy pays for it here. That is the endgame's first lesson: the world order is not optional at the end.
+2. **KEY-9 needs the whole diplomacy line.** TRD-14 needs DIP-12, which needs DIP-11 and so DIP-01 to DIP-11 back to E0, plus BEL-11 to BEL-13, GOV-12/13, LRN-10, MEC-11, NUM-12 and TRD-11/12. The E8 oracle currently counts 49 pre-E8 rows beyond KEY-8's closure and about **1.11 million Insight of backfill** at the E5/E6 live bases and the E7 draft base 110,000, with EraLag 0.7; this is wider than the earlier hand estimate. A civilization that never practised diplomacy pays for it here. That is the endgame's first lesson: the world order is not optional at the end.
 3. **The Apex reaches back into E8.** KEY-10's closure needs **14 E8 rows that KEY-9 does not**: ART-12, CHM-12, CHM-13, COM-15, INQ-14, INQ-17, MET-16, MET-17, MIN-13, MIN-14, NRG-10, TRN-13, TRN-15, WAY-12. So an E8 civilization's free picks are, in practice, **Apex preparation**: oil, rockets, aviation, alloys, television. This is the arithmetic behind "the endgame begins in E8".
 4. **Oil is a gate on the Apex path, not on KEY-9's.** MIN-13 carries `[Seen: Oil seep]`; `guarantees.yaml` has a **continental** oil-seep guarantee *(verified)*. E6 showed that a continental guarantee is not a per-start one: coal was out of sight for 28.7% of starts until D13 fixed it ([38 §3.2](38-discovery-age.md)). An oil audit is required before E9 can rely on it (WP-E8-3).
 5. **Bauxite.** MET-16 says "needs Bauxite" in prose but has no gate, and bauxite has no guarantee *(verified)*. Typing it must not create a hidden soft-lock on the Apex path (MET-16 is in KEY-10's closure): either aluminium is made without a gate or bauxite gets a guarantee (D13).
@@ -93,6 +93,14 @@ Ids take the next free numbers after doc 41's (GOV-16 is taken there). All era 8
 | End screen | Titles are hard-coded for Bronze and Iron: in any chapter where `IsIron` is true (Iron, Fief, Discovery) a human keystone ending reads "The Feudal Order is raised" *(verified, `Game.Modals.cs` `ShowEndScreen`; not run)* | A live text gap in today's Discovery game; fix before E7 (knock-on 4). |
 | Pollution | E6 soot only; E7 pollution per tile planned ([41 §5.3](41-industry-age.md)) | E8's climate stress needs a cumulative emissions ledger from E7 (knock-on 2). |
 
+### 3.5 Implementation status and geography audit (2026-12-03)
+
+- **WP-E8-4 mode plumbing is in place:** `ChapterMode.Modern = 5`, research ceiling 8, no rival countdown, and `ModernChain` contains Industry. The harness accepts `modern`; replay parsing and the E8 content fingerprint have a Modern path. Isolation tests and older-mode replay/golden comparisons remain pending.
+- **WP-E8-2 content is staged, still inert:** the 65 regular E8 projects and KEY-9 remain draft with typed `rule` effects; the five approved endgame projects, Modern goods/structures/operator entries, V25 scope checks, 400,000 era base, breadth 22, and KEY-9's GOV-17 prerequisite are present. The content-pack golden was refreshed.
+- **WP-E8-3 read-only audit:** `civsim-harness e8-audit --first 1 --seeds 10000` measured 10,000 worlds / 40,000 starts. Digest: `687c8b1bb19cd78ec624be0ac0e8379ab4c0159f7d795956d1a6bbf1a6c96906`. At E8 reach 80, every start had an own-continent oil-seep clue, oil deposit, bauxite deposit and river tile. Each start's continent had at least 3,156 land tiles and 238 coast-adjacent tiles; sampled greedy packing found at least 10 spaced land sites and 7 spaced coastal sites at the required 15-hex separation. These are static geography proxies: the audit does not simulate discovery, drilling, transport, territory growth or actual construction. World generation is unchanged.
+- **WP-E8-5 grid foundation is implemented:** capital power stations burn coal into the shared Industry power-unit scale; staffed operators and capital-to-town grid lines feed a conserved, proportional allocation with 10% line loss (7% after CER-13). Coverage scales the +20% work and +10% Insight effects, and the allocation/fuel debit is hashed and snapshotted only in Modern. The starting 30 units per 10 L coal reuses the E7 Watt input as a provisional value. Hydro, reactors, oil/fuel, and map overlays remain pending.
+- The remaining E8 population, electronics, soft-claim, diplomacy, war, climate and endgame systems are not implemented yet.
+
 ## 4. What E7 leaves for E8 to build on
 
 | E8 project | Builds on (E7, planned) | What to watch |
@@ -110,7 +118,7 @@ Ids take the next free numbers after doc 41's (GOV-16 is taken there). All era 8
 Deterministic and headless-testable throughout: `Fix64`, seeded `Pcg32.ForStream` rolls, id-indexed arrays, state hashed and snapshotted only in a Modern match.
 
 ### 5.1 Grid and power (A)
-A **power station** (coal, oil, hydro or reactor) feeds a grid; connected towns draw from it with line loss (P: 10% a link, −30% with CER-13). Grid power counts as "work +20%, Insight +10%" in a connected town only while the station has fuel and crew. NRG-11 dams need `[Near: River]`, flood their reservoir tiles (people move, fields are lost) and emit nothing. NRG-12 reactors emit almost nothing, but carry a seeded **meltdown** roll (P: 0.2% a reactor-year, lowered by INQ-16 and GOV-14) that poisons tiles for years. FIR-14 makes steel from scrap; MET-16/17 make aluminium and alloys for aviation and rockets. **NRG-17** cuts emissions at an output cost.
+A **power station** (coal, oil, hydro or reactor) feeds one shared grid ledger. The implemented first pass is coal-only: one staffed capital station produces 30 power units from 10 L coal per season, reusing the Industry Watt ratio until E8 match data can fit it. Each town-to-capital grid line loses 10% of transmitted units (7% after CER-13); available units cover demand at 0.2 per resident, with short supply shared proportionally. Coverage scales the connected town's work bonus up to +20% and Insight up to +10%. The inputs and one-, two-, three- and four-station scenarios are reported by `e8_power_oracle.py`; all are provisional. NRG-11 dams need `[Near: River]`, flood their reservoir tiles (people move, fields are lost) and emit nothing. NRG-12 reactors emit almost nothing, but carry a seeded **meltdown** roll (P: 0.2% a reactor-year, lowered by INQ-16 and GOV-14) that poisons tiles for years. FIR-14 makes steel from scrap; MET-16/17 make aluminium and alloys for aviation and rockets. **NRG-17** cuts engine and power-station pollution 30% at a 10% output cost.
 
 ### 5.2 Oil and the motor (B)
 Oil wells on seen oil fields (`[Seen: Oil seep]`) produce crude, refined at a refinery into fuel. Motors (tractors, trucks, aircraft, tanks) burn fuel; with none they stand idle. Trucks give door-to-door haul off the rail line; highways double motor speed; aviation ignores terrain for travel and enables air power. Open-pit mining triples mine output, scars tiles and pollutes. Plastics (CHM-13) cut consumer-goods labor −40% and pollute.
@@ -168,20 +176,20 @@ E6's live fit (base 18,000 → 24.9 minutes) gives Insight growth **r = 0.0585 a
 The E8 era row multiplies fertility by 0.55 (E7: 1.0), and [09 §11.2](09-population-and-health.md) has population growth falling from 6.5% a year in E7 to 3.6% in E8 (one year = one minute). Insight goes as population^0.85, so headcount alone gives about 3% a minute. E8's own Insight rows (mass education ×1.5, labs, the computer ×1.5, grid +10%, suffrage +10%) push it back up. **Central case r = 0.045**, range 0.035 to 0.0585.
 
 ### 7.3 Sizing
-Bill for 32 minutes = 227,000 × (e^(32r) − 1) / r ≈ **16.3 million** at r = 0.045, about **5 times E7's 3.3 million**. Subtract KEY-9's backfill (1.0 million, §3.2) and divide by the path's base units (cheapest picks, D9 applied, KEY-9 at 2.5):
+Bill for 32 minutes = 227,000 × (e^(32r) − 1) / r ≈ **16.3 million** at r = 0.045, about **5 times E7's 3.3 million**. Subtract KEY-9's current oracle backfill (1.11 million, §3.2) and divide by the path's base units (cheapest picks, D9 applied, KEY-9 at 2.5):
 
 | Breadth | Critical | Path units | Base for 32 min (r 0.045) | Completions | Minutes each |
 |---|---|---|---|---|---|
 | 18 (catalog) | 14 | 31.2 | ~490,000 | 19 | 1.7 |
-| **22 with GOV-17 on the path (recommended)** | **16** | **38.7** | **~395,000** | **23** | **1.4** |
+| **22 with GOV-17 on the path (recommended)** | **16** | **37.7** | **~402,000** | **23** | **1.4** |
 | 24 | 16 | 39.7 | ~385,000 | 25 | 1.3 |
 
-Sensitivity for the recommended row: r 0.035 → ~320,000, r 0.0585 → ~525,000; 30 minutes → ~345,000, 35 → ~475,000. Each 10% on the base moves the age by about 1.4 minutes. **Draft input: base 400,000, breadth 22, D9, KEY-9 at 2.5 × base**, fitted live in WP-E8-13. The registry's 1,700,000 would make E8 well over an hour.
+Sensitivity for the recommended row from `e8_research_oracle.py`: r 0.035 → ~326,000, r 0.0585 → ~537,000; 30 minutes → ~353,000, 35 → ~483,000. At r 0.045 the typed 400,000 input yields about 31.9 minutes under the current 37.7 path units and 1.11 million backfill. Each 10% on the base moves the age by about 1.4 minutes. **Draft input: base 400,000, breadth 22, D9, KEY-9 at 2.5 × base**, fitted live in WP-E8-13. The registry's former 1,700,000 would make E8 well over an hour.
 
 **Why 32 and not longer.** [02 §8.3](02-research-structure.md) once aimed E8 at 26 to 28 minutes and the balance model ran it at 33. The pacing arithmetic itself allows any length; the limit is the whole match. With E5 to E7 at their targets, KEY-8 lands near minute 150 *(assumed: E6 starts near minute 90 in [slice 1](balance/m13-wp12-discovery-match-slice1.md), plus 25 and 32)*, so a 32-minute E8 puts KEY-9 near minute 180 and a 30-minute E9 ends the game near minute 210, three and a half hours. Longer ages push past four hours before the Apex. 32 keeps E8 equal to E7 and leaves the final say on total length to the endgame questions (§8.6, Q1).
 
-### 7.4 The `e8_research_oracle.py` plan (WP-E8-1; not written here)
-Same as doc 41's E7 oracle, with an `e8_anchors.py` that reads **E7's measured** KEY-8 Insight rate and growth (not doc 41's plan) once E7 runs. It also reports: (a) the 14 Apex-prep E8 rows (§3.2.3) and their cost, so E9 can price the readiness gap; (b) the diplomacy backfill per archetype; (c) r split into headcount and institution parts so the transition's effect is visible. Companions: `e8_power_oracle.py` (grid loss, oil burn, reactor and dam), `e8_climate_oracle.py` (emissions to stress to event frequency, the 10% death bound of [09 §10.5](09-population-and-health.md) extended), `e8_combat_oracle.py` (trenches, tanks, air, deterrence).
+### 7.4 E8 research and power oracles (WP-E8-1)
+`e8_research_oracle.py` and `e8_anchors.py` report the KEY-9 closure, breadth-22 candidate, diplomacy backfill and pacing from the pre-E7 KEY-8 estimate. Replace that estimate with E7's measured KEY-8 Insight rate and growth when an integrated E7 run supplies them. The research oracle also reports the 14 Apex-prep E8 rows (§3.2.3) and their cost. `e8_power_oracle.py` explores the shared ledger's coal input, work demand, grid loss, proportional rationing and NRG-17 output case; its values are provisional and the oracle explicitly leaves oil, dam and reactor rates open. Remaining WP-E8-1 companions: `e8_climate_oracle.py` (emissions to stress to event frequency, the 10% death bound of [09 §10.5](09-population-and-health.md) extended), `e8_combat_oracle.py` (trenches, tanks, air, deterrence).
 
 ## 8. The endgame (E8, E9 and the end of the match)
 
@@ -284,11 +292,11 @@ Own worktree and branch (`civsim-e8`, `codex/e8-modern`), started only when E7's
 | WP | Deliverable | Exit gate | Size | Parallel with |
 |---|---|---|---|---|
 | **WP-E8-0 Scope** | This doc; owner answers to §8.6 and D1 to D9 | **Owner decisions recorded 2026-12-03** | S | — |
-| WP-E8-1 Oracles | `e8_research_oracle.py`, `e8_anchors.py` (from E7's live fit), power, climate and combat oracles | `--check` passes; base printed for 30/32/35 | M | 2, 3 |
+| WP-E8-1 Oracles | `e8_research_oracle.py`, `e8_anchors.py` (currently a pre-E7 estimate), `e8_power_oracle.py`; climate and combat companions pending | Pacing base printed for 30/32/35; power ledger scenarios printed | M | 2, 3 |
 | WP-E8-2 Content typing | 65 + KEY-9 typed in place (draft), the five new rows, goods (crude, fuel, aluminium, alloys, plastics, silicon, fertilizer, warhead), structures (enrichment works, power station, grid line, dam, reactor, oil well, refinery, highway, airfield, studio, lab, launch site), roles (researcher, operator), V25, era base and breadth 22, KEY-9 requires GOV-17 (D5) | Strict validation clean; draft inert | L | 1, 3 |
 | WP-E8-3 Audit | `e8-audit`: oil-seep and bauxite reach per start (the E6 coal lesson), river sites for dams, coastal and continental spread for the Apex's ≥ 15-tile uplink spacing | Report; no worldgen change | M | 1, 2 |
 | **WP-E8-4 Mode plumbing** | `Modern = 5`, ceiling 8, KEY-9 ends it, `ModernChain`, `Key9`, isolation tests | Older goldens byte-identical | S | first |
-| WP-E8-5 Grid and power | System A | Ledger conserves | L | after 4 |
+| WP-E8-5 Grid and power | System A: coal power stations, staffed operators, capital-to-town grid lines, coverage effects and Modern snapshot/hash state; dam/reactor sources pending | M-T3 conservation and cut-line audit pending | L | after 4 |
 | WP-E8-6 Oil and the motor | System B | Fuel conserves; idle without fuel | L | after 5 |
 | WP-E8-7 Plenty and health | Systems C and E, the transition | M-T4; V15 caps clean | M | 6 |
 | WP-E8-8 Electronics | System D | Staffed-only Insight | M | 5 |

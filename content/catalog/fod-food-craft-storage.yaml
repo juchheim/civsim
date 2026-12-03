@@ -164,7 +164,7 @@ projects:
     status: draft
     requires: [FOD-11, NRG-09]
     effects:
-      - {kind: prose, text: "Spoilage −90%; fresh food shipped far."}
+      - {kind: rule, text: "Spoilage −90%; fresh food shipped far."}
   - id: FOD-13
     name: Industrial Food Processing
     era: 8
@@ -172,7 +172,7 @@ projects:
     status: draft
     requires: [FOD-12, TRN-13]
     effects:
-      - {kind: prose, text: "Supermarkets: food distribution labor −50%; urban food cap +."}
+      - {kind: rule, text: "Supermarkets: food distribution labor −50%; urban food cap +."}
   - id: FOD-14
     name: "Cold Chain & Nutrition Science"
     era: 9
