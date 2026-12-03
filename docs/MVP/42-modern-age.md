@@ -90,7 +90,7 @@ Ids take the next free numbers after doc 41's (GOV-16 is taken there). All era 8
 | Legacy | `ResearchSystem.Legacy = Mastery + Thriving + Wonders`; the frame adds Dominion (`CivLegacy = research.Legacy + Territory.Dominion`) *(verified)* | Scoring changes in §8 go through these two terms, never a third hidden score. |
 | AI plans | `GrandPlan` has `CoalitionAgainstLeader` (scored) and `ApexRace` ("reserved but not yet scored") *(verified, `Strategist.cs:310`)* | The Apex race needs only to be scored, not invented. |
 | Dominion victory | Designed ([01 §7.2](01-game-structure.md), "decision locked"; [05](05-simulation-structure.md); [14](14-ai-opponents.md) D13). **No code ends a match on Dominion** *(verified by grep)* | An endgame decision, not an E8 one (§8.2). |
-| End screen | Titles are hard-coded for Bronze and Iron: in any chapter where `IsIron` is true (Iron, Fief, Discovery) a human keystone ending reads "The Feudal Order is raised" *(verified, `Game.Modals.cs` `ShowEndScreen`; not run)* | A live text gap in today's Discovery game; fix before E7 (knock-on 4). |
+| End screen | `ShowEndScreen` has era-specific labels through Industry and now Modern/KEY-9 | The E8 title gap is closed; the final Apex end screen and its no-watch behavior remain part of the endgame implementation. |
 | Pollution | E6 soot only; E7 pollution per tile planned ([41 §5.3](41-industry-age.md)) | E8's climate stress needs a cumulative emissions ledger from E7 (knock-on 2). |
 
 ### 3.5 Implementation status and geography audit (2026-12-03)

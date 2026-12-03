@@ -536,7 +536,7 @@ public partial class Game
         var order = new int[frame.CivCount];
         for (int i = 0; i < order.Length; i++) order[i] = i;
         Array.Sort(order, (a, b) => frame.CivLegacy[b].CompareTo(frame.CivLegacy[a]));
-        // Each chapter ends on its own keystone, so each has its own words: Bronze on KEY-4, Iron on KEY-5 (docs/MVP/25 §3), Faith & Fief on KEY-6 (27), Discovery on KEY-7 (38).
+        // Each chapter ends on its own keystone, so each has its own words: Bronze on KEY-4, Iron on KEY-5 (docs/MVP/25 §3), Faith & Fief on KEY-6 (27), Discovery on KEY-7 (38), Industry on KEY-8, Modern on KEY-9.
         // Only Bronze and Iron have a rival countdown, so only they have a "has come" line.
         (int endEra, string won, string rivalWon) = _session?.Mode switch
         {
@@ -544,6 +544,7 @@ public partial class Game
             ChapterMode.Fief => (6, "The Printing Revolution is won", "The Printing Revolution has come"),
             ChapterMode.Discovery => (7, "The Industrial Revolution begins", "The Industrial Revolution has come"),
             ChapterMode.Industry => (8, "The Age of Electricity begins", "The Age of Electricity has come"),
+            ChapterMode.Modern => (9, "The Information Age begins", ""),
             _ => (4, "The Iron Age dawns", "The Iron Age has come"),
         };
         bool dominion = _session?.EndReason == MatchEndReason.Dominion && _session.EndCiv >= 0;
