@@ -33,10 +33,10 @@ public partial class Game
     private Control? _civListColumn, _civListDivider, _diplomacyDetail;
     private Label? _diploEmptyLabel, _diploName, _diploMeta, _diploAi, _diploNoParties, _diploStanding, _diploPartyCount;
     private UiEmblem? _diploEmblem;
-    private OptionButton? _diploCompactGood;
+    private OptionButton? _diploCompactGood, _assemblyMotionGood;
     private OptionButton? _raidPartySize;
     private CheckButton? _diploCompactSell;
-    private UiButton? _diploCompactAction, _diploEmbargoAction;
+    private UiButton? _diploCompactAction, _diploEmbargoAction, _diploAssemblyAction;
     private PanelContainer? _diploStatusChip, _diploRelationChip, _diploAgeChip;
     private OptionButton? _destinationSelect;
     private readonly List<(int Settlement, string Text)> _destinationOptions = new();
@@ -49,7 +49,7 @@ public partial class Game
     private readonly List<(HBoxContainer Root, Label Text, UiProgressBar Bar, UiButton Recall)> _partyRows = new();
     private readonly List<Label> _pendingPartyRows = new();
     private int _selectedPoliticsCiv = -1, _selectedTargetSettlement = -1;
-    private int _war02 = -1, _trd01 = -1, _trd02 = -1, _dip03 = -1, _dip06 = -1, _dip07 = -1, _dip16 = -1, _sea09 = -1;
+    private int _war02 = -1, _trd01 = -1, _trd02 = -1, _dip03 = -1, _dip06 = -1, _dip07 = -1, _dip12 = -1, _dip16 = -1, _sea09 = -1;
     private readonly List<int> _civOrder = new();
     private readonly record struct ProjectedRelation(bool AtWar, bool Allied, bool InTruce, bool WarQueued, bool PeaceQueued, bool AllianceQueued, bool AssaultQueued);
 
@@ -72,6 +72,7 @@ public partial class Game
             _dip03 = _catalog.IndexOf("DIP-03");
             _dip06 = _catalog.IndexOf("DIP-06");
             _dip07 = _catalog.IndexOf("DIP-07");
+            _dip12 = _catalog.IndexOf("DIP-12");
             _dip16 = _catalog.IndexOf("DIP-16");
             _sea09 = _catalog.IndexOf("SEA-09");
         }
@@ -215,6 +216,21 @@ public partial class Game
         tradeActions.AddChild(_diploCompactAction);
         tradeActions.AddChild(_diploEmbargoAction);
         trade.AddChild(tradeActions);
+        _diploAssemblyAction = UiKit.Secondary("Propose assembly vote", QueueAssemblyVote,
+            "Ask the World Assembly to embargo the selected good. Votes are public and resolve at the next seeded annual meeting.");
+        _diploAssemblyAction.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        var assemblyRow = UiKit.Row(UiTokens.Sp2);
+        var assemblyLabel = UiKit.Text("Motion", "Caption", minWidth: 54);
+        assemblyLabel.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        assemblyRow.AddChild(assemblyLabel);
+        _assemblyMotionGood = new OptionButton { CustomMinimumSize = new Vector2(0, UiTokens.ControlS), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        foreach (TradeGood good in new[] { TradeGood.Tin, TradeGood.Copper, TradeGood.Bronze, TradeGood.Salt, TradeGood.Gold, TradeGood.Food, TradeGood.Luxury })
+            _assemblyMotionGood.AddItem($"Embargo · {good}", (int)good);
+        _assemblyMotionGood.AddItem("Sanctions · all goods", (int)TradeGood.None);
+        _assemblyMotionGood.ItemSelected += _ => { if (_current is not null) RefreshDiplomacy(_current); };
+        assemblyRow.AddChild(_assemblyMotionGood);
+        trade.AddChild(assemblyRow);
+        trade.AddChild(_diploAssemblyAction);
         pages.AddChild(trade);
         _diploPages[DiploTabTrade] = trade;
 
@@ -442,6 +458,29 @@ public partial class Game
                             queued = true;
                 _diploEmbargoAction.Text = queued ? (embargoed ? "Embargo queued" : "Lift queued") : (embargoed ? "Lift embargo" : "Set embargo");
             }
+        }
+        if (_diploAssemblyAction is not null)
+        {
+            _diploAssemblyAction.Visible = frame.Modern.Active;
+            TradeGood good = _assemblyMotionGood is not null && _assemblyMotionGood.Selected >= 0
+                ? (TradeGood)_assemblyMotionGood.GetItemId(_assemblyMotionGood.Selected) : TradeGood.Tin;
+            bool queued = false;
+            if (_session is not null)
+                foreach (Command command in _session.PendingCommands)
+                    if (command.Civ == frame.ViewerCiv && command.Kind == CommandKind.ProposeAssemblyVote) queued = true;
+            WorldAssemblyMotion? motion = frame.Modern.AssemblyVotePending
+                ? new WorldAssemblyMotion(frame.Modern.AssemblyProposerCiv, frame.Modern.AssemblyTargetCiv,
+                    (TradeGood)frame.Modern.AssemblyGood, frame.Modern.AssemblyMeetingSeason)
+                : null;
+            string agendaStatus = queued ? "An assembly motion is queued for this people and good."
+                : motion is { } pending ? $"The assembly already has a motion against {UiText.CivName(pending.Target)}; it resolves in {Math.Max(0, pending.MeetingSeason - frame.Season)} seasons."
+                : "One vote per contacted DIP-12 civilization; Concord votes count twice. The motion resolves at the next seeded annual meeting.";
+            _diploAssemblyAction.Disabled = !(_session?.CanIssueCommands ?? false) || !frame.Modern.Active ||
+                !HasProjectDone(frame, _dip12) || !contacted || motion.HasValue || queued;
+            _diploAssemblyAction.Text = queued ? "Assembly vote queued" : motion.HasValue ? "Assembly agenda occupied" : "Propose assembly vote";
+            _diploAssemblyAction.TooltipText = !HasProjectDone(frame, _dip12)
+                ? $"Needs {NeedsName(_dip12)} (research)."
+                : agendaStatus + $" Selected motion: {(good == TradeGood.None ? "sanctions" : $"{good} embargo")} against {UiText.CivName(target)}.";
         }
         _diploEmblem!.Civ = target;
         UiKit.SetText(_diploName!, UiText.CivName(target));
@@ -833,6 +872,14 @@ public partial class Game
     {
         if (_session is null || _selectedPoliticsCiv < 0) return;
         QueueCommand(PlayerCommands.SendBarter(_session.Tick, 0, _selectedPoliticsCiv, _selectedTargetSettlement));
+    }
+
+    private void QueueAssemblyVote()
+    {
+        if (_session is null || _current is null || _selectedPoliticsCiv < 0) return;
+        TradeGood good = _assemblyMotionGood is not null && _assemblyMotionGood.Selected >= 0
+            ? (TradeGood)_assemblyMotionGood.GetItemId(_assemblyMotionGood.Selected) : TradeGood.Tin;
+        QueueCommand(PlayerCommands.ProposeAssemblyVote(_session.Tick, Math.Max(0, _current.ViewerCiv), _selectedPoliticsCiv, good));
     }
 
     private void QueueRaid()

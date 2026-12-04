@@ -444,6 +444,18 @@ public sealed partial class FrameBuilder
                     e.Text = p.B >= 2 ? ChronicleKey.CollectiveSecurityEnded : ChronicleKey.LeagueEnded;
                     e.Tier = ViewEventTier.Info;
                     break;
+                case PoliticsEventKind.AssemblyMotionProposed:
+                    e.Kind = ViewEventKind.AssemblyMotionProposed; e.Text = ChronicleKey.AssemblyMotionProposed; e.Tier = ViewEventTier.Milestone;
+                    e.A = p.A; e.B = p.B & 0xF; e.C = p.B >> 4;
+                    break;
+                case PoliticsEventKind.AssemblyVoteCast:
+                    e.Kind = ViewEventKind.AssemblyVoteCast; e.Text = ChronicleKey.AssemblyVoteCast; e.Tier = ViewEventTier.Info;
+                    e.A = p.A; e.B = p.B & 0xFF; e.C = ((p.B >> 8) & 0xFF) << 1 | ((p.B >> 16) & 1);
+                    break;
+                case PoliticsEventKind.AssemblyVoteResolved:
+                    e.Kind = ViewEventKind.AssemblyVoteResolved; e.Text = ChronicleKey.AssemblyVoteResolved; e.Tier = ViewEventTier.Milestone;
+                    e.A = p.A; e.B = p.B & 0x3FF; e.C = (p.B >> 10) & 0x3FF | ((p.B >> 20) & 1) << 16;
+                    break;
                 case PoliticsEventKind.FiefLawIncident:
                     e.Kind = ViewEventKind.FiefLawIncident; e.Text = ChronicleKey.FiefLawIncident; e.Tier = ViewEventTier.Info;
                     e.Settlement = p.A; e.Tile = TileOf(p.A);

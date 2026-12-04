@@ -336,6 +336,12 @@ public enum ViewEventKind : ushort
     BustBegan = 82,
     /// <summary>Sickness broke out in one of the viewer's towns. Settlement = it; A = <see cref="CivSim.Sim.Economy.OutbreakClass"/> (1 fever, 2 flux, 3 pox, 4 plague).</summary>
     OutbreakBegan = 83,
+    /// <summary>A public Modern assembly motion was scheduled. A = proposer, B = TradeGood (None means sanctions), C = meeting season.</summary>
+    AssemblyMotionProposed = 84,
+    /// <summary>A public ballot. A = voter, B = TradeGood, C packs vote (bit 0: yes) and weight (remaining bits).</summary>
+    AssemblyVoteCast = 85,
+    /// <summary>A public result. A = TradeGood, B = weighted yes votes, C packs weighted no votes (low 10 bits) and Charter block (bit 20).</summary>
+    AssemblyVoteResolved = 86,
 }
 
 /// <summary>
@@ -370,6 +376,7 @@ public enum ChronicleKey : ushort
     SettlementAbandoned = 117, SettlementRevived = 118, FiefLawIncident = 119, ColonyIndependent = 120, ColonyFounded = 121,
     StrikeBegan = 122, FiredampDeaths = 123, BustBegan = 124, OutbreakBegan = 125,
     CollectiveSecurityJoined = 126, CollectiveSecurityEnded = 127,
+    AssemblyMotionProposed = 128, AssemblyVoteCast = 129, AssemblyVoteResolved = 130,
 }
 
 /// <summary>Stable dotted names for <see cref="ChronicleKey"/> values: the keys of the front end's localisation table.</summary>
@@ -478,6 +485,9 @@ public static class ViewText
         ChronicleKey.OutbreakBegan => "chronicle.health.outbreak",
         ChronicleKey.CollectiveSecurityJoined => "chronicle.collective_security.joined",
         ChronicleKey.CollectiveSecurityEnded => "chronicle.collective_security.ended",
+        ChronicleKey.AssemblyMotionProposed => "chronicle.assembly.motion_proposed",
+        ChronicleKey.AssemblyVoteCast => "chronicle.assembly.vote_cast",
+        ChronicleKey.AssemblyVoteResolved => "chronicle.assembly.vote_resolved",
         _ => "",
     };
 }

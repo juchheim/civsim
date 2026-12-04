@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using CivSim.Sim.Numerics;
+using CivSim.Sim.Politics;
 using CivSim.Sim.Research;
 
 namespace CivSim.Sim.View;
@@ -25,6 +26,11 @@ public sealed partial class FrameBuilder
         modern.ApexReadinessTotal = 0;
         modern.ClimateActive = false;
         modern.ClimateStressPercent = 0;
+        modern.AssemblyVotePending = false;
+        modern.AssemblyProposerCiv = -1;
+        modern.AssemblyTargetCiv = -1;
+        modern.AssemblyGood = 0;
+        modern.AssemblyMeetingSeason = -1;
         modern.GridCoveragePercent = 0;
         modern.CrudeOilLitres = 0;
         modern.RefinedFuelLitres = 0;
@@ -34,7 +40,16 @@ public sealed partial class FrameBuilder
         Array.Clear(modern.SettlementCrudeOilLitres, 0, settlementRows);
         Array.Clear(modern.SettlementRefinedFuelLitres, 0, settlementRows);
         Array.Clear(modern.SettlementEmissions, 0, settlementRows);
-        if (!modern.Active || _viewer < 0) return;
+        if (!modern.Active) return;
+        if (match.Politics.PendingAssemblyMotion is { } motion)
+        {
+            modern.AssemblyVotePending = true;
+            modern.AssemblyProposerCiv = motion.Proposer;
+            modern.AssemblyTargetCiv = motion.Target;
+            modern.AssemblyGood = (byte)motion.Good;
+            modern.AssemblyMeetingSeason = motion.MeetingSeason;
+        }
+        if (_viewer < 0) return;
 
         ResearchSystem research = match.Research;
         modern.Charter = (byte)match.Politics.CharterOf(_viewer);

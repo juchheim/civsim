@@ -466,6 +466,12 @@ public sealed partial class PoliticsSystem : ITradeRouteSource
         if (unchecked((uint)civ) >= unchecked((uint)_civs) || unchecked((uint)target) >= unchecked((uint)_civs) || civ == target || good is TradeGood.None or >= TradeGood.Count) return false;
         if (good == TradeGood.Iron) return false; // iron has no embargo bit (see TradeGood)
         if (!_research.MandateUnlocked(civ)) return false;
+        return ApplyEmbargo(civ, target, good, on);
+    }
+
+    /// <summary>Apply an embargo after its caller has supplied the authority (Mandate or an assembly resolution).</summary>
+    private bool ApplyEmbargo(int civ, int target, TradeGood good, bool on)
+    {
         byte bit = (byte)(1 << (int)good);
         bool was = Embargoes(civ, target, good);
         if (was == on) return true;

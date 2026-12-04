@@ -20,6 +20,16 @@ public sealed class ModernFrame
     public bool ClimateActive;
     /// <summary>Shared bounded climate stress, 0–100 percent.</summary>
     public int ClimateStressPercent;
+    /// <summary>Whether the public World Assembly has a pending vote.</summary>
+    public bool AssemblyVotePending;
+    /// <summary>Proposer of the public pending assembly motion, or -1 when none.</summary>
+    public int AssemblyProposerCiv = -1;
+    /// <summary>Target of the public pending assembly motion, or -1 when none.</summary>
+    public int AssemblyTargetCiv = -1;
+    /// <summary>TradeGood enum value for the pending motion; 0 means broad sanctions.</summary>
+    public byte AssemblyGood;
+    /// <summary>Absolute season when the pending assembly vote resolves.</summary>
+    public int AssemblyMeetingSeason = -1;
     /// <summary>Viewer's population-weighted share with any grid coverage, 0–100 percent.</summary>
     public int GridCoveragePercent;
     /// <summary>Total crude-oil stock in the viewer's settlements, rounded to litres.</summary>

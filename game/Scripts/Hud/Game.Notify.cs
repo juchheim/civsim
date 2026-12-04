@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using CivSim.Game.Ui;
 using CivSim.Sim.Core;
 using CivSim.Sim.Economy;
+using CivSim.Sim.Politics;
 using CivSim.Sim.Research;
 using CivSim.Sim.View;
 using Godot;
@@ -1299,6 +1300,40 @@ public partial class Game
                     ShowAlert("A security pact changed", ToastKind.Info, pact + " Relations and reputation pay the departure cost.", key: "collective-security-ended");
                 }
                 else AddChronicle(item, "A civilization left a Wonder league.", ChronicleClass.Rivals, true);
+                break;
+            }
+            case ViewEventKind.AssemblyMotionProposed:
+            {
+                string motion = item.B == (int)TradeGood.None ? "sanctions" : $"a {(TradeGood)item.B} embargo";
+                int seasons = Math.Max(0, item.C - frame.Season);
+                string text = $"{UiText.CivName(item.A)} proposed {motion} against {OtherName(item)}. The assembly meets in {seasons} seasons.";
+                AddChronicle(item, text, ChronicleClass.Rivals, true);
+                ShowAlert("World Assembly motion", ToastKind.Milestone, text, key: "assembly-motion");
+                break;
+            }
+            case ViewEventKind.AssemblyVoteCast:
+            {
+                int weight = item.C >> 1;
+                bool yes = (item.C & 1) != 0;
+                string motion = item.B == (int)TradeGood.None ? "sanctions" : $"a {(TradeGood)item.B} embargo";
+                AddChronicle(item, $"{UiText.CivName(item.A)} voted {(yes ? "for" : "against")} {motion} against {OtherName(item)} (weight {weight}).", ChronicleClass.Rivals, true);
+                break;
+            }
+            case ViewEventKind.AssemblyVoteResolved:
+            {
+                int noVotes = item.C & 0xFFFF;
+                bool charterBlocked = (item.C & (1 << 16)) != 0;
+                bool passed = item.B > noVotes && !charterBlocked;
+                string motion = item.A == (int)TradeGood.None ? "sanctions" : $"a {(TradeGood)item.A} embargo";
+                string result = passed ? "passed" : charterBlocked ? "failed under the Charter rule" : "failed";
+                string text = $"The assembly {result} {motion} against {OtherName(item)} ({item.B} weighted yes, {noVotes} no).";
+                AddChronicle(item, text, ChronicleClass.Rivals, true);
+                if (item.Other == viewer)
+                {
+                    ShowAlert(passed ? "Assembly sanctions passed" : "Assembly motion failed", passed ? ToastKind.Critical : ToastKind.Info,
+                        text, key: "assembly-result");
+                    _chronicleUnseenCritical |= passed && !_chronicleOpen;
+                }
                 break;
             }
             case ViewEventKind.BeaconPlaced:

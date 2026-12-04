@@ -87,6 +87,8 @@ public enum CommandKind : ushort
     ChooseWorldCharter = 30,
     /// <summary>Leave the civilization's Modern DIP-16 collective-security pact.</summary>
     LeaveCollectiveSecurity = 31,
+    /// <summary>A = contacted target civilization, B = TradeGood (None means broad sanctions); the Modern assembly votes at its next seeded meeting.</summary>
+    ProposeAssemblyVote = 32,
 }
 
 /// <summary>How an alerted settlement responds to an ordinary raid. Surprise always forces a normal fight.</summary>

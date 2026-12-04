@@ -74,6 +74,9 @@ public static class PlayerCommands
         => Decree(tick, civ, DecreeKind.Compact, partner, DecreeArgs.PackCompact(TradeGood.None, false, treaty ? CompactVariant.Treaty : CompactVariant.Pact));
     public static Command SetEmbargo(long tick, int civ, int onCiv, TradeGood good, bool on)
         => new(tick, (byte)civ, CommandKind.SetEmbargo, onCiv, (int)good, on ? 1 : 0);
+    /// <summary>Put sanctions (None) or a single-good embargo against a contacted civilization on the next Modern assembly agenda.</summary>
+    public static Command ProposeAssemblyVote(long tick, int civ, int targetCiv, TradeGood good)
+        => new(tick, (byte)civ, CommandKind.ProposeAssemblyVote, targetCiv, (int)good, 0);
 
     // ---- settlement labor policies ----
     public static Command SetScoutPolicy(long tick, int civ, int settlement, ScoutPolicy policy)
