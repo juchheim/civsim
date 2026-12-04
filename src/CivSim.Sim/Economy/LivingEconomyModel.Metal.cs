@@ -2496,6 +2496,7 @@ public sealed partial class LivingEconomyModel
         }
 
         if (IronChain) WearIronGoods(s, m);
+        if (ModernChain) AdvanceModernNuclearWorks(s);
 
         // 7. Statistics for the harness (T17): labor, people.
         Fix64 work = Fix64.Zero;

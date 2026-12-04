@@ -14,8 +14,8 @@ public sealed partial class LivingEconomyModel
     private const int MaxModernRefineries = 3;
     private int[]? _modernOilSeepTiles;
 
-    // Append only: v57 added plastics/silicon/consumer goods; v59 bauxite/aluminium/alloy; v60 transistors.
-    private enum ModernGood : byte { Crude, Fuel, Plastic, Sand, Silicon, ConsumerGoods, Bauxite, Aluminium, Alloy, Transistor, Count }
+    // Append only: v57 added plastics/silicon/consumer goods; v59 bauxite/aluminium/alloy; v60 transistors; v62 warheads.
+    private enum ModernGood : byte { Crude, Fuel, Plastic, Sand, Silicon, ConsumerGoods, Bauxite, Aluminium, Alloy, Transistor, Warhead, Count }
 
     private static string ModernGoodId(ModernGood good) => good switch
     {
@@ -29,6 +29,7 @@ public sealed partial class LivingEconomyModel
         ModernGood.Aluminium => "G-ALUMINIUM",
         ModernGood.Alloy => "G-ALLOY",
         ModernGood.Transistor => "G-TRANSISTOR",
+        ModernGood.Warhead => "G-WARHEAD",
         _ => "",
     };
 
@@ -146,6 +147,12 @@ public sealed partial class LivingEconomyModel
             int slot = ModernSlot(ModernGood.Alloy);
             plan.Terminal[slot] = Fix64.Max(plan.Terminal[slot], Fix64.FromInt(Math.Max(1, Population(s.Id) / 40)));
         }
+        if (Done(civ, "MET-17") && FactoryCoverage(s) > Fix64.Zero && ModernStock(s, ModernGood.Warhead) > Fix64.Zero)
+        {
+            int slot = ModernSlot(ModernGood.Alloy);
+            Fix64 upkeepBuffer = ModernStock(s, ModernGood.Alloy) + ModernStock(s, ModernGood.Warhead);
+            plan.Terminal[slot] = Fix64.Max(plan.Terminal[slot], upkeepBuffer);
+        }
         if (s.Id == CapitalOf(civ) && ModernReactorWanted(civ))
         {
             int slot = ModernSlot(ModernGood.Alloy);
@@ -241,8 +248,8 @@ public sealed partial class LivingEconomyModel
             previous = index;
             var goods = new Fix64[(int)ModernGood.Count];
             int storedLength = reader.ReadInt32();
-            // v53-v56 stored crude/fuel; v57-v58 six goods; v59 nine goods; v60 adds transistors.
-            if (storedLength != 2 && storedLength != 6 && storedLength != 9 && storedLength != (int)ModernGood.Count) throw new InvalidDataException("Invalid Modern-goods array length.");
+            // v53-v56 stored crude/fuel; v57-v58 six goods; v59 nine; v60-v61 ten; v62 adds warheads.
+            if (storedLength != 2 && storedLength != 6 && storedLength != 9 && storedLength != 10 && storedLength != (int)ModernGood.Count) throw new InvalidDataException("Invalid Modern-goods array length.");
             for (int i = 0; i < storedLength; i++) goods[i] = Fix64.FromRaw(reader.ReadInt64());
             foreach (Fix64 amount in goods) if (amount < Fix64.Zero) throw new InvalidDataException("Snapshot contains a negative Modern good stock.");
             _settlements[index].ModernGoods = goods;

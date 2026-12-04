@@ -597,6 +597,15 @@ public sealed partial class LivingEconomyModel
                 if (CapitalOf(civ) != s.Id) return Stop(BuildCause.Site, BuildWhy.GridStationSite);
                 if (includeAppetite && !ModernReactorWanted(civ)) return Stop(BuildCause.NotNeeded, BuildWhy.GridCapacityMet);
                 return BuildGate.Pass;
+            case IronStructure.EnrichmentWorks:
+                if (!ModernChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
+                if (CivWorksCount(civ, kind) >= MaxModernEnrichmentWorks) return Stop(BuildCause.Taken, BuildWhy.OnePerCivilization);
+                if (s.Civic is not { Tier: >= 2 }) return Stop(BuildCause.Size, BuildWhy.NeedsCity);
+                if (!Done(civ, "WAR-16")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "WAR-16");
+                if (!Done(civ, "NRG-09")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "NRG-09");
+                if (ModernPowerSourceCount(civ) == 0) return Stop(BuildCause.Requires, BuildWhy.NeedsPower);
+                if (!ModernGridConnected(s)) return Stop(BuildCause.Requires, BuildWhy.GridNeedsConnection);
+                return BuildGate.Pass;
             case IronStructure.Highway:
             {
                 if (!ModernChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);

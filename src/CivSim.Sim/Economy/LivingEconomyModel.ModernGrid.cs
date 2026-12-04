@@ -115,7 +115,8 @@ public sealed partial class LivingEconomyModel
 
     private int ModernOperatorsWanted(SettlementState s)
         => ModernChain && Done(s.Civilization, "NRG-09")
-            ? PowerStationCount(s) + HydroDamCount(s) + NuclearReactorCount(s) + OilWellCount(s) + RefineryCount(s) + AirfieldCount(s) + BroadcastStudioCount(s)
+            ? PowerStationCount(s) + HydroDamCount(s) + NuclearReactorCount(s) + OilWellCount(s) + RefineryCount(s) + AirfieldCount(s) + BroadcastStudioCount(s) +
+              EnrichmentWorksCount(s) * ModernEnrichmentOperators
             : 0;
 
     private int ModernBroadcastRange(int civ)
@@ -344,7 +345,7 @@ public sealed partial class LivingEconomyModel
                 stationFuelCapacity += ModernStationCoalPerSeason * Fix64.FromInt(localStations);
                 hydroCapacity += ModernHydroDamPowerUnits * Fix64.FromInt(localDams);
                 reactorCapacity += ModernReactorPowerUnits * Fix64.FromInt(localReactors);
-                Fix64 localDemand = Fix64.FromInt(Population(destination.Id)) * ModernGridUnitsPerResident;
+                Fix64 localDemand = Fix64.FromInt(Population(destination.Id)) * ModernGridUnitsPerResident + ModernNuclearGridDemand(destination);
                 Fix64 sourceDemand = destination.Id == capital ? localDemand : localDemand / lineEfficiency;
                 if (sourceDemand <= Fix64.Zero) continue;
                 demandAtCapital += sourceDemand;
@@ -469,7 +470,7 @@ public sealed partial class LivingEconomyModel
         foreach (SettlementState s in _settlements)
         {
             if (s.Civilization != civ || !ModernGridConnected(s)) continue;
-            Fix64 local = Fix64.FromInt(Population(s.Id)) * ModernGridUnitsPerResident;
+            Fix64 local = Fix64.FromInt(Population(s.Id)) * ModernGridUnitsPerResident + ModernNuclearGridDemand(s);
             demand += s.Id == capital ? local : local / efficiency;
         }
         return demand;

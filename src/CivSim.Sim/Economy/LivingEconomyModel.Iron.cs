@@ -2000,7 +2000,7 @@ public sealed partial class LivingEconomyModel
         Check("copper", m.Goods[(int)MetalGood.Copper], Fix64.FromInt(spec.Copper) + ModernGridCopperNeed(s, spec));
         Check("steel", IronStock(s, IronGood.Steel), Fix64.FromInt(spec.Steel) + ModernGridSteelNeed(s, spec));
         Check("cement", Stock(s, IndustrySlot(IndustryGood.Cement)), ModernHighwayCementNeed(s, spec));
-        Check("alloy", ModernStock(s, ModernGood.Alloy), ModernReactorAlloyNeed(spec));
+        Check("alloy", ModernStock(s, ModernGood.Alloy), Fix64.Max(ModernReactorAlloyNeed(spec), ModernEnrichmentAlloyNeed(spec)));
         Check("transistors", ModernStock(s, ModernGood.Transistor), ModernComputingTransistorNeed(spec));
         return string.Join(" ", parts);
     }
@@ -2644,13 +2644,15 @@ public sealed partial class LivingEconomyModel
         Highway, Airfield,
         // Cultural broadcasting (docs/MVP/42 §5.6, WP-E8-9).
         BroadcastStudio,
+        // Nuclear arsenal foundations (docs/MVP/43 §6.5.1; E8 only).
+        EnrichmentWorks,
         Count
     }
 
     /// <summary>What a structure needs: its unlocking project, labor in work-seasons, and materials paid at completion (docs/MVP/26 §3.2; all provisional).</summary>
     private readonly record struct IronSpec(string Name, string Unlock, int Labor, int Block, int Ashlar, int Wood, int Bloom,
         bool Large = false, bool Stone = false, bool Infrastructure = false, int Wheel = 0, int Plank = 0, int Glass = 0, int PlateGlass = 0,
-        int Copper = 0, int Steel = 0);
+        int Copper = 0, int Steel = 0, int Alloy = 0);
 
     // Large: a treadwheel crane halves the labor (MEC-06). Stone: STN-12 shortens stone work. Infrastructure: surveying (NUM-07) shortens fields, roads and aqueducts.
     private static readonly IronSpec[] IronSpecs =
@@ -2774,6 +2776,8 @@ public sealed partial class LivingEconomyModel
         new("airfield", "TRN-15", 55, 0, 0, 0, 8, Stone: true),
         // A staffed city studio projects culture into nearby rival territory (docs/MVP/42 §5.6; provisional cost).
         new("broadcast_studio", "ART-12", 35, 12, 0, 0, 0, Stone: true, Steel: 4),
+        // WAR-16 enrichment works: one staffed City on the grid; concrete is charged through the large-work rule.
+        new("enrichment_works", "WAR-16", 160, 0, 0, 0, 0, Large: true, Stone: true, Alloy: 20),
     };
 
     /// <summary>
@@ -2848,6 +2852,7 @@ public sealed partial class LivingEconomyModel
             IronStructure.Refinery => ModernChain && OilWellCount(s) > 0 && IronWorksCount(s, kind) == 0 && CivWorksCount(s.Civilization, kind) < MaxModernRefineries,
             IronStructure.ResearchLaboratory => ModernChain && IronWorksCount(s, kind) == 0,
             IronStructure.ComputingCenter => ModernChain && IronWorksCount(s, kind) == 0 && CivWorksCount(s.Civilization, kind) < 1,
+            IronStructure.EnrichmentWorks => ModernChain && s.Civic is { Tier: >= 2 } && CivWorksCount(s.Civilization, kind) < MaxModernEnrichmentWorks && ModernGridConnected(s),
             IronStructure.NuclearReactor => ModernChain && CapitalOf(s.Civilization) == s.Id && CivWorksCount(s.Civilization, kind) < MaxModernReactors,
             IronStructure.Highway or IronStructure.Airfield or IronStructure.BroadcastStudio => ModernChain && IronWorksCount(s, kind) == 0,
             IronStructure.Terrace => NextTerraceTile(s) >= 0,
@@ -2959,7 +2964,7 @@ public sealed partial class LivingEconomyModel
             int slot = IndustrySlot(IndustryGood.Cement);
             plan.Terminal[slot] = Fix64.Max(plan.Terminal[slot], Fix64.Max(Stock(s, slot), cementNeed));
         }
-        Fix64 alloyNeed = ModernReactorAlloyNeed(spec);
+        Fix64 alloyNeed = Fix64.Max(ModernReactorAlloyNeed(spec), ModernEnrichmentAlloyNeed(spec));
         if (alloyNeed > Fix64.Zero)
         {
             int slot = ModernSlot(ModernGood.Alloy);
@@ -3089,6 +3094,7 @@ public sealed partial class LivingEconomyModel
            IronStock(s, IronGood.Steel) >= Fix64.FromInt(spec.Steel) + ModernGridSteelNeed(s, spec) &&
            Stock(s, IndustrySlot(IndustryGood.Cement)) >= ModernHighwayCementNeed(s, spec) &&
            ModernStock(s, ModernGood.Alloy) >= ModernReactorAlloyNeed(spec) &&
+           ModernStock(s, ModernGood.Alloy) >= ModernEnrichmentAlloyNeed(spec) &&
            ModernStock(s, ModernGood.Transistor) >= ModernComputingTransistorNeed(spec) &&
            (spec.PlateGlass == 0 || RealmPlateGlass(s.Civilization) >= Fix64.FromInt(spec.PlateGlass));
 
@@ -3199,6 +3205,7 @@ public sealed partial class LivingEconomyModel
             IronStock(s, IronGood.Steel) < Fix64.FromInt(spec.Steel) + ModernGridSteelNeed(s, spec) ||
             Stock(s, IndustrySlot(IndustryGood.Cement)) < ModernHighwayCementNeed(s, spec) ||
             ModernStock(s, ModernGood.Alloy) < ModernReactorAlloyNeed(spec) ||
+            ModernStock(s, ModernGood.Alloy) < ModernEnrichmentAlloyNeed(spec) ||
             ModernStock(s, ModernGood.Transistor) < ModernComputingTransistorNeed(spec) ||
             spec.PlateGlass > 0 && RealmPlateGlass(s.Civilization) < Fix64.FromInt(spec.PlateGlass)) return false;
         if (m.IronBuildKind == (int)IronStructure.Terrace && NextTerraceTile(s) < 0) return false;
@@ -3215,6 +3222,7 @@ public sealed partial class LivingEconomyModel
         AddStock(s, IronSlot(IronGood.Steel), -(Fix64.FromInt(spec.Steel) + ModernGridSteelNeed(s, spec)));
         AddStock(s, IndustrySlot(IndustryGood.Cement), -ModernHighwayCementNeed(s, spec));
         AddStock(s, ModernSlot(ModernGood.Alloy), -ModernReactorAlloyNeed(spec));
+        AddStock(s, ModernSlot(ModernGood.Alloy), -ModernEnrichmentAlloyNeed(spec));
         AddStock(s, ModernSlot(ModernGood.Transistor), -ModernComputingTransistorNeed(spec));
         if (spec.PlateGlass > 0) PayRealmPlateGlass(s, spec.PlateGlass);
         return true;
