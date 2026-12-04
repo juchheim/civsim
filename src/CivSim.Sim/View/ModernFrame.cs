@@ -12,6 +12,10 @@ public sealed class ModernFrame
     public bool CharterPending;
     /// <summary>Completed E8 rows on the documented KEY-10 preparation list; populated only for the viewer.</summary>
     public int ApexPreparationDone;
+    /// <summary>Completed immediate prerequisites of KEY-10's four prerequisite projects; populated only for the viewer.</summary>
+    public int ApexReadinessDone;
+    /// <summary>Distinct immediate prerequisites of KEY-10's four prerequisite projects.</summary>
+    public int ApexReadinessTotal;
     /// <summary>True after any civilization reaches KEY-8 and shared climate effects begin.</summary>
     public bool ClimateActive;
     /// <summary>Shared bounded climate stress, 0–100 percent.</summary>

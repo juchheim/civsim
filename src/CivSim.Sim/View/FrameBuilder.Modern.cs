@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using CivSim.Sim.Numerics;
 using CivSim.Sim.Research;
 
@@ -20,6 +21,8 @@ public sealed partial class FrameBuilder
         modern.Charter = 0;
         modern.CharterPending = false;
         modern.ApexPreparationDone = 0;
+        modern.ApexReadinessDone = 0;
+        modern.ApexReadinessTotal = 0;
         modern.ClimateActive = false;
         modern.ClimateStressPercent = 0;
         modern.GridCoveragePercent = 0;
@@ -73,6 +76,22 @@ public sealed partial class FrameBuilder
         {
             int project = research.Catalog.IndexOf(id);
             if (project >= 0 && research.IsDone(_viewer, project)) modern.ApexPreparationDone++;
+        }
+
+        int key10 = research.Catalog.IndexOf("KEY-10");
+        if (key10 >= 0)
+        {
+            var parents = new HashSet<int>();
+            foreach (int prerequisite in research.Catalog.Projects[key10].Requires)
+            {
+                if ((uint)prerequisite >= (uint)research.Catalog.Projects.Count) continue;
+                ProjectDef project = research.Catalog.Projects[prerequisite];
+                foreach (int parent in project.Requires) parents.Add(parent);
+                foreach (int parent in project.RequiresAny) parents.Add(parent);
+            }
+            modern.ApexReadinessTotal = parents.Count;
+            foreach (int parent in parents)
+                if (research.IsDone(_viewer, parent)) modern.ApexReadinessDone++;
         }
     }
 }
