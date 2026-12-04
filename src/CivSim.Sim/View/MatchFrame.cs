@@ -164,6 +164,19 @@ public sealed class MatchFrame
     public short[] SettlementSpanPenalty = Array.Empty<short>();
     /// <summary>Own settlements only (zero elsewhere): the sickness now raging there. Low nibble: <see cref="CivSim.Sim.Economy.OutbreakClass"/> (0 none, 1 fever, 2 flux, 3 pox, 4 plague); bit 4 set in the second and last season of it.</summary>
     public byte[] SettlementOutbreak = Array.Empty<byte>();
+    /// <summary>Own settlements only (zero elsewhere), while a sickness rages: where it came from. 0 home-grown or unknown, 1 caught from another of the viewer's towns, 2 arrived with a trade delivery.</summary>
+    public byte[] SettlementOutbreakKind = Array.Empty<byte>();
+    /// <summary>Economy settlement index of the town a sickness came from (the source of <see cref="SettlementOutbreakKind"/> 1 or 2), or -1: none, or a trading partner's town the viewer cannot see now.</summary>
+    public int[] SettlementOutbreakFrom = Array.Empty<int>();
+
+    // ---- how sickness travelled: the jumps of the last three years (docs/MVP/32 §8.4; view only, forgotten on a load), newest last --------------------------------------------
+    public const int SpreadCap = 24;
+    /// <summary>Jumps of sickness the viewer knows, from one settlement to another (economy indexes), for 12 seasons after they began.</summary>
+    public int SpreadCount;
+    public int[] SpreadFrom = new int[SpreadCap], SpreadTo = new int[SpreadCap];
+    /// <summary>1 caught from a sister town, 2 arrived with a trade delivery; the <see cref="CivSim.Sim.Economy.OutbreakClass"/> that travelled; and the seasons since it jumped (0 this season).</summary>
+    public byte[] SpreadKind = new byte[SpreadCap], SpreadClass = new byte[SpreadCap];
+    public short[] SpreadAge = new short[SpreadCap];
     /// <summary><see cref="SettlementViewFlags"/>.</summary>
     public ushort[] SettlementFlags = Array.Empty<ushort>();
     /// <summary>
@@ -534,7 +547,7 @@ public sealed class MatchFrame
         {
             Ensure(ref SettlementIndex, n); Ensure(ref SettlementCiv, n); Ensure(ref SettlementTile, n); Ensure(ref SettlementPopulation, n);
             Ensure(ref SettlementScoutPolicy, n);
-            Ensure(ref SettlementFood, n); Ensure(ref SettlementWinterForecast, n); Ensure(ref SettlementCohesion, n); Ensure(ref SettlementOutbreak, n);
+            Ensure(ref SettlementFood, n); Ensure(ref SettlementWinterForecast, n); Ensure(ref SettlementCohesion, n); Ensure(ref SettlementOutbreak, n); Ensure(ref SettlementOutbreakKind, n); Ensure(ref SettlementOutbreakFrom, n);
             Ensure(ref SettlementOverreach, n); Ensure(ref SettlementSpanPenalty, n);
             Ensure(ref SettlementFlags, n); Ensure(ref SettlementBuildKind, n); Ensure(ref SettlementBuildPermille, n);
             Ensure(ref SettlementSmallStock, n); Ensure(ref SettlementCattle, n); Ensure(ref SettlementPigs, n);

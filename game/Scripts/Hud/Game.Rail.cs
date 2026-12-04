@@ -9,9 +9,9 @@ namespace CivSim.Game;
 public partial class Game
 {
     private PanelContainer? _rail, _legendCard;
-    private UiButton? _compassButton, _claimsButton, _foodButton, _methodsButton, _resourcesButton, _depositsButton, _tradeButton, _supplyButton, _cohesionButton, _forestButton, _beaconButton;
+    private UiButton? _compassButton, _claimsButton, _foodButton, _methodsButton, _resourcesButton, _depositsButton, _tradeButton, _supplyButton, _cohesionButton, _healthButton, _forestButton, _beaconButton;
     private Label? _layersLabel;
-    private Control? _legendClaims, _legendFood, _legendMethods, _legendResources, _legendDeposits, _legendTrade, _legendSupply, _legendCohesion, _legendForest, _legendBeacon;
+    private Control? _legendClaims, _legendFood, _legendMethods, _legendResources, _legendDeposits, _legendTrade, _legendSupply, _legendCohesion, _legendHealth, _legendForest, _legendBeacon;
     private Control? _railDivider, _markersDivider;
     private Label? _markersLabel;
 
@@ -36,6 +36,7 @@ public partial class Game
         _tradeButton = RailToggle("Trade", UiGlyph.LayerTrade, "Active compact routes; tin routes are highlighted.", () => SetMapOverlay(5));
         _supplyButton = RailToggle("Supply", UiGlyph.Link, "Goods moving between settlements: internal sharing, trade, gifts, and tribute. Arrows show direction; rings mark shortages.", () => SetMapOverlay(8));
         _cohesionButton = RailToggle("Cohesion", UiGlyph.LayerCohesion, "Settlement Cohesion bands.", () => SetMapOverlay(6));
+        _healthButton = RailToggle("Health", UiGlyph.LayerHealth, "Where sickness rages in your towns, why it began there, and the way it travelled in the last three years. The land greys so the lines stand out.", () => SetMapOverlay(9));
         _forestButton = RailToggle("Wood", UiGlyph.LayerForest, "Standing wood on the land you can see now: depleted (under 5 L), low (5–14 L), medium (15–24 L) and dense (25 L or more).", () => SetMapOverlay(7));
         _resourcesButton = RailToggle("Resources", UiGlyph.LayerResources, "Identified resources and geological clues (R). Shows on top of any layer.", () => SetResourcesVisible(!_resourcesVisible));
         column.AddChild(_claimsButton);
@@ -45,6 +46,7 @@ public partial class Game
         column.AddChild(_tradeButton);
         column.AddChild(_supplyButton);
         column.AddChild(_cohesionButton);
+        column.AddChild(_healthButton);
         column.AddChild(_forestButton);
         _markersDivider = UiKit.Divider();
         column.AddChild(_markersDivider);
@@ -89,9 +91,9 @@ public partial class Game
 
         VBoxContainer Block() { var v = UiKit.Column(UiTokens.Sp2); v.Visible = false; host.AddChild(v); return v; }
         VBoxContainer claims = Block(), food = Block(), methods = Block(), resources = Block();
-        VBoxContainer deposits = Block(), trade = Block(), supply = Block(), cohesion = Block(), forest = Block(), beacon = Block();
+        VBoxContainer deposits = Block(), trade = Block(), supply = Block(), cohesion = Block(), health = Block(), forest = Block(), beacon = Block();
         _legendClaims = claims; _legendFood = food; _legendMethods = methods; _legendResources = resources;
-        _legendDeposits = deposits; _legendTrade = trade; _legendSupply = supply; _legendCohesion = cohesion; _legendForest = forest; _legendBeacon = beacon;
+        _legendDeposits = deposits; _legendTrade = trade; _legendSupply = supply; _legendCohesion = cohesion; _legendHealth = health; _legendForest = forest; _legendBeacon = beacon;
 
         claims.AddChild(UiKit.Text("CLAIMS", "EyebrowTertiary"));
         claims.AddChild(GradientBar(new Color(0.5f, 0.5f, 0.45f, 0.25f), UiTokens.Accent));
@@ -151,6 +153,14 @@ public partial class Game
         AddSwatch(cohesion, new Color("#D4541F"), "Strained");
         AddSwatch(cohesion, new Color("#A6141A"), "Fraying");
         cohesion.AddChild(UiKit.Text("Hover a settlement for band, overreach, and span strain.", "CaptionTertiary", wrap: true, minWidth: 207));
+
+        health.AddChild(UiKit.Text("HEALTH", "EyebrowTertiary"));
+        AddSwatch(health, new Color("#c3d12a"), "Fever");
+        AddSwatch(health, new Color("#b0903c"), "Flux");
+        AddSwatch(health, new Color("#e0702c"), "Pox");
+        AddSwatch(health, new Color("#8a55c0"), "Plague");
+        health.AddChild(UiKit.Text("A line runs from the town that gave the sickness to the town that took it. Brighter is newer; it fades over three years.", "CaptionTertiary", wrap: true, minWidth: 207));
+        health.AddChild(UiKit.Text("Signs by a sick town: a crowd, it began there (crowding and foul water); an arrow, caught from another of your towns; a cart, it came with a trade delivery.", "CaptionTertiary", wrap: true, minWidth: 207));
 
         forest.AddChild(UiKit.Text("WOOD", "EyebrowTertiary"));
         AddSwatch(forest, new Color("#c98a3d"), "Depleted (<5 L)");
@@ -228,7 +238,7 @@ public partial class Game
         AnchorTo(_rail, 0, 0, 0, 0, m, top + (_devVisible ? 110 : 0), m + width, top + (_devVisible ? 110 : 0));
         _rail.CustomMinimumSize = new Vector2(width, 0);
         _rail.Size = new Vector2(width, 0);
-        foreach (UiButton? button in new[] { _claimsButton, _foodButton, _methodsButton, _resourcesButton, _depositsButton, _tradeButton, _supplyButton, _cohesionButton, _forestButton, _beaconButton })
+        foreach (UiButton? button in new[] { _claimsButton, _foodButton, _methodsButton, _resourcesButton, _depositsButton, _tradeButton, _supplyButton, _cohesionButton, _healthButton, _forestButton, _beaconButton })
         {
             if (button is null) continue;
             if (_compact)
@@ -243,7 +253,7 @@ public partial class Game
             {
                 button.GlyphTop = true;
                 button.Text = button == _claimsButton ? "Claims" : button == _foodButton ? "Food" : button == _methodsButton ? "Methods" : button == _resourcesButton ? "Resources"
-                    : button == _depositsButton ? "Deposits" : button == _tradeButton ? "Trade" : button == _supplyButton ? "Supply" : button == _cohesionButton ? "Cohesion" : button == _forestButton ? "Wood" : "Beacon";
+                    : button == _depositsButton ? "Deposits" : button == _tradeButton ? "Trade" : button == _supplyButton ? "Supply" : button == _cohesionButton ? "Cohesion" : button == _healthButton ? "Health" : button == _forestButton ? "Wood" : "Beacon";
                 button.ThemeTypeVariation = "RailButtonTall";
                 button.CustomMinimumSize = new Vector2(73, 54);
             }
@@ -291,8 +301,9 @@ public partial class Game
     private void SetMapOverlay(int mode)
     {
         _mapOverlay = _mapOverlay == mode ? 0 : mode;
-        _visualRenderer?.Call("set_overlay", _mapOverlay == 8 ? 0 : _mapOverlay);
+        _visualRenderer?.Call("set_overlay", _mapOverlay == 8 || _mapOverlay == 9 ? 0 : _mapOverlay);
         _visualRenderer?.Call("set_supply_network_visible", _mapOverlay == 8);
+        _visualRenderer?.Call("set_health_layer", _mapOverlay == 9);
         RefreshOverlayState();
     }
 
@@ -314,6 +325,7 @@ public partial class Game
         _tradeButton!.SetPressedNoSignal(_mapOverlay == 5);
         _supplyButton!.SetPressedNoSignal(_mapOverlay == 8);
         _cohesionButton!.SetPressedNoSignal(_mapOverlay == 6);
+        _healthButton!.SetPressedNoSignal(_mapOverlay == 9);
         _forestButton!.SetPressedNoSignal(_mapOverlay == 7);
         if (_legendCard is null) return;
         UiButton? anchor = _beaconMode ? _beaconButton : OverlayButton(_mapOverlay);
@@ -324,6 +336,7 @@ public partial class Game
         _legendTrade!.Visible = !_beaconMode && _mapOverlay == 5 && !_resourcesVisible;
         _legendSupply!.Visible = !_beaconMode && _mapOverlay == 8 && !_resourcesVisible;
         _legendCohesion!.Visible = !_beaconMode && _mapOverlay == 6 && !_resourcesVisible;
+        _legendHealth!.Visible = !_beaconMode && _mapOverlay == 9 && !_resourcesVisible;
         _legendForest!.Visible = !_beaconMode && _mapOverlay == 7 && !_resourcesVisible;
         _legendResources!.Visible = !_beaconMode && _resourcesVisible;
         _legendBeacon!.Visible = _beaconMode;
@@ -342,7 +355,7 @@ public partial class Game
 
     private UiButton? OverlayButton(int mode) => mode switch
     {
-        1 => _claimsButton, 2 => _foodButton, 3 => _methodsButton, 4 => _depositsButton, 5 => _tradeButton, 6 => _cohesionButton, 7 => _forestButton, 8 => _supplyButton,
+        1 => _claimsButton, 2 => _foodButton, 3 => _methodsButton, 4 => _depositsButton, 5 => _tradeButton, 6 => _cohesionButton, 7 => _forestButton, 8 => _supplyButton, 9 => _healthButton,
         _ => _resourcesVisible ? _resourcesButton : null,
     };
 
@@ -350,10 +363,11 @@ public partial class Game
     {
         string? overlay = ArgumentValue("--overlay=")?.ToLowerInvariant();
         if (overlay is null) return;
-        _mapOverlay = overlay switch { "claims" => 1, "food" => 2, "methods" => 3, "deposits" => 4, "trade" => 5, "cohesion" => 6, "forest" => 7, "supply" or "networks" => 8, _ => 0 };
+        _mapOverlay = overlay switch { "claims" => 1, "food" => 2, "methods" => 3, "deposits" => 4, "trade" => 5, "cohesion" => 6, "forest" => 7, "supply" or "networks" => 8, "health" => 9, _ => 0 };
         _resourcesVisible = overlay == "resources";
-        _visualRenderer?.Call("set_overlay", _mapOverlay == 8 ? 0 : _mapOverlay);
+        _visualRenderer?.Call("set_overlay", _mapOverlay == 8 || _mapOverlay == 9 ? 0 : _mapOverlay);
         _visualRenderer?.Call("set_supply_network_visible", _mapOverlay == 8);
+        _visualRenderer?.Call("set_health_layer", _mapOverlay == 9);
         RefreshOverlayState();
     }
 }

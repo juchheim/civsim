@@ -8,6 +8,9 @@
 ##   pilgrim_marker    a way-post: a cairn base, a tapered stone shaft with a gold scallop badge on its face and a wooden arm pointing along the route (+X),
 ##                     a lantern hook at the top; a cluster of pilgrims' staves leans against it
 ##   quarantine_gate   a barrier across the road: two posts, a long striped bar lowered across it, a yellow flag on a tall pole, a lantern and a small sign
+##   badge_crowd / badge_link / badge_cart   the "why it started" signs beside a town where sickness rages (docs/MVP/32 §8.4): a board on a post, readable from both sides, showing
+##                     three people close together (it began in the town: crowding and dirty water), an arrow from one disc to another (caught from one of your towns),
+##                     or a loaded cart (it came with a trade delivery)
 extends RefCounted
 
 const STONE := Color("#8f8a80")
@@ -26,6 +29,9 @@ const EMISSIVE := M7MeshBuilder.TAG_EMISSIVE
 static func build(kit) -> void:
 	kit.meshes["pilgrim_marker"] = _marker(kit)
 	kit.meshes["quarantine_gate"] = _gate(kit)
+	kit.meshes["badge_crowd"] = _badge(kit, 0)
+	kit.meshes["badge_link"] = _badge(kit, 1)
+	kit.meshes["badge_cart"] = _badge(kit, 2)
 
 static func _marker(kit) -> ArrayMesh:
 	var b: M7MeshBuilder = kit._b(1610)
@@ -93,4 +99,39 @@ static func _gate(kit) -> ArrayMesh:
 	b.box(Vector3(0.06, 0.056, 0.04), Vector3(0.03, 0.02, 0.003), Color("#efe6d0"))
 	b.box(Vector3(0.06, 0.056, 0.0425), Vector3(0.018, 0.003, 0.001), Color("#b8352c"))
 	b.box(Vector3(0.06, 0.056, 0.0425), Vector3(0.003, 0.012, 0.001), Color("#b8352c"))
+	return b.commit()
+
+# ------------------------------------------------------------------ the sickness badges
+
+## A small board on a post, the same on both faces (the icon is mirrored on the back so it reads from either side): 0 a crowd, 1 an arrow between two discs, 2 a cart.
+static func _badge(kit, icon: int) -> ArrayMesh:
+	var b: M7MeshBuilder = kit._b(1620 + icon)
+	b.tag = PLAIN
+	var ink := Color("#2b2119")
+	var board := Color("#e8dcc0")
+	var rim := Color("#7a2a24")
+	b.pole(Vector3(0.0, 0.0, 0.0), Vector3(0.0, 0.082, 0.0), 0.0035, WOOD, 6)
+	b.box(Vector3(0.0, 0.1, 0.0), Vector3(0.088, 0.07, 0.004), rim)
+	for side in [1.0, -1.0]:
+		var sd: float = side
+		var zf := sd * 0.0034
+		var zb := zf + sd * 0.0015
+		b.box(Vector3(0.0, 0.1, sd * 0.0027), Vector3(0.078, 0.06, 0.0016), board)
+		match icon:
+			0:
+				for k in [-1.0, 0.0, 1.0]:
+					var x: float = k * 0.022 * sd
+					b.pole(Vector3(x, 0.118, zf), Vector3(x, 0.118, zb), 0.0065, ink, 8)
+					b.box(Vector3(x, 0.098, zf + sd * 0.0007), Vector3(0.014, 0.022, 0.0015), ink)
+			1:
+				b.pole(Vector3(-0.026 * sd, 0.1, zf), Vector3(-0.026 * sd, 0.1, zb), 0.0085, ink, 8)
+				b.pole(Vector3(0.027 * sd, 0.1, zf), Vector3(0.027 * sd, 0.1, zb), 0.0105, rim, 8)
+				b.box(Vector3(-0.002 * sd, 0.1, zf + sd * 0.0007), Vector3(0.026, 0.005, 0.0015), ink)
+				b.tri(Vector3(0.008 * sd, 0.109, zb), Vector3(0.008 * sd, 0.091, zb), Vector3(0.0185 * sd, 0.1, zb), ink, Vector3(0.0, 0.1, sd * 0.5))
+			_:
+				b.box(Vector3(0.0, 0.103, zf + sd * 0.0007), Vector3(0.04, 0.016, 0.0015), ink)
+				b.box(Vector3(0.0, 0.113, zf + sd * 0.0007), Vector3(0.028, 0.008, 0.0015), rim)
+				b.pole(Vector3(-0.013 * sd, 0.089, zf), Vector3(-0.013 * sd, 0.089, zb), 0.0085, ink, 8)
+				b.pole(Vector3(0.013 * sd, 0.089, zf), Vector3(0.013 * sd, 0.089, zb), 0.0085, ink, 8)
+				b.pole(Vector3(-0.02 * sd, 0.104, zf + sd * 0.0007), Vector3(-0.037 * sd, 0.112, zf + sd * 0.0007), 0.0022, ink, 4)
 	return b.commit()

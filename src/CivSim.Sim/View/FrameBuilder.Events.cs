@@ -587,6 +587,10 @@ public sealed partial class FrameBuilder
                     ViewEvent outbreak = New(tick, ViewEventKind.OutbreakBegan, ChronicleKey.OutbreakBegan,
                         sick == OutbreakClass.Plague ? ViewEventTier.Critical : ViewEventTier.Milestone, _sCiv[s], -1);
                     outbreak.Settlement = s; outbreak.Tile = _sTile[s]; outbreak.A = (int)sick;
+                    // where it came from (0 home-grown or unknown, 1 caught from a sister town, 2 arrived by trade) and from which settlement (-1: none, or one the viewer cannot see)
+                    (byte originKind, int originFrom, _) = eco.OutbreakOrigin(s);
+                    outbreak.C = originKind;
+                    outbreak.B = originKind != 0 && originFrom >= 0 && originFrom < _settlementCount && (_sCiv[originFrom] == _viewer || Visible(_sTile[originFrom])) ? originFrom : -1;
                     Append(outbreak);
                 }
             }

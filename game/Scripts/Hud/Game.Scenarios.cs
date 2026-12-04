@@ -457,6 +457,32 @@ public partial class Game
                     Shot($"ind-town-train{k}");
                 }
                 break;
+            case "outbreak":
+                // the sickness cues (docs/MVP/32 §8.4), with --dev-outbreak (a chain of four sick towns and two old jumps): the ordinary map, then the Health layer, at the region and close up
+                {
+                    var ownTiles = new System.Collections.Generic.List<int>();
+                    Step(() =>
+                    {
+                        var f = _current!;
+                        for (int r = 0; r < f.SettlementCount; r++)
+                            if (f.SettlementCiv[r] == Math.Max(0, f.ViewerCiv) && (f.SettlementFlags[r] & (ushort)SettlementViewFlags.Remembered) == 0 && f.SettlementPopulation[r] > 0) ownTiles.Add(f.SettlementTile[r]);
+                        if (ownTiles.Count > 1)
+                        {
+                            int t0 = ownTiles[0], w0 = f.Width;
+                            ownTiles.Sort((x, y) => (((x % w0 - t0 % w0) * (x % w0 - t0 % w0)) + ((x / w0 - t0 / w0) * (x / w0 - t0 / w0))).CompareTo(((y % w0 - t0 % w0) * (y % w0 - t0 % w0)) + ((y / w0 - t0 / w0) * (y / w0 - t0 / w0))));
+                            _moveAnimating = false; FocusBetween(ownTiles[0], ownTiles[Math.Min(2, ownTiles.Count - 1)]);
+                        }
+                    }, 3.5f);
+                    Step(() => { if (ownTiles.Count > 1) FocusBetween(ownTiles[0], ownTiles[Math.Min(2, ownTiles.Count - 1)]); }, 3.5f);
+                    Shot("outbreak-a-map");
+                    Step(() => SetMapOverlay(9), 3.0f);
+                    Shot("outbreak-b-health");
+                    Step(() => { if (ownTiles.Count > 0) FocusTileNow(ownTiles[0], 4.5f); }, 3.0f);
+                    Shot("outbreak-c-health-close");
+                    Step(() => { SetMapOverlay(9); if (ownTiles.Count > 1) FocusTileNow(ownTiles[1], 4.5f); }, 3.0f);
+                    Shot("outbreak-d-map-close");
+                }
+                break;
             case "ind-natural":
                 // a natural Industry match (--chapter=industry --autoplay-start --start-minute=N, no dev flags): print what the realm has built, then photograph its three most industrial own towns (docs/MVP/46 §7b)
                 Step(() =>

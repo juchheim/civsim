@@ -11,7 +11,7 @@ public enum UiGlyph
     Age, LayerClaims, LayerFood, LayerMethods, LayerResources, Beacon, CompassRose, Spring, Summer, Autumn, Winter, Search, Dot, Star, StarOutline,
     EmblemSun, EmblemWave, EmblemLeaf, EmblemStar, EmblemMountain, EmblemFlame, EmblemMoon, EmblemAntler, Link,
     // UI pass 2 (docs/MVP/ui-ux-pass2.md §7): one distinct mark per map layer, and a seal for Decrees (it used to borrow People).
-    Seal, LayerForest, LayerDeposits, LayerTrade, LayerCohesion,
+    Seal, LayerForest, LayerDeposits, LayerTrade, LayerCohesion, LayerHealth,
     // Expand / collapse a panel to near full screen (research tree).
     Expand, Collapse,
     // Discovery (docs/MVP/39 §8.5): a gear beside a chimney, the Industrial Revolution's mark on the rival banner.
@@ -325,6 +325,14 @@ public static class UiDraw
                 ci.DrawCircle(P(0.5f, 0.24f), Q(0.12f), color);
                 ci.DrawCircle(P(0.24f, 0.72f), Q(0.12f), color);
                 ci.DrawCircle(P(0.76f, 0.72f), Q(0.12f), color);
+                break;
+            case UiGlyph.LayerHealth:
+                // a ring with a cross in it, and a dot spreading off to the side: sickness and where it goes
+                ci.DrawArc(P(0.44f, 0.5f), Q(0.3f), 0f, Mathf.Tau, 24, color, Math.Max(1.2f, line * 0.8f));
+                ci.DrawLine(P(0.44f, 0.34f), P(0.44f, 0.66f), color, Math.Max(1.6f, line));
+                ci.DrawLine(P(0.28f, 0.5f), P(0.6f, 0.5f), color, Math.Max(1.6f, line));
+                ci.DrawCircle(P(0.84f, 0.3f), Q(0.1f), color);
+                ci.DrawLine(P(0.7f, 0.4f), P(0.8f, 0.33f), color, Math.Max(1.2f, line * 0.7f));
                 break;
             default:
                 if (glyph >= UiGlyph.EmblemSun && glyph <= UiGlyph.EmblemAntler) DrawEmblemShape(ci, glyph, o, s, color, line);

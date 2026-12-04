@@ -1,6 +1,6 @@
 # Industry hand playtest: launch and checklist
 
-Status: 2026-12-02 (updated). For the owner to play; nothing here changes the game. Industry (E7) is **not** the default chapter yet (D1: the base game switches only after your playtest); the script below selects it. Everything is on `main` (3e54708 or later) and in the worktree `/Users/ejuchheim/Projects/CivSim/civsim-e7-art`.
+Status: 2026-12-02 (updated). For the owner to play; nothing here changes the game. Industry (E7) became the default chapter on 2026-12-03 (D1), so a plain launch plays it; the script below still names it explicitly. Everything is on `main` (3e54708 or later) and in the worktree `/Users/ejuchheim/Projects/CivSim/civsim-e7-art`.
 
 ## Launch
 
@@ -53,6 +53,9 @@ Tick each as you go; note anything surprising even if it is not on the list. The
 
 **G. The map art (new since the first kit)**
 Drawn now: the works of the age (Watt engine, puddling mill, Bessemer converter with a flickering flame, generator house, gasworks, pump house, polytechnic, museum, terrace blocks, the sewer outfall), railway lines with a train shuttling and a cut line with a flag, telegraph poles, gas lamps, brown-grey haze near industry, chimney smoke on every working works, steamships with funnel smoke, the ironclad, coaling and cable stations and coastal battery at a harbor, the Great Exhibition Hall in four stages, the idle factory with figures and placards outside during a strike, and the night look of the KEY-8 Moment. A rival's works smoke and glow when you see their town (their strikes, pollution and lines stay private). Still missing: the fished-out bank marker, a rival's rail, a coal-camp train, and the Chronicle as newsprint. Tell me what reads wrong, looks like a ghost (item 17), or is too faint or too loud (the haze is the likeliest).
+
+**G2. Sickness cues (new, from your playtest)**
+A sick town now shows a stain in the colour of its sickness, a small sign for why it began (a crowd, an arrow, a cart), and a line from the town that gave it to the town that took it; the **Health** button in the Layers rail greys the land and keeps the whole three-year trail. The toast names the source and has a "Show both" button. Tell me whether you can now say, for one outbreak, where it came from and where it could go. `--dev-outbreak` (Debug) fakes a chain if none turns up.
 
 **H. Feel and speed**
 16. Frame rate at normal and regional zoom in a late-game city; hitching when a season turns (the sim runs about 2.8 ms a tick alone; the editor build now optimizes the sim, which took the season-end step from 1.2-2.5 s to about 0.3-0.5 s, see `balance/m14-wp14-playtest-fixes.md`).

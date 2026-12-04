@@ -1,6 +1,6 @@
 # 46 — Industry (E7): the art pass
 
-Status (2026-12-02): **slices 1 to 3 are on `main` (f1cd105, 5007038, 86ac2b1); the polish slice (§7a: rival chimneys, stronger haze, converter flame flicker, steamship funnel smoke, draw cost) is built, uncommitted** on `codex/e7-art` (worktree `civsim-e7-art`). The follow-up slice (§7b: sewer outfall, the sea works at a real coast, a natural-match check) is built and uncommitted too.
+Status (2026-12-03): **all of it is built and on `main`** (slices 1 to 3: f1cd105, 5007038, 86ac2b1; polish slice §7a: 3e54708; sewer outfall, real-coast and natural-match checks §7b: 46bc9f6; the sickness cues the owner's playtest asked for are in [32 §8.4a](32-e5-art-pass.md): 609bd19). The owner's hand playtest passed apart from the sickness haze, and Industry is now the base game. Still open: a converter, generator house, outfall, Hall and steamship have not been seen in a natural match (the AI had not built them by minute 158); a rival's rail, a coal-camp train, the fished-out bank marker and the Chronicle as newsprint are not drawn.
 
 Sources: [41](41-industry-age.md) §9 (what the player sees, the P0 and P1 silhouette lists), [39](39-discovery-art-pass.md) (the E6 pass this one copies: kit conventions, placement, work states, the `DiscoveryFrame` plumbing), `IndustryFrame` (`src/CivSim.Sim/View/IndustryFrame.cs`), and the kit in `game/Renderer/LowPoly3D/Scripts/art_*.gd`.
 

@@ -936,6 +936,13 @@ func set_overlay(mode: int) -> void:
 		mats.terrain.set_shader_parameter("overlay_mode", overlay_mode)
 		mats.terrain.set_shader_parameter("claim_overlay_strength", 1.35 if overlay_mode == 1 else 0.0)
 
+## The Health layer (docs/MVP/32 §8.4): the land greys so the stain, the signs and the whole three-year trail of where sickness travelled stand out.
+func set_health_layer(on: bool) -> void:
+	if mats.has("terrain"):
+		mats.terrain.set_shader_parameter("health_dim", 1.0 if on else 0.0)
+	if fief_overlay != null:
+		fief_overlay.set_health_view(on)
+
 func set_supply_network_visible(enabled: bool) -> void:
 	if builder != null:
 		builder.set_supply_network_visible(enabled)

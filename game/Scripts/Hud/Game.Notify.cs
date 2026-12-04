@@ -1262,8 +1262,25 @@ public partial class Game
                     (string name, string note) = OutbreakAdvice(item.A);
                     string town = SettlementLabel(item.Settlement);
                     bool plague = item.A == (int)OutbreakClass.Plague;
-                    AddChronicle(item, $"{name} broke out in {town}.", ChronicleClass.Danger, true);
-                    ShowAlert($"{name} in {town}", plague ? ToastKind.Critical : ToastKind.Warning, note, item.Tile, key: $"outbreak-{item.Settlement}");
+                    // where it came from (item.C: 0 home-grown or unknown, 1 caught from another of the viewer's towns, 2 arrived with a trade delivery; item.B: that town, or -1)
+                    string source = item.B >= 0 ? SettlementLabel(item.B) : "";
+                    string cause = item.C switch
+                    {
+                        1 => source.Length > 0 ? $"Caught from {source}." : "Caught from another of your towns.",
+                        2 => source.Length > 0 ? $"Came with a trade delivery from {source}." : "Came with a trade delivery.",
+                        _ => "Began in the town itself: crowding and foul water breed it.",
+                    };
+                    AddChronicle(item, item.C switch
+                    {
+                        1 => source.Length > 0 ? $"{name} broke out in {town}, caught from {source}." : $"{name} broke out in {town}, caught from another of your towns.",
+                        2 => source.Length > 0 ? $"{name} broke out in {town}, brought by a trade delivery from {source}." : $"{name} broke out in {town}, brought by a trade delivery.",
+                        _ => $"{name} broke out in {town}.",
+                    }, ChronicleClass.Danger, true);
+                    // a source on the map gets a button that shows both towns and the line between them
+                    int sourceTile = item.B >= 0 && _current is not null && _current.IndexOfSettlement(item.B) is >= 0 and int sourceRow ? _current.SettlementTile[sourceRow] : -1;
+                    int sickTile = item.Tile;
+                    ShowAlert($"{name} in {town}", plague ? ToastKind.Critical : ToastKind.Warning, $"{cause} {note}", item.Tile,
+                        sourceTile >= 0 ? "Show both" : "", sourceTile >= 0 ? () => FocusBetween(sickTile, sourceTile) : null, key: $"outbreak-{item.Settlement}");
                     _chronicleUnseenCritical |= plague && !_chronicleOpen;
                     break;
                 }
