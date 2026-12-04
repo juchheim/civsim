@@ -280,7 +280,7 @@ These are cost and behavior levers that go through existing terms (the diffusion
 |---|---|---|
 | M-T1 | Own KEY-8 → KEY-9 about **32 minutes**; unfinished seats reported, never imputed | 80+ matches, held out |
 | M-T2 | **Oil reach:** share of starts that see, drill and move oil within 24 seasons of KEY-8; no Apex soft-lock (oil, bauxite) | `e8-audit` over seeds 1 to 10,000 |
-| M-T3 | **Grid:** units conserve across stations, lines and towns; loss as stated | `--modern-power-ledger` |
+| M-T3 | **Grid:** units conserve across stations, lines and towns; loss as stated | `civsim-harness modern-power-ledger` reports source demand, delivered load, line loss, source outputs and conservation residual by civilization and year |
 | M-T4 | **Transition:** births fall and lifespans rise by the era row and hazards only; no scripted spike | Cohort trace |
 | M-T5 | **Climate stress:** shared, bounded, from emissions only; event frequency follows the stated curve; deaths from it within the 09 §10.5 bound | Per-cause attribution |
 | M-T6 | **Soft claim:** never flips a tile alone | Seeded cases |

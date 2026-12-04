@@ -26,8 +26,14 @@ internal static class ModernMatchCommand
 
     private const string Header = "seed,civ,tick,season,era,key8,key9,e8ProjectsDone,insightPerYear,settlements,population," +
         "researcherHeads,labs,computingCenters,computingCenterStaffed,gridCoverage,crudeLitres,fuelLitres,e8Granted";
+    private const string LedgerHeader = "seed,civ,tick,season,loadDemand,sourceDemand,availableCapacity,hydroOutput,reactorOutput,fossilOutput," +
+        "deliveredPower,lineLoss,fuelUsed,conservationError,coverage,connectedSettlements,connectedLines,cutLines";
 
-    public static int Run(string[] args)
+    public static int Run(string[] args) => Run(args, ledgerOnly: false);
+
+    public static int RunLedger(string[] args) => Run(args, ledgerOnly: true);
+
+    private static int Run(string[] args, bool ledgerOnly)
     {
         string? packPath = null, csvPath = null;
         ulong firstSeed = 20261204;
@@ -52,15 +58,15 @@ internal static class ModernMatchCommand
         _ = checked(firstSeed + (ulong)(seeds - 1));
 
         ContentPack pack = ContentPack.Load(File.ReadAllBytes(packPath));
-        var report = new StringBuilder(Header).Append('\n');
+        var report = new StringBuilder(ledgerOnly ? LedgerHeader : Header).Append('\n');
         for (int i = 0; i < seeds; i++)
-            Play(firstSeed + (ulong)i, pack, minutes, grantE8, report);
+            Play(firstSeed + (ulong)i, pack, minutes, grantE8, ledgerOnly, report);
         if (csvPath is null) Console.Write(report);
         else File.WriteAllText(csvPath, report.ToString());
         return 0;
     }
 
-    private static void Play(ulong seed, ContentPack pack, int minutes, bool grantE8, StringBuilder report)
+    private static void Play(ulong seed, ContentPack pack, int minutes, bool grantE8, bool ledgerOnly, StringBuilder report)
     {
         GeneratedWorld world = WorldGenerator.Generate(seed);
         var controls = new[]
@@ -97,20 +103,43 @@ internal static class ModernMatchCommand
             long step = Math.Min(TicksPerSeason, horizon - runner.Tick);
             runner.Advance(step);
             if (runner.Tick % (TicksPerSeason * 4) == 0 || runner.Tick == horizon)
-                Capture(seed, runner.Tick, match, key8, key9, granted, report);
+                Capture(seed, runner.Tick, match, key8, key9, granted, ledgerOnly, report);
 
             MatchEnd end = match.EndOfMatch(humanSeat: 0);
             if (end.IsOver(runner.Tick)) break;
         }
     }
 
-    private static void Capture(ulong seed, long tick, MatchModel match, int key8, int key9, bool[] granted, StringBuilder report)
+    private static void Capture(ulong seed, long tick, MatchModel match, int key8, int key9, bool[] granted, bool ledgerOnly, StringBuilder report)
     {
         LivingEconomyModel economy = match.Economy;
         ResearchSystem research = match.Research;
         int season = checked((int)(tick / TicksPerSeason));
         for (int civ = 0; civ < research.CivCount; civ++)
         {
+            if (ledgerOnly)
+            {
+                ModernPowerLedgerSnapshot ledger = economy.ModernPowerLedgerFor(civ);
+                report.Append(seed.ToString(CultureInfo.InvariantCulture)).Append(',')
+                    .Append(civ.ToString(CultureInfo.InvariantCulture)).Append(',')
+                    .Append(tick.ToString(CultureInfo.InvariantCulture)).Append(',')
+                    .Append(season.ToString(CultureInfo.InvariantCulture)).Append(',')
+                    .Append(Display(ledger.LoadDemand)).Append(',')
+                    .Append(Display(ledger.SourceDemand)).Append(',')
+                    .Append(Display(ledger.AvailableCapacity)).Append(',')
+                    .Append(Display(ledger.HydroOutput)).Append(',')
+                    .Append(Display(ledger.ReactorOutput)).Append(',')
+                    .Append(Display(ledger.FossilOutput)).Append(',')
+                    .Append(Display(ledger.DeliveredPower)).Append(',')
+                    .Append(Display(ledger.LineLoss)).Append(',')
+                    .Append(Display(ledger.FuelUsed)).Append(',')
+                    .Append(Display(ledger.ConservationError)).Append(',')
+                    .Append(ledger.Coverage.ToDoubleForDisplay().ToString("F4", CultureInfo.InvariantCulture)).Append(',')
+                    .Append(ledger.ConnectedSettlements.ToString(CultureInfo.InvariantCulture)).Append(',')
+                    .Append(ledger.ConnectedLines.ToString(CultureInfo.InvariantCulture)).Append(',')
+                    .Append(ledger.CutLines.ToString(CultureInfo.InvariantCulture)).Append('\n');
+                continue;
+            }
             int settlements = 0, population = 0, labs = 0, computingCenters = 0;
             Fix64 weightedGrid = Fix64.Zero, crude = Fix64.Zero, fuel = Fix64.Zero;
             for (int i = 0; i < economy.SettlementCount; i++)
@@ -148,6 +177,8 @@ internal static class ModernMatchCommand
                 .Append(granted[civ] ? "true" : "false").Append('\n');
         }
     }
+
+    private static string Display(Fix64 value) => value.ToDoubleForDisplay().ToString("F2", CultureInfo.InvariantCulture);
 
     private static string Next(string[] args, ref int i)
     {

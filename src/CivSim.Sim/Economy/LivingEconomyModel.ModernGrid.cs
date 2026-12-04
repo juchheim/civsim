@@ -8,6 +8,23 @@ using CivSim.Sim.World;
 
 namespace CivSim.Sim.Economy;
 
+/// <summary>Read-only per-civilization power allocation facts for the Modern ledger report.</summary>
+internal readonly record struct ModernPowerLedgerSnapshot(
+    Fix64 LoadDemand,
+    Fix64 SourceDemand,
+    Fix64 AvailableCapacity,
+    Fix64 HydroOutput,
+    Fix64 ReactorOutput,
+    Fix64 FossilOutput,
+    Fix64 DeliveredPower,
+    Fix64 LineLoss,
+    Fix64 FuelUsed,
+    Fix64 ConservationError,
+    Fix64 Coverage,
+    int ConnectedSettlements,
+    int ConnectedLines,
+    int CutLines);
+
 /// <summary>
 /// The first Modern grid slice (docs/MVP/42 §5.1; WP-E8-5). Staffed coal/oil stations and hydro dams feed connected towns through one shared capacity pool.
 /// Capacity, fuel and line losses are conserved; short supply is rationed proportionally across connected population. The station input reuses the Industry
@@ -31,6 +48,7 @@ public sealed partial class LivingEconomyModel
     private static readonly Fix64 ModernEmissionControlOutput = Fix64.FromRatio(9, 10);
     private static readonly Fix64 ModernDamFloodReduction = Fix64.Half;
     private bool[]? _modernDamRiverComponents;
+    private ModernPowerLedgerSnapshot[] _modernPowerLedger = Array.Empty<ModernPowerLedgerSnapshot>();
     internal Func<int, Fix64>? ModernSoftClaimCharterRangeFactor { get; set; }
 
     private int PowerStationCount(SettlementState s) => ModernChain ? IronWorksCount(s, IronStructure.PowerStation) : 0;
@@ -307,6 +325,9 @@ public sealed partial class LivingEconomyModel
         return (s.ModernGridCoverage, s.ModernGridFuelUsed);
     }
 
+    internal ModernPowerLedgerSnapshot ModernPowerLedgerFor(int civ)
+        => (uint)civ < (uint)_modernPowerLedger.Length ? _modernPowerLedger[civ] : default;
+
     /// <summary>
     /// Called once at season end, after production and staffing. It prepares power for the coming season and burns coal, then refined fuel, from the capital's stocks.
     /// A new station is staffed this season and starts contributing to the next; loading the saved coverage makes mid-season replays deterministic.
@@ -314,6 +335,8 @@ public sealed partial class LivingEconomyModel
     private void PrepareModernGrid()
     {
         if (!ModernChain) return;
+        if (_modernPowerLedger.Length != CivilizationCount) _modernPowerLedger = new ModernPowerLedgerSnapshot[CivilizationCount];
+        Array.Clear(_modernPowerLedger, 0, _modernPowerLedger.Length);
         foreach (SettlementState s in _settlements)
         {
             s.ModernGridCoverage = Fix64.Zero;
@@ -335,9 +358,13 @@ public sealed partial class LivingEconomyModel
             var connected = new List<(SettlementState Settlement, Fix64 Demand)>(_settlements.Count);
             Fix64 lineEfficiency = Fix64.One - (Done(civ, "CER-13") ? ModernGridInsulatedLoss : ModernGridLineLoss);
             Fix64 demandAtCapital = Fix64.Zero;
+            Fix64 demandAtLoads = Fix64.Zero;
+            int connectedLines = 0, cutLines = 0;
             foreach (SettlementState destination in _settlements)
             {
-                if (destination.Civilization != civ || !ModernGridConnected(destination)) continue;
+                if (destination.Civilization != civ) continue;
+                if (destination.Id != capital && GridLineCount(destination) > 0 && GridLineCut(destination)) cutLines++;
+                if (!ModernGridConnected(destination)) continue;
                 int operators = OperatorsHeld(destination);
                 int localStations = Math.Min(PowerStationCount(destination), operators);
                 int localDams = StaffedHydroDamCount(destination);
@@ -349,6 +376,8 @@ public sealed partial class LivingEconomyModel
                 Fix64 sourceDemand = destination.Id == capital ? localDemand : localDemand / lineEfficiency;
                 if (sourceDemand <= Fix64.Zero) continue;
                 demandAtCapital += sourceDemand;
+                demandAtLoads += localDemand;
+                if (destination.Id != capital) connectedLines += GridLineCount(destination);
                 connected.Add((destination, localDemand));
             }
 
@@ -360,7 +389,14 @@ public sealed partial class LivingEconomyModel
             Fix64 refinedFuelCapacity = refinedFuelAvailable * outputPerFuel;
             Fix64 fossilCapacity = coalCapacity + refinedFuelCapacity;
             Fix64 capacity = hydroCapacity + reactorCapacity + fossilCapacity;
-            if (demandAtCapital <= Fix64.Zero || capacity <= Fix64.Zero) continue;
+            if (demandAtCapital <= Fix64.Zero || capacity <= Fix64.Zero)
+            {
+                _modernPowerLedger[civ] = new ModernPowerLedgerSnapshot(
+                    demandAtLoads, demandAtCapital, capacity, Fix64.Zero, Fix64.Zero, Fix64.Zero,
+                    Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero,
+                    connected.Count, connectedLines, cutLines);
+                continue;
+            }
 
             Fix64 coverage = Fix64.Min(Fix64.One, capacity / demandAtCapital);
             Fix64 sourceUse = coverage * demandAtCapital;
@@ -371,10 +407,17 @@ public sealed partial class LivingEconomyModel
             Fix64 refinedFuelUsedOutput = Fix64.Min(refinedFuelCapacity, Fix64.Max(Fix64.Zero, fossilUsed - coalUsedOutput));
             Fix64 coalUsed = outputPerFuel <= Fix64.Zero ? Fix64.Zero : Fix64.Min(coalFuelAvailable, coalUsedOutput / outputPerFuel);
             Fix64 refinedFuelUsed = outputPerFuel <= Fix64.Zero ? Fix64.Zero : Fix64.Min(refinedFuelAvailable, refinedFuelUsedOutput / outputPerFuel);
+            Fix64 lineLoss = coverage * Fix64.Max(Fix64.Zero, demandAtCapital - demandAtLoads);
+            Fix64 delivered = coverage * demandAtLoads;
+            Fix64 powerGenerated = hydroUsed + reactorUsed + fossilUsed;
             if (coalUsed > Fix64.Zero) AddStock(source, coalSlot, -coalUsed);
             if (refinedFuelUsed > Fix64.Zero) AddStock(source, fuelSlot, -refinedFuelUsed);
             source.ModernGridFuelUsed = coalUsed + refinedFuelUsed;
             foreach ((SettlementState destination, _) in connected) destination.ModernGridCoverage = coverage;
+            _modernPowerLedger[civ] = new ModernPowerLedgerSnapshot(
+                demandAtLoads, demandAtCapital, capacity, hydroUsed, reactorUsed, fossilUsed,
+                delivered, lineLoss, coalUsed + refinedFuelUsed,
+                powerGenerated - delivered - lineLoss, coverage, connected.Count, connectedLines, cutLines);
         }
     }
 
