@@ -82,12 +82,14 @@ public sealed partial class PoliticsSystem
         }
     }
 
-    /// <summary>A war Cohesion change for a civilization's own town: a loss is halved where DIP-11 is learned (a gain is untouched).</summary>
+    /// <summary>A war Cohesion change for a civilization's own town: DIP-11 halves losses, then Concord doubles its remaining military Cohesion cost.</summary>
     private Fix64 WarCohesion(int civ, Fix64 delta)
     {
         if (delta >= Fix64.Zero || !_economy.IndustryChain) return delta;
         delta *= _economy.CivModifier(civ, "war_cohesion_cost"); // WAR-14: casualties are high, a war costs half again as much (typed x1.5)
-        return HasDip11(civ) ? delta / 2 : delta;
+        if (HasDip11(civ)) delta /= 2;
+        if (_economy.ModernChain && CharterOf(civ) == WorldCharter.Concord) delta *= 2;
+        return delta;
     }
 
     /// <summary>Casualties after the law of war: a civilian of a DIP-11 civilization who would have died is, on a seeded coin, wounded instead (soldiers fall as before).</summary>
