@@ -191,7 +191,8 @@ public sealed partial class LivingEconomyModel
     {
         if (!ModernChain) return false;
         foreach (SettlementState s in _settlements)
-            if (s.Civilization == civ && IronWorksCount(s, IronStructure.ComputingCenter) > 0 && ResearcherHeadsAt(s.Id) > 0) return true;
+            if (s.Civilization == civ && IronWorksCount(s, IronStructure.ComputingCenter) > 0 &&
+                ResearcherHeadsAt(s.Id) > ResearchLaboratoryCount(s)) return true;
         return false;
     }
 
