@@ -551,6 +551,7 @@ public sealed partial class LivingEconomyModel
         DepositKind.Salt => Done(civ, "MIN-06"),
         DepositKind.Saltpeter or DepositKind.Sulfur => FiefChain && Done(civ, "CHM-07"),
         DepositKind.Coal => DiscoveryChain && Done(civ, "MIN-09"),
+        DepositKind.Bauxite => ModernChain && Done(civ, "MET-16"),
         _ => false,
     };
 
@@ -576,7 +577,8 @@ public sealed partial class LivingEconomyModel
     private bool DepositWorkable(int civ, int tile)
     {
         WorldDeposit d = _world.Deposit(tile);
-        if (_ore[tile] <= Fix64.Zero || (OreGood(d.Kind) is null && (!FiefChain || FiefOreGood(d.Kind) is null) && (!DiscoveryChain || DiscoveryOreGood(d.Kind) is null)) || !OreUnlocked(civ, d.Kind)) return false;
+        bool modernBauxite = ModernChain && d.Kind == DepositKind.Bauxite;
+        if (_ore[tile] <= Fix64.Zero || (OreGood(d.Kind) is null && (!FiefChain || FiefOreGood(d.Kind) is null) && (!DiscoveryChain || DiscoveryOreGood(d.Kind) is null) && !modernBauxite) || !OreUnlocked(civ, d.Kind)) return false;
         return d.Depth < 2 || Done(civ, "MIN-04");
     }
 
@@ -1021,6 +1023,7 @@ public sealed partial class LivingEconomyModel
         if (!r.Enabled || !AnyDone(s.Civilization, r.Def.UnlockedBy)) return false;
         // Where iron can be coke-smelted the bloomery gives way to it (docs/MVP/38 §5.1); everywhere else the Fief bloomery and furnace run as before.
         if (DiscoveryChain && r.Def.Id == "bloomery" && CokeSmeltingActive(s)) return false;
+        if (ModernChain && (r.Def.Id is "grow_silicon" or "smelt_aluminium") && s.ModernGridCoverage <= Fix64.Zero) return false;
         if (r.Def.Structures.Length == 0) return true;
         MetalState? m = s.Metal;
         foreach (string id in r.Def.Structures)
@@ -1036,6 +1039,7 @@ public sealed partial class LivingEconomyModel
             if (id == "arsenal" && HasArsenal(s)) return true; // the powder mill is retired (docs/MVP/37): a legacy one no longer runs recipes
             if (id == "monastery" && MonasteryStaffed(s)) return true;
             if (id == "print_shop" && FiefChain && IronWorksCount(s, IronStructure.PrintShop) > 0 && RoleHeads(s.Id).Scribes > 0) return true;
+            if (id == "factory" && FactoryCoverage(s) > Fix64.Zero) return true;
         }
         return false;
     }
@@ -1049,6 +1053,7 @@ public sealed partial class LivingEconomyModel
         if (FiefChain)
             q *= FiefMilitaryIntermediateYield(r.Def.Id);
         if (DiscoveryChain) q *= AlkaliOutputFactor(s, r);
+        if (ModernChain && (r.Def.Id is "grow_silicon" or "smelt_aluminium")) q *= s.ModernGridCoverage;
         return FurnaceActive(s, r) ? q * FurnaceOutputFactor(s) : q;
     }
 
@@ -1113,6 +1118,8 @@ public sealed partial class LivingEconomyModel
                 labor *= millFactor;
         }
         if (DiscoveryChain) labor *= FactoryLaborFactor(s);
+        if (ModernChain && r.Def.Id == "assemble_consumer_goods" && Done(s.Civilization, "CHM-13"))
+            labor *= Fix64.FromRatio(6, 10); // Petrochemical feedstock makes household goods 40% cheaper to assemble.
         return FiefRecipeLabor(s, r, labor);
     }
 
@@ -1152,6 +1159,7 @@ public sealed partial class LivingEconomyModel
         if (DiscoveryChain) EngineCoalWants(s, plan);
         if (IndustryChain) IndustryWants(s, plan);
         if (ModernChain) ModernOilWants(s, plan);
+        if (ModernChain) ModernGoodsWants(s, plan);
         var primaryTerminalUnscaled = (Fix64[])plan.Terminal.Clone();
         SecondaryWants(s, m, plan, pop);
         // Exports are secondary to equipping the supplier's own people. They still use residual chain capacity and are
@@ -1745,6 +1753,7 @@ public sealed partial class LivingEconomyModel
         if ((m.Access & (SourceTin | AccessTin)) != 0) potential[MetalSlot(MetalGood.TinOre)] = Plenty;
         if (IronChain && (m.Access & (SourceIron | AccessIron)) != 0) potential[MetalSlot(MetalGood.IronOre)] = Plenty; // own or shared hub supply
         if (ModernOilCanBeProduced(s)) potential[ModernSlot(ModernGood.Crude)] = Plenty;
+        if (ModernBauxiteDepositInReach(s)) potential[ModernSlot(ModernGood.Bauxite)] = Plenty;
         if (blockedOres is not null)
             for (int slot = 0; slot < PlanSlots; slot++)
                 if (blockedOres[slot]) potential[slot] = Stock(s, slot);
@@ -1866,6 +1875,15 @@ public sealed partial class LivingEconomyModel
             if (tile < 0 || rate <= Fix64.Zero) continue;
             labor += Fix64.Min(net, _ore[tile]) / (rate * UnskilledMiner);
         }
+        if (ModernChain)
+        {
+            Fix64 net = plan.Want[ModernSlot(ModernGood.Bauxite)] - ModernStock(s, ModernGood.Bauxite);
+            if (net > Fix64.Zero)
+            {
+                int tile = BestModernBauxiteDeposit(s, out Fix64 rate);
+                if (tile >= 0 && rate > Fix64.Zero) labor += Fix64.Min(net, _ore[tile]) / (rate * UnskilledMiner);
+            }
+        }
         if (FiefChain)
             foreach (FiefGood ore in new[] { FiefGood.Saltpeter, FiefGood.Sulfur })
             {
@@ -1932,6 +1950,7 @@ public sealed partial class LivingEconomyModel
         {
             _ore[tile] -= dug;
             MarkModernOpenPitScar(s.Civilization, tile);
+            EmitModernMinePollution(s, tile, dug);
             AddStock(s, FiefSlot(good), dug);
         }
         return dug;
@@ -2335,6 +2354,19 @@ public sealed partial class LivingEconomyModel
                 Fix64 dug = DigFiefOre(s, tile, ore, rate, productive, net);
                 productive = Fix64.Max(Fix64.Zero, productive - dug / rate);
             }
+        if (ModernChain)
+        {
+            Fix64 net = plan.Want[ModernSlot(ModernGood.Bauxite)] - ModernStock(s, ModernGood.Bauxite);
+            for (int pass = 0; pass < 4 && net > Epsilon && productive > Epsilon; pass++)
+            {
+                int tile = BestModernBauxiteDeposit(s, out Fix64 rate);
+                if (tile < 0 || rate <= Fix64.Zero) break;
+                Fix64 dug = DigModernBauxite(s, tile, rate, productive, net);
+                if (dug <= Epsilon) break;
+                productive = Fix64.Max(Fix64.Zero, productive - dug / rate);
+                net -= dug;
+            }
+        }
         if (plan.MineAssigned > Fix64.Zero && plan.MineProductive > Fix64.Zero)
             spare += plan.MineAssigned * productive / (plan.MineProductive * specialist);
 
@@ -2941,6 +2973,7 @@ public sealed partial class LivingEconomyModel
         Fix64 oreBeforeMining = _ore[tile];
         _ore[tile] -= litres;
         MarkModernOpenPitScar(s.Civilization, tile);
+        EmitModernMinePollution(s, tile, litres);
         if (good == MetalGood.IronOre && oreBeforeMining > Fix64.Zero && _ore[tile] <= Fix64.Zero)
             InvalidateIronOreSupplierAssignments();
         m.Goods[(int)good] += litres;
@@ -3492,9 +3525,26 @@ public sealed partial class LivingEconomyModel
         // Iron chapter only: a town whose own range is felled out cuts the rest from the forest within the wider reach (docs/MVP/balance/m12-wp7-build-wood.md).
         if (IronChain && IronChopReachEnabled && taken < amount) taken += HarvestReachWood(s, amount - taken);
         if (taken <= Fix64.Zero) return Fix64.Zero;
+        if (ModernChain && Done(s.Civilization, "WOD-13") && forest)
+            ModernChainsawClearForest(s, taken / 2); // x2 saleable chop plus one extra baseline's worth cleared from the stand (x3 total).
         s.Stores[(int)Good.Wood] += taken;
         RecordLocalWoodInflow(s, taken, chop: true);
         return taken;
+    }
+
+    private void ModernChainsawClearForest(SettlementState s, Fix64 extraClear)
+    {
+        foreach (int tile in RangeTiles(s.SiteTile))
+        {
+            if (extraClear <= Fix64.Zero) break;
+            if (!IsForestTile(tile) || IsRivalTile(s.Civilization, tile)) continue;
+            Fix64 available = StandingWoodAvailableToIron(tile);
+            Fix64 take = Fix64.Min(extraClear, available);
+            if (take <= Fix64.Zero) continue;
+            RecordB13StandingWoodRemoval(tile, take, "modern_clear", _woodStock[tile]);
+            _woodStock[tile] -= take;
+            extraClear -= take;
+        }
     }
 
     private void ChopWithKits(SettlementState s, Fix64[,] actionWork, Fix64 chopWork, Fix64 limit)
@@ -3520,7 +3570,7 @@ public sealed partial class LivingEconomyModel
             FigureState f = _figures[i];
             Fix64 work = actionWork[i, column];
             if (work <= Fix64.Zero) continue;
-            Fix64 rate = KitChopRung(f) >= 0 ? KitChopRate(f) * woodYield : e2Rate;
+            Fix64 rate = KitChopRung(f) >= 0 ? KitChopRate(f) * woodYield * ModernChainsawChopMultiplier(civ) : e2Rate;
             wood += work * SkillMultiplier(f, SkillFamily.Chop) * rate;
         }
         AddMetalStat(civ, StatChopWood, HarvestWoodSpread(s, Fix64.Min(wood, limit)));

@@ -114,7 +114,21 @@ public sealed partial class PoliticsSystem
     private int Travel(int civ, int from, int to)
     {
         int walk = WalkFrom(from)[to];
-        if (walk != int.MaxValue && _economy.IndustryChain) return RailMarch(civ, from, to, walk); // TRN-12: along a running line armies and parties march x5
+        if (walk != int.MaxValue && _economy.IndustryChain)
+        {
+            int travel = RailMarch(civ, from, to, walk); // TRN-12: along a running line armies and parties march x5
+            if (_economy.ModernChain)
+            {
+                travel = Math.Min(travel, _economy.ModernHighwayMarch(civ, from, to, walk));
+                travel = Math.Min(travel, _economy.ModernAirTravelTiles(civ, from, to));
+            }
+            return travel;
+        }
+        if (_economy.ModernChain)
+        {
+            int air = _economy.ModernAirTravelTiles(civ, from, to);
+            if (air != int.MaxValue) return air;
+        }
         if (walk != int.MaxValue || !CanSail(civ)) return walk;
         int cost = SailFrom(civ, from)[to];
         if (cost == int.MaxValue) return int.MaxValue;

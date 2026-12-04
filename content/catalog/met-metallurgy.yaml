@@ -239,6 +239,8 @@ projects:
     status: draft
     requires: [MET-15, NRG-09, INQ-11]
     effects:
+      - {kind: good, id: G-ALUMINIUM}
+      - {kind: good, id: G-BAUXITE}
       - {kind: rule, text: "Good: Aluminium (needs Bauxite). Light alloys for aviation and transmission lines."}
   - id: MET-17
     name: "Alloy Steels & Superalloys"
@@ -247,6 +249,7 @@ projects:
     status: draft
     requires: [MET-16, INQ-15]
     effects:
+      - {kind: good, id: G-ALLOY}
       - {kind: rule, text: "Stainless steel and superalloys: machine durability ×2; jet engines; turbine blades."}
   - id: MET-18
     name: "Advanced Materials & Recycling"

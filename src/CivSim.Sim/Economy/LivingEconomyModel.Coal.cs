@@ -128,6 +128,7 @@ public sealed partial class LivingEconomyModel
         {
             _ore[tile] -= dug;
             MarkModernOpenPitScar(s.Civilization, tile);
+            EmitModernMinePollution(s, tile, dug);
             AddStock(s, DiscoverySlot(good), dug);
         }
         return dug;

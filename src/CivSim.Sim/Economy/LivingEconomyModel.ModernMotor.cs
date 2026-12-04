@@ -38,7 +38,7 @@ public sealed partial class LivingEconomyModel
     {
         fuelPerLitre = Fix64.Zero;
         if (!ModernTrucksRunning(s) || distance <= 0) return walkingHaul;
-        fuelPerLitre = ModernTruckFuelPerLitreTile * Fix64.FromInt(distance);
+        fuelPerLitre = ModernTruckFuelPerLitreTile * Fix64.FromInt(distance) * ModernLogisticsFuelFactor(s.Civilization);
         Fix64 truckHaul = HaulPerLitreTile * Fix64.FromInt(distance) / ModernTruckHaulDivisor;
         return Fix64.Min(walkingHaul, truckHaul);
     }

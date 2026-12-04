@@ -335,7 +335,7 @@ public sealed partial class LivingEconomyModel
     private bool CanPlaceField(SettlementState s)
     {
         foreach (int tile in RangeTiles(s.SiteTile))
-            if (_fieldOwner[tile] < 0 && _world.Tile(tile).FieldYieldPerYear > Fix64.Zero && !IsOrchardOccupied(tile) && IsPlotTile(s, tile))
+            if (_fieldOwner[tile] < 0 && !ModernReservoirTile(tile) && _world.Tile(tile).FieldYieldPerYear > Fix64.Zero && !IsOrchardOccupied(tile) && IsPlotTile(s, tile))
                 return true;
         return false;
     }

@@ -235,8 +235,9 @@ public sealed partial class LivingEconomyModel
     {
         for (int civ = 0; civ < _completedProjects.Length; civ++)
         {
-            if (!CivInBronze(civ) || !HasProject(civ, "GOV-04")) continue;
-            int reach = ShareReach(civ);
+            bool modernSupermarkets = ModernChain && Done(civ, "FOD-13") && Done(civ, "TRN-13");
+            if (!CivInBronze(civ) || !HasProject(civ, "GOV-04") && !modernSupermarkets) continue;
+            int reach = modernSupermarkets ? int.MaxValue : ShareReach(civ);
             for (int r = 0; r < _settlements.Count; r++)
             {
                 SettlementState receiver = _settlements[r];
@@ -250,9 +251,16 @@ public sealed partial class LivingEconomyModel
                         HexGrid.Distance(donor.SiteTile, receiver.SiteTile, _world.Width) > reach) continue;
                     Fix64 surplus = FoodStores(donor) - FoodNeed(donor, false) * 2;
                     if (surplus <= Fix64.Zero) continue;
+                    Fix64 truckFuelPerRation = Fix64.Zero;
+                    if (modernSupermarkets && !ModernFreshFoodRoute(donor, receiver, out truckFuelPerRation)) continue;
                     Fix64 move = Fix64.Min(deficit, surplus);
+                    if (truckFuelPerRation > Fix64.Zero)
+                        move = Fix64.Min(move, ModernStock(donor, ModernGood.Fuel) / truckFuelPerRation);
+                    if (move <= Fix64.Zero) continue;
                     ConsumeStoredFoodValue(donor, move);
                     GiveGoods(r, move);
+                    if (truckFuelPerRation > Fix64.Zero)
+                        AddStock(donor, ModernSlot(ModernGood.Fuel), -move * truckFuelPerRation);
                     RecordSupplyTransfer(donor.Id, receiver.Id, "G-FOOD", move);
                     deficit -= move;
                 }

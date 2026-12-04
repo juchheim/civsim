@@ -70,7 +70,7 @@ public enum BuildWhy : byte
     // Modern oil (appended).
     NeedsModernFuel, NeedsOilEvidence, OilWellNotNeeded, NeedsOilWell, RefineryNotNeeded,
     // Modern research (appended).
-    NeedsResearchLaboratory, NeedsResearchers,
+    NeedsResearchLaboratory, NeedsResearchers, HighwayNotNeeded, AirfieldNotNeeded,
 }
 
 /// <summary>The first rule that stops a structure, with its number (people needed, tiles, routes) and the project that would lift it.</summary>
@@ -580,9 +580,45 @@ public sealed partial class LivingEconomyModel
                 if (!(gate = Town()).Open) return gate;
                 if (!(gate = Size(80)).Open) return gate;
                 if (!Done(civ, "MEC-13")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "MEC-13");
+                if (!Done(civ, "INQ-18")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "INQ-18");
                 if (ResearchLaboratoryCount(s) == 0) return Stop(BuildCause.Requires, BuildWhy.NeedsResearchLaboratory);
                 if (CivWorksCount(civ, kind) >= 1) return Stop(BuildCause.Taken, BuildWhy.OnePerCivilization);
                 if (includeAppetite && ResearcherHeadsAt(s.Id) == 0) return Stop(BuildCause.NotNeeded, BuildWhy.NeedsResearchers);
+                return BuildGate.Pass;
+            case IronStructure.NuclearReactor:
+                if (!ModernChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
+                if (!(gate = Built()).Open) return gate;
+                if (!(gate = Town()).Open) return gate;
+                if (!(gate = Size(80)).Open) return gate;
+                if (!Done(civ, "NRG-12")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "NRG-12");
+                if (CivWorksCount(civ, kind) >= MaxModernReactors) return Stop(BuildCause.Cap, BuildWhy.AtLimit, MaxModernReactors);
+                if (CapitalOf(civ) != s.Id) return Stop(BuildCause.Site, BuildWhy.GridStationSite);
+                if (includeAppetite && !ModernReactorWanted(civ)) return Stop(BuildCause.NotNeeded, BuildWhy.GridCapacityMet);
+                return BuildGate.Pass;
+            case IronStructure.Highway:
+            {
+                if (!ModernChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
+                if (!(gate = Built()).Open) return gate;
+                if (!(gate = Town()).Open) return gate;
+                if (!(gate = Size(80)).Open) return gate;
+                if (!Done(civ, "TRN-14")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "TRN-14");
+                if (IronWorksCount(s, kind) > 0) return Stop(BuildCause.Cap, BuildWhy.AlreadyBuilt);
+                int capital = CapitalOf(civ);
+                if (capital < 0 || capital == s.Id) return Stop(BuildCause.Site, BuildWhy.IsCapital);
+                if (!IsMember(s, civ)) return Stop(BuildCause.Taken, BuildWhy.NotMember);
+                if (!LandConnected(_settlements[capital].SiteTile, s.SiteTile)) return Stop(BuildCause.Site, BuildWhy.NoLandRoute);
+                if (RiversOnLink(s) > 0 && IronWorksCount(s, IronStructure.Bridge) == 0) return Stop(BuildCause.Requires, BuildWhy.NeedsBridge);
+                if (includeAppetite && !ModernHighwayWanted(s)) return Stop(BuildCause.NotNeeded, BuildWhy.HighwayNotNeeded);
+                return BuildGate.Pass;
+            }
+            case IronStructure.Airfield:
+                if (!ModernChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
+                if (!(gate = Built()).Open) return gate;
+                if (!(gate = Town()).Open) return gate;
+                if (!(gate = Size(80)).Open) return gate;
+                if (!Done(civ, "TRN-15")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "TRN-15");
+                if (IronWorksCount(s, kind) > 0) return Stop(BuildCause.Cap, BuildWhy.AlreadyBuilt);
+                if (includeAppetite && !ModernAirfieldWanted(s)) return Stop(BuildCause.NotNeeded, BuildWhy.AirfieldNotNeeded);
                 return BuildGate.Pass;
             case IronStructure.PuddlingMill:
                 // MET-14 (docs/MVP/41 §5.1): an Industry-only mill in a Town with a forge, coal and a power source, wanted where iron is smelted or held.

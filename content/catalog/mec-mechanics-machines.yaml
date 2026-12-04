@@ -158,6 +158,7 @@ projects:
     status: draft
     requires: [MEC-11, NRG-09]
     effects:
+      - {kind: good, id: G-CONSUMER}
       - {kind: rule, text: "Mass production ×3; consumer goods abundant (+Cohesion via prosperity)."}
   - id: MEC-13
     name: Electronic Computer

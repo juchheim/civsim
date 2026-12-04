@@ -34,7 +34,8 @@ public sealed partial class LivingEconomyModel
 
     /// <summary>Operatives a town should hold: a full crew for a standing factory once MEC-10 is learned and the town has a power source (a factory with none idles and takes nobody).</summary>
     private int OperativesWanted(SettlementState s)
-        => DiscoveryChain && FactoryCount(s) > 0 && Done(s.Civilization, "MEC-10") && MillPower(s).Available > Fix64.Zero ? FactoryOperatives : 0;
+        => DiscoveryChain && FactoryCount(s) > 0 && Done(s.Civilization, "MEC-10") &&
+           (ModernChain ? s.ModernGridCoverage > Fix64.Zero : MillPower(s).Available > Fix64.Zero) ? FactoryOperatives : 0;
 
     private int OperativesHeld(SettlementState s)
     {
@@ -53,7 +54,7 @@ public sealed partial class LivingEconomyModel
         Fix64 crew = Fix64.Min(Fix64.One, Fix64.FromInt(OperativesHeld(s)) / FactoryOperatives);
         if (crew <= Fix64.Zero) return Fix64.Zero;
         Fix64 demand = Fix64.FromInt(FactoryOperatives) * FactoryPowerPerOperative;
-        Fix64 power = Fix64.Min(Fix64.One, MillPower(s).Unused / demand);
+        Fix64 power = ModernChain ? s.ModernGridCoverage : Fix64.Min(Fix64.One, MillPower(s).Unused / demand);
         Fix64 coverage = crew * power * (IndustryChain ? PolytechnicCoverageFactor(s) : Fix64.One); // LRN-15: a staffed polytechnic trains them
         if (!IndustryChain) return coverage;
         coverage = Fix64.Min(coverage, Modifier(s.Civilization, "factory_coverage_cap")); // GOV-16: coverage capped at 0.85

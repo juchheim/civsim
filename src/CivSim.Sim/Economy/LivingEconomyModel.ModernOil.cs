@@ -14,12 +14,21 @@ public sealed partial class LivingEconomyModel
     private const int MaxModernRefineries = 3;
     private int[]? _modernOilSeepTiles;
 
-    private enum ModernGood : byte { Crude, Fuel, Count }
+    // Append only: v57 added plastics/silicon/consumer goods; v59 bauxite/aluminium/alloy; v60 transistors.
+    private enum ModernGood : byte { Crude, Fuel, Plastic, Sand, Silicon, ConsumerGoods, Bauxite, Aluminium, Alloy, Transistor, Count }
 
     private static string ModernGoodId(ModernGood good) => good switch
     {
         ModernGood.Crude => "G-CRUDE",
         ModernGood.Fuel => "G-FUEL",
+        ModernGood.Plastic => "G-PLASTIC",
+        ModernGood.Sand => "G-SAND",
+        ModernGood.Silicon => "G-SILICON",
+        ModernGood.ConsumerGoods => "G-CONSUMER",
+        ModernGood.Bauxite => "G-BAUXITE",
+        ModernGood.Aluminium => "G-ALUMINIUM",
+        ModernGood.Alloy => "G-ALLOY",
+        ModernGood.Transistor => "G-TRANSISTOR",
         _ => "",
     };
 
@@ -35,13 +44,13 @@ public sealed partial class LivingEconomyModel
 
     private int ModernOilOperators(SettlementState s)
     {
-        int available = Math.Max(0, OperatorsHeld(s) - PowerStationCount(s) - HydroDamCount(s));
+        int available = Math.Max(0, OperatorsHeld(s) - PowerStationCount(s) - HydroDamCount(s) - NuclearReactorCount(s));
         return Math.Min(OilWellCount(s), available);
     }
 
     private int ModernRefineryOperators(SettlementState s)
     {
-        int available = Math.Max(0, OperatorsHeld(s) - PowerStationCount(s) - HydroDamCount(s) - OilWellCount(s));
+        int available = Math.Max(0, OperatorsHeld(s) - PowerStationCount(s) - HydroDamCount(s) - NuclearReactorCount(s) - OilWellCount(s));
         return Math.Min(RefineryCount(s), available);
     }
 
@@ -109,6 +118,55 @@ public sealed partial class LivingEconomyModel
         int target = stations > 0 ? 20 * stations : 10;
         int slot = ModernSlot(ModernGood.Fuel);
         plan.Terminal[slot] = Fix64.Max(plan.Terminal[slot], Fix64.FromInt(target));
+    }
+
+    /// <summary>Bounded local buffers for Modern manufactured goods; recipe expansion supplies the raw inputs.</summary>
+    private void ModernGoodsWants(SettlementState s, MetalPlan plan)
+    {
+        if (!ModernChain) return;
+        int civ = s.Civilization;
+        Fix64 buffer = Fix64.FromInt(Math.Max(1, (Population(s.Id) + 19) / 20));
+        if (Done(civ, "CER-14") && s.ModernGridCoverage > Fix64.Zero)
+        {
+            int slot = ModernSlot(ModernGood.Silicon);
+            plan.Terminal[slot] = Fix64.Max(plan.Terminal[slot], buffer);
+        }
+        if (Done(civ, "CHM-13"))
+        {
+            int slot = ModernSlot(ModernGood.Plastic);
+            plan.Terminal[slot] = Fix64.Max(plan.Terminal[slot], buffer);
+        }
+        if (Done(civ, "MEC-12") && FactoryCoverage(s) > Fix64.Zero)
+        {
+            int slot = ModernSlot(ModernGood.ConsumerGoods);
+            plan.Terminal[slot] = Fix64.Max(plan.Terminal[slot], buffer);
+        }
+        if (Done(civ, "MET-17") && FactoryCoverage(s) > Fix64.Zero)
+        {
+            int slot = ModernSlot(ModernGood.Alloy);
+            plan.Terminal[slot] = Fix64.Max(plan.Terminal[slot], Fix64.FromInt(Math.Max(1, Population(s.Id) / 40)));
+        }
+        if (s.Id == CapitalOf(civ) && ModernReactorWanted(civ))
+        {
+            int slot = ModernSlot(ModernGood.Alloy);
+            plan.Terminal[slot] = Fix64.Max(plan.Terminal[slot], ModernReactorAlloyNeed(IronSpecs[(int)IronStructure.NuclearReactor]));
+        }
+        if (ModernHighwayWanted(s))
+        {
+            int slot = IndustrySlot(IndustryGood.Cement);
+            plan.Terminal[slot] = Fix64.Max(plan.Terminal[slot], ModernHighwayCementNeed(s, IronSpecs[(int)IronStructure.Highway]));
+        }
+        if (ModernAirfieldWanted(s))
+        {
+            int slot = IndustrySlot(IndustryGood.Cement);
+            plan.Terminal[slot] = Fix64.Max(plan.Terminal[slot], Fix64.FromInt(20));
+        }
+        if (Done(civ, "MEC-13") && ResearchLaboratoryCount(s) > 0 &&
+            CivWorksCount(civ, IronStructure.ComputingCenter) == 0 && Done(civ, "INQ-18"))
+        {
+            int slot = ModernSlot(ModernGood.Transistor);
+            plan.Terminal[slot] = Fix64.Max(plan.Terminal[slot], ModernComputingTransistorNeed(IronSpecs[(int)IronStructure.ComputingCenter]));
+        }
     }
 
     /// <summary>Draw crude from the nearest owned, seep-signaled field, finite reserve first; wells require one assigned operator each.</summary>
@@ -182,7 +240,10 @@ public sealed partial class LivingEconomyModel
             if (index <= previous || index >= _settlements.Count) throw new InvalidDataException("Invalid Modern-goods settlement index.");
             previous = index;
             var goods = new Fix64[(int)ModernGood.Count];
-            ReadFixArray(reader, goods);
+            int storedLength = reader.ReadInt32();
+            // v53-v56 stored crude/fuel; v57-v58 six goods; v59 nine goods; v60 adds transistors.
+            if (storedLength != 2 && storedLength != 6 && storedLength != 9 && storedLength != (int)ModernGood.Count) throw new InvalidDataException("Invalid Modern-goods array length.");
+            for (int i = 0; i < storedLength; i++) goods[i] = Fix64.FromRaw(reader.ReadInt64());
             foreach (Fix64 amount in goods) if (amount < Fix64.Zero) throw new InvalidDataException("Snapshot contains a negative Modern good stock.");
             _settlements[index].ModernGoods = goods;
         }

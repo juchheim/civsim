@@ -224,7 +224,11 @@ public sealed partial class LivingEconomyModel : ISimModel
     private const int ModernOilSnapshotVersion = 53;
     private const int ModernResearchLabSnapshotVersion = 54;
     private const int ModernPreOpenPitSnapshotVersion = 55;
-    private const int ModernSnapshotVersion = 56;
+    private const int ModernPreviousSnapshotVersion = 56;
+    private const int ModernReactorSnapshotVersion = 57;
+    private const int ModernTransportSnapshotVersion = 58;
+    private const int ModernMaterialsSnapshotVersion = 59;
+    private const int ModernSnapshotVersion = 60;
     internal int FiefSnapshotVersionForRestore { get; private set; } = FiefSnapshotVersion;
     private bool _fiefCraftNeedsMigration;
     private bool _toolWorkTailPresent;
@@ -1344,6 +1348,8 @@ public sealed partial class LivingEconomyModel : ISimModel
             if (season % 4 == 2) settlement.LateWinterForecast = ForecastWinterFood(settlement, ScoutPlan.Empty);
         }
 
+        if (ModernChain) ApplyModernReservoirFlooding();
+
         ShareFinishedMilitaryGoods(season);
         ShareMilitaryProductionInputs(season + 1);
 
@@ -1351,9 +1357,12 @@ public sealed partial class LivingEconomyModel : ISimModel
         _firedampVictims.Clear();
         if (!_holdPopulation && season % 4 == 3) AgePopulationByOneYear(firstFigureIdBornThisSeason);
         if (_bronzeActive) CivicSeasonEnd(season);
+        if (ModernChain) ConsumeModernConsumerGoods();
+        if (ModernChain) ConsumeModernTransportFuel();
         _deadwoodUsed = null;
         for (int s = 0; s < _settlements.Count; s++)
             TryFission(_settlements[s], season);
+        if (ModernChain) AdvanceModernReactorMeltdowns(season);
         if (ModernChain) PrepareModernGrid();
         AdvanceModernClimate(season);
         RotateMetalOutputSeason();
@@ -3934,7 +3943,7 @@ public sealed partial class LivingEconomyModel : ISimModel
     {
         foreach (int tile in RangeTiles(settlement.SiteTile))
         {
-            if (tile != settlement.SiteTile && _fieldOwner[tile] < 0 && !IsOrchardOccupied(tile) && IsOrchardGround(tile) &&
+            if (tile != settlement.SiteTile && !ModernReservoirTile(tile) && _fieldOwner[tile] < 0 && !IsOrchardOccupied(tile) && IsOrchardGround(tile) &&
                 IsPlotTile(settlement, tile))
                 return true;
         }
@@ -3947,7 +3956,7 @@ public sealed partial class LivingEconomyModel : ISimModel
         Fix64 bestScore = Fix64.Zero;
         foreach (int tile in RangeTiles(settlement.SiteTile))
         {
-            if (tile == settlement.SiteTile || _fieldOwner[tile] >= 0 || !IsOrchardGround(tile)) continue;
+            if (tile == settlement.SiteTile || ModernReservoirTile(tile) || _fieldOwner[tile] >= 0 || !IsOrchardGround(tile)) continue;
             if (IsOrchardOccupied(tile) || !IsPlotTile(settlement, tile)) continue;
             WorldEconomyTile input = _world.Tile(tile);
             Fix64 score = input.SoilFertility + input.SpringForage + input.SummerForage + input.AutumnForage;
@@ -3982,7 +3991,7 @@ public sealed partial class LivingEconomyModel : ISimModel
         Fix64 bestScore = Fix64.Zero;
         foreach (int tile in RangeTiles(settlement.SiteTile))
         {
-            if (_fieldOwner[tile] >= 0 || IsOrchardOccupied(tile) || _world.Tile(tile).FieldYieldPerYear <= Fix64.Zero) continue;
+            if (_fieldOwner[tile] >= 0 || ModernReservoirTile(tile) || IsOrchardOccupied(tile) || _world.Tile(tile).FieldYieldPerYear <= Fix64.Zero) continue;
             if (!IsPlotTile(settlement, tile)) continue; // the settlement core holds the village only (docs/MVP/31 §3.3)
             Fix64 score = _world.Tile(tile).FieldYieldPerYear + _soil[tile];
             if (score > bestScore || score == bestScore && tile < best)
@@ -7384,7 +7393,7 @@ public sealed partial class LivingEconomyModel : ISimModel
     {
         int magic = reader.ReadInt32();
         int version = reader.ReadInt32();
-        if (magic != 0x45434F4E || (FiefChain ? version != ModernSnapshotVersion && version != ModernPreOpenPitSnapshotVersion && version != ModernResearchLabSnapshotVersion && version != ModernOilSnapshotVersion && version != 52 && version != ModernGridSnapshotVersion && version != FiefSnapshotVersion && version != 49 && version != 48 && version != 47 && version != 46 && version != 45 && version != 44 && version != 43 && version != 42 && version != 41 && version != 40 : version != SnapshotVersion && version != IronSnapshotVersion)) // a Bronze economy may read an Iron save's Bronze prefix (tested); MatchModel rejects the cross-mode save
+        if (magic != 0x45434F4E || (FiefChain ? version != ModernSnapshotVersion && version != ModernMaterialsSnapshotVersion && version != ModernTransportSnapshotVersion && version != ModernReactorSnapshotVersion && version != ModernPreviousSnapshotVersion && version != ModernPreOpenPitSnapshotVersion && version != ModernResearchLabSnapshotVersion && version != ModernOilSnapshotVersion && version != 52 && version != ModernGridSnapshotVersion && version != FiefSnapshotVersion && version != 49 && version != 48 && version != 47 && version != 46 && version != 45 && version != 44 && version != 43 && version != 42 && version != 41 && version != 40 : version != SnapshotVersion && version != IronSnapshotVersion)) // a Bronze economy may read an Iron save's Bronze prefix (tested); MatchModel rejects the cross-mode save
             throw new InvalidDataException("Unsupported living-economy snapshot.");
         if (FiefChain) FiefSnapshotVersionForRestore = version;
         _toolWorkTailPresent = FiefChain ? version >= 49 : IronChain && version >= IronSnapshotVersion;
@@ -7554,7 +7563,7 @@ public sealed partial class LivingEconomyModel : ISimModel
         if (ModernChain && version >= ModernGridSnapshotVersion) ReadModernGrid(reader);
         if (ModernChain && version >= ModernClimateSnapshotVersion) ReadModernClimate(reader);
         if (ModernChain && version >= ModernOilSnapshotVersion) ReadModernOilGoods(reader);
-        if (ModernChain && version >= ModernSnapshotVersion) ReadModernOpenPitScars(reader);
+        if (ModernChain && version >= ModernPreviousSnapshotVersion) ReadModernOpenPitScars(reader);
         RefreshBronzeActive();
         RebuildWeirOwnership();
         ValidateSnapshotState();

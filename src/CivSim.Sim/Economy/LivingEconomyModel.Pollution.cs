@@ -43,7 +43,8 @@ public sealed partial class LivingEconomyModel
         if (ModernChain) n += ModernOilOperators(s) + ModernRefineryOperators(s);
         if (IronWorksCount(s, IronStructure.CokeOven) > 0 && Stock(s, DiscoverySlot(DiscoveryGood.Coal)) > Fix64.Zero) n += IronWorksCount(s, IronStructure.CokeOven);
         if (GasworksCount(s) > 0 && Stock(s, DiscoverySlot(DiscoveryGood.Coal)) > Fix64.Zero) n += GasworksCount(s);
-        Fix64 works = Fix64.FromInt(n) + engineWorks;
+        Fix64 reactorWorks = ModernChain ? Fix64.FromRatio(1, 20) * Fix64.FromInt(StaffedNuclearReactorCount(s)) : Fix64.Zero;
+        Fix64 works = Fix64.FromInt(n) + engineWorks + reactorWorks;
         if (ModernChain && s.ModernGridFuelUsed > Fix64.Zero)
         {
             Fix64 stationWorks = s.ModernGridFuelUsed / ModernStationCoalPerSeason;

@@ -1416,6 +1416,12 @@ public sealed partial class LivingEconomyModel
             ? (int)IronStructure.ResearchLaboratory
         : ModernChain && FiefSnapshotVersionForRestore == ModernResearchLabSnapshotVersion
             ? (int)IronStructure.ComputingCenter
+        : ModernChain && FiefSnapshotVersionForRestore == ModernPreOpenPitSnapshotVersion
+            ? (int)IronStructure.ComputingCenter
+        : ModernChain && FiefSnapshotVersionForRestore == ModernPreviousSnapshotVersion
+            ? (int)IronStructure.NuclearReactor
+        : ModernChain && FiefSnapshotVersionForRestore == ModernReactorSnapshotVersion
+            ? (int)IronStructure.Highway
         : IndustryChain ? (int)IronStructure.Count : DiscoveryChain ? (int)IronStructure.WattEngine : FiefChain ? (int)IronStructure.AtmosphericEngine : IronStructuresBeforeFief;
 
     private static void HashLaterIronKinds(ref StateHasher hash, int[]? works, int kindCount)
@@ -1991,6 +1997,9 @@ public sealed partial class LivingEconomyModel
         Check("plate glass", RealmPlateGlass(s.Civilization), Fix64.FromInt(spec.PlateGlass));
         Check("copper", m.Goods[(int)MetalGood.Copper], Fix64.FromInt(spec.Copper) + ModernGridCopperNeed(s, spec));
         Check("steel", IronStock(s, IronGood.Steel), Fix64.FromInt(spec.Steel) + ModernGridSteelNeed(s, spec));
+        Check("cement", Stock(s, IndustrySlot(IndustryGood.Cement)), ModernHighwayCementNeed(s, spec));
+        Check("alloy", ModernStock(s, ModernGood.Alloy), ModernReactorAlloyNeed(spec));
+        Check("transistors", ModernStock(s, ModernGood.Transistor), ModernComputingTransistorNeed(spec));
         return string.Join(" ", parts);
     }
 
@@ -2629,6 +2638,8 @@ public sealed partial class LivingEconomyModel
         OilWell, Refinery,
         // R&D laboratories (docs/MVP/42 §5.4, WP-E8-8); appended after Modern snapshot v53.
         ResearchLaboratory, ComputingCenter,
+        NuclearReactor,
+        Highway, Airfield,
         Count
     }
 
@@ -2752,6 +2763,11 @@ public sealed partial class LivingEconomyModel
         new("research_laboratory", "LRN-12", 40, 16, 0, 0, 0, Stone: true, Glass: 8, Steel: 4),
         // The staffed computing center raises researcher output (docs/MVP/42 §5.4; provisional materials).
         new("computing_center", "MEC-13", 50, 20, 0, 0, 0, Stone: true, Glass: 4, Copper: 6, Steel: 8),
+        // Nuclear fission is a high-output, fuel-free source; alloy stock is made through MET-16/17.
+        new("reactor", "NRG-12", 120, 40, 0, 0, 0, Stone: true),
+        // Highways are capital links (2 work, 1 cement and 0.1 steel per route tile); airfields are fueled hubs.
+        new("highway", "TRN-14", 0, 0, 0, 0, 0, Infrastructure: true),
+        new("airfield", "TRN-15", 55, 0, 0, 0, 8, Stone: true),
     };
 
     /// <summary>
@@ -2762,7 +2778,9 @@ public sealed partial class LivingEconomyModel
     private Fix64 IronLaborOf(SettlementState s, IronSpec spec)
     {
         int civ = s.Civilization;
-        Fix64 labor = (spec.Name == "grid_line" ? Fix64.FromRatio(ModernGridLineTiles(s), 2) : Fix64.FromInt(spec.Labor)) * Modifier(civ, "build_labor");
+        Fix64 baseLabor = spec.Name == "grid_line" ? Fix64.FromRatio(ModernGridLineTiles(s), 2) :
+            spec.Name == "highway" ? Fix64.FromInt(ModernHighwayTiles(s) * 2) : Fix64.FromInt(spec.Labor);
+        Fix64 labor = baseLabor * Modifier(civ, "build_labor");
         labor *= CityBuildLaborFactor(s); // BLD-13 (Discovery): a City builds faster
         if (spec.Stone) labor *= Modifier(civ, "stone_build_labor");
         if (spec.Infrastructure)
@@ -2793,7 +2811,7 @@ public sealed partial class LivingEconomyModel
         int best = -1;
         foreach (int tile in RangeTiles(s.SiteTile))
         {
-            if ((Biome)_world.Tile(tile).BiomeId != Biome.Mountain || _fieldOwner[tile] >= 0 || IsOrchardOccupied(tile) || !IsPlotTile(s, tile)) continue;
+            if ((Biome)_world.Tile(tile).BiomeId != Biome.Mountain || ModernReservoirTile(tile) || _fieldOwner[tile] >= 0 || IsOrchardOccupied(tile) || !IsPlotTile(s, tile)) continue;
             if (best < 0 || tile < best) best = tile;
         }
         return best;
@@ -2824,6 +2842,8 @@ public sealed partial class LivingEconomyModel
             IronStructure.Refinery => ModernChain && OilWellCount(s) > 0 && IronWorksCount(s, kind) == 0 && CivWorksCount(s.Civilization, kind) < MaxModernRefineries,
             IronStructure.ResearchLaboratory => ModernChain && IronWorksCount(s, kind) == 0,
             IronStructure.ComputingCenter => ModernChain && IronWorksCount(s, kind) == 0 && CivWorksCount(s.Civilization, kind) < 1,
+            IronStructure.NuclearReactor => ModernChain && CapitalOf(s.Civilization) == s.Id && CivWorksCount(s.Civilization, kind) < MaxModernReactors,
+            IronStructure.Highway or IronStructure.Airfield => ModernChain && IronWorksCount(s, kind) == 0,
             IronStructure.Terrace => NextTerraceTile(s) >= 0,
             IronStructure.WindlassWell => IronWorksCount(s, kind) < 2,
             IronStructure.Gatehouse => IronWorksCount(s, kind) == 0 && HasStoneWalls(s),
@@ -2927,6 +2947,24 @@ public sealed partial class LivingEconomyModel
         if (spec.Glass > 0) SetMetalMaterial(MetalGood.Glass, spec.Glass);
         if (spec.Copper > 0) SetMetalMaterial(MetalGood.Copper, spec.Copper);
         if (spec.Steel > 0) SetIronMaterial(IronGood.Steel, Fix64.FromInt(spec.Steel));
+        Fix64 cementNeed = ModernHighwayCementNeed(s, spec);
+        if (cementNeed > Fix64.Zero)
+        {
+            int slot = IndustrySlot(IndustryGood.Cement);
+            plan.Terminal[slot] = Fix64.Max(plan.Terminal[slot], Fix64.Max(Stock(s, slot), cementNeed));
+        }
+        Fix64 alloyNeed = ModernReactorAlloyNeed(spec);
+        if (alloyNeed > Fix64.Zero)
+        {
+            int slot = ModernSlot(ModernGood.Alloy);
+            plan.Terminal[slot] = Fix64.Max(plan.Terminal[slot], Fix64.Max(Stock(s, slot), alloyNeed));
+        }
+        Fix64 transistorNeed = ModernComputingTransistorNeed(spec);
+        if (transistorNeed > Fix64.Zero)
+        {
+            int slot = ModernSlot(ModernGood.Transistor);
+            plan.Terminal[slot] = Fix64.Max(plan.Terminal[slot], Fix64.Max(Stock(s, ModernSlot(ModernGood.Transistor)), transistorNeed));
+        }
         if (spec.Name == "grid_line")
         {
             SetMetalMaterialAmount(MetalGood.Copper, ModernGridCopperNeed(s, spec));
@@ -3043,6 +3081,9 @@ public sealed partial class LivingEconomyModel
            m.Goods[(int)MetalGood.Glass] >= Fix64.FromInt(spec.Glass) &&
            m.Goods[(int)MetalGood.Copper] >= Fix64.FromInt(spec.Copper) + ModernGridCopperNeed(s, spec) &&
            IronStock(s, IronGood.Steel) >= Fix64.FromInt(spec.Steel) + ModernGridSteelNeed(s, spec) &&
+           Stock(s, IndustrySlot(IndustryGood.Cement)) >= ModernHighwayCementNeed(s, spec) &&
+           ModernStock(s, ModernGood.Alloy) >= ModernReactorAlloyNeed(spec) &&
+           ModernStock(s, ModernGood.Transistor) >= ModernComputingTransistorNeed(spec) &&
            (spec.PlateGlass == 0 || RealmPlateGlass(s.Civilization) >= Fix64.FromInt(spec.PlateGlass));
 
     /// <summary>Work-seasons per litre of stone dressed from a block into ashlar (the E3 recipe: 0.5 with a T8+ kit).</summary>
@@ -3150,6 +3191,9 @@ public sealed partial class LivingEconomyModel
             m.Goods[(int)MetalGood.Glass] < Fix64.FromInt(spec.Glass) ||
             m.Goods[(int)MetalGood.Copper] < Fix64.FromInt(spec.Copper) + ModernGridCopperNeed(s, spec) ||
             IronStock(s, IronGood.Steel) < Fix64.FromInt(spec.Steel) + ModernGridSteelNeed(s, spec) ||
+            Stock(s, IndustrySlot(IndustryGood.Cement)) < ModernHighwayCementNeed(s, spec) ||
+            ModernStock(s, ModernGood.Alloy) < ModernReactorAlloyNeed(spec) ||
+            ModernStock(s, ModernGood.Transistor) < ModernComputingTransistorNeed(spec) ||
             spec.PlateGlass > 0 && RealmPlateGlass(s.Civilization) < Fix64.FromInt(spec.PlateGlass)) return false;
         if (m.IronBuildKind == (int)IronStructure.Terrace && NextTerraceTile(s) < 0) return false;
         if (m.IronBuildKind == (int)IronStructure.FrontierWall && NextFrontierFacing(s) < 0) return false;
@@ -3163,6 +3207,9 @@ public sealed partial class LivingEconomyModel
         AddStock(s, MetalSlot(MetalGood.Glass), -Fix64.FromInt(spec.Glass));
         AddStock(s, MetalSlot(MetalGood.Copper), -(Fix64.FromInt(spec.Copper) + ModernGridCopperNeed(s, spec)));
         AddStock(s, IronSlot(IronGood.Steel), -(Fix64.FromInt(spec.Steel) + ModernGridSteelNeed(s, spec)));
+        AddStock(s, IndustrySlot(IndustryGood.Cement), -ModernHighwayCementNeed(s, spec));
+        AddStock(s, ModernSlot(ModernGood.Alloy), -ModernReactorAlloyNeed(spec));
+        AddStock(s, ModernSlot(ModernGood.Transistor), -ModernComputingTransistorNeed(spec));
         if (spec.PlateGlass > 0) PayRealmPlateGlass(s, spec.PlateGlass);
         return true;
     }

@@ -172,6 +172,7 @@ projects:
     status: draft
     requires: [CER-13, INQ-15]
     effects:
+      - {kind: good, id: G-SILICON}
       - {kind: rule, text: "Good: Pure silicon. Required for transistors and solar cells."}
   - id: CER-15
     name: Fiber Optics

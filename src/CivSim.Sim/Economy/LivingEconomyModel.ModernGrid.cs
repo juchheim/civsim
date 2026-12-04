@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using CivSim.Sim.Core;
 using CivSim.Sim.Numerics;
+using CivSim.Sim.Randomness;
 using CivSim.Sim.World;
 
 namespace CivSim.Sim.Economy;
@@ -16,10 +17,13 @@ public sealed partial class LivingEconomyModel
 {
     private const int MaxModernPowerStations = 4;
     private const int MaxModernHydroDams = 3;
+    private const int MaxModernReactors = 1;
     private const uint ModernGridSnapshotMagic = 0x4449_5247; // "GRID" little-endian
     private const ulong ModernGridHashTag = 0x4D4F_4447_5249_4431; // "MODGRID1"
+    private const ulong ModernReactorStream = 0x4D4F_4452_4541_4354;
     private static readonly Fix64 ModernStationPowerUnits = Fix64.FromInt(30);
     private static readonly Fix64 ModernHydroDamPowerUnits = Fix64.FromInt(45);
+    private static readonly Fix64 ModernReactorPowerUnits = Fix64.FromInt(120);
     private static readonly Fix64 ModernStationCoalPerSeason = Fix64.FromInt(10);
     private static readonly Fix64 ModernGridUnitsPerResident = Fix64.FromRatio(1, 5);
     private static readonly Fix64 ModernGridLineLoss = Fix64.FromRatio(1, 10);
@@ -31,6 +35,9 @@ public sealed partial class LivingEconomyModel
     private int PowerStationCount(SettlementState s) => ModernChain ? IronWorksCount(s, IronStructure.PowerStation) : 0;
     private int GridLineCount(SettlementState s) => ModernChain ? IronWorksCount(s, IronStructure.GridLine) : 0;
     private int HydroDamCount(SettlementState s) => ModernChain ? IronWorksCount(s, IronStructure.HydroelectricDam) : 0;
+    private int NuclearReactorCount(SettlementState s) => ModernChain ? IronWorksCount(s, IronStructure.NuclearReactor) : 0;
+    private int HighwayCount(SettlementState s) => ModernChain ? IronWorksCount(s, IronStructure.Highway) : 0;
+    private int AirfieldCount(SettlementState s) => ModernChain ? IronWorksCount(s, IronStructure.Airfield) : 0;
 
     private int StaffedHydroDamCount(SettlementState s)
     {
@@ -39,17 +46,54 @@ public sealed partial class LivingEconomyModel
         return Math.Min(HydroDamCount(s), Math.Max(0, operators - staffedStations));
     }
 
+    private int StaffedNuclearReactorCount(SettlementState s)
+    {
+        int operators = OperatorsHeld(s);
+        int staffedStations = Math.Min(PowerStationCount(s), operators);
+        int staffedDams = Math.Min(HydroDamCount(s), Math.Max(0, operators - staffedStations));
+        return Math.Min(NuclearReactorCount(s), Math.Max(0, operators - staffedStations - staffedDams));
+    }
+
+    private int StaffedAirfieldCount(SettlementState s)
+    {
+        int operators = OperatorsHeld(s);
+        int staffedGrid = Math.Min(PowerStationCount(s) + HydroDamCount(s) + NuclearReactorCount(s), operators);
+        int staffedOil = Math.Min(OilWellCount(s) + RefineryCount(s), Math.Max(0, operators - staffedGrid));
+        return Math.Min(AirfieldCount(s), Math.Max(0, operators - staffedGrid - staffedOil));
+    }
+
     private int ModernGridLineTiles(SettlementState s)
     {
         int capital = CapitalOf(s.Civilization);
         return capital < 0 || capital == s.Id ? 1 : Math.Max(1, WalkingTiles(_settlements[capital].SiteTile, s.SiteTile));
     }
 
+    private int ModernHighwayTiles(SettlementState s)
+    {
+        int capital = CapitalOf(s.Civilization);
+        return capital < 0 || capital == s.Id ? 0 : Math.Max(1, WalkingTiles(_settlements[capital].SiteTile, s.SiteTile));
+    }
+
     private Fix64 ModernGridCopperNeed(SettlementState s, IronSpec spec)
         => ModernChain && spec.Name == "grid_line" ? Fix64.FromRatio(ModernGridLineTiles(s), 10) : Fix64.Zero;
 
     private Fix64 ModernGridSteelNeed(SettlementState s, IronSpec spec)
-        => ModernChain && spec.Name == "grid_line" ? Fix64.FromRatio(ModernGridLineTiles(s), 10) : Fix64.Zero;
+        => ModernChain && spec.Name == "grid_line" ? Fix64.FromRatio(ModernGridLineTiles(s), 10) :
+           ModernChain && spec.Name == "highway" ? Fix64.FromRatio(ModernHighwayTiles(s), 10) : Fix64.Zero;
+
+    private Fix64 ModernHighwayCementNeed(SettlementState s, IronSpec spec)
+        => !ModernChain ? Fix64.Zero : spec.Name switch
+        {
+            "highway" => Fix64.FromInt(ModernHighwayTiles(s)),
+            "airfield" => Fix64.FromInt(20),
+            _ => Fix64.Zero,
+        };
+
+    private Fix64 ModernReactorAlloyNeed(IronSpec spec)
+        => ModernChain && spec.Name == "reactor" ? Fix64.FromInt(20) : Fix64.Zero;
+
+    private Fix64 ModernComputingTransistorNeed(IronSpec spec)
+        => ModernChain && spec.Name == "computing_center" ? Fix64.FromInt(4) : Fix64.Zero;
 
     private int OperatorsHeld(SettlementState s)
     {
@@ -60,7 +104,7 @@ public sealed partial class LivingEconomyModel
 
     private int ModernOperatorsWanted(SettlementState s)
         => ModernChain && Done(s.Civilization, "NRG-09")
-            ? PowerStationCount(s) + HydroDamCount(s) + OilWellCount(s) + RefineryCount(s)
+            ? PowerStationCount(s) + HydroDamCount(s) + NuclearReactorCount(s) + OilWellCount(s) + RefineryCount(s) + AirfieldCount(s)
             : 0;
 
     private int ModernResearcherSlots(SettlementState s)
@@ -122,6 +166,65 @@ public sealed partial class LivingEconomyModel
                (RiversOnLink(s) == 0 || IronWorksCount(s, IronStructure.Bridge) > 0) && !GridLineCut(s);
     }
 
+    private bool ModernHighwayConnected(SettlementState s)
+    {
+        int capital = CapitalOf(s.Civilization);
+        return ModernChain && Done(s.Civilization, "TRN-14") && capital >= 0 &&
+               (s.Id == capital || HighwayCount(s) > 0 && LandConnected(_settlements[capital].SiteTile, s.SiteTile) &&
+                (RiversOnLink(s) == 0 || IronWorksCount(s, IronStructure.Bridge) > 0) && !GridLineCut(s));
+    }
+
+    internal int ModernHighwayMarch(int civ, int fromTile, int toTile, int walk)
+    {
+        if (!ModernChain || (uint)civ >= (uint)CivilizationCount) return walk;
+        int a = HighwayStop(civ, fromTile), b = HighwayStop(civ, toTile);
+        if (a == -1 || b == -1 || a == b) return walk;
+        int capital = CapitalOf(civ);
+        if (capital < 0) return walk;
+        int capitalTile = _settlements[capital].SiteTile;
+        long linkedWalk = (long)WalkingTiles(fromTile, capitalTile) + WalkingTiles(capitalTile, toTile);
+        if (linkedWalk >= int.MaxValue) return walk;
+        int highway = Math.Max(1, (int)((linkedWalk + 1) / 2));
+        return Math.Min(walk, highway);
+    }
+
+    internal int ModernAirTravelTiles(int civ, int fromTile, int toTile)
+    {
+        if (!ModernChain || (uint)civ >= (uint)CivilizationCount || !Done(civ, "TRN-15") ||
+            !ModernAirfieldOperationalAt(civ, fromTile) || !ModernAirfieldOperationalAt(civ, toTile)) return int.MaxValue;
+        int direct = HexGrid.Distance(fromTile, toTile, _world.Width);
+        return (direct + 9) / 10; // provisional 10x overland speed, terrain-independent.
+    }
+
+    private int HighwayStop(int civ, int tile)
+    {
+        int capital = CapitalOf(civ);
+        if (capital < 0) return -1;
+        if (_settlements[capital].SiteTile == tile) return -2;
+        foreach (SettlementState s in _settlements)
+            if (s.Civilization == civ && s.SiteTile == tile && ModernHighwayConnected(s)) return s.Id;
+        return -1;
+    }
+
+    private bool ModernAirfieldOperational(SettlementState s)
+        => ModernChain && Done(s.Civilization, "TRN-15") && AirfieldCount(s) > 0 &&
+           StaffedAirfieldCount(s) > 0 && ModernStock(s, ModernGood.Fuel) >= Fix64.One;
+
+    private bool ModernAirfieldOperationalAt(int civ, int tile)
+    {
+        foreach (SettlementState s in _settlements)
+            if (s.Civilization == civ && s.SiteTile == tile && ModernAirfieldOperational(s)) return true;
+        return false;
+    }
+
+    private void ConsumeModernTransportFuel()
+    {
+        if (!ModernChain) return;
+        foreach (SettlementState s in _settlements)
+            if (StaffedAirfieldCount(s) > 0 && ModernStock(s, ModernGood.Fuel) >= Fix64.One)
+                AddStock(s, ModernSlot(ModernGood.Fuel), -Fix64.One);
+    }
+
     private Fix64 ModernGridWorkFactor(SettlementState s)
         => Fix64.One + Fix64.FromRatio(2, 10) * s.ModernGridCoverage;
 
@@ -172,6 +275,7 @@ public sealed partial class LivingEconomyModel
 
             Fix64 stationFuelCapacity = Fix64.Zero;
             Fix64 hydroCapacity = Fix64.Zero;
+            Fix64 reactorCapacity = Fix64.Zero;
             var connected = new List<(SettlementState Settlement, Fix64 Demand)>(_settlements.Count);
             Fix64 lineEfficiency = Fix64.One - (Done(civ, "CER-13") ? ModernGridInsulatedLoss : ModernGridLineLoss);
             Fix64 demandAtCapital = Fix64.Zero;
@@ -181,8 +285,10 @@ public sealed partial class LivingEconomyModel
                 int operators = OperatorsHeld(destination);
                 int localStations = Math.Min(PowerStationCount(destination), operators);
                 int localDams = StaffedHydroDamCount(destination);
+                int localReactors = StaffedNuclearReactorCount(destination);
                 stationFuelCapacity += ModernStationCoalPerSeason * Fix64.FromInt(localStations);
                 hydroCapacity += ModernHydroDamPowerUnits * Fix64.FromInt(localDams);
+                reactorCapacity += ModernReactorPowerUnits * Fix64.FromInt(localReactors);
                 Fix64 localDemand = Fix64.FromInt(Population(destination.Id)) * ModernGridUnitsPerResident;
                 Fix64 sourceDemand = destination.Id == capital ? localDemand : localDemand / lineEfficiency;
                 if (sourceDemand <= Fix64.Zero) continue;
@@ -197,13 +303,14 @@ public sealed partial class LivingEconomyModel
             Fix64 coalCapacity = coalFuelAvailable * outputPerFuel;
             Fix64 refinedFuelCapacity = refinedFuelAvailable * outputPerFuel;
             Fix64 fossilCapacity = coalCapacity + refinedFuelCapacity;
-            Fix64 capacity = hydroCapacity + fossilCapacity;
+            Fix64 capacity = hydroCapacity + reactorCapacity + fossilCapacity;
             if (demandAtCapital <= Fix64.Zero || capacity <= Fix64.Zero) continue;
 
             Fix64 coverage = Fix64.Min(Fix64.One, capacity / demandAtCapital);
             Fix64 sourceUse = coverage * demandAtCapital;
             Fix64 hydroUsed = Fix64.Min(hydroCapacity, sourceUse);
-            Fix64 fossilUsed = Fix64.Max(Fix64.Zero, sourceUse - hydroUsed);
+            Fix64 reactorUsed = Fix64.Min(reactorCapacity, Fix64.Max(Fix64.Zero, sourceUse - hydroUsed));
+            Fix64 fossilUsed = Fix64.Max(Fix64.Zero, sourceUse - hydroUsed - reactorUsed);
             Fix64 coalUsedOutput = Fix64.Min(coalCapacity, fossilUsed);
             Fix64 refinedFuelUsedOutput = Fix64.Min(refinedFuelCapacity, Fix64.Max(Fix64.Zero, fossilUsed - coalUsedOutput));
             Fix64 coalUsed = outputPerFuel <= Fix64.Zero ? Fix64.Zero : Fix64.Min(coalFuelAvailable, coalUsedOutput / outputPerFuel);
@@ -215,13 +322,39 @@ public sealed partial class LivingEconomyModel
         }
     }
 
+    /// <summary>Seeded annual reactor risk; a failure permanently idles that source and leaves decaying contamination (docs/MVP/42 §5.1).</summary>
+    private void AdvanceModernReactorMeltdowns(int season)
+    {
+        if (!ModernChain || season % 4 != 3) return;
+        for (int i = 0; i < _settlements.Count; i++)
+        {
+            SettlementState reactor = _settlements[i];
+            if (NuclearReactorCount(reactor) == 0 || StaffedNuclearReactorCount(reactor) == 0) continue;
+            int riskBasisPoints = 20; // 0.2% per reactor-year, P
+            if (Done(reactor.Civilization, "INQ-16")) riskBasisPoints /= 2;
+            if (Done(reactor.Civilization, "GOV-14")) riskBasisPoints /= 2;
+            Pcg32 roll = Pcg32.ForStream(_seed, ModernReactorStream, (ulong)(uint)reactor.Id, season / 4);
+            if (roll.NextBelow(10_000) >= (uint)riskBasisPoints) continue;
+            if (reactor.Metal?.IronWorks is { } works) works[(int)IronStructure.NuclearReactor] = 0;
+            _pollution ??= new Fix64[_world.TileCount];
+            AddPollution(reactor.SiteTile, Fix64.FromInt(100));
+            foreach (int tile in RangeTiles(reactor.SiteTile))
+            {
+                int distance = HexGrid.Distance(reactor.SiteTile, tile, _world.Width);
+                if (distance == 1) AddPollution(tile, Fix64.FromInt(75));
+                else if (distance == 2) AddPollution(tile, Fix64.FromInt(50));
+            }
+        }
+    }
+
     private bool ModernPowerStationWanted(int civ)
     {
         int capital = CapitalOf(civ);
         if (capital < 0) return false;
         int stations = CivWorksCount(civ, IronStructure.PowerStation);
         int dams = CivWorksCount(civ, IronStructure.HydroelectricDam);
-        if (stations == 0 && dams == 0) return true;
+        int reactors = CivWorksCount(civ, IronStructure.NuclearReactor);
+        if (stations == 0 && dams == 0 && reactors == 0) return true;
         if (stations >= MaxModernPowerStations) return false;
         SettlementState source = _settlements[capital];
         if (Stock(source, DiscoverySlot(DiscoveryGood.Coal)) <= Fix64.Zero) return false;
@@ -245,13 +378,31 @@ public sealed partial class LivingEconomyModel
         return true;
     }
 
+    private bool ModernReactorWanted(int civ)
+        => ModernChain && Done(civ, "NRG-12") && CivWorksCount(civ, IronStructure.NuclearReactor) < MaxModernReactors &&
+           ModernGridDemandAtSource(civ) > ModernGridProjectedCapacity(civ) * Fix64.FromRatio(9, 10);
+
+    private bool ModernHighwayWanted(SettlementState s)
+    {
+        int capital = CapitalOf(s.Civilization);
+        return ModernChain && Done(s.Civilization, "TRN-14") && s.Civic is { Tier: >= 1 } && Population(s.Id) >= 80 &&
+               capital >= 0 && capital != s.Id && HighwayCount(s) == 0 && IsMember(s, s.Civilization) &&
+               LandConnected(_settlements[capital].SiteTile, s.SiteTile) &&
+               (RiversOnLink(s) == 0 || IronWorksCount(s, IronStructure.Bridge) > 0) && !GridLineCut(s);
+    }
+
+    private bool ModernAirfieldWanted(SettlementState s)
+        => ModernChain && Done(s.Civilization, "TRN-15") && s.Civic is { Tier: >= 1 } && Population(s.Id) >= 80 && AirfieldCount(s) == 0;
+
     private Fix64 ModernGridProjectedCapacity(int civ)
     {
         int capital = CapitalOf(civ);
         if (capital < 0) return Fix64.Zero;
         Fix64 coal = ModernStationPowerUnits * Fix64.FromInt(PowerStationCount(_settlements[capital]));
         if (Done(civ, "NRG-17")) coal *= ModernEmissionControlOutput;
-        return coal + ModernHydroDamPowerUnits * Fix64.FromInt(CivWorksCount(civ, IronStructure.HydroelectricDam));
+        Fix64 hydro = ModernHydroDamPowerUnits * Fix64.FromInt(CivWorksCount(civ, IronStructure.HydroelectricDam));
+        Fix64 reactor = ModernReactorPowerUnits * Fix64.FromInt(CivWorksCount(civ, IronStructure.NuclearReactor));
+        return coal + hydro + reactor;
     }
 
     private Fix64 ModernGridDemandAtSource(int civ)
@@ -277,7 +428,7 @@ public sealed partial class LivingEconomyModel
     }
 
     private int ModernPowerSourceCount(int civ)
-        => CivWorksCount(civ, IronStructure.PowerStation) + CivWorksCount(civ, IronStructure.HydroelectricDam);
+        => CivWorksCount(civ, IronStructure.PowerStation) + CivWorksCount(civ, IronStructure.HydroelectricDam) + CivWorksCount(civ, IronStructure.NuclearReactor);
 
     private bool ModernDamReducesFloods(int riverComponent)
     {

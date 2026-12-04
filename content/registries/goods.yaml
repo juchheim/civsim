@@ -160,6 +160,10 @@ goods:
   - {id: G-FUEL, name: Refined fuel, category: fuel, first_from: [MIN-13], durability: durable, load: 1, barter: 5, introduced_era: 8}
   - {id: G-ALUMINIUM, name: Aluminium, category: metal, first_from: [MET-16], durability: durable, load: 1, barter: 20, introduced_era: 8}
   - {id: G-ALLOY, name: Alloy steel, category: metal, first_from: [MET-17], durability: durable, load: 1, barter: 28, introduced_era: 8}
+  - {id: G-BAUXITE, name: Bauxite, category: ore, first_from: [MET-16], durability: durable, load: 1, barter: 4, introduced_era: 8}
+  - {id: G-TRANSISTOR, name: Transistors, category: material, first_from: [INQ-18], durability: durable, load: 0.1, barter: 12, introduced_era: 8}
   - {id: G-PLASTIC, name: Plastics, category: processed, first_from: [CHM-13], durability: durable, load: 0.5, barter: 8, introduced_era: 8}
   - {id: G-SILICON, name: Silicon, category: material, first_from: [CER-14], durability: durable, load: 0.5, barter: 12, introduced_era: 8}
+  - {id: G-SAND, name: Silica sand, category: material, first_from: [CER-14], durability: durable, load: 0.5, barter: 1, introduced_era: 8}
+  - {id: G-CONSUMER, name: Consumer goods, category: processed, first_from: [MEC-12], durability: durable, load: 0.5, barter: 8, introduced_era: 8}
   - {id: G-WARHEAD, name: Nuclear warhead, category: arms, first_from: [WAR-16], durability: durable, load: 1, barter: 0, introduced_era: 8}

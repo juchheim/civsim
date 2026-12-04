@@ -203,6 +203,7 @@ projects:
     status: draft
     requires: [INQ-15, CER-14]
     effects:
+      - {kind: good, id: G-TRANSISTOR}
       - {kind: rule, text: "Solid-state electronics: all electronic devices ×10 cheaper. *KEY-9 prerequisite.*"}
   - id: INQ-19
     name: "Ecology & Climate Science"

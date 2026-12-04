@@ -162,6 +162,7 @@ projects:
     status: draft
     requires: [CHM-12, MIN-13]
     effects:
+      - {kind: good, id: G-PLASTIC}
       - {kind: rule, text: "Good: Plastics. Consumer goods cost −40%; pollution +."}
   - id: CHM-14
     name: "Green Chemistry & Recycling"
