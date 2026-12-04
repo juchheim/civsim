@@ -171,7 +171,7 @@ projects:
     status: draft
     requires: [INQ-13, FOR-11]
     effects:
-      - {kind: rule, text: "Crop and livestock improvement ×1.2; enables biotech."}
+      - {kind: rule, text: "Crop yields improve ×1.2 within the E8 field-yield budget; domestic livestock food and wool improve ×1.2; enables biotech."}
   - id: INQ-15
     name: "Relativity & Quantum Physics"
     era: 8

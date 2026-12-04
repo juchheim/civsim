@@ -50,7 +50,11 @@ public sealed partial class LivingEconomyModel
         => FiefFieldPolicy(s) && HasProject(s.Civilization, "NRG-04") && s.Civic is { Horses: > 0 };
 
     private Fix64 FiefHerdYield(SettlementState s)
-        => FiefE5Policy(s) && HasProject(s.Civilization, "HUS-10") ? SelectiveBreedingYield : Fix64.One;
+    {
+        Fix64 yield = FiefE5Policy(s) && HasProject(s.Civilization, "HUS-10") ? SelectiveBreedingYield : Fix64.One;
+        if (ModernChain && HasProject(s.Civilization, "INQ-14")) yield *= Fix64.FromRatio(12, 10);
+        return yield;
+    }
 
     private Fix64 FiefDraftStrength(SettlementState s)
         => FiefE5Policy(s) && HasProject(s.Civilization, "HUS-10") ? SelectiveBreedingDraft : Fix64.One;

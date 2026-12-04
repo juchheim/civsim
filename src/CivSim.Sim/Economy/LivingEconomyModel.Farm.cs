@@ -6,8 +6,8 @@ namespace CivSim.Sim.Economy;
 /// <summary>
 /// Food in the Industry chapter (WP-E7-8 slice 2, docs/MVP/41 §5.6). AGR-13's seed drill and reaper lift field yield to the doc 09 §5 cap target (1.4^0.9 = 1.354) and cut the hands the
 /// fields need to 0.6 (typed <c>farm_labor</c>; the freed adults go to other work, they are not erased). FOR-11's cultivars add the typed <c>crop_yield</c> x1.3 (target 1.4^0.8 = 1.309).
-/// AGR-18's superphosphate adds x1.2 on the fields it is spread on, but only inside one budget: the three together never pass <see cref="FieldYieldCap"/>, as the row says the gain is
-/// part of the cap, not added to it. FOD-11's canned food is food (a ration a unit, like dried food) and, while a town holds a tenth of a ration a head, halves its famine deaths (typed
+/// AGR-18's superphosphate adds x1.2 on the fields it is spread on, and INQ-14 improves crop yields x1.2; both are inside one budget so their combination never passes
+/// <see cref="FieldYieldCap"/>. FOD-11's canned food is food (a ration a unit, like dried food) and, while a town holds a tenth of a ration a head, halves its famine deaths (typed
 /// <c>famine_loss</c>). NUM-12 doubles the stock the planner keeps of canned food. Industry only; nothing here changes an older chapter.
 /// </summary>
 public sealed partial class LivingEconomyModel
@@ -39,6 +39,7 @@ public sealed partial class LivingEconomyModel
         if (Done(civ, "AGR-13")) yield *= FarmMachineYield;
         if (Done(civ, "FOR-11")) yield *= Fix64.Max(Fix64.One, Modifier(civ, "crop_yield"));
         if (Fertilized(s)) yield *= FertilizerYield;
+        if (ModernChain && Done(civ, "INQ-14")) yield *= Fix64.FromRatio(12, 10);
         yield = Fix64.Min(yield, Fix64.Max(FieldYieldCap, FertilizerYield));
         if (Done(civ, "AGR-15") && Fertilized(s)) yield *= GreenRevolutionYield;
         return yield;
