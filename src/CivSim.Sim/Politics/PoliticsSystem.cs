@@ -790,6 +790,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
             AccrueDominionWithTribute();
             _dip.YearlyDrift();
             BalanceOfPower(); // DIP-10 (Industry)
+            AdvanceWorldCharterYear();
             AnnounceBust();   // TRD-12 (Industry)
         }
         ResolveFiefLawEvents();
