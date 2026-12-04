@@ -670,6 +670,7 @@ public partial class Game : Node3D
                 ["coreOuter"] = coreOuterBySettlement[i],
                 ["remembered"] = (frame.SettlementFlags[i] & (ushort)SettlementViewFlags.Remembered) != 0,
                 ["fireLit"] = (frame.SettlementFlags[i] & (ushort)SettlementViewFlags.FireLit) != 0,
+                ["capital"] = (frame.SettlementFlags[i] & (ushort)SettlementViewFlags.Capital) != 0,
                 ["index"] = frame.SettlementIndex[i],
                 ["cohesion"] = frame.SettlementCohesion[i],
                 ["overreach"] = frame.SettlementOverreach[i],
@@ -687,6 +688,13 @@ public partial class Game : Node3D
                 frame.SettlementEcon[econAt + EconField.BlockerNeed] > frame.SettlementEcon[econAt + EconField.BlockerHave])
                 supplyShortage = Math.Max(supplyShortage, 2);
             settlement["supplyShortage"] = supplyShortage;
+            if (frame.Modern.Active)
+            {
+                settlement["modernGrid"] = i < frame.Modern.SettlementGridCoveragePercent.Length ? (int)frame.Modern.SettlementGridCoveragePercent[i] : 0;
+                settlement["modernCrude"] = i < frame.Modern.SettlementCrudeOilLitres.Length ? frame.Modern.SettlementCrudeOilLitres[i] : 0;
+                settlement["modernFuel"] = i < frame.Modern.SettlementRefinedFuelLitres.Length ? frame.Modern.SettlementRefinedFuelLitres[i] : 0;
+                settlement["modernEmissions"] = i < frame.Modern.SettlementEmissions.Length ? frame.Modern.SettlementEmissions[i] : 0;
+            }
             // the share, in percent, of its fighters holding a crossbow, a longbow and the war bow (docs/MVP/36): the figures carrying bows follow it
             settlement["bows"] = new int[] { frame.SettlementBowPct[i * 3], frame.SettlementBowPct[i * 3 + 1], frame.SettlementBowPct[i * 3 + 2] };
             settlement["muskets"] = i < frame.SettlementMusketPct.Length ? frame.SettlementMusketPct[i] : 0; // the drilled levy's look follows the muskets a town holds (docs/MVP/38 §5.6, 39 §6)
@@ -1183,6 +1191,9 @@ public partial class Game : Node3D
             ["fiefActive"] = frame.Fief.Active,
             ["discoveryActive"] = frame.Discovery.Active,
             ["industryActive"] = frame.Industry.Active,
+            ["modernActive"] = frame.Modern.Active,
+            ["modernClimateActive"] = frame.Modern.ClimateActive,
+            ["modernClimateStressPercent"] = frame.Modern.ClimateStressPercent,
             ["discLanes"] = DiscoveryLanes(frame, world),
             ["discCapitalTile"] = frame.Discovery.CapitalTile,
             ["discPits"] = DiscoveryPits(frame, world),

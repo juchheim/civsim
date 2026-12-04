@@ -118,6 +118,9 @@ var herds := PackedInt32Array()         # stride 7: x, y, species, animals, id, 
 var settlements: Array = []
 var viewer_civ := -1                    # the civilization whose view this is (-1 sees everything)
 var industry_active := false            # whether this frame carries the Industry-only settlement readout (docs/MVP/46 §9)
+var modern_active := false              # Modern is live; its power network uses visible E8 structures and viewer-filtered town coverage
+var modern_climate_active := false
+var modern_climate_stress_percent := 0
 var discovery_active := false           # whether this frame carries the Discovery-only settlement readout (a Discovery match is also a Fief one)
 var disc_lanes := PackedInt32Array()        # Discovery ocean lanes, four ints each: from tile, to tile, civilization, volume permille (docs/MVP/39 §7.2)
 var disc_capital_tile := -1               # the viewer's capital tile: where a colony's tether leads (docs/MVP/39 §7.3)
@@ -198,6 +201,15 @@ func industry_settlement(s: Dictionary) -> Dictionary:
 		"rail": int(s.get("indRail", 0)), "telegraph": int(s.get("indTelegraph", 0)), "cable": int(s.get("indCable", 0)), "lit": int(s.get("indLit", 0)),
 		"sewer": int(s.get("indSewer", 0)), "terrace": int(s.get("indTerrace", 0)), "waterworks": int(s.get("indWaterworks", 0)),
 		"polytechnic": int(s.get("indPolytechnic", 0)), "museum": int(s.get("indMuseum", 0)),
+	}
+
+## Modern-only, viewer-filtered town details (docs/MVP/42): zero coverage/stocks on rival towns are intentionally not inferred.
+func modern_settlement(s: Dictionary) -> Dictionary:
+	if not modern_active:
+		return {}
+	return {
+		"grid": int(s.get("modernGrid", 0)), "crude": int(s.get("modernCrude", 0)),
+		"fuel": int(s.get("modernFuel", 0)), "emissions": int(s.get("modernEmissions", 0)),
 	}
 
 func discovery_settlement(s: Dictionary) -> Dictionary:
@@ -331,6 +343,9 @@ func load_frame_data(value: Variant, include_world: bool = false) -> bool:
 	fief_active = bool(d.get("fiefActive", false))
 	discovery_active = bool(d.get("discoveryActive", false))
 	industry_active = bool(d.get("industryActive", false))
+	modern_active = bool(d.get("modernActive", false))
+	modern_climate_active = bool(d.get("modernClimateActive", false))
+	modern_climate_stress_percent = int(d.get("modernClimateStressPercent", 0))
 	if d.has("outbreaks"):
 		outbreaks = d.outbreaks
 	if d.has("spreads"):

@@ -2824,6 +2824,8 @@ func _turnpikes() -> void:
 func _industry_lines() -> void:
 	if not w.industry_active:
 		return
+	if w.modern_active:
+		_modern_power_lines()
 	var done := {}
 	for si in w.settlements.size():
 		var sd: Dictionary = w.settlements[si]
@@ -2923,6 +2925,42 @@ func _industry_lines() -> void:
 					if w.is_land(w.tile_at(q2)):
 						props.add("gas_lamp", Transform3D(Basis(Vector3.UP, atan2(ldir.x, ldir.y) + (PI * 0.5 if sgn > 0 else -PI * 0.5)), Vector3(q2.x, maxf(w.height_at(q2), 0.0), q2.y)), Color(1, 1, 1, 0.5))
 				ld += 0.4
+
+## E8 power lines follow the live capital-linked grid structures. The Industry telegraph-span mesh is reused at greater scale and lifted slightly above the older wire.
+func _modern_power_lines() -> void:
+	var capitals := {}
+	for s in w.settlements:
+		if bool(s.get("capital", false)) and not bool(s.get("remembered", false)):
+			capitals[int(s.get("civ", -1))] = int(s.get("tile", -1))
+	for s in w.settlements:
+		if bool(s.get("remembered", false)) or w.iron_works(s, "grid_line") <= 0:
+			continue
+		var civ := int(s.get("civ", -1))
+		var capital_tile := int(capitals.get(civ, -1))
+		var town_tile := int(s.get("tile", -1))
+		if capital_tile < 0 or town_tile < 0 or capital_tile == town_tile:
+			continue
+		var line := PackedVector2Array([w.tile_center(capital_tile), w.tile_center(town_tile)])
+		var total := M7TrailBuilder._length(line)
+		if total < 3.0:
+			continue
+		kit.ensure_industry()
+		var grid := w.modern_settlement(s)
+		var tint := Color(0.58, 0.91, 1.0, 0.82 if int(grid.get("grid", 0)) > 0 else 0.44)
+		var d := 1.4
+		var end := total - 1.0
+		while d < end:
+			var here_at: Array = _along_line(line, d)
+			var next_at: Array = _along_line(line, minf(d + SPAN_STEP, end))
+			var direction: Vector2 = here_at[1]
+			var next_direction: Vector2 = next_at[1]
+			var here: Vector2 = here_at[0] + Vector2(-direction.y, direction.x) * 0.22
+			var there: Vector2 = next_at[0] + Vector2(-next_direction.y, next_direction.x) * 0.22
+			var span := there - here
+			if w.is_land(w.tile_at(here)) and span.length() > 0.2:
+				var xf := Transform3D(Basis(Vector3.UP, atan2(span.x, span.y)) * Basis.from_scale(Vector3(1.45, 1.45, span.length() / SPAN_STEP)), Vector3(here.x, maxf(w.height_at(here), 0.0) + 0.035, here.y))
+			props.add("tel_span", xf, tint)
+			d += SPAN_STEP
 
 ## Length of a polyline of 3D points.
 static func _polyline_length(pts: Array) -> float:
