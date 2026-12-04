@@ -5551,7 +5551,7 @@ public sealed partial class LivingEconomyModel : ISimModel
         return capacity * ModernFoodProcessingCapMultiplier(settlement.Civilization);
     }
 
-    /// <summary>FOD-13's doc 09 §5 food-cap step is separate from its still-pending processing and distribution labor rules.</summary>
+    /// <summary>FOD-13's doc 09 §5 food-cap step; its supermarket handling saving is represented as half the truck return-leg fuel because haul work has no job bucket.</summary>
     private Fix64 ModernFoodProcessingCapMultiplier(int civilization)
     {
         if (!ModernChain) return Fix64.One;

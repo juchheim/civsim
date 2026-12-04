@@ -574,6 +574,7 @@ public sealed partial class LivingEconomyModel
                 if (!(gate = Built()).Open) return gate;
                 if (!(gate = Town()).Open) return gate;
                 if (!(gate = Size(80)).Open) return gate;
+                if (IronWorksCount(s, kind) >= 1) return Stop(BuildCause.Cap, BuildWhy.AtLimit, 1);
                 return Done(civ, "LRN-12") ? BuildGate.Pass : Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "LRN-12");
             case IronStructure.ComputingCenter:
                 if (!ModernChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);

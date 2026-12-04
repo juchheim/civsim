@@ -150,7 +150,7 @@ projects:
     status: draft
     requires: [LRN-11, INQ-15]
     effects:
-      - {kind: rule, text: "Build: Research lab. Role: Researcher (Insight 15)."}
+      - {kind: rule, text: "Build one Research lab per Town of 80+ people. It staffs one Researcher (Insight 120/year)."}
   - id: LRN-13
     name: Open Knowledge
     era: 9

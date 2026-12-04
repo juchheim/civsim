@@ -6,7 +6,7 @@ roles:
   - {id: priest, name: Priest, insight: 16, unlocked_by: BEL-06, staffing: "1 per temple"}
   - {id: scribe, name: Scribe, insight: 24, unlocked_by: COM-05, staffing: "1 at the capital; 2 per school"}
   - {id: scholar, name: Scholar, insight: 48, unlocked_by: LRN-05}
-  - {id: researcher, name: Researcher, insight: 120, unlocked_by: LRN-12}
+  - {id: researcher, name: Researcher, insight: 120, unlocked_by: LRN-12, staffing: "1 per R&D laboratory; one additional post at a computing center"}
   - {id: watcher, name: Watcher, insight: 0, unlocked_by: DEF-02}
   - {id: collier, name: Collier, insight: 0, unlocked_by: FIR-08, staffing: "1 per settlement burning charcoal"}
   - {id: smith, name: Smith, insight: 0, unlocked_by: MET-02, staffing: "1 per forge"}
