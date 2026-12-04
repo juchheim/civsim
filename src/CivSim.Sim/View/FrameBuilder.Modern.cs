@@ -29,8 +29,11 @@ public sealed partial class FrameBuilder
         modern.AssemblyVotePending = false;
         modern.AssemblyProposerCiv = -1;
         modern.AssemblyTargetCiv = -1;
+        modern.AssemblyMotionType = 0;
         modern.AssemblyGood = 0;
         modern.AssemblyMeetingSeason = -1;
+        modern.EnsureCivs(target.CivCount);
+        Array.Clear(modern.AssemblyWarMandate, 0, target.CivCount);
         modern.GridCoveragePercent = 0;
         modern.CrudeOilLitres = 0;
         modern.RefinedFuelLitres = 0;
@@ -46,6 +49,7 @@ public sealed partial class FrameBuilder
             modern.AssemblyVotePending = true;
             modern.AssemblyProposerCiv = motion.Proposer;
             modern.AssemblyTargetCiv = motion.Target;
+            modern.AssemblyMotionType = (byte)motion.Kind;
             modern.AssemblyGood = (byte)motion.Good;
             modern.AssemblyMeetingSeason = motion.MeetingSeason;
         }
@@ -53,6 +57,12 @@ public sealed partial class FrameBuilder
 
         ResearchSystem research = match.Research;
         modern.Charter = (byte)match.Politics.CharterOf(_viewer);
+        for (int targetCiv = 0; targetCiv < target.CivCount; targetCiv++)
+        {
+            byte warFlags = match.Politics.HasAssemblyWarAuthorization(_viewer, targetCiv) ? (byte)1 : (byte)0;
+            if (match.Politics.CanEnterCollectiveDefense(_viewer, targetCiv)) warFlags |= 2;
+            modern.AssemblyWarMandate[targetCiv] = warFlags;
+        }
         int gov17 = research.Catalog.IndexOf("GOV-17");
         modern.CharterPending = modern.Charter == 0 && gov17 >= 0 && research.IsDone(_viewer, gov17);
         modern.ClimateActive = _economy.ModernClimateActive;

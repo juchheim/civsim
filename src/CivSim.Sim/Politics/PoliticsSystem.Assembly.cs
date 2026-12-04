@@ -6,8 +6,11 @@ using CivSim.Sim.Randomness;
 
 namespace CivSim.Sim.Politics;
 
+/// <summary>The motion type the Modern World Assembly can decide.</summary>
+public enum WorldAssemblyMotionKind : byte { Embargo, Sanctions, WarAuthorization }
+
 /// <summary>Public status of the one Modern World Assembly motion currently awaiting its scheduled meeting.</summary>
-public readonly record struct WorldAssemblyMotion(int Proposer, int Target, TradeGood Good, int MeetingSeason);
+public readonly record struct WorldAssemblyMotion(int Proposer, int Target, WorldAssemblyMotionKind Kind, TradeGood Good, int MeetingSeason);
 
 /// <summary>DIP-12's seeded annual assembly: proposals, public ballots and binding embargo resolutions.</summary>
 public sealed partial class PoliticsSystem
@@ -16,6 +19,7 @@ public sealed partial class PoliticsSystem
     private const int AssemblyMeetingInterval = 4;
     private const int AssemblyYesRelationThreshold = -20;
     private WorldAssemblyMotion? _assemblyMotion;
+    private readonly bool[] _assemblyWarAuthorizations = Array.Empty<bool>();
 
     /// <summary>The public motion awaiting the next seeded assembly meeting, if one has been proposed.</summary>
     public WorldAssemblyMotion? PendingAssemblyMotion => _assemblyMotion;
@@ -23,14 +27,37 @@ public sealed partial class PoliticsSystem
     /// <summary>Propose a sanctions motion (None) or an embargo of one trade good against a contacted civilization.</summary>
     public bool OrderAssemblyVote(int civ, int target, TradeGood good)
     {
-        if (!_economy.ModernChain || _p.Dip12 < 0 || (uint)civ >= (uint)_civs || (uint)target >= (uint)_civs ||
-            civ == target || !_research.IsDone(civ, _p.Dip12) || !_dip.Contacted(civ, target) || _assemblyMotion.HasValue ||
-            !IsAssemblyGood(good)) return false;
+        if (!CanProposeAssemblyMotion(civ, target) || !IsAssemblyGood(good)) return false;
 
+        return ProposeAssemblyMotion(civ, target, good == TradeGood.None ? WorldAssemblyMotionKind.Sanctions : WorldAssemblyMotionKind.Embargo, good);
+    }
+
+    /// <summary>Propose a public, one-use authorization for Concord to declare an offensive war on a contacted target.</summary>
+    public bool OrderAssemblyWarAuthorization(int civ, int target)
+    {
+        if (!CanProposeAssemblyMotion(civ, target) || CharterOf(civ) != WorldCharter.Concord || HasAssemblyWarAuthorization(civ, target) ||
+            _dip.AtWar(civ, target) || _dip.Allied(civ, target) || AreCollectiveSecurityPartners(civ, target)) return false;
+        return ProposeAssemblyMotion(civ, target, WorldAssemblyMotionKind.WarAuthorization, TradeGood.None);
+    }
+
+    /// <summary>Whether an assembly majority has authorized this civilization's next offensive war against the target.</summary>
+    public bool HasAssemblyWarAuthorization(int civ, int target)
+        => (uint)civ < (uint)_civs && (uint)target < (uint)_civs && _assemblyWarAuthorizations[civ * _civs + target];
+
+    /// <summary>Whether a Modern collective-security member can join an existing war between its bloc and the target's bloc.</summary>
+    public bool CanEnterCollectiveDefense(int civ, int target)
+        => (uint)civ < (uint)_civs && (uint)target < (uint)_civs && IsDefensivePactEntry(civ, target);
+
+    private bool CanProposeAssemblyMotion(int civ, int target)
+        => _economy.ModernChain && _p.Dip12 >= 0 && (uint)civ < (uint)_civs && (uint)target < (uint)_civs &&
+           civ != target && _research.IsDone(civ, _p.Dip12) && _dip.Contacted(civ, target) && !_assemblyMotion.HasValue;
+
+    private bool ProposeAssemblyMotion(int civ, int target, WorldAssemblyMotionKind kind, TradeGood good)
+    {
         int meetingSeason = NextAssemblyMeetingAfter(_season);
-        _assemblyMotion = new WorldAssemblyMotion(civ, target, good, meetingSeason);
+        _assemblyMotion = new WorldAssemblyMotion(civ, target, kind, good, meetingSeason);
         PublishAssemblyEvent(observer => new PoliticsEvent(_tick, (byte)observer, PoliticsEventKind.AssemblyMotionProposed,
-            target, civ, EncodeProposal(good, meetingSeason)));
+            target, civ, EncodeProposal(kind, good, meetingSeason)));
         return true;
     }
 
@@ -56,14 +83,16 @@ public sealed partial class PoliticsSystem
         bool passed = yesWeight > noWeight && !charterBlocked;
         PublishAssemblyBallots(motion, ballots);
         PublishAssemblyEvent(observer => new PoliticsEvent(_tick, (byte)observer, PoliticsEventKind.AssemblyVoteResolved,
-            motion.Target, (int)motion.Good, EncodeResult(yesWeight, noWeight, charterBlocked)));
+            motion.Target, PackKindAndGood(motion.Kind, motion.Good), EncodeResult(yesWeight, noWeight, charterBlocked)));
 
         if (passed)
         {
-            foreach (var ballot in ballots)
+            if (motion.Kind == WorldAssemblyMotionKind.WarAuthorization)
+                _assemblyWarAuthorizations[motion.Proposer * _civs + motion.Target] = true;
+            else foreach (var ballot in ballots)
             {
                 int voter = ballot.Civ;
-                if (motion.Good == TradeGood.None)
+                if (motion.Kind == WorldAssemblyMotionKind.Sanctions)
                 {
                     for (int value = (int)TradeGood.Tin; value < (int)TradeGood.Iron; value++)
                         ApplyEmbargo(voter, motion.Target, (TradeGood)value, on: true);
@@ -79,7 +108,7 @@ public sealed partial class PoliticsSystem
         foreach (int observer in AssemblyMembers())
             foreach ((int voter, int weight, bool yes) in ballots)
                 _events.Add(new PoliticsEvent(_tick, (byte)observer, PoliticsEventKind.AssemblyVoteCast,
-                    motion.Target, voter, EncodeBallot(motion.Good, weight, yes)));
+                    motion.Target, voter, EncodeBallot(motion.Kind, motion.Good, weight, yes)));
     }
 
     private void PublishAssemblyEvent(Func<int, PoliticsEvent> create)
@@ -105,39 +134,85 @@ public sealed partial class PoliticsSystem
     private static bool IsAssemblyGood(TradeGood good)
         => good == TradeGood.None || good is >= TradeGood.Tin and < TradeGood.Iron;
 
-    private static int EncodeProposal(TradeGood good, int meetingSeason)
-        => checked((meetingSeason << 4) | (int)good);
+    private static int EncodeProposal(WorldAssemblyMotionKind kind, TradeGood good, int meetingSeason)
+        => checked((meetingSeason << 6) | ((int)kind << 4) | (int)good);
 
-    private static int EncodeBallot(TradeGood good, int weight, bool yes)
-        => (int)good | (weight << 8) | (yes ? 1 << 16 : 0);
+    private static int EncodeBallot(WorldAssemblyMotionKind kind, TradeGood good, int weight, bool yes)
+        => (int)good | (weight << 8) | (yes ? 1 << 16 : 0) | ((int)kind << 20);
 
     private static int EncodeResult(int yesWeight, int noWeight, bool charterBlocked)
         => yesWeight | (noWeight << 10) | (charterBlocked ? 1 << 20 : 0);
 
+    private static int PackKindAndGood(WorldAssemblyMotionKind kind, TradeGood good)
+        => (int)good | ((int)kind << 8);
+
+    private bool IsDefensivePactEntry(int civ, int target)
+    {
+        if (!InCollectiveSecurityPact(civ)) return false;
+        int[] attackers = PactWarParticipants(civ), defenders = PactWarParticipants(target);
+        foreach (int attacker in attackers)
+            foreach (int defender in defenders)
+                if (_dip.AtWar(attacker, defender)) return true;
+        return false;
+    }
+
+    private bool AssemblyWarAuthorizedOrDefensive(int civ, int target)
+        => CharterOf(civ) != WorldCharter.Concord || IsDefensivePactEntry(civ, target) || HasAssemblyWarAuthorization(civ, target);
+
     private void HashWorldAssembly(ref StateHasher h)
     {
         h.Add(_assemblyMotion.HasValue);
-        if (_assemblyMotion is not { } motion) return;
-        h.Add(motion.Proposer); h.Add(motion.Target); h.Add((int)motion.Good); h.Add(motion.MeetingSeason);
+        if (_assemblyMotion is { } motion)
+        {
+            h.Add(motion.Proposer); h.Add(motion.Target); h.Add((int)motion.Kind); h.Add((int)motion.Good); h.Add(motion.MeetingSeason);
+        }
+        foreach (bool authorized in _assemblyWarAuthorizations) h.Add(authorized);
     }
 
     private void WriteWorldAssemblySnapshot(BinaryWriter w)
     {
         w.Write(_assemblyMotion.HasValue);
-        if (_assemblyMotion is not { } motion) return;
-        w.Write(motion.Proposer); w.Write(motion.Target); w.Write((byte)motion.Good); w.Write(motion.MeetingSeason);
+        if (_assemblyMotion is { } motion)
+        {
+            w.Write(motion.Proposer); w.Write(motion.Target); w.Write((byte)motion.Kind); w.Write((byte)motion.Good); w.Write(motion.MeetingSeason);
+        }
+        w.Write(_assemblyWarAuthorizations.Length);
+        foreach (bool authorized in _assemblyWarAuthorizations) w.Write(authorized);
     }
 
-    private void ReadWorldAssemblySnapshot(BinaryReader r)
+    private void ReadWorldAssemblySnapshot(BinaryReader r, int version)
     {
         _assemblyMotion = null;
-        if (!r.ReadBoolean()) return;
-        int proposer = r.ReadInt32(), target = r.ReadInt32();
-        TradeGood good = (TradeGood)r.ReadByte();
-        int meetingSeason = r.ReadInt32();
-        if ((uint)proposer >= (uint)_civs || (uint)target >= (uint)_civs || proposer == target ||
-            !IsAssemblyGood(good) || meetingSeason <= _season || _p.Dip12 < 0 || !_research.IsDone(proposer, _p.Dip12))
-            throw new InvalidDataException("The Modern World Assembly motion is invalid.");
-        _assemblyMotion = new WorldAssemblyMotion(proposer, target, good, meetingSeason);
+        Array.Clear(_assemblyWarAuthorizations);
+        if (r.ReadBoolean())
+        {
+            int proposer = r.ReadInt32(), target = r.ReadInt32();
+            WorldAssemblyMotionKind kind;
+            TradeGood good;
+            if (version >= 4)
+            {
+                kind = (WorldAssemblyMotionKind)r.ReadByte();
+                good = (TradeGood)r.ReadByte();
+            }
+            else
+            {
+                good = (TradeGood)r.ReadByte();
+                kind = good == TradeGood.None ? WorldAssemblyMotionKind.Sanctions : WorldAssemblyMotionKind.Embargo;
+            }
+            int meetingSeason = r.ReadInt32();
+            if ((uint)proposer >= (uint)_civs || (uint)target >= (uint)_civs || proposer == target ||
+                (byte)kind > (byte)WorldAssemblyMotionKind.WarAuthorization || (kind == WorldAssemblyMotionKind.WarAuthorization
+                    ? good != TradeGood.None || CharterOf(proposer) != WorldCharter.Concord
+                    : !IsAssemblyGood(good) || kind == WorldAssemblyMotionKind.Embargo && good == TradeGood.None || kind == WorldAssemblyMotionKind.Sanctions && good != TradeGood.None) ||
+                meetingSeason <= _season || _p.Dip12 < 0 || !_research.IsDone(proposer, _p.Dip12))
+                throw new InvalidDataException("The Modern World Assembly motion is invalid.");
+            _assemblyMotion = new WorldAssemblyMotion(proposer, target, kind, good, meetingSeason);
+        }
+        if (version >= 4)
+        {
+            int count = r.ReadInt32();
+            if (count != _assemblyWarAuthorizations.Length) throw new InvalidDataException("The Modern World Assembly authorization state is invalid.");
+            for (int i = 0; i < count; i++) _assemblyWarAuthorizations[i] = r.ReadBoolean();
+        }
     }
 }

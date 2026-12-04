@@ -26,10 +26,14 @@ public sealed class ModernFrame
     public int AssemblyProposerCiv = -1;
     /// <summary>Target of the public pending assembly motion, or -1 when none.</summary>
     public int AssemblyTargetCiv = -1;
+    /// <summary>WorldAssemblyMotionKind enum value for the pending motion.</summary>
+    public byte AssemblyMotionType;
     /// <summary>TradeGood enum value for the pending motion; 0 means broad sanctions.</summary>
     public byte AssemblyGood;
     /// <summary>Absolute season when the pending assembly vote resolves.</summary>
     public int AssemblyMeetingSeason = -1;
+    /// <summary>Per-target war flags for the viewer: bit 0 a one-use Concord mandate, bit 1 a defensive pact entry is available.</summary>
+    public byte[] AssemblyWarMandate = Array.Empty<byte>();
     /// <summary>Viewer's population-weighted share with any grid coverage, 0–100 percent.</summary>
     public int GridCoveragePercent;
     /// <summary>Total crude-oil stock in the viewer's settlements, rounded to litres.</summary>
@@ -45,6 +49,13 @@ public sealed class ModernFrame
     /// <summary>Per-season site emissions by the viewer's own live towns, aligned with the MatchFrame settlement block.</summary>
     public int[] SettlementEmissions = Array.Empty<int>();
     public const int ApexPreparationTotal = 14;
+
+    internal void EnsureCivs(int count)
+    {
+        if (AssemblyWarMandate.Length >= count) return;
+        int size = Math.Max(count, Math.Max(4, AssemblyWarMandate.Length * 2));
+        AssemblyWarMandate = new byte[size];
+    }
 
     internal void EnsureSettlements(int count)
     {

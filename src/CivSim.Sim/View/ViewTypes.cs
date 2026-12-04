@@ -336,11 +336,11 @@ public enum ViewEventKind : ushort
     BustBegan = 82,
     /// <summary>Sickness broke out in one of the viewer's towns. Settlement = it; A = <see cref="CivSim.Sim.Economy.OutbreakClass"/> (1 fever, 2 flux, 3 pox, 4 plague).</summary>
     OutbreakBegan = 83,
-    /// <summary>A public Modern assembly motion was scheduled. A = proposer, B = TradeGood (None means sanctions), C = meeting season.</summary>
+    /// <summary>A public Modern assembly motion was scheduled. A = proposer, B = TradeGood, C packs meeting season and motion kind.</summary>
     AssemblyMotionProposed = 84,
-    /// <summary>A public ballot. A = voter, B = TradeGood, C packs vote (bit 0: yes) and weight (remaining bits).</summary>
+    /// <summary>A public ballot. A = voter, B = TradeGood, C packs vote, weight and motion kind.</summary>
     AssemblyVoteCast = 85,
-    /// <summary>A public result. A = TradeGood, B = weighted yes votes, C packs weighted no votes (low 10 bits) and Charter block (bit 20).</summary>
+    /// <summary>A public result. A = TradeGood, B = weighted yes votes, C packs weighted no votes, Charter block and motion kind.</summary>
     AssemblyVoteResolved = 86,
 }
 

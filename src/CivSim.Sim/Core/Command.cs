@@ -89,6 +89,8 @@ public enum CommandKind : ushort
     LeaveCollectiveSecurity = 31,
     /// <summary>A = contacted target civilization, B = TradeGood (None means broad sanctions); the Modern assembly votes at its next seeded meeting.</summary>
     ProposeAssemblyVote = 32,
+    /// <summary>A = contacted target civilization; a Concord member asks the Modern assembly for a one-use offensive-war mandate.</summary>
+    ProposeAssemblyWar = 33,
 }
 
 /// <summary>How an alerted settlement responds to an ordinary raid. Surprise always forces a normal fight.</summary>

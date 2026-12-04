@@ -42,7 +42,7 @@ public partial class Game
     private readonly List<(int Settlement, string Text)> _destinationOptions = new();
     private int _destinationOptionsCiv = -1;
     private bool _syncingDestinationSelect;
-    private OrderRow? _giftRow, _barterRow, _allianceRow, _peaceRow, _raidRow, _warRow, _assaultRow;
+    private OrderRow? _giftRow, _barterRow, _allianceRow, _peaceRow, _raidRow, _warRow, _assemblyWarRow, _assaultRow;
     // Iron chapter orders (docs/MVP/25 §7, §8): shown only when the match plays the Iron chapter.
     private OrderRow? _leagueRow, _leaveLeagueRow, _tributeRow, _blockadeRow;
     private VBoxContainer? _partyList;
@@ -238,6 +238,7 @@ public partial class Game
         var war = UiKit.Column(UiTokens.Sp2);
         war.AddChild(SectionLabel("ORDERS"));
         _warRow = NewOrderRow("Declare war", () => QueueDiplomacyOrder(PlayerCommands.DeclareWar), true, "Confirm war");
+        _assemblyWarRow = NewOrderRow("Request war mandate", QueueAssemblyWar, true, "Confirm vote");
         _peaceRow = NewOrderRow("Make peace", () => QueueDiplomacyOrder(PlayerCommands.MakePeace), false, "");
         _tributeRow = NewOrderRow("Impose tribute", () => QueueDiplomacyOrder(PlayerCommands.ImposeTribute), true, "Confirm terms");
         var raidSizeRow = UiKit.Row(UiTokens.Sp2);
@@ -253,7 +254,7 @@ public partial class Game
         _raidRow = NewOrderRow("Raid", QueueRaid, true, "Confirm raid", raidSizeRow);
         _blockadeRow = NewOrderRow("Blockade harbor", QueueBlockade, true, "Confirm blockade");
         _assaultRow = NewOrderRow("Assault", QueueAssault, true, "Confirm assault");
-        foreach (OrderRow row in new[] { _warRow, _peaceRow, _tributeRow, _raidRow, _blockadeRow, _assaultRow }) war.AddChild(row.Root);
+        foreach (OrderRow row in new[] { _warRow, _assemblyWarRow, _peaceRow, _tributeRow, _raidRow, _blockadeRow, _assaultRow }) war.AddChild(row.Root);
         war.AddChild(BuildArmsBlock());
         pages.AddChild(war);
         _diploPages[DiploTabWar] = war;
@@ -290,7 +291,7 @@ public partial class Game
             if (_diploPages[i] is { } page) UiKit.SetVisible(page, i == _diploTab);
         _diploTabs?.Select(_diploTab, false);
         if (_diploPageScroll is not null) _diploPageScroll.ScrollVertical = 0;
-        foreach (OrderRow? row in new[] { _raidRow, _warRow, _assaultRow, _tributeRow, _blockadeRow })
+        foreach (OrderRow? row in new[] { _raidRow, _warRow, _assemblyWarRow, _assaultRow, _tributeRow, _blockadeRow })
             if (row is not null) CancelConfirm(row);
     }
 
@@ -350,7 +351,7 @@ public partial class Game
 
     private void TickDiplomacy(float delta)
     {
-        foreach (OrderRow? row in new[] { _raidRow, _warRow, _assaultRow, _tributeRow, _blockadeRow })
+        foreach (OrderRow? row in new[] { _raidRow, _warRow, _assemblyWarRow, _assaultRow, _tributeRow, _blockadeRow })
         {
             if (row is null || !row.Confirming) continue;
             row.Timer -= delta;
@@ -425,7 +426,7 @@ public partial class Game
             if (i >= _civRows.Count)
             {
                 row = new UiCivRow();
-                row.Pressed += () => { if (row.Civ >= 0) { _selectedPoliticsCiv = row.Civ; _selectedTargetSettlement = -1; if (_current is not null) RefreshDiplomacy(_current); } };
+                row.Pressed += () => { if (row.Civ >= 0) { CancelConfirm(_assemblyWarRow!); _selectedPoliticsCiv = row.Civ; _selectedTargetSettlement = -1; if (_current is not null) RefreshDiplomacy(_current); } };
                 _civRows.Add(row);
                 _civList.AddChild(row);
             }
@@ -470,7 +471,7 @@ public partial class Game
                     if (command.Civ == frame.ViewerCiv && command.Kind == CommandKind.ProposeAssemblyVote) queued = true;
             WorldAssemblyMotion? motion = frame.Modern.AssemblyVotePending
                 ? new WorldAssemblyMotion(frame.Modern.AssemblyProposerCiv, frame.Modern.AssemblyTargetCiv,
-                    (TradeGood)frame.Modern.AssemblyGood, frame.Modern.AssemblyMeetingSeason)
+                    (WorldAssemblyMotionKind)frame.Modern.AssemblyMotionType, (TradeGood)frame.Modern.AssemblyGood, frame.Modern.AssemblyMeetingSeason)
                 : null;
             string agendaStatus = queued ? "An assembly motion is queued for this people and good."
                 : motion is { } pending ? $"The assembly already has a motion against {UiText.CivName(pending.Target)}; it resolves in {Math.Max(0, pending.MeetingSeason - frame.Season)} seasons."
@@ -586,7 +587,7 @@ public partial class Game
             int target = kind switch
             {
                 CommandKind.SendGift or CommandKind.SendBarter or CommandKind.DeclareWar or CommandKind.MakePeace or
-                    CommandKind.FormAlliance or CommandKind.ImposeTribute or CommandKind.FormLeague => command.A,
+                    CommandKind.FormAlliance or CommandKind.ImposeTribute or CommandKind.FormLeague or CommandKind.ProposeAssemblyWar => command.A,
                 CommandKind.LaunchRaidAgainst => command.A,
                 CommandKind.LaunchRaid or CommandKind.Blockade => SettlementOwner(frame, command.A),
                 _ => -1,
@@ -754,8 +755,27 @@ public partial class Game
             raidQueued ? "Raid queued; it starts when you resume." : !war02 ? $"Needs {NeedsName(_war02)} (research)." : !contacted ? "Meet them first." : allied ? "You can't raid an ally." : truce ? "Not during a truce." :
             raidHint);
         bool collectiveSecurityPartner = SameCollectiveSecurityPact(frame, frame.ViewerCiv, civ);
-        SetOrder(_warRow!, !atWar, can && contacted && !atWar && !allied && !collectiveSecurityPartner,
-            !contacted ? "Meet them first." : allied ? "End the alliance first." : collectiveSecurityPartner ? "You cannot declare war on a member of your collective-security pact." : "Breaks any truce and harms your reputation. Lets you assault.");
+        bool concord = frame.Modern.Active && frame.Modern.Charter == (byte)WorldCharter.Concord;
+        byte warAuthority = (uint)civ < (uint)frame.Modern.AssemblyWarMandate.Length ? frame.Modern.AssemblyWarMandate[civ] : (byte)0;
+        bool hasWarMandate = (warAuthority & 1) != 0;
+        bool defensiveEntry = (warAuthority & 2) != 0;
+        bool needsMandate = concord && !hasWarMandate && !defensiveEntry;
+        bool mandateQueued = HasPendingDiplomaticOrder(frame, civ, CommandKind.ProposeAssemblyWar);
+        SetOrder(_warRow!, !atWar, can && contacted && !atWar && !allied && !collectiveSecurityPartner && !needsMandate,
+            !contacted ? "Meet them first." : allied ? "End the alliance first." : collectiveSecurityPartner ? "You cannot declare war on a member of your collective-security pact."
+            : needsMandate ? "Concord needs an assembly majority before declaring an offensive war. Request a mandate first."
+            : "Breaks any truce and harms your reputation. Lets you assault.");
+        bool assemblyMotionPending = frame.Modern.AssemblyVotePending;
+        string mandateHint = mandateQueued ? "A war mandate vote is queued for the assembly."
+            : assemblyMotionPending ? "The World Assembly already has a motion on its agenda."
+            : !HasProjectDone(frame, _dip12) ? $"Needs {NeedsName(_dip12)} (research)."
+            : !contacted ? "Meet them first."
+            : atWar ? "You are already at war with them."
+            : allied ? "End the alliance first."
+            : collectiveSecurityPartner ? "You cannot declare war on a member of your collective-security pact."
+            : "The assembly votes on a one-use offensive-war mandate.";
+        SetOrder(_assemblyWarRow!, concord && needsMandate, can && concord && needsMandate && contacted && !atWar && !allied && !collectiveSecurityPartner &&
+            HasProjectDone(frame, _dip12) && !assemblyMotionPending && !mandateQueued, mandateHint);
         bool rememberedDestination = chosenDestination && IsRememberedDestination(frame, civ, _selectedTargetSettlement);
         SetOrder(_assaultRow!, true, can && atWar && !assaultQueued && !assaultInFlight && !ownOccupation,
             assaultQueued ? "Assault queued; it starts when you resume." : !atWar ? "Declare war first." : assaultInFlight ? "An assault against them is already traveling." : ownOccupation ? "Your people are occupying one of their settlements. Another assault can launch once the occupation ends." : !chosenDestination ? "Your civilization chooses its closest campaign target. Choose a settlement above to direct it." :
@@ -880,6 +900,12 @@ public partial class Game
         TradeGood good = _assemblyMotionGood is not null && _assemblyMotionGood.Selected >= 0
             ? (TradeGood)_assemblyMotionGood.GetItemId(_assemblyMotionGood.Selected) : TradeGood.Tin;
         QueueCommand(PlayerCommands.ProposeAssemblyVote(_session.Tick, Math.Max(0, _current.ViewerCiv), _selectedPoliticsCiv, good));
+    }
+
+    private void QueueAssemblyWar()
+    {
+        if (_session is null || _current is null || _selectedPoliticsCiv < 0) return;
+        QueueCommand(PlayerCommands.ProposeAssemblyWar(_session.Tick, Math.Max(0, _current.ViewerCiv), _selectedPoliticsCiv));
     }
 
     private void QueueRaid()

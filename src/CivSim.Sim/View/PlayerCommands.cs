@@ -77,6 +77,9 @@ public static class PlayerCommands
     /// <summary>Put sanctions (None) or a single-good embargo against a contacted civilization on the next Modern assembly agenda.</summary>
     public static Command ProposeAssemblyVote(long tick, int civ, int targetCiv, TradeGood good)
         => new(tick, (byte)civ, CommandKind.ProposeAssemblyVote, targetCiv, (int)good, 0);
+    /// <summary>Ask the Modern World Assembly to authorize a Concord civilization's next offensive war against the target.</summary>
+    public static Command ProposeAssemblyWar(long tick, int civ, int targetCiv)
+        => new(tick, (byte)civ, CommandKind.ProposeAssemblyWar, targetCiv, 0, 0);
 
     // ---- settlement labor policies ----
     public static Command SetScoutPolicy(long tick, int civ, int settlement, ScoutPolicy policy)

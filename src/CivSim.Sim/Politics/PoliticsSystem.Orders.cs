@@ -159,7 +159,11 @@ public sealed partial class PoliticsSystem
         if (c == o || !_dip.Contacted(c, o) || _dip.AtWar(c, o) || _dip.Allied(c, o) || AreCollectiveSecurityPartners(c, o)) return false;
         // Breaking a truce is a reputation event (13 §8.1).
         if (RepublicDelaysWar(c, o)) return false;
+        bool defensivePactEntry = IsDefensivePactEntry(c, o);
+        bool needsAssemblyMandate = CharterOf(c) == WorldCharter.Concord && !defensivePactEntry;
+        if (needsAssemblyMandate && !AssemblyWarAuthorizedOrDefensive(c, o)) return false;
         if (_dip.InTruce(c, o, _season)) _dip.AdjustReputation(c, -40);
+        if (needsAssemblyMandate) _assemblyWarAuthorizations[c * _civs + o] = false;
         // A Modern collective pact brings every member into the war; ordinary DIP-04 pacts still break bilaterally.
         DeclareWarAcrossCollectivePacts(c, o);
         return true;

@@ -1304,8 +1304,15 @@ public partial class Game
             }
             case ViewEventKind.AssemblyMotionProposed:
             {
-                string motion = item.B == (int)TradeGood.None ? "sanctions" : $"a {(TradeGood)item.B} embargo";
-                int seasons = Math.Max(0, item.C - frame.Season);
+                WorldAssemblyMotionKind kind = (WorldAssemblyMotionKind)(item.C & 0x3);
+                string motion = kind switch
+                {
+                    WorldAssemblyMotionKind.WarAuthorization => "a mandate for war",
+                    WorldAssemblyMotionKind.Sanctions => "sanctions",
+                    _ => $"a {(TradeGood)item.B} embargo",
+                };
+                int meetingSeason = item.C >> 2;
+                int seasons = Math.Max(0, meetingSeason - frame.Season);
                 string text = $"{UiText.CivName(item.A)} proposed {motion} against {OtherName(item)}. The assembly meets in {seasons} seasons.";
                 AddChronicle(item, text, ChronicleClass.Rivals, true);
                 ShowAlert("World Assembly motion", ToastKind.Milestone, text, key: "assembly-motion");
@@ -1313,26 +1320,43 @@ public partial class Game
             }
             case ViewEventKind.AssemblyVoteCast:
             {
-                int weight = item.C >> 1;
+                int weight = (item.C >> 1) & 0x7FFF;
                 bool yes = (item.C & 1) != 0;
-                string motion = item.B == (int)TradeGood.None ? "sanctions" : $"a {(TradeGood)item.B} embargo";
+                WorldAssemblyMotionKind kind = (WorldAssemblyMotionKind)((item.C >> 16) & 0x3);
+                string motion = kind switch
+                {
+                    WorldAssemblyMotionKind.WarAuthorization => "a war mandate",
+                    WorldAssemblyMotionKind.Sanctions => "sanctions",
+                    _ => $"a {(TradeGood)item.B} embargo",
+                };
                 AddChronicle(item, $"{UiText.CivName(item.A)} voted {(yes ? "for" : "against")} {motion} against {OtherName(item)} (weight {weight}).", ChronicleClass.Rivals, true);
                 break;
             }
             case ViewEventKind.AssemblyVoteResolved:
             {
-                int noVotes = item.C & 0xFFFF;
+                int noVotes = item.C & 0x3FF;
                 bool charterBlocked = (item.C & (1 << 16)) != 0;
                 bool passed = item.B > noVotes && !charterBlocked;
-                string motion = item.A == (int)TradeGood.None ? "sanctions" : $"a {(TradeGood)item.A} embargo";
+                WorldAssemblyMotionKind kind = (WorldAssemblyMotionKind)((item.C >> 17) & 0x3);
+                string motion = kind switch
+                {
+                    WorldAssemblyMotionKind.WarAuthorization => "a war mandate",
+                    WorldAssemblyMotionKind.Sanctions => "sanctions",
+                    _ => $"a {(TradeGood)item.A} embargo",
+                };
                 string result = passed ? "passed" : charterBlocked ? "failed under the Charter rule" : "failed";
-                string text = $"The assembly {result} {motion} against {OtherName(item)} ({item.B} weighted yes, {noVotes} no).";
+                string text = kind == WorldAssemblyMotionKind.WarAuthorization
+                    ? $"The assembly {result} an offensive war mandate against {OtherName(item)} ({item.B} weighted yes, {noVotes} no)."
+                    : $"The assembly {result} {motion} against {OtherName(item)} ({item.B} weighted yes, {noVotes} no).";
                 AddChronicle(item, text, ChronicleClass.Rivals, true);
                 if (item.Other == viewer)
                 {
-                    ShowAlert(passed ? "Assembly sanctions passed" : "Assembly motion failed", passed ? ToastKind.Critical : ToastKind.Info,
+                    bool warAuthorized = kind == WorldAssemblyMotionKind.WarAuthorization && passed;
+                    bool embargoPassed = kind != WorldAssemblyMotionKind.WarAuthorization && passed;
+                    ShowAlert(warAuthorized ? "War mandate passed" : embargoPassed ? "Assembly sanctions passed" : "Assembly motion failed",
+                        warAuthorized ? ToastKind.Warning : embargoPassed ? ToastKind.Critical : ToastKind.Info,
                         text, key: "assembly-result");
-                    _chronicleUnseenCritical |= passed && !_chronicleOpen;
+                    _chronicleUnseenCritical |= embargoPassed && !_chronicleOpen;
                 }
                 break;
             }

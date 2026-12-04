@@ -106,11 +106,11 @@ public enum PoliticsEventKind : byte
     IndustryFiredamp,
     /// <summary>A bust year began for the civilization (TRD-12). Other = -1, A = the year.</summary>
     IndustryBust,
-    /// <summary>A public motion was placed on the Modern assembly agenda. Other = target, A = proposer, B packs meeting season above TradeGood.</summary>
+    /// <summary>A public motion was placed on the Modern assembly agenda. Other = target, A = proposer, B packs meeting season, motion kind and TradeGood.</summary>
     AssemblyMotionProposed,
-    /// <summary>A public ballot. Other = target, A = voter, B packs TradeGood, weight and yes/no.</summary>
+    /// <summary>A public ballot. Other = target, A = voter, B packs TradeGood, weight, yes/no and motion kind.</summary>
     AssemblyVoteCast,
-    /// <summary>A public result. Other = target, A = TradeGood, B packs weighted yes/no totals and a Charter block flag.</summary>
+    /// <summary>A public result. Other = target, A packs TradeGood and motion kind, B packs weighted yes/no totals and a Charter block flag.</summary>
     AssemblyVoteResolved,
 }
 
@@ -230,7 +230,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     private static readonly ulong AssaultStream = Hash64.OfString("politics.assault");
     private static readonly ulong CaptureStream = Hash64.OfString("politics.capture");
     private const uint ModernCharterSnapshotMagic = 0x52544843; // "CHTR"
-    private const int ModernCharterSnapshotVersion = 3;
+    private const int ModernCharterSnapshotVersion = 4;
 
     /// <summary>Tiles a party covers in a season on foot.</summary>
     public const int TilesPerSeason = 10;
@@ -323,6 +323,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         _width = generated.Width;
         _height = generated.Height;
         _civs = economy.CivilizationCount;
+        _assemblyWarAuthorizations = new bool[_civs * _civs];
         _fiefTradeProfit = new Fix64[_civs];
         _seed = seed;
         _gentleStart = gentleStart;
@@ -617,6 +618,10 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
                     break;
                 case CommandKind.ProposeAssemblyVote:
                     if (!OrderAssemblyVote(civ, command.A, (TradeGood)Math.Clamp(command.B, 0, 255)))
+                        Refused(command, command.A, command.A < 0 || command.A >= _civs || command.A == civ ? OrderRefusalReason.InvalidTarget : OrderRefusalReason.RequirementsNotMet);
+                    break;
+                case CommandKind.ProposeAssemblyWar:
+                    if (!OrderAssemblyWarAuthorization(civ, command.A))
                         Refused(command, command.A, command.A < 0 || command.A >= _civs || command.A == civ ? OrderRefusalReason.InvalidTarget : OrderRefusalReason.RequirementsNotMet);
                     break;
                 case CommandKind.Pilgrimage:
@@ -2521,7 +2526,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         }
     }
 
-    /// <summary>Writes the Modern-only charter tail after the match's existing optional snapshot trailers.</summary>
+    /// <summary>Writes the Modern Charter, pact and World Assembly tail after the match's existing optional snapshot trailers.</summary>
     internal void WriteWorldCharterSnapshot(BinaryWriter w)
     {
         if (!_research.Rules.IsModern) return;
@@ -2538,11 +2543,12 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     {
         Array.Clear(_worldCharters);
         _assemblyMotion = null;
+        Array.Clear(_assemblyWarAuthorizations);
         if (!_research.Rules.IsModern || !r.BaseStream.CanSeek || r.BaseStream.Position >= r.BaseStream.Length) return;
         if (r.ReadUInt32() != ModernCharterSnapshotMagic)
             throw new InvalidDataException("The snapshot has an unsupported Modern Charter state.");
         int version = r.ReadInt32();
-        if (version is not (1 or 2 or ModernCharterSnapshotVersion))
+        if (version is not (1 or 2 or 3 or ModernCharterSnapshotVersion))
             throw new InvalidDataException("The snapshot has an unsupported Modern Charter state.");
         for (int civ = 0; civ < _worldCharters.Length; civ++)
         {
@@ -2557,7 +2563,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
             if (leagueCount != _leagues.Count) throw new InvalidDataException("The Modern pact state does not match the saved league count.");
             foreach (League league in _leagues) league.CollectiveSecurity = r.ReadBoolean();
         }
-        if (version >= 3) ReadWorldAssemblySnapshot(r);
+        if (version >= 3) ReadWorldAssemblySnapshot(r, version);
     }
 
     public void WriteSnapshot(BinaryWriter w)

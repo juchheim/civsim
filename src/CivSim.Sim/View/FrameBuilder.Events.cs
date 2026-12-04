@@ -450,11 +450,13 @@ public sealed partial class FrameBuilder
                     break;
                 case PoliticsEventKind.AssemblyVoteCast:
                     e.Kind = ViewEventKind.AssemblyVoteCast; e.Text = ChronicleKey.AssemblyVoteCast; e.Tier = ViewEventTier.Info;
-                    e.A = p.A; e.B = p.B & 0xFF; e.C = ((p.B >> 8) & 0xFF) << 1 | ((p.B >> 16) & 1);
+                    e.A = p.A; e.B = p.B & 0xFF;
+                    e.C = ((p.B >> 8) & 0xFF) << 1 | ((p.B >> 16) & 1) | ((p.B >> 20) & 0x3) << 16;
                     break;
                 case PoliticsEventKind.AssemblyVoteResolved:
                     e.Kind = ViewEventKind.AssemblyVoteResolved; e.Text = ChronicleKey.AssemblyVoteResolved; e.Tier = ViewEventTier.Milestone;
-                    e.A = p.A; e.B = p.B & 0x3FF; e.C = (p.B >> 10) & 0x3FF | ((p.B >> 20) & 1) << 16;
+                    e.A = p.A & 0xFF; e.B = p.B & 0x3FF;
+                    e.C = (p.B >> 10) & 0x3FF | ((p.B >> 20) & 1) << 16 | ((p.A >> 8) & 0xFF) << 17;
                     break;
                 case PoliticsEventKind.FiefLawIncident:
                     e.Kind = ViewEventKind.FiefLawIncident; e.Text = ChronicleKey.FiefLawIncident; e.Tier = ViewEventTier.Info;
