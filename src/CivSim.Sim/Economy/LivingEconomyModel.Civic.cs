@@ -1352,6 +1352,7 @@ public sealed partial class LivingEconomyModel
         if (IndustryChain) t -= Fix64.FromInt(FactoryDrainOf(s)); // factory work wears on a town (SOC-13 halves it)
         if (ModernChain)
         {
+            t -= Fix64.FromInt(ModernSoftClaimPressureAt(s.Civilization, s.SiteTile));
             if (ModernConsumerGoodsProsperity(s)) t += ModernConsumerGoodsCohesion;
             // The E8 broadcast rows each raise national Cohesion by 10%; keep this as a target multiplier so the ordinary
             // seasonal Cohesion response and its 0–100 cap still govern the change. Their soft-claim effects are separate.

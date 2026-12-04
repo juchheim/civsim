@@ -169,6 +169,7 @@ projects:
     status: draft
     requires: [COM-12, NRG-09]
     effects:
+      - {kind: admin, overreach: 0.15, note: "Telephone orders ease administrative distance (P)"}
       - {kind: rule, text: "Voice at distance: business and admin efficiency +15%."}
   - id: COM-14
     name: Radio
@@ -177,6 +178,7 @@ projects:
     status: draft
     requires: [COM-13, INQ-15]
     effects:
+      - {kind: cohesion, value: 3, scope: all, note: "Radio gives a bounded national Cohesion increase (P)"}
       - {kind: rule, text: "Broadcast: national Cohesion +; soft power reaches abroad."}
   - id: COM-15
     name: Television

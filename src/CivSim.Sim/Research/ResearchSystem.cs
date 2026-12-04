@@ -99,6 +99,8 @@ public sealed partial class ResearchSystem : IResearchView
     public Func<int, int, bool>? EmbassyOracle { get; set; }
     /// <summary>Modern Charter research-cost factor, provided by the match's politics state.</summary>
     internal Func<int, string, Fix64>? ModernCharterResearchCostFactor { get; set; }
+    /// <summary>Modern Charter Thriving-Legacy factor, provided by the match's politics state.</summary>
+    internal Func<int, Fix64>? ModernCharterThrivingFactor { get; set; }
     /// <summary>LRN-09's typed Know-how spillover share (the row's know_how_spillover), read once from the catalog.</summary>
     private readonly Fix64 _societySpillover;
     private readonly int _soc03, _trd04, _bel05, _bld05, _bld07, _com09, _com10, _cer10, _roleMonk, _statMonasteryInsight, _statArtInsight, _statAdminCapacity;
@@ -830,7 +832,9 @@ public sealed partial class ResearchSystem : IResearchView
         if (people <= Fix64.Zero) return;
         UrgencySignals signals = _source.GetSignals(c);
         Fix64 wellbeing = (Fix64.One - Fix64.Clamp(signals.Famine, Fix64.Zero, Fix64.One)) * (Fix64.One - Fix64.Clamp(signals.Disease, Fix64.Zero, Fix64.One));
-        _civs[c].ThrivingLegacy += Fix64.Sqrt(people) * wellbeing / Fix64.FromInt(_catalog.LegacyThrivingDivisor);
+        Fix64 thriving = Fix64.Sqrt(people) * wellbeing / Fix64.FromInt(_catalog.LegacyThrivingDivisor);
+        if (Rules.IsModern && ModernCharterThrivingFactor is { } charterFactor) thriving *= charterFactor(c);
+        _civs[c].ThrivingLegacy += thriving;
     }
 
     private void RefreshPeople(int c)

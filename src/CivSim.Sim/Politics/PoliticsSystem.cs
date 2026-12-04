@@ -406,6 +406,14 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         return favored ? Fix64.FromRatio(85, 100) : Fix64.One;
     }
 
+    /// <summary>Renown's Legacy advantage uses the existing Thriving channel, not a new score (docs/MVP/42 §8.4).</summary>
+    internal Fix64 CharterThrivingFactor(int civ)
+        => _economy.ModernChain && CharterOf(civ) == WorldCharter.Renown ? Fix64.FromRatio(11, 10) : Fix64.One;
+
+    /// <summary>Renown extends cultural broadcast range as a behavior modifier (docs/MVP/42 §8.4).</summary>
+    internal Fix64 CharterSoftClaimRangeFactor(int civ)
+        => _economy.ModernChain && CharterOf(civ) == WorldCharter.Renown ? Fix64.FromRatio(3, 2) : Fix64.One;
+
     internal void UseMaxCampaignOriginForDiagnostics(int civ, bool enabled) => _maxCampaignOriginForDiagnostics[civ] = enabled;
 
     internal void SetWarlordE3ExpandFissionThresholdOverrideForDiagnostics(int civ, Fix64 threshold)

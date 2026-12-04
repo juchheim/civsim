@@ -543,6 +543,9 @@ public sealed partial class PoliticsSystem : ITradeRouteSource
         int mover = sellerCiv >= 0 ? sellerCiv : buyerCiv;
         Fix64 need = Shortfall(buyer, good);
         if (_economy.FiefChain) need *= _economy.FiefTradeVolumeFactor(mover);
+        int com13 = _catalog.IndexOf("COM-13");
+        if (_economy.ModernChain && com13 >= 0 && (uint)mover < (uint)_civs && _research.IsDone(mover, com13))
+            need *= Fix64.FromRatio(115, 100); // bounded interpretation: telecommunications increase business throughput.
         return Fix64.Min(Surplus(seller, good), need);
     }
 

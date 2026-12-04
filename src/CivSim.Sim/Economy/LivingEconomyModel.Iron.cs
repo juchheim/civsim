@@ -1422,6 +1422,8 @@ public sealed partial class LivingEconomyModel
             ? (int)IronStructure.NuclearReactor
         : ModernChain && FiefSnapshotVersionForRestore == ModernReactorSnapshotVersion
             ? (int)IronStructure.Highway
+        : ModernChain && FiefSnapshotVersionForRestore >= ModernTransportSnapshotVersion && FiefSnapshotVersionForRestore < ModernSnapshotVersion
+            ? (int)IronStructure.BroadcastStudio
         : IndustryChain ? (int)IronStructure.Count : DiscoveryChain ? (int)IronStructure.WattEngine : FiefChain ? (int)IronStructure.AtmosphericEngine : IronStructuresBeforeFief;
 
     private static void HashLaterIronKinds(ref StateHasher hash, int[]? works, int kindCount)
@@ -2640,6 +2642,8 @@ public sealed partial class LivingEconomyModel
         ResearchLaboratory, ComputingCenter,
         NuclearReactor,
         Highway, Airfield,
+        // Cultural broadcasting (docs/MVP/42 §5.6, WP-E8-9).
+        BroadcastStudio,
         Count
     }
 
@@ -2768,6 +2772,8 @@ public sealed partial class LivingEconomyModel
         // Highways are capital links (2 work, 1 cement and 0.1 steel per route tile); airfields are fueled hubs.
         new("highway", "TRN-14", 0, 0, 0, 0, 0, Infrastructure: true),
         new("airfield", "TRN-15", 55, 0, 0, 0, 8, Stone: true),
+        // A staffed city studio projects culture into nearby rival territory (docs/MVP/42 §5.6; provisional cost).
+        new("broadcast_studio", "ART-12", 35, 12, 0, 0, 0, Stone: true, Steel: 4),
     };
 
     /// <summary>
@@ -2843,7 +2849,7 @@ public sealed partial class LivingEconomyModel
             IronStructure.ResearchLaboratory => ModernChain && IronWorksCount(s, kind) == 0,
             IronStructure.ComputingCenter => ModernChain && IronWorksCount(s, kind) == 0 && CivWorksCount(s.Civilization, kind) < 1,
             IronStructure.NuclearReactor => ModernChain && CapitalOf(s.Civilization) == s.Id && CivWorksCount(s.Civilization, kind) < MaxModernReactors,
-            IronStructure.Highway or IronStructure.Airfield => ModernChain && IronWorksCount(s, kind) == 0,
+            IronStructure.Highway or IronStructure.Airfield or IronStructure.BroadcastStudio => ModernChain && IronWorksCount(s, kind) == 0,
             IronStructure.Terrace => NextTerraceTile(s) >= 0,
             IronStructure.WindlassWell => IronWorksCount(s, kind) < 2,
             IronStructure.Gatehouse => IronWorksCount(s, kind) == 0 && HasStoneWalls(s),

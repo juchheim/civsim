@@ -71,6 +71,7 @@ public enum BuildWhy : byte
     NeedsModernFuel, NeedsOilEvidence, OilWellNotNeeded, NeedsOilWell, RefineryNotNeeded,
     // Modern research (appended).
     NeedsResearchLaboratory, NeedsResearchers, HighwayNotNeeded, AirfieldNotNeeded,
+    SoftClaimNotNeeded,
 }
 
 /// <summary>The first rule that stops a structure, with its number (people needed, tiles, routes) and the project that would lift it.</summary>
@@ -619,6 +620,14 @@ public sealed partial class LivingEconomyModel
                 if (!Done(civ, "TRN-15")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "TRN-15");
                 if (IronWorksCount(s, kind) > 0) return Stop(BuildCause.Cap, BuildWhy.AlreadyBuilt);
                 if (includeAppetite && !ModernAirfieldWanted(s)) return Stop(BuildCause.NotNeeded, BuildWhy.AirfieldNotNeeded);
+                return BuildGate.Pass;
+            case IronStructure.BroadcastStudio:
+                if (!ModernChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
+                if (!(gate = Built()).Open) return gate;
+                if (!(gate = Town()).Open) return gate;
+                if (!(gate = Size(80)).Open) return gate;
+                if (!Done(civ, "ART-12")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "ART-12");
+                if (includeAppetite && !ModernBroadcastStudioWanted(s)) return Stop(BuildCause.NotNeeded, BuildWhy.SoftClaimNotNeeded);
                 return BuildGate.Pass;
             case IronStructure.PuddlingMill:
                 // MET-14 (docs/MVP/41 §5.1): an Industry-only mill in a Town with a forge, coal and a power source, wanted where iron is smelted or held.

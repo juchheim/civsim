@@ -31,6 +31,7 @@ public sealed partial class LivingEconomyModel
     private static readonly Fix64 ModernEmissionControlOutput = Fix64.FromRatio(9, 10);
     private static readonly Fix64 ModernDamFloodReduction = Fix64.Half;
     private bool[]? _modernDamRiverComponents;
+    internal Func<int, Fix64>? ModernSoftClaimCharterRangeFactor { get; set; }
 
     private int PowerStationCount(SettlementState s) => ModernChain ? IronWorksCount(s, IronStructure.PowerStation) : 0;
     private int GridLineCount(SettlementState s) => ModernChain ? IronWorksCount(s, IronStructure.GridLine) : 0;
@@ -38,6 +39,7 @@ public sealed partial class LivingEconomyModel
     private int NuclearReactorCount(SettlementState s) => ModernChain ? IronWorksCount(s, IronStructure.NuclearReactor) : 0;
     private int HighwayCount(SettlementState s) => ModernChain ? IronWorksCount(s, IronStructure.Highway) : 0;
     private int AirfieldCount(SettlementState s) => ModernChain ? IronWorksCount(s, IronStructure.Airfield) : 0;
+    private int BroadcastStudioCount(SettlementState s) => ModernChain ? IronWorksCount(s, IronStructure.BroadcastStudio) : 0;
 
     private int StaffedHydroDamCount(SettlementState s)
     {
@@ -60,6 +62,15 @@ public sealed partial class LivingEconomyModel
         int staffedGrid = Math.Min(PowerStationCount(s) + HydroDamCount(s) + NuclearReactorCount(s), operators);
         int staffedOil = Math.Min(OilWellCount(s) + RefineryCount(s), Math.Max(0, operators - staffedGrid));
         return Math.Min(AirfieldCount(s), Math.Max(0, operators - staffedGrid - staffedOil));
+    }
+
+    private int StaffedBroadcastStudioCount(SettlementState s)
+    {
+        int operators = OperatorsHeld(s);
+        int staffedGrid = Math.Min(PowerStationCount(s) + HydroDamCount(s) + NuclearReactorCount(s), operators);
+        int staffedOil = Math.Min(OilWellCount(s) + RefineryCount(s), Math.Max(0, operators - staffedGrid));
+        int staffedAirfields = Math.Min(AirfieldCount(s), Math.Max(0, operators - staffedGrid - staffedOil));
+        return Math.Min(BroadcastStudioCount(s), Math.Max(0, operators - staffedGrid - staffedOil - staffedAirfields));
     }
 
     private int ModernGridLineTiles(SettlementState s)
@@ -104,8 +115,51 @@ public sealed partial class LivingEconomyModel
 
     private int ModernOperatorsWanted(SettlementState s)
         => ModernChain && Done(s.Civilization, "NRG-09")
-            ? PowerStationCount(s) + HydroDamCount(s) + NuclearReactorCount(s) + OilWellCount(s) + RefineryCount(s) + AirfieldCount(s)
+            ? PowerStationCount(s) + HydroDamCount(s) + NuclearReactorCount(s) + OilWellCount(s) + RefineryCount(s) + AirfieldCount(s) + BroadcastStudioCount(s)
             : 0;
+
+    private int ModernBroadcastRange(int civ)
+    {
+        if (!ModernChain || !Done(civ, "ART-12") || !Done(civ, "COM-14")) return 0;
+        Fix64 range = Fix64.FromInt(9); // E8 claim radius is the available map-scale broadcast range baseline.
+        if (Done(civ, "ART-13")) range *= Fix64.FromInt(2);
+        if (Done(civ, "COM-15")) range *= Fix64.FromRatio(3, 2);
+        if (ModernSoftClaimCharterRangeFactor is { } charter) range *= charter(civ);
+        return Math.Max(1, range.RoundToInt());
+    }
+
+    private int ModernSoftClaimPressureAt(int targetCiv, int tile)
+    {
+        if (!ModernChain || (uint)targetCiv >= (uint)CivilizationCount || (uint)tile >= (uint)_world.TileCount ||
+            !IsOwnTile(targetCiv, tile)) return 0;
+        uint sources = 0;
+        for (int i = 0; i < _settlements.Count; i++)
+        {
+            SettlementState source = _settlements[i];
+            int civ = source.Civilization;
+            if (civ == targetCiv || !IsMember(source, civ) || StaffedBroadcastStudioCount(source) <= 0) continue;
+            int range = ModernBroadcastRange(civ);
+            if (range == 0 || HexGrid.Distance(source.SiteTile, tile, _world.Width) > range) continue;
+            sources |= 1u << civ;
+        }
+        int count = 0;
+        for (int civ = 0; civ < CivilizationCount && civ < 32; civ++)
+            if ((sources & (1u << civ)) != 0) count++;
+        return Math.Min(15, count * 5); // one five-point Cohesion pressure per projecting rival; bounded at three rivals.
+    }
+
+    internal int ModernSoftClaimPressureAtTile(int targetCiv, int tile) => ModernSoftClaimPressureAt(targetCiv, tile);
+
+    private bool ModernBroadcastStudioWanted(SettlementState s)
+    {
+        int range = ModernBroadcastRange(s.Civilization);
+        if (range == 0 || !IsMember(s, s.Civilization)) return false;
+        foreach (SettlementState rival in _settlements)
+            if (rival.Civilization != s.Civilization && IsMember(rival, rival.Civilization) &&
+                IsOwnTile(rival.Civilization, rival.SiteTile) &&
+                HexGrid.Distance(s.SiteTile, rival.SiteTile, _world.Width) <= range) return true;
+        return false;
+    }
 
     private int ModernResearcherSlots(SettlementState s)
         => ModernChain && Done(s.Civilization, "LRN-12")
