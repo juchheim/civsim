@@ -85,6 +85,8 @@ public enum CommandKind : ushort
     Pilgrimage = 29,
     /// <summary>A = <see cref="CivSim.Sim.Politics.WorldCharter"/>; irreversible after GOV-17 in a Modern match.</summary>
     ChooseWorldCharter = 30,
+    /// <summary>Leave the civilization's Modern DIP-16 collective-security pact.</summary>
+    LeaveCollectiveSecurity = 31,
 }
 
 /// <summary>How an alerted settlement responds to an ordinary raid. Surprise always forces a normal fight.</summary>

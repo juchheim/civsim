@@ -435,10 +435,14 @@ public sealed partial class FrameBuilder
                     e.Kind = ViewEventKind.TributeEnded; e.Text = ChronicleKey.TributeEnded; e.Tier = ViewEventTier.Milestone;
                     break;
                 case PoliticsEventKind.LeagueJoined:
-                    e.Kind = ViewEventKind.LeagueJoined; e.Text = ChronicleKey.LeagueJoined; e.Tier = ViewEventTier.Milestone;
+                    e.Kind = ViewEventKind.LeagueJoined;
+                    e.Text = p.B >= 2 ? ChronicleKey.CollectiveSecurityJoined : ChronicleKey.LeagueJoined;
+                    e.Tier = ViewEventTier.Milestone;
                     break;
                 case PoliticsEventKind.LeagueEnded:
-                    e.Kind = ViewEventKind.LeagueEnded; e.Text = ChronicleKey.LeagueEnded; e.Tier = ViewEventTier.Info;
+                    e.Kind = ViewEventKind.LeagueEnded;
+                    e.Text = p.B >= 2 ? ChronicleKey.CollectiveSecurityEnded : ChronicleKey.LeagueEnded;
+                    e.Tier = ViewEventTier.Info;
                     break;
                 case PoliticsEventKind.FiefLawIncident:
                     e.Kind = ViewEventKind.FiefLawIncident; e.Text = ChronicleKey.FiefLawIncident; e.Tier = ViewEventTier.Info;

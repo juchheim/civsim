@@ -1279,6 +1279,28 @@ public partial class Game
                 AddChronicle(item, $"Alliance with the {OtherName(item)}.", ChronicleClass.Rivals, true);
                 ShowAlert("An alliance", ToastKind.Milestone, $"You and the {OtherName(item)} defend each other.", key: "alliance");
                 break;
+            case ViewEventKind.LeagueJoined:
+            {
+                if (item.B >= 2)
+                {
+                    string pact = $"A collective-security pact now has {item.A} members.";
+                    AddChronicle(item, pact, ChronicleClass.Rivals, true);
+                    ShowAlert("A security pact", ToastKind.Milestone, pact + " Members defend one another and share embargoes.", key: "collective-security-joined");
+                }
+                else AddChronicle(item, $"A Wonder league now has {item.A} members.", ChronicleClass.Rivals, true);
+                break;
+            }
+            case ViewEventKind.LeagueEnded:
+            {
+                if (item.B >= 2)
+                {
+                    string pact = item.Other < 0 ? "Your civilization left its collective-security pact." : $"The {OtherName(item)} left your collective-security pact.";
+                    AddChronicle(item, pact, ChronicleClass.Rivals, true);
+                    ShowAlert("A security pact changed", ToastKind.Info, pact + " Relations and reputation pay the departure cost.", key: "collective-security-ended");
+                }
+                else AddChronicle(item, "A civilization left a Wonder league.", ChronicleClass.Rivals, true);
+                break;
+            }
             case ViewEventKind.BeaconPlaced:
                 AddChronicle(item, "You placed a Beacon.", ChronicleClass.People, true);
                 break;

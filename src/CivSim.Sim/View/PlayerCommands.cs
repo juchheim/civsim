@@ -98,6 +98,9 @@ public static class PlayerCommands
     /// <summary>Make the once-per-match Modern Charter choice unlocked by GOV-17.</summary>
     public static Command ChooseWorldCharter(long tick, int civ, Politics.WorldCharter charter)
         => new(tick, (byte)civ, CommandKind.ChooseWorldCharter, (int)charter, 0, 0);
+    /// <summary>Leave the civilization's Modern DIP-16 collective-security pact.</summary>
+    public static Command LeaveCollectiveSecurity(long tick, int civ)
+        => new(tick, (byte)civ, CommandKind.LeaveCollectiveSecurity, 0, 0, 0);
 
     public static Command Decree(long tick, int civ, DecreeKind kind, int target, int extra)
         => new(tick, (byte)civ, CommandKind.IssueDecree, (int)kind, target, extra);

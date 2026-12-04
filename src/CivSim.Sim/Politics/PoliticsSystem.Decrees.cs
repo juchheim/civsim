@@ -740,7 +740,11 @@ public sealed partial class PoliticsSystem
         h.Add(_foundingsSeen);
         HashTrade(ref h);
         HashInvestments(ref h);
-        if (_economy.IronChain) { HashBlockades(ref h); HashTributes(ref h); HashLeagues(ref h); }
+        if (_economy.IronChain)
+        {
+            HashBlockades(ref h); HashTributes(ref h);
+            if (!_economy.ModernChain) HashLeagues(ref h);
+        }
         if (_economy.FiefChain) { HashDynasticInheritance(ref h); HashFiefLeadership(ref h); }
     }
 

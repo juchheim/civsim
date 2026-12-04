@@ -78,10 +78,17 @@ public sealed partial class PoliticsSystem : ITradeRouteSource
     /// <summary>Whether <paramref name="seller"/> embargoes <paramref name="good"/> to <paramref name="buyer"/> (docs/MVP/22 §4.3).</summary>
     public bool Embargoes(int seller, int buyer, TradeGood good)
         => unchecked((uint)seller) < unchecked((uint)_civs) && unchecked((uint)buyer) < unchecked((uint)_civs) && good is > TradeGood.None and < TradeGood.Count &&
-           good != TradeGood.Iron && (_embargo[seller * _civs + buyer] & (1 << (int)good)) != 0;
+           good != TradeGood.Iron && (EmbargoMask(seller, buyer) & (1 << (int)good)) != 0;
 
-    /// <summary>The goods a civilization embargoes to another, as a bit mask over <see cref="TradeGood"/>.</summary>
-    public int EmbargoMask(int seller, int buyer) => _embargo[seller * _civs + buyer];
+    /// <summary>The goods a civilization or its DIP-16 bloc embargoes to another, as a bit mask over <see cref="TradeGood"/>.</summary>
+    public int EmbargoMask(int seller, int buyer)
+    {
+        if (unchecked((uint)seller) >= (uint)_civs || unchecked((uint)buyer) >= (uint)_civs) return 0;
+        int mask = _embargo[seller * _civs + buyer];
+        if (!InCollectiveSecurityPact(seller)) return mask;
+        foreach (int member in _leagues[LeagueOf(seller)].Members) mask |= _embargo[member * _civs + buyer];
+        return mask;
+    }
 
     private bool AnyEmbargo()
     {
@@ -451,27 +458,34 @@ public sealed partial class PoliticsSystem : ITradeRouteSource
     // ---- Embargo -----------------------------------------------------------------------------------------
 
     /// <summary>
-    /// The Embargo toggle (docs/MVP/22 §4.3): stop selling a good to a civilization (free, from KEY-3). Existing compacts in that good
-    /// end; Relations −10 when it is set. Lifting it costs nothing. False when the rules refuse.
+    /// The Embargo toggle (docs/MVP/22 §4.3): stop selling a good to a civilization (free, from KEY-3). A DIP-16 member's embargo is
+    /// shared by its bloc. Existing compacts in that good end; Relations −10 when it is set. Lifting it costs nothing.
     /// </summary>
     public bool OrderEmbargo(int civ, int target, TradeGood good, bool on)
     {
         if (unchecked((uint)civ) >= unchecked((uint)_civs) || unchecked((uint)target) >= unchecked((uint)_civs) || civ == target || good is TradeGood.None or >= TradeGood.Count) return false;
         if (good == TradeGood.Iron) return false; // iron has no embargo bit (see TradeGood)
         if (!_research.MandateUnlocked(civ)) return false;
-        int i = civ * _civs + target;
         byte bit = (byte)(1 << (int)good);
-        bool was = (_embargo[i] & bit) != 0;
+        bool was = Embargoes(civ, target, good);
         if (was == on) return true;
-        _embargo[i] = on ? (byte)(_embargo[i] | bit) : (byte)(_embargo[i] & ~bit);
-        if (on)
+        var sources = new List<int>();
+        if (InCollectiveSecurityPact(civ)) sources.AddRange(_leagues[LeagueOf(civ)].Members);
+        else sources.Add(civ);
+        foreach (int source in sources)
         {
-            if (_dip.Contacted(civ, target)) _dip.Shift(civ, target, _trade.EmbargoRelations);
+            int i = source * _civs + target;
+            _embargo[i] = on ? (byte)(_embargo[i] | bit) : (byte)(_embargo[i] & ~bit);
+            if (!on) continue;
+            if (_dip.Contacted(source, target)) _dip.Shift(source, target, _trade.EmbargoRelations);
             foreach (Compact c in _compacts)
-                if (c.Active && c.Good == good && c.SellerCiv == civ && c.BuyerCiv == target) EndCompact(c, CompactEndReason.Embargo);
+                if (c.Active && c.Good == good && c.SellerCiv == source && c.BuyerCiv == target) EndCompact(c, CompactEndReason.Embargo);
         }
-        _events.Add(new PoliticsEvent(_tick, (byte)civ, PoliticsEventKind.EmbargoSet, target, (int)good, on ? 1 : 0));
-        _events.Add(new PoliticsEvent(_tick, (byte)target, PoliticsEventKind.EmbargoSet, civ, (int)good, on ? 3 : 2));
+        foreach (int source in sources)
+        {
+            _events.Add(new PoliticsEvent(_tick, (byte)source, PoliticsEventKind.EmbargoSet, target, (int)good, on ? 1 : 0));
+            _events.Add(new PoliticsEvent(_tick, (byte)target, PoliticsEventKind.EmbargoSet, source, (int)good, on ? 3 : 2));
+        }
         return true;
     }
 

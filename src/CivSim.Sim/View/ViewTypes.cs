@@ -313,9 +313,9 @@ public enum ViewEventKind : ushort
     TributeAgreed = 71,
     /// <summary>Tributary terms ended. A = 0 overlord, 1 subject; B = 0 war again, 1 the term ran out, 2 the subject outgrew its terms.</summary>
     TributeEnded = 72,
-    /// <summary>A league was founded or joined. A = members now, B = 0 on the proposer's record, 1 on the partner's.</summary>
+    /// <summary>A league or pact was formed or joined. A = members now; B = 2 marks a collective-security pact.</summary>
     LeagueJoined = 73,
-    /// <summary>A member left a league. A = members before.</summary>
+    /// <summary>A member left a league or pact. A = members before; B = 2 marks a collective-security pact.</summary>
     LeagueEnded = 74,
     // ---- settlement lifecycle (derived by the view builder; append-only) ----
     /// <summary>A settlement went from having residents to none. Tile = abandoned site.</summary>
@@ -369,6 +369,7 @@ public enum ChronicleKey : ushort
     BlockadeBegan = 111, BlockadeEnded = 112, TributeAgreed = 113, TributeEnded = 114, LeagueJoined = 115, LeagueEnded = 116,
     SettlementAbandoned = 117, SettlementRevived = 118, FiefLawIncident = 119, ColonyIndependent = 120, ColonyFounded = 121,
     StrikeBegan = 122, FiredampDeaths = 123, BustBegan = 124, OutbreakBegan = 125,
+    CollectiveSecurityJoined = 126, CollectiveSecurityEnded = 127,
 }
 
 /// <summary>Stable dotted names for <see cref="ChronicleKey"/> values: the keys of the front end's localisation table.</summary>
@@ -475,6 +476,8 @@ public static class ViewText
         ChronicleKey.FiredampDeaths => "chronicle.industry.firedamp",
         ChronicleKey.BustBegan => "chronicle.industry.bust",
         ChronicleKey.OutbreakBegan => "chronicle.health.outbreak",
+        ChronicleKey.CollectiveSecurityJoined => "chronicle.collective_security.joined",
+        ChronicleKey.CollectiveSecurityEnded => "chronicle.collective_security.ended",
         _ => "",
     };
 }

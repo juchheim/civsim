@@ -44,12 +44,12 @@ public partial class Game
     private bool _syncingDestinationSelect;
     private OrderRow? _giftRow, _barterRow, _allianceRow, _peaceRow, _raidRow, _warRow, _assaultRow;
     // Iron chapter orders (docs/MVP/25 §7, §8): shown only when the match plays the Iron chapter.
-    private OrderRow? _leagueRow, _tributeRow, _blockadeRow;
+    private OrderRow? _leagueRow, _leaveLeagueRow, _tributeRow, _blockadeRow;
     private VBoxContainer? _partyList;
     private readonly List<(HBoxContainer Root, Label Text, UiProgressBar Bar, UiButton Recall)> _partyRows = new();
     private readonly List<Label> _pendingPartyRows = new();
     private int _selectedPoliticsCiv = -1, _selectedTargetSettlement = -1;
-    private int _war02 = -1, _trd01 = -1, _trd02 = -1, _dip03 = -1, _dip06 = -1, _dip07 = -1, _sea09 = -1;
+    private int _war02 = -1, _trd01 = -1, _trd02 = -1, _dip03 = -1, _dip06 = -1, _dip07 = -1, _dip16 = -1, _sea09 = -1;
     private readonly List<int> _civOrder = new();
     private readonly record struct ProjectedRelation(bool AtWar, bool Allied, bool InTruce, bool WarQueued, bool PeaceQueued, bool AllianceQueued, bool AssaultQueued);
 
@@ -72,6 +72,7 @@ public partial class Game
             _dip03 = _catalog.IndexOf("DIP-03");
             _dip06 = _catalog.IndexOf("DIP-06");
             _dip07 = _catalog.IndexOf("DIP-07");
+            _dip16 = _catalog.IndexOf("DIP-16");
             _sea09 = _catalog.IndexOf("SEA-09");
         }
         _diplomacyDrawer = UiKit.Panel("HudPanel", "DiplomacyDrawer");
@@ -176,7 +177,8 @@ public partial class Game
         _giftRow = NewOrderRow("Send gift", QueueGift, false, "");
         _allianceRow = NewOrderRow("Form alliance", () => QueueDiplomacyOrder(PlayerCommands.FormAlliance), false, "");
         _leagueRow = NewOrderRow("Form league", () => QueueDiplomacyOrder(PlayerCommands.FormLeague), false, "");
-        foreach (OrderRow row in new[] { _giftRow, _allianceRow, _leagueRow }) relations.AddChild(row.Root);
+        _leaveLeagueRow = NewOrderRow("Leave pact", QueueLeaveCollectiveSecurity, false, "");
+        foreach (OrderRow row in new[] { _giftRow, _allianceRow, _leagueRow, _leaveLeagueRow }) relations.AddChild(row.Root);
         pages.AddChild(relations);
         _diploPages[DiploTabRelations] = relations;
 
@@ -712,8 +714,9 @@ public partial class Game
         SetOrder(_raidRow!, true, can && contacted && war02 && !allied && !truce && !raidQueued,
             raidQueued ? "Raid queued; it starts when you resume." : !war02 ? $"Needs {NeedsName(_war02)} (research)." : !contacted ? "Meet them first." : allied ? "You can't raid an ally." : truce ? "Not during a truce." :
             raidHint);
-        SetOrder(_warRow!, !atWar, can && contacted && !atWar && !allied,
-            !contacted ? "Meet them first." : allied ? "End the alliance first." : "Breaks any truce and harms your reputation. Lets you assault.");
+        bool collectiveSecurityPartner = SameCollectiveSecurityPact(frame, frame.ViewerCiv, civ);
+        SetOrder(_warRow!, !atWar, can && contacted && !atWar && !allied && !collectiveSecurityPartner,
+            !contacted ? "Meet them first." : allied ? "End the alliance first." : collectiveSecurityPartner ? "You cannot declare war on a member of your collective-security pact." : "Breaks any truce and harms your reputation. Lets you assault.");
         bool rememberedDestination = chosenDestination && IsRememberedDestination(frame, civ, _selectedTargetSettlement);
         SetOrder(_assaultRow!, true, can && atWar && !assaultQueued && !assaultInFlight && !ownOccupation,
             assaultQueued ? "Assault queued; it starts when you resume." : !atWar ? "Declare war first." : assaultInFlight ? "An assault against them is already traveling." : ownOccupation ? "Your people are occupying one of their settlements. Another assault can launch once the occupation ends." : !chosenDestination ? "Your civilization chooses its closest campaign target. Choose a settlement above to direct it." :
@@ -842,16 +845,35 @@ public partial class Game
             QueueCommand(PlayerCommands.LaunchRaidAgainst(_session.Tick, 0, _selectedPoliticsCiv, partySize));
     }
 
-    /// <summary>The Iron chapter's three orders: a league with an ally, tributary terms in a war being won, a galley off a harbor chosen above.</summary>
+    /// <summary>The Iron/Modern orders: a Wonder league or collective-security pact, tributary terms, and a harbor blockade.</summary>
     private void RefreshIronOrders(MatchFrame frame, int civ, bool can, bool atWar, bool allied, bool contacted)
     {
         bool iron = frame.Iron.Active;
+        bool modern = frame.Modern.Active;
         bool dip06 = HasProjectDone(frame, _dip06), dip07 = HasProjectDone(frame, _dip07), sea09 = HasProjectDone(frame, _sea09);
+        bool dip16 = HasProjectDone(frame, _dip16);
+        bool viewerInPact = false;
+        for (int i = 0; i < frame.Iron.LeagueCount; i++)
+            if (frame.Iron.LeagueCollectiveSecurity[i] != 0 && (frame.Iron.LeagueMembers[i] & (1 << frame.ViewerCiv)) != 0) viewerInPact = true;
+        bool samePact = SameCollectiveSecurityPact(frame, frame.ViewerCiv, civ);
         bool leagueQueued = HasPendingDiplomaticOrder(frame, civ, CommandKind.FormLeague);
+        bool leaveQueued = false;
+        if (_session is not null)
+            foreach (Command command in _session.PendingCommands)
+                if (command.Civ == frame.ViewerCiv && command.Kind == CommandKind.LeaveCollectiveSecurity) leaveQueued = true;
         bool tributeQueued = HasPendingDiplomaticOrder(frame, civ, CommandKind.ImposeTribute);
         bool blockadeQueued = HasPendingDiplomaticOrder(frame, civ, CommandKind.Blockade);
-        SetOrder(_leagueRow!, iron && allied, can && contacted && allied && dip07 && !leagueQueued,
-            leagueQueued ? "League proposal queued; it starts when you resume." : !dip07 ? $"Needs {NeedsName(_dip07)} (research)." : "Founds a league with this ally, or brings it into yours. Partners lend labor to each other's Wonders.");
+        bool modernProposal = modern && dip16;
+        _leagueRow!.Label = modernProposal ? viewerInPact ? "Invite to pact" : "Form pact" : "Form league";
+        if (!_leagueRow.Confirming) _leagueRow.Button.Text = _leagueRow.Label;
+        bool formVisible = iron && (modernProposal || allied);
+        bool formEnabled = can && contacted && (modernProposal ? !samePact : allied && dip07) && !atWar && !leagueQueued;
+        string formReason = leagueQueued ? "Pact proposal queued; it starts when you resume."
+            : modernProposal ? samePact ? "You are already in a pact with this civilization." : "Both civilizations need DIP-16. Pact members defend one another and share embargoes."
+            : !dip07 ? $"Needs {NeedsName(_dip07)} (research)." : "Founds a league with this ally, or brings it into yours. Partners lend labor to each other's Wonders.";
+        SetOrder(_leagueRow, formVisible, formEnabled, formReason);
+        SetOrder(_leaveLeagueRow!, modern && viewerInPact, can && viewerInPact && !leaveQueued,
+            leaveQueued ? "Pact departure queued; it takes effect when you resume." : "Leaves your collective-security pact. Relations and reputation fall with its members.");
         SetOrder(_tributeRow!, iron && atWar, can && atWar && dip06 && !tributeQueued,
             tributeQueued ? "Tribute terms queued; they are offered when you resume." : !dip06 ? $"Needs {NeedsName(_dip06)} (research)." : "Ends the war on tributary terms. Needs about one and a half times their strength; they hand over a tenth of their spare food each season and a quarter of their yearly Dominion.");
         bool galley = false;
@@ -868,10 +890,27 @@ public partial class Game
 
     private static string LivingEconomyModelWorkId(int kind) => CivSim.Sim.Economy.LivingEconomyModel.IronWorkId(kind);
 
+    private static bool SameCollectiveSecurityPact(MatchFrame frame, int a, int b)
+    {
+        if (a < 0 || b < 0) return false;
+        for (int i = 0; i < frame.Iron.LeagueCount; i++)
+        {
+            int mask = frame.Iron.LeagueMembers[i];
+            if (frame.Iron.LeagueCollectiveSecurity[i] != 0 && (mask & (1 << a)) != 0 && (mask & (1 << b)) != 0) return true;
+        }
+        return false;
+    }
+
     private void QueueBlockade()
     {
         if (_session is null || _selectedTargetSettlement < 0) return;
         QueueCommand(PlayerCommands.Blockade(_session.Tick, 0, _selectedTargetSettlement));
+    }
+
+    private void QueueLeaveCollectiveSecurity()
+    {
+        if (_session is null || _current is null) return;
+        QueueCommand(PlayerCommands.LeaveCollectiveSecurity(_session.Tick, Math.Max(0, _current.ViewerCiv)));
     }
 
     private void QueueAssault()

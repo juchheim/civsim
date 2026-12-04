@@ -83,6 +83,8 @@ public sealed class IronFrame
     public int LeagueCount;
     /// <summary>One bit per civilization for each league's members.</summary>
     public int[] LeagueMembers = Array.Empty<int>();
+    /// <summary>1 for a Modern DIP-16 collective-security pact, 0 for an Iron DIP-07 Wonder league.</summary>
+    public byte[] LeagueCollectiveSecurity = Array.Empty<byte>();
 
     // ---- Wonders (public once built): holder settlement, -1 none; in the order Great Library, Great Lighthouse, Great Dome ----
     public const int WonderKinds = 3;
@@ -141,5 +143,6 @@ public sealed class IronFrame
     internal void EnsureLeagues(int n)
     {
         if (LeagueMembers.Length < n) LeagueMembers = new int[n];
+        if (LeagueCollectiveSecurity.Length < n) LeagueCollectiveSecurity = new byte[n];
     }
 }

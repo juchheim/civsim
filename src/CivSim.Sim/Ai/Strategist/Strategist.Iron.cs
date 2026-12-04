@@ -19,7 +19,8 @@ public sealed partial class Strategist
     private void DecideIron(StrategistView v, SeasonRead s, IStrategistActions act)
     {
         if (!v.IronChapter) return;
-        int dip06 = v.Catalog.IndexOf("DIP-06"), dip07 = v.Catalog.IndexOf("DIP-07"), sea09 = v.Catalog.IndexOf("SEA-09");
+        int dip06 = v.Catalog.IndexOf("DIP-06"), dip07 = v.Catalog.IndexOf("DIP-07"), dip16 = v.Catalog.IndexOf("DIP-16"), sea09 = v.Catalog.IndexOf("SEA-09");
+        bool canFormPacts = v.ModernChapter && dip16 >= 0 && v.OwnDone(dip16);
         for (int o = 0; o < _civs; o++)
         {
             if (o == v.Civ) continue;
@@ -48,8 +49,11 @@ public sealed partial class Strategist
                         v.Note("Blockade", harbor, o, Fix64.One, $"a galley from settlement {v.Own.CrewedGalleyHomes[0]} stands off the seen harbor at settlement {harbor}");
                 }
             }
-            else if (p.Allied && dip07 >= 0 && v.OwnDone(dip07) && (v.Season + o) % IronLeagueEvery == 0 && act.FormLeague(o))
-                v.Note("League", o, -1, Fix64.One, $"allied with civ {o} and in a league with it for shared Wonder work");
+            else if ((p.Allied && dip07 >= 0 && v.OwnDone(dip07) || canFormPacts && p.Relations >= 0) &&
+                     (v.Season + o) % IronLeagueEvery == 0 && act.FormLeague(o))
+                v.Note(canFormPacts ? "Collective security" : "League", o, -1, Fix64.One,
+                    canFormPacts ? $"contacted civ {o} at Relations {p.Relations}: invited it to the Modern security bloc" :
+                    $"allied with civ {o} and in a league with it for shared Wonder work");
         }
     }
 

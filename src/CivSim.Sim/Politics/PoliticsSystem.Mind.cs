@@ -351,7 +351,7 @@ public sealed partial class PoliticsSystem
 
     private void ConsiderWar(int c, int o)
     {
-        if (_dip.AtWar(c, o) || _dip.Allied(c, o) || _dip.InTruce(c, o, _season) || RepublicDelaysWar(c, o)) return;
+        if (_dip.AtWar(c, o) || _dip.Allied(c, o) || AreCollectiveSecurityPartners(c, o) || _dip.InTruce(c, o, _season) || RepublicDelaysWar(c, o)) return;
         if (_pacts.Count > 0 && HasPact(c, o)) return;
         if (!_research.IsDone(c, _p.War02)) return;
         Posture posture = (Posture)_posture[c];
@@ -362,12 +362,7 @@ public sealed partial class PoliticsSystem
         if (posture != Posture.Raid && direction != CivilizationDirection.Offensive && _archetypes[c] != EconomyArchetype.Warlord) return;
         // A war of conquest needs the field: one and a half times the rival's strength (13 §8.4).
         if (FieldStrength(c) < FieldStrength(o) * Fix64.FromRatio(15, 10)) return;
-        _dip.DeclareWar(c, o);
-        _warSince[c * _civs + o] = _season;
-        _warSince[o * _civs + c] = _season;
-        Wars++;
-        _events.Add(new PoliticsEvent(_tick, (byte)c, PoliticsEventKind.WarDeclared, o, 0, 0));
-        _events.Add(new PoliticsEvent(_tick, (byte)o, PoliticsEventKind.WarDeclared, c, 1, 0));
+        DeclareWarAcrossCollectivePacts(c, o);
     }
 
     private bool ConsiderCampaign(int c, int o)

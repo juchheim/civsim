@@ -164,8 +164,14 @@ public sealed partial class FrameBuilder
         {
             int mask = 0;
             foreach (int member in league.Members) mask |= 1 << member;
-            if (!_omniscient && (mask & (1 << _viewer)) == 0) continue;
-            f.LeagueMembers[f.LeagueCount++] = mask;
+            bool knownToViewer = _omniscient || (mask & (1 << _viewer)) != 0;
+            if (!knownToViewer)
+                foreach (int member in league.Members)
+                    if (((CivViewFlags)target.CivFlags[member] & CivViewFlags.Contacted) != 0) { knownToViewer = true; break; }
+            if (!knownToViewer) continue;
+            f.LeagueMembers[f.LeagueCount] = mask;
+            f.LeagueCollectiveSecurity[f.LeagueCount] = league.CollectiveSecurity ? (byte)1 : (byte)0;
+            f.LeagueCount++;
         }
 
         // A Wonder is public once built, but where it stands is shown only for a town the viewer knows.

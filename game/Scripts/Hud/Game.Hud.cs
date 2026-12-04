@@ -275,6 +275,7 @@ public partial class Game
             case CommandKind.MakePeace:
             case CommandKind.FormAlliance:
             case CommandKind.FormLeague:
+            case CommandKind.LeaveCollectiveSecurity:
             case CommandKind.ImposeTribute:
             case CommandKind.SendGift:
             case CommandKind.SendBarter:

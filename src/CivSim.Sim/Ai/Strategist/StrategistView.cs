@@ -82,6 +82,8 @@ public sealed class StrategistView
     public ResearchCatalog Catalog { get; init; } = null!;
     /// <summary>The match plays the Iron chapter (public: the mode is announced); the Iron levers are off otherwise.</summary>
     public bool IronChapter { get; init; }
+    /// <summary>The match plays Modern; the collective-security rules are off in earlier chapters.</summary>
+    public bool ModernChapter { get; init; }
     /// <summary>Whether this civilization has completed a project (its own research, exact).</summary>
     public Func<int, bool> OwnDone { get; init; } = _ => false;
     /// <summary>Where the reasons go (docs/MVP/14 §11); may be null in tests that do not look.</summary>
@@ -94,7 +96,7 @@ public sealed class StrategistView
     {
         Civ = ctx.Civ, Season = ctx.Season, Tick = ctx.Tick, MatchSeed = ctx.MatchSeed, Spec = ctx.Spec, Profile = ctx.Profile,
         Own = ctx.Own, Belief = ctx.Belief, Intent = ctx.Intent, Catalog = ctx.Catalog, OwnDone = ctx.Research.IsDone,
-        Log = ctx.Log, IronChapter = ctx.Research.Rules.IsIron,
+        Log = ctx.Log, IronChapter = ctx.Research.Rules.IsIron, ModernChapter = ctx.Research.Rules.IsModern,
     };
 }
 

@@ -326,6 +326,8 @@ public static class UiText
         (int)CivSim.Sim.Core.CommandKind.DeclareWar => "War",
         (int)CivSim.Sim.Core.CommandKind.MakePeace => "Peace",
         (int)CivSim.Sim.Core.CommandKind.FormAlliance => "The alliance",
+        (int)CivSim.Sim.Core.CommandKind.FormLeague => "The league or pact",
+        (int)CivSim.Sim.Core.CommandKind.LeaveCollectiveSecurity => "Leaving the pact",
         (int)CivSim.Sim.Core.CommandKind.RecallParty => "The recall",
         (int)CivSim.Sim.Core.CommandKind.PlaceBeacon => "The Beacon",
         _ => "Your order",

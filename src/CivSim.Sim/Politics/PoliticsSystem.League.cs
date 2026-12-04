@@ -6,16 +6,17 @@ using CivSim.Sim.Numerics;
 
 namespace CivSim.Sim.Politics;
 
-/// <summary>A voluntary league of allied civilizations (DIP-07).</summary>
+/// <summary>A DIP-07 wonder league or a Modern DIP-16 collective-security pact.</summary>
 public sealed class League
 {
     public List<int> Members { get; } = new();
+    /// <summary>Modern-only classification, persisted in the Modern Charter snapshot tail.</summary>
+    public bool CollectiveSecurity { get; set; }
 }
 
 /// <summary>
-/// Leagues and confederations (DIP-07, docs/MVP/25 §8). A league is a set of mutually allied civilizations. It shares nothing by itself: when a member is building
-/// a Wonder, each partner may pledge the Iron build labor of its most populous town to it for the season. That is delivered labor, never multiplied. The Wonder is
-/// the builder's alone, and so is its Legacy; a partner earns only goodwill. A member that goes to war with a partner, or loses the alliance, leaves.
+/// Leagues and collective-security pacts (DIP-07, DIP-16). A DIP-07 league is a set of mutually allied civilizations; when a member builds a Wonder, each partner may
+/// pledge the Iron build labor of its most populous town for the season. A Modern DIP-16 pact is a standing bloc with mutual defense and shared embargoes.
 /// </summary>
 public sealed partial class PoliticsSystem
 {
@@ -30,20 +31,58 @@ public sealed partial class PoliticsSystem
         return -1;
     }
 
+    public bool InCollectiveSecurityPact(int civ)
+    {
+        int league = LeagueOf(civ);
+        return _economy.ModernChain && league >= 0 && _leagues[league].CollectiveSecurity;
+    }
+
+    /// <summary>Whether two civilizations are protected by the same active DIP-16 pact.</summary>
+    public bool AreCollectiveSecurityPartners(int a, int b)
+        => a != b && InCollectiveSecurityPact(a) && LeagueOf(a) == LeagueOf(b);
+
+    private bool ModernPactResearch(int civ) => _economy.ModernChain && Done(civ, _p.Dip16);
+
+    private bool PactMembersReady(League league)
+    {
+        if (!league.CollectiveSecurity) return false;
+        foreach (int member in league.Members) if (!ModernPactResearch(member)) return false;
+        return league.Members.Count >= 2;
+    }
+
     /// <summary>
-    /// Found a league or bring a partner into one. Hard rules: DIP-07 for the proposer, an alliance with the partner (and with every member if joining a league), no war,
-    /// the partner not already in another league, at most four members.
+    /// Found a DIP-07 league or a DIP-16 collective-security pact, bring a partner into one, or upgrade a complete DIP-07 league. DIP-07 leagues require mutual
+    /// alliances; Modern pacts require DIP-16 on every member and contact, but do not require the separate bilateral alliance. A pact protects at most four members.
     /// </summary>
     public bool OrderLeague(int civ, int partner)
     {
         if (!_economy.IronChain || (uint)civ >= (uint)_civs || (uint)partner >= (uint)_civs || civ == partner) return false;
-        if (_p.Dip07 < 0 || !_research.IsDone(civ, _p.Dip07) || !_dip.Allied(civ, partner) || _dip.AtWar(civ, partner)) return false;
+        bool modernProposer = ModernPactResearch(civ);
+        bool modernPact = modernProposer && ModernPactResearch(partner);
+        if (modernProposer)
+        {
+            if (!modernPact || !_dip.Contacted(civ, partner) || _dip.AtWar(civ, partner)) return false;
+        }
+        else if (_p.Dip07 < 0 || !_research.IsDone(civ, _p.Dip07) || !_dip.Allied(civ, partner) || _dip.AtWar(civ, partner)) return false;
         int mine = LeagueOf(civ), theirs = LeagueOf(partner);
-        if (mine >= 0 && mine == theirs) return false;
+        if (mine >= 0 && mine == theirs)
+        {
+            League existing = _leagues[mine];
+            if (!modernPact || existing.CollectiveSecurity) return false;
+            foreach (int member in existing.Members)
+            {
+                if (member == civ) continue;
+                if (!ModernPactResearch(member) || !_dip.Contacted(civ, member) || _dip.AtWar(civ, member)) return false;
+            }
+            existing.CollectiveSecurity = true;
+            foreach (int member in existing.Members)
+                _events.Add(new PoliticsEvent(_tick, (byte)member, PoliticsEventKind.LeagueJoined, -1, existing.Members.Count, 2));
+            return true;
+        }
         if (mine >= 0 && theirs >= 0) return false;
         if (mine < 0 && theirs < 0)
         {
-            var league = new League();
+            var league = new League { CollectiveSecurity = modernPact };
             league.Members.Add(Math.Min(civ, partner));
             league.Members.Add(Math.Max(civ, partner));
             _leagues.Add(league);
@@ -53,13 +92,77 @@ public sealed partial class PoliticsSystem
             League into = _leagues[mine >= 0 ? mine : theirs];
             int joiner = mine >= 0 ? partner : civ;
             if (into.Members.Count >= MaxLeagueMembers) return false;
-            foreach (int member in into.Members) if (!_dip.Allied(joiner, member) || _dip.AtWar(joiner, member)) return false;
+            if (modernPact)
+            {
+                if (into.CollectiveSecurity && !PactMembersReady(into)) return false;
+                foreach (int member in into.Members)
+                    if (!ModernPactResearch(member) || !_dip.Contacted(joiner, member) || _dip.AtWar(joiner, member)) return false;
+                into.CollectiveSecurity = true;
+            }
+            else
+            {
+                if (into.CollectiveSecurity) return false;
+                foreach (int member in into.Members) if (!_dip.Allied(joiner, member) || _dip.AtWar(joiner, member)) return false;
+            }
             into.Members.Add(joiner);
             into.Members.Sort();
         }
-        _events.Add(new PoliticsEvent(_tick, (byte)civ, PoliticsEventKind.LeagueJoined, partner, _leagues[LeagueOf(civ)].Members.Count, 0));
-        _events.Add(new PoliticsEvent(_tick, (byte)partner, PoliticsEventKind.LeagueJoined, civ, _leagues[LeagueOf(civ)].Members.Count, 1));
+        League formed = _leagues[LeagueOf(civ)];
+        int eventType = formed.CollectiveSecurity ? 2 : 0;
+        int joiningMember = mine >= 0 ? partner : civ;
+        foreach (int member in formed.Members)
+            _events.Add(new PoliticsEvent(_tick, (byte)member, PoliticsEventKind.LeagueJoined,
+                member == joiningMember ? (member == civ ? partner : civ) : joiningMember, formed.Members.Count, eventType));
         return true;
+    }
+
+    /// <summary>Leave a Modern pact. The existing DIP-04 break terms supply the Relations and reputation cost.</summary>
+    public bool OrderLeaveCollectiveSecurity(int civ)
+    {
+        if (!_economy.ModernChain || (uint)civ >= (uint)_civs) return false;
+        int leagueIndex = LeagueOf(civ);
+        if (leagueIndex < 0 || !PactMembersReady(_leagues[leagueIndex])) return false;
+        League league = _leagues[leagueIndex];
+        int before = league.Members.Count;
+        foreach (int member in league.Members)
+        {
+            if (member == civ) continue;
+            // Preserve the existing alliance invariant: leaving a pact also ends a separate bilateral alliance, then applies
+            // the configured pact-break Relations penalty without being clamped at the alliance floor.
+            _dip.BreakAlliance(civ, member);
+            _dip.Shift(civ, member, _trade.PactBreakRelations);
+        }
+        _dip.AdjustReputation(civ, _trade.PactBreakReputation);
+        league.Members.Remove(civ);
+        _events.Add(new PoliticsEvent(_tick, (byte)civ, PoliticsEventKind.LeagueEnded, -1, before, 2));
+        foreach (int member in league.Members)
+            _events.Add(new PoliticsEvent(_tick, (byte)member, PoliticsEventKind.LeagueEnded, civ, before, 2));
+        if (league.Members.Count < 2) _leagues.RemoveAt(leagueIndex);
+        return true;
+    }
+
+    /// <summary>Apply mutual defense to an ordinary war declaration: every member of each involved bloc enters against every member of the opposing bloc.</summary>
+    private void DeclareWarAcrossCollectivePacts(int attacker, int defender)
+    {
+        int[] attackers = PactWarParticipants(attacker), defenders = PactWarParticipants(defender);
+        foreach (int a in attackers)
+        foreach (int d in defenders)
+        {
+            if (a == d || _dip.AtWar(a, d)) continue;
+            if (_pacts.Count > 0) BreakPacts(a, d);
+            _dip.DeclareWar(a, d);
+            _warSince[a * _civs + d] = _season;
+            _warSince[d * _civs + a] = _season;
+            Wars++;
+            _events.Add(new PoliticsEvent(_tick, (byte)a, PoliticsEventKind.WarDeclared, d, 0, 0));
+            _events.Add(new PoliticsEvent(_tick, (byte)d, PoliticsEventKind.WarDeclared, a, 1, 0));
+        }
+    }
+
+    private int[] PactWarParticipants(int civ)
+    {
+        int league = LeagueOf(civ);
+        return InCollectiveSecurityPact(civ) ? _leagues[league].Members.ToArray() : new[] { civ };
     }
 
     /// <summary>A season of league life: members who have fallen out of the alliance leave; partners pledge labor to a member's Wonder in progress.</summary>
@@ -69,8 +172,10 @@ public sealed partial class PoliticsSystem
         for (int i = _leagues.Count - 1; i >= 0; i--)
         {
             League league = _leagues[i];
+            bool collectiveSecurity = PactMembersReady(league);
             for (int a = league.Members.Count - 1; a >= 0; a--)
             {
+                if (collectiveSecurity) break;
                 bool fallenOut = false;
                 foreach (int other in league.Members)
                     if (other != league.Members[a] && (!_dip.Allied(league.Members[a], other) || _dip.AtWar(league.Members[a], other))) { fallenOut = true; break; }
@@ -84,6 +189,7 @@ public sealed partial class PoliticsSystem
         for (int s = 0; s < _sCount; s++) _economy.SetWonderPledge(s, -1);
         foreach (League league in _leagues)
         {
+            if (league.CollectiveSecurity) continue; // a security bloc shares defense and embargoes, not DIP-07 Wonder labor
             foreach (int builder in league.Members)
             {
                 int site = _economy.WonderUnderConstruction(builder);
@@ -104,7 +210,11 @@ public sealed partial class PoliticsSystem
     private void HashLeagues(ref StateHasher h)
     {
         h.Add(_leagues.Count);
-        foreach (League league in _leagues) { h.Add(league.Members.Count); foreach (int m in league.Members) h.Add(m); }
+        foreach (League league in _leagues)
+        {
+            h.Add(league.Members.Count); foreach (int m in league.Members) h.Add(m);
+            if (_economy.ModernChain) h.Add(league.CollectiveSecurity);
+        }
     }
 
     private void WriteLeagues(BinaryWriter w)

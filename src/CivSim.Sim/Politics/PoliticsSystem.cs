@@ -90,9 +90,9 @@ public enum PoliticsEventKind : byte
     TributeAgreed,
     /// <summary>Tributary terms ended. Other = the other civilization, A = 0 overlord and 1 subject, B = 0 war again, 1 the term ran out, 2 the subject outgrew its terms.</summary>
     TributeEnded,
-    /// <summary>A league was founded or joined. Other = the partner, A = members now, B = 0 the proposer's record and 1 the partner's.</summary>
+    /// <summary>A league or pact was formed or joined. Other = the partner, A = members now, B = 2 for a collective-security pact, otherwise 0.</summary>
     LeagueJoined,
-    /// <summary>A member left a league. Other = -1, A = members before it left.</summary>
+    /// <summary>A member left a league or pact. Other = -1 for the leaver or its civ id for remaining members, A = members before, B = 2 for a pact.</summary>
     LeagueEnded,
     /// <summary>A BEL-11 pilgrimage completed over connected roads. Other = destination settlement, A = origin settlement, B = food spent.</summary>
     PilgrimageCompleted,
@@ -224,7 +224,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     private static readonly ulong AssaultStream = Hash64.OfString("politics.assault");
     private static readonly ulong CaptureStream = Hash64.OfString("politics.capture");
     private const uint ModernCharterSnapshotMagic = 0x52544843; // "CHTR"
-    private const int ModernCharterSnapshotVersion = 1;
+    private const int ModernCharterSnapshotVersion = 2;
 
     /// <summary>Tiles a party covers in a season on foot.</summary>
     public const int TilesPerSeason = 10;
@@ -287,7 +287,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     {
         public readonly int Way01, Way02, Way03, Trn02, Ter02, Trd01, Trd02, Dip01, Dip03, Com01, Com02, Com04,
             Def01, Def02, Def03, Hus01, War01, War02, War03, War04, War05, War06, War12, Def04, Def05,
-            Hnt02, Hnt03, Hnt05, Hnt06, Gov02, Gov03, Art05, Bel01, Sea04, Fod07, Def06, Def07, Def08, Def09, War09, War11, Trd06, Trd07, Way06, Hus09, Sea07, Sea09, Dip06, Dip07, Gov08, Gov09, Def10, War13, Gov12;
+            Hnt02, Hnt03, Hnt05, Hnt06, Gov02, Gov03, Art05, Bel01, Sea04, Fod07, Def06, Def07, Def08, Def09, War09, War11, Trd06, Trd07, Way06, Hus09, Sea07, Sea09, Dip06, Dip07, Dip16, Gov08, Gov09, Def10, War13, Gov12;
 
         public P(ResearchCatalog c)
         {
@@ -302,6 +302,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
             Gov02 = c.IndexOf("GOV-02"); Gov03 = c.IndexOf("GOV-03"); Art05 = c.IndexOf("ART-05"); Bel01 = c.IndexOf("BEL-01");
             Sea04 = c.IndexOf("SEA-04"); Fod07 = c.IndexOf("FOD-07");
             Trd06 = c.IndexOf("TRD-06"); Trd07 = c.IndexOf("TRD-07"); Way06 = c.IndexOf("WAY-06"); Hus09 = c.IndexOf("HUS-09"); Sea07 = c.IndexOf("SEA-07"); Sea09 = c.IndexOf("SEA-09"); Dip06 = c.IndexOf("DIP-06"); Dip07 = c.IndexOf("DIP-07"); Gov08 = c.IndexOf("GOV-08"); Gov09 = c.IndexOf("GOV-09");
+            Dip16 = c.IndexOf("DIP-16");
             Def06 = c.IndexOf("DEF-06"); Def07 = c.IndexOf("DEF-07"); Def08 = c.IndexOf("DEF-08"); Def09 = c.IndexOf("DEF-09"); Def10 = c.IndexOf("DEF-10"); War13 = c.IndexOf("WAR-13"); Gov12 = c.IndexOf("GOV-12"); War09 = c.IndexOf("WAR-09"); War11 = c.IndexOf("WAR-11");
         }
     }
@@ -597,6 +598,9 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
                 case CommandKind.FormLeague:
                     if (command.A < 0 || command.A >= _civs || command.A == civ) Refused(command, command.A, OrderRefusalReason.InvalidTarget);
                     else if (!OrderLeague(civ, command.A)) Refused(command, command.A, OrderRefusalReason.RequirementsNotMet);
+                    break;
+                case CommandKind.LeaveCollectiveSecurity:
+                    if (!OrderLeaveCollectiveSecurity(civ)) Refused(command, -1, OrderRefusalReason.RequirementsNotMet);
                     break;
                 case CommandKind.IssueDecree:
                     QueueDecreeCommand(command);
@@ -2501,6 +2505,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         {
             h.Add(ModernCharterSnapshotMagic);
             foreach (byte charter in _worldCharters) h.Add(charter);
+            HashLeagues(ref h);
         }
     }
 
@@ -2511,6 +2516,8 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         w.Write(ModernCharterSnapshotMagic);
         w.Write(ModernCharterSnapshotVersion);
         foreach (byte charter in _worldCharters) w.Write(charter);
+        w.Write(_leagues.Count);
+        foreach (League league in _leagues) w.Write(league.CollectiveSecurity);
     }
 
     /// <summary>Restores the Modern-only charter tail; absent tails are older E8 saves and mean no charter chosen yet.</summary>
@@ -2518,7 +2525,10 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     {
         Array.Clear(_worldCharters);
         if (!_research.Rules.IsModern || !r.BaseStream.CanSeek || r.BaseStream.Position >= r.BaseStream.Length) return;
-        if (r.ReadUInt32() != ModernCharterSnapshotMagic || r.ReadInt32() != ModernCharterSnapshotVersion)
+        if (r.ReadUInt32() != ModernCharterSnapshotMagic)
+            throw new InvalidDataException("The snapshot has an unsupported Modern Charter state.");
+        int version = r.ReadInt32();
+        if (version is not (1 or ModernCharterSnapshotVersion))
             throw new InvalidDataException("The snapshot has an unsupported Modern Charter state.");
         for (int civ = 0; civ < _worldCharters.Length; civ++)
         {
@@ -2526,6 +2536,11 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
             if (charter > (byte)WorldCharter.Renown) throw new InvalidDataException("The snapshot contains an invalid Modern Charter.");
             _worldCharters[civ] = charter;
         }
+        foreach (League league in _leagues) league.CollectiveSecurity = false;
+        if (version < 2) return;
+        int leagueCount = r.ReadInt32();
+        if (leagueCount != _leagues.Count) throw new InvalidDataException("The Modern pact state does not match the saved league count.");
+        foreach (League league in _leagues) league.CollectiveSecurity = r.ReadBoolean();
     }
 
     public void WriteSnapshot(BinaryWriter w)
