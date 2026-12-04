@@ -30,7 +30,14 @@ public sealed partial class LivingEconomyModel
     private bool BustYear(int civ) => BustYearAt(civ, CurrentYear);
 
     private bool BustYearAt(int civ, int year)
-        => IndustryChain && Done(civ, "TRD-12") && Pcg32.ForStream(_seed, BustStream, (ulong)civ, year).NextBelow(1000) < (uint)BustPermille;
+    {
+        if (!IndustryChain || !Done(civ, "TRD-12")) return false;
+        int chance = BustPermille;
+        // TRD-13 stabilizes the existing seeded cycle; keep the same stream and yearly draw so the effect changes only
+        // the bust threshold and remains deterministic across Modern replays.
+        if (ModernChain && Done(civ, "TRD-13")) chance = chance * 2 / 5;
+        return Pcg32.ForStream(_seed, BustStream, (ulong)civ, year).NextBelow(1000) < (uint)chance;
+    }
 
     private int TerraceBlockCount(SettlementState s) => IndustryChain ? IronWorksCount(s, IronStructure.TerraceBlock) : 0;
 
