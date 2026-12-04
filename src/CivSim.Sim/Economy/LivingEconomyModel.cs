@@ -4619,7 +4619,9 @@ public sealed partial class LivingEconomyModel : ISimModel
     {
         int era = CurrentEra(civ);
         Fix64 eraMultiplier = era switch { 0 => Fix64.One, 1 => Fix64.Parse("1.15"), _ => Fix64.Parse("1.3") };
-        Fix64 modernTransition = ModernChain ? Fix64.Parse("0.55") : Fix64.One;
+        // A Modern match contains Industry until this civilization completes KEY-8 (docs/MVP/42 §6).
+        // Do not apply the demographic transition merely because the match was created in Modern mode.
+        Fix64 modernTransition = ModernChain && Done(civ, "KEY-8") ? Fix64.Parse("0.55") : Fix64.One;
         return eraMultiplier * modernTransition * Profile(civ).Fertility;
     }
 

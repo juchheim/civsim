@@ -67,8 +67,8 @@ public static class Validator
     }
 
     // ---- V15 cap targets -------------------------------------------------------------------------
-    // These are numeric projects with catalog era E0-E2 in 09 §5.2, including effects
-    // forced back into later research eras. Group caps are direct ladder values, not multipliers.
+    // These are the food, lean and housing targets in 09 §5.2 through E8, including effects
+    // forced back into later research eras. E8 draft rows are checked before promotion. Group caps are direct ladder values, not multipliers.
     private static readonly (string Project, string Cap, double Mult, double Take)[] CapTargets =
     {
         ("FOR-01", "food", 1.10, 1.0), ("HNT-01", "food", 1.12, 1.0), ("FOD-01", "food", 1.10, 1.0),
@@ -86,6 +86,36 @@ public static class Validator
         ("SOC-04", "housing", 1.30, 1.0),
         ("BLD-04", "housing", 1.50, 1.0), ("SOC-06", "housing", 1.50, 1.0),
         ("BLD-06", "housing", 1.50, 1.0),
+        // E3 (including HUS-02 and FOD-06, whose forced-backfill targets are above).
+        ("HUS-03", "food", 1.08, 1.0), ("HUS-04", "food", 1.05, 1.0),
+        ("AGR-05", "food", 1.17, 1.0), ("TRN-05", "food", 1.06, 1.0),
+        ("HUS-05", "food", 1.08, 0.5), ("AGR-06", "food", 1.17, 1.0),
+        ("TRD-05", "food", 1.05, 1.0), ("AGR-07", "food", 1.10, 0.6),
+        ("GOV-04", "food", 1.04, 1.0), ("SOC-09", "housing", 1.60, 1.0),
+        // E4 (HNT-06 is already listed above as a forced-backfill target).
+        ("AGR-09", "food", 1.20, 1.0), ("TRN-07", "food", 1.06, 0.7),
+        ("AGR-08", "food", 1.10, 0.5), ("MEC-05", "food", 1.04, 0.6),
+        ("FOR-08", "food", 1.08, 0.4), ("FOD-09", "food", 1.15, 0.4),
+        ("SEA-07", "food", 1.08, 0.5), ("AGR-10", "food", 1.25, 1.0),
+        ("BLD-07", "housing", 1.20, 1.0), ("BLD-09", "housing", 1.30, 1.0),
+        ("BLD-10", "housing", 1.40, 0.6), ("BLD-11", "housing", 1.20, 0.5),
+        // E5.
+        ("BEL-10", "food", 1.05, 1.0), ("AGR-11", "food", 1.35, 0.9),
+        ("NRG-05", "food", 1.08, 0.6), ("TER-10", "food", 1.05, 0.6),
+        ("HUS-10", "food", 1.15, 0.7), ("FIR-10", "housing", 1.15, 0.5),
+        // E6.
+        ("AGR-12", "food", 1.35, 0.9), ("HUS-11", "food", 1.10, 0.5),
+        ("FOR-10", "food", 1.20, 0.6), ("TRN-11", "food", 1.10, 0.7),
+        ("HNT-12", "food", 1.08, 0.4), ("BLD-13", "housing", 1.30, 0.5),
+        // E7.
+        ("TRN-12", "food", 1.50, 1.0), ("AGR-13", "food", 1.40, 0.9),
+        ("FOR-11", "food", 1.40, 0.8), ("FOD-11", "food", 1.05, 0.6),
+        ("MED-12", "housing", 1.50, 0.8), ("BLD-14", "housing", 1.20, 0.6),
+        // E8.
+        ("CHM-12", "food", 1.50, 0.9), ("FOD-12", "food", 1.10, 0.8),
+        ("AGR-14", "food", 1.15, 0.8), ("AGR-15", "food", 2.00, 0.7),
+        ("FOD-13", "food", 1.15, 0.6), ("TRN-13", "housing", 1.10, 1.0),
+        ("BLD-15", "housing", 2.00, 0.7), ("TER-13", "housing", 1.30, 0.6),
     };
 
     private static void CheckCapTargets(ContentSet set, Report report)
@@ -93,7 +123,8 @@ public static class Validator
         const double tolerance = 0.10;
         var expected = CapTargets.ToDictionary(x => (x.Project, x.Cap));
         var actual = new Dictionary<(string Project, string Cap), (double Mult, double Take, Project Owner)>();
-        foreach (Project p in set.Projects.Where(p => p.Status == "numeric" && p.Era <= 2))
+        foreach (Project p in set.Projects.Where(p => p.Era <= 8 &&
+                     (p.Status == "numeric" || p.Era == 8 && p.Status == "draft")))
         foreach (Effect e in p.Effects.Where(e => e.Kind == "cap" && e.Str("cap") is "food" or "lean" or "housing"))
         {
             if (e.Num("mult") is not { } mult || e.Str("cap") is not { } cap) continue;

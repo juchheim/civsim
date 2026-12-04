@@ -163,7 +163,7 @@ Checks marked **new** do not exist in the Python scripts yet.
 | V12 | **Registry completeness** (new) | Every good, structure, role and tool used by an effect exists; nothing in a registry is unused (warning) | error / warning |
 | V13 | **Cost consistency** (new) | Costs equal `EraBase × TypeMult` unless an override has a reason | error |
 | V14 | **Practice coverage** (new) | Every project has `practice` shares summing to 100%; every action family maps to lineages ([10 §11](10-e0-e2-actions-and-goods.md#11-know-how-mapping-practice--lineage-e0e2)) | error |
-| V15 | **Cap targets** (new) | The cap multipliers of `numeric` projects reproduce the targets in [09 §5.2](09-population-and-health.md#52-the-cap-projects) within ±10% | warning |
+| V15 | **Cap targets** (new) | Food, lean and housing multipliers through E7, plus E8 numeric or draft rows, reproduce the targets in [09 §5.2](09-population-and-health.md#52-the-cap-projects) within ±10% | warning |
 | V16 | **Hazard coverage** (new) | Hazard primitives, combined per era, reproduce 09's mortality tables within ±10% ([11 §6](11-e0-e2-project-specs.md#6-acceptance-checks-for-this-spec) C3) | warning |
 | V17 | **Text coverage** (new) | Every text key exists; moments exist for all E0–E4 projects | error / warning |
 | V18 | **Openings legal** | The reference openings in [04 §7](04-research-paths.md#7-example-strategic-paths-openings) are legal sequences with breadth met | error |
