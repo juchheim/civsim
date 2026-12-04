@@ -1358,6 +1358,8 @@ public sealed partial class LivingEconomyModel
             // seasonal Cohesion response and its 0–100 cap still govern the change. Their soft-claim effects are separate.
             if (Done(civ, "ART-13")) t = t * Fix64.FromRatio(11, 10);
             if (Done(civ, "COM-15")) t = t * Fix64.FromRatio(11, 10);
+            // GOV-14: universal suffrage raises the national Cohesion target by 15% (Modern only).
+            if (Done(civ, "GOV-14")) t *= Fix64.FromRatio(115, 100);
         }
         return Math.Clamp(t.RoundToInt(), 0, 100);
     }
