@@ -3133,8 +3133,8 @@ public sealed partial class LivingEconomyModel
     private static readonly IronStructure[] ModernInfrastructureFirst =
     {
         IronStructure.PowerStation, IronStructure.GridLine, IronStructure.HydroelectricDam,
-        IronStructure.OilWell, IronStructure.Refinery, IronStructure.ResearchLaboratory,
-        IronStructure.ComputingCenter,
+        IronStructure.OilWell, IronStructure.Refinery, IronStructure.ComputingCenter,
+        IronStructure.ResearchLaboratory,
     };
 
     private bool IronKindOpen(SettlementState s, MetalState m, int civ, int k, bool passShelved)
