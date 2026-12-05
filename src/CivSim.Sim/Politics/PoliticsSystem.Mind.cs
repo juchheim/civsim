@@ -428,7 +428,11 @@ public sealed partial class PoliticsSystem
         }
         else
         {
-            defence = defence * DefensesOf(target).Multiplier();
+            Defenses defenses = DefensesOf(target, c);
+            ApplyModernTankCounter(c, force, ref defenses);
+            strength = Fix64.Zero;
+            foreach (Fighter fighter in force) strength += fighter.Strength;
+            defence *= defenses.Multiplier();
         }
         int minimumAttackers = requireOdds ? CampaignMinimumAttackers : Captures.MinHolders;
         if (force.Count < minimumAttackers) return false;
@@ -720,7 +724,8 @@ public sealed partial class PoliticsSystem
             return;
         }
         List<Fighter> defenders = Fighters(e.ToSettlement, attacking: false, out _, _sTile[e.ToSettlement]);
-        Defenses defenses = DefensesOf(e.ToSettlement);
+        Defenses defenses = DefensesOf(e.ToSettlement, c);
+        ApplyModernTankCounter(c, attackers, ref defenses);
         BattleResult result = Captures.Assault(attackers, defenders, defenses, childrenInside: true, _seed, AssaultStream ^ (ulong)(c * 4099 + o * 97) ^ (ulong)_season * 7907UL);
         ApplyCasualties(result.AttackerDead, result.AttackerWounded, "assault");
         ApplyCasualties(result.DefenderDead, result.DefenderWounded, "assault");

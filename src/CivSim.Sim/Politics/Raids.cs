@@ -10,7 +10,7 @@ public readonly record struct Defenses(
     bool ThornBarrier, bool Palisade, bool Watchers, bool Dogs, bool SignalFires, bool AlarmCalls, bool HillSite,
     bool Archery, bool Night, bool RaidedRecently, bool Hillfort = false, bool StoneWalls = false, bool HillfortRefuge = false,
     bool BronzeRules = false, bool Gatehouse = false, bool Castle = false, bool Feudal = false, bool ConcentricCastle = false,
-    bool PowderBreach = false, bool BastionFort = false)
+    bool PowderBreach = false, bool BastionFort = false, bool Trenches = false)
 {
     public static readonly Defenses None = default;
 
@@ -30,6 +30,8 @@ public readonly record struct Defenses(
     public static readonly Fix64 BastionStormMultiplier = Fix64.FromRatio(3, 2);
     /// <summary>The bastion's wall on the integrity track: 1.5 times a gatehouse wall (oracle Part 1: a three-cannon train needs one to two more seasons).</summary>
     public static readonly Fix64 BastionWall = Fix64.FromRatio(27, 4);
+    /// <summary>DEF-12's provisional Modern trench-line multiplier, the middle value in e8_combat_oracle's 2.0–3.0 sweep.</summary>
+    public static readonly Fix64 ModernTrenchMultiplier = Fix64.FromRatio(5, 2);
 
     /// <summary>Product of the defense multipliers on defenders' strength (13 §6.2; Bronze barriers replace each other).</summary>
     public Fix64 Multiplier()
@@ -60,6 +62,7 @@ public readonly record struct Defenses(
         if (HillSite) m = m * Fix64.FromRatio(12, 10);
         if (Castle) m = m * CastleStrongpoint * (ConcentricCastle ? ConcentricCastleMultiplier : BastionFort ? BastionStormMultiplier : Fix64.One);
         if (Feudal) m = m * FeudalLocalDefense;
+        if (Trenches) m *= ModernTrenchMultiplier;
         if (Archery && (modernBarrier ? barrier > Fix64.One : ThornBarrier || Palisade)) m = m * Fix64.FromRatio(5, 4);
         return m;
     }

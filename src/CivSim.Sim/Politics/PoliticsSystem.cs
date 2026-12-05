@@ -245,6 +245,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     private static readonly ulong CaptureStream = Hash64.OfString("politics.capture");
     private const uint ModernCharterSnapshotMagic = 0x52544843; // "CHTR"
     private const int ModernCharterSnapshotVersion = 10;
+    private static readonly Fix64 ModernTankFigureStrength = Fix64.FromInt(9);
 
     /// <summary>Tiles a party covers in a season on foot.</summary>
     public const int TilesPerSeason = 10;
@@ -313,7 +314,8 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     {
         public readonly int Way01, Way02, Way03, Trn02, Ter02, Trd01, Trd02, Dip01, Dip03, Com01, Com02, Com04,
             Def01, Def02, Def03, Hus01, War01, War02, War03, War04, War05, War06, War12, Def04, Def05,
-            Hnt02, Hnt03, Hnt05, Hnt06, Gov02, Gov03, Art05, Bel01, Sea04, Fod07, Def06, Def07, Def08, Def09, War09, War11, Trd06, Trd07, Way06, Hus09, Sea07, Sea09, Dip06, Dip07, Dip12, Dip13, Dip16, Gov08, Gov09, Def10, War13, Gov12;
+            Hnt02, Hnt03, Hnt05, Hnt06, Gov02, Gov03, Art05, Bel01, Sea04, Fod07, Def06, Def07, Def08, Def09, War09, War11, Trd06, Trd07, Way06, Hus09, Sea07, Sea09, Dip06, Dip07, Dip12, Dip13, Dip16, Gov08, Gov09, Def10, War13, Gov12,
+            Def12, War15;
 
         public P(ResearchCatalog c)
         {
@@ -330,6 +332,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
             Trd06 = c.IndexOf("TRD-06"); Trd07 = c.IndexOf("TRD-07"); Way06 = c.IndexOf("WAY-06"); Hus09 = c.IndexOf("HUS-09"); Sea07 = c.IndexOf("SEA-07"); Sea09 = c.IndexOf("SEA-09"); Dip06 = c.IndexOf("DIP-06"); Dip07 = c.IndexOf("DIP-07"); Gov08 = c.IndexOf("GOV-08"); Gov09 = c.IndexOf("GOV-09");
             Dip12 = c.IndexOf("DIP-12"); Dip13 = c.IndexOf("DIP-13"); Dip16 = c.IndexOf("DIP-16");
             Def06 = c.IndexOf("DEF-06"); Def07 = c.IndexOf("DEF-07"); Def08 = c.IndexOf("DEF-08"); Def09 = c.IndexOf("DEF-09"); Def10 = c.IndexOf("DEF-10"); War13 = c.IndexOf("WAR-13"); Gov12 = c.IndexOf("GOV-12"); War09 = c.IndexOf("WAR-09"); War11 = c.IndexOf("WAR-11");
+            Def12 = c.IndexOf("DEF-12"); War15 = c.IndexOf("WAR-15");
         }
     }
 
@@ -2422,7 +2425,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         return party;
     }
 
-    private Defenses DefensesOf(int settlement)
+    private Defenses DefensesOf(int settlement, int challenger = -1)
     {
         int civ = _sCiv[settlement];
         int palisadeKind = LivingEconomyModel.StructureIndex("palisade");
@@ -2457,7 +2460,17 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
                               _economy.CastleGarrisoned(settlement),
             Feudal: _economy.IronChain && _p.Gov09 >= 0 && _research.IsDone(civ, _p.Gov09) && _economy.UnderFeudalContractAt(settlement),
             BastionFort: _economy.DiscoveryChain && _p.Def10 >= 0 && _research.IsDone(civ, _p.Def10) && _economy.BastionFortBuilt(settlement) &&
-                         _economy.CastleGarrisoned(settlement)));
+                         _economy.CastleGarrisoned(settlement),
+            Trenches: _economy.ModernChain && _p.Def12 >= 0 && challenger >= 0 && challenger != civ &&
+                      _dip.AtWar(challenger, civ) && _research.IsDone(civ, _p.Def12)));
+    }
+
+    /// <summary>WAR-15 tanks bypass a DEF-12 line and use the oracle's provisional strength-9 tank figure.</summary>
+    private void ApplyModernTankCounter(int attacker, List<Fighter> attackers, ref Defenses defenses)
+    {
+        if (!_economy.ModernChain || !defenses.Trenches || _p.War15 < 0 || !_research.IsDone(attacker, _p.War15)) return;
+        defenses = defenses with { Trenches = false };
+        for (int i = 0; i < attackers.Count; i++) attackers[i] = attackers[i] with { Strength = ModernTankFigureStrength };
     }
 
     /// <summary>

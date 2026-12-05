@@ -419,8 +419,9 @@ public sealed partial class PoliticsSystem
         int settlement = investment.Settlement, loser = _sCiv[settlement];
         List<Fighter> defenders = Fighters(settlement, attacking: false, out _, _sTile[settlement]);
         Defenses breached = investment.PowderBreach
-            ? DefensesOf(settlement) with { PowderBreach = true }
-            : DefensesOf(settlement) with { StoneWalls = false, Gatehouse = false };
+            ? DefensesOf(settlement, investment.Civ) with { PowderBreach = true }
+            : DefensesOf(settlement, investment.Civ) with { StoneWalls = false, Gatehouse = false };
+        ApplyModernTankCounter(investment.Civ, besiegers, ref breached);
         BattleResult result = Captures.Assault(besiegers, defenders, breached, childrenInside: true, _seed,
             SiegeStream ^ 0x425245414348UL ^ (ulong)settlement ^ (ulong)_season * 7919UL);
         ApplyCasualties(result.AttackerDead, result.AttackerWounded, "siegeBreach");
