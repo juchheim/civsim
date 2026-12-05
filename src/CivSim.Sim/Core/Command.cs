@@ -93,6 +93,8 @@ public enum CommandKind : ushort
     ProposeAssemblyWar = 33,
     /// <summary>A = target settlement, B = <see cref="CivSim.Sim.Politics.NuclearDelivery"/>, C = own launch settlement. Modern only.</summary>
     Strike = 34,
+    /// <summary>A = 1 to strike back automatically if struck, 0 to hold fire. Human Modern setting.</summary>
+    SetNuclearRetaliation = 35,
 }
 
 /// <summary>How an alerted settlement responds to an ordinary raid. Surprise always forces a normal fight.</summary>

@@ -287,6 +287,8 @@ public partial class Game
             case CommandKind.SetEmbargo:
             case CommandKind.ProposeAssemblyVote:
             case CommandKind.ProposeAssemblyWar:
+            case CommandKind.Strike:
+            case CommandKind.SetNuclearRetaliation:
                 if (_diplomacyOpen) RefreshDiplomacy(_current);
                 break;
             case CommandKind.SetScoutPolicy:

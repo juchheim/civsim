@@ -236,7 +236,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     private static readonly ulong AssaultStream = Hash64.OfString("politics.assault");
     private static readonly ulong CaptureStream = Hash64.OfString("politics.capture");
     private const uint ModernCharterSnapshotMagic = 0x52544843; // "CHTR"
-    private const int ModernCharterSnapshotVersion = 6;
+    private const int ModernCharterSnapshotVersion = 7;
 
     /// <summary>Tiles a party covers in a season on foot.</summary>
     public const int TilesPerSeason = 10;
@@ -264,6 +264,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     private readonly Diplomacy _dip;
     private readonly byte[] _posture;
     private readonly int[] _modernNuclearRetaliatedSeason;
+    private readonly bool[] _modernNuclearRetaliationOrder;
     private readonly Fix64?[] _warlordE3ExpandFissionThresholdOverride;
     private readonly bool[] _externalMind;
     private readonly bool[] _maxCampaignOriginForDiagnostics;
@@ -332,6 +333,8 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         _civs = economy.CivilizationCount;
         _modernNuclearRetaliatedSeason = new int[_civs * _civs];
         Array.Fill(_modernNuclearRetaliatedSeason, -1);
+        _modernNuclearRetaliationOrder = new bool[_civs];
+        Array.Fill(_modernNuclearRetaliationOrder, true);
         _assemblyWarAuthorizations = new bool[_civs * _civs];
         _fiefTradeProfit = new Fix64[_civs];
         _seed = seed;
@@ -407,6 +410,8 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
 
     /// <summary>The civilization's public Modern Charter, or <see cref="WorldCharter.None"/> before its choice.</summary>
     public WorldCharter CharterOf(int civ) => (uint)civ < (uint)_worldCharters.Length ? (WorldCharter)_worldCharters[civ] : WorldCharter.None;
+    /// <summary>Whether a civilization's standing order answers a nuclear strike automatically; AI retaliation is unconditional.</summary>
+    public bool NuclearRetaliationOf(int civ) => (uint)civ < (uint)_modernNuclearRetaliationOrder.Length && _modernNuclearRetaliationOrder[civ];
 
     /// <summary>GOV-17's 15% cost cut for the lineages favored by a civilization's Charter.</summary>
     internal Fix64 CharterResearchCostFactor(int civ, string projectId)
@@ -636,6 +641,10 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
                     break;
                 case CommandKind.Strike:
                     OrderModernStrike(civ, command.A, command.B, command.C, command);
+                    break;
+                case CommandKind.SetNuclearRetaliation:
+                    if (_research.Rules.IsModern && !_research.IsAiControlled(civ) && command.A is 0 or 1)
+                        _modernNuclearRetaliationOrder[civ] = command.A != 0;
                     break;
                 case CommandKind.Pilgrimage:
                     if (command.A < 0 || command.A >= _sCount || command.B < 0 || command.B >= _sCount)
@@ -2540,6 +2549,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
             HashWorldAssembly(ref h);
             HashModernNuclearStrikes(ref h);
             foreach (int season in _modernNuclearRetaliatedSeason) h.Add(season);
+            foreach (bool enabled in _modernNuclearRetaliationOrder) h.Add(enabled);
         }
     }
 
@@ -2566,11 +2576,12 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         _modernNuclearStrikes.Clear();
         _nextModernNuclearStrikeId = 0;
         Array.Fill(_modernNuclearRetaliatedSeason, -1);
+        Array.Fill(_modernNuclearRetaliationOrder, true);
         if (!_research.Rules.IsModern || !r.BaseStream.CanSeek || r.BaseStream.Position >= r.BaseStream.Length) return;
         if (r.ReadUInt32() != ModernCharterSnapshotMagic)
             throw new InvalidDataException("The snapshot has an unsupported Modern Charter state.");
         int version = r.ReadInt32();
-        if (version is not (1 or 2 or 3 or 4 or 5 or ModernCharterSnapshotVersion))
+        if (version is not (1 or 2 or 3 or 4 or 5 or 6 or ModernCharterSnapshotVersion))
             throw new InvalidDataException("The snapshot has an unsupported Modern Charter state.");
         for (int civ = 0; civ < _worldCharters.Length; civ++)
         {
@@ -2587,7 +2598,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         }
         if (version >= 3) ReadWorldAssemblySnapshot(r, version);
         if (version >= 5) ReadModernNuclearStrikeSnapshot(r);
-        if (version >= 6) ReadModernNuclearRetaliationSnapshot(r);
+        if (version >= 6) ReadModernNuclearRetaliationSnapshot(r, version >= 7);
     }
 
     public void WriteSnapshot(BinaryWriter w)

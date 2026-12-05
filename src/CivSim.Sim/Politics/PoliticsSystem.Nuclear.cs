@@ -85,7 +85,8 @@ public sealed partial class PoliticsSystem
             int pair = defender * _civs + incoming.Attacker;
             if ((uint)defender >= (uint)_civs || (uint)incoming.Attacker >= (uint)_civs || considered[pair]) continue;
             considered[pair] = true;
-            if (!_research.IsAiControlled(defender) || _modernNuclearRetaliatedSeason[pair] == _season ||
+            if ((!_research.IsAiControlled(defender) && !_modernNuclearRetaliationOrder[defender]) ||
+                _modernNuclearRetaliatedSeason[pair] == _season ||
                 !_dip.AtWar(defender, incoming.Attacker) || !Done(defender, _catalog.IndexOf("WAR-16"))) continue;
 
             var targets = new List<(int Settlement, int Population)>();
@@ -260,9 +261,11 @@ public sealed partial class PoliticsSystem
     {
         writer.Write(_modernNuclearRetaliatedSeason.Length);
         foreach (int season in _modernNuclearRetaliatedSeason) writer.Write(season);
+        writer.Write(_modernNuclearRetaliationOrder.Length);
+        foreach (bool enabled in _modernNuclearRetaliationOrder) writer.Write(enabled);
     }
 
-    private void ReadModernNuclearRetaliationSnapshot(BinaryReader reader)
+    private void ReadModernNuclearRetaliationSnapshot(BinaryReader reader, bool includesOrders)
     {
         int count = reader.ReadInt32();
         if (count != _modernNuclearRetaliatedSeason.Length)
@@ -274,5 +277,10 @@ public sealed partial class PoliticsSystem
                 throw new InvalidDataException("Snapshot contains an invalid nuclear retaliation season.");
             _modernNuclearRetaliatedSeason[civ] = season;
         }
+        if (!includesOrders) return;
+        int orderCount = reader.ReadInt32();
+        if (orderCount != _modernNuclearRetaliationOrder.Length)
+            throw new InvalidDataException("Snapshot contains invalid nuclear retaliation orders.");
+        for (int civ = 0; civ < orderCount; civ++) _modernNuclearRetaliationOrder[civ] = reader.ReadBoolean();
     }
 }

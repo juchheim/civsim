@@ -330,6 +330,8 @@ public static class UiText
         (int)CivSim.Sim.Core.CommandKind.LeaveCollectiveSecurity => "Leaving the pact",
         (int)CivSim.Sim.Core.CommandKind.ProposeAssemblyVote => "The assembly vote",
         (int)CivSim.Sim.Core.CommandKind.ProposeAssemblyWar => "The war mandate vote",
+        (int)CivSim.Sim.Core.CommandKind.Strike => "The nuclear strike",
+        (int)CivSim.Sim.Core.CommandKind.SetNuclearRetaliation => "The nuclear retaliation order",
         (int)CivSim.Sim.Core.CommandKind.RecallParty => "The recall",
         (int)CivSim.Sim.Core.CommandKind.PlaceBeacon => "The Beacon",
         _ => "Your order",

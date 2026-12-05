@@ -36,20 +36,27 @@ public partial class Game
     private OptionButton? _diploCompactGood, _assemblyMotionGood;
     private OptionButton? _raidPartySize;
     private CheckButton? _diploCompactSell;
+    private CheckButton? _nuclearRetaliationToggle;
+    private bool _syncingNuclearRetaliationToggle;
+    private OptionButton? _nuclearDeliverySelect, _nuclearLaunchSelect;
+    private Control? _nuclearOptionsRow;
+    private readonly List<int> _nuclearLaunchOptions = new();
+    private bool _syncingNuclearLaunchSelect;
     private UiButton? _diploCompactAction, _diploEmbargoAction, _diploAssemblyAction;
     private PanelContainer? _diploStatusChip, _diploRelationChip, _diploAgeChip;
     private OptionButton? _destinationSelect;
     private readonly List<(int Settlement, string Text)> _destinationOptions = new();
     private int _destinationOptionsCiv = -1;
     private bool _syncingDestinationSelect;
-    private OrderRow? _giftRow, _barterRow, _allianceRow, _peaceRow, _raidRow, _warRow, _assemblyWarRow, _assaultRow;
+    private OrderRow? _giftRow, _barterRow, _allianceRow, _peaceRow, _raidRow, _warRow, _assemblyWarRow, _assaultRow, _nuclearStrikeRow;
     // Iron chapter orders (docs/MVP/25 §7, §8): shown only when the match plays the Iron chapter.
     private OrderRow? _leagueRow, _leaveLeagueRow, _tributeRow, _blockadeRow;
     private VBoxContainer? _partyList;
     private readonly List<(HBoxContainer Root, Label Text, UiProgressBar Bar, UiButton Recall)> _partyRows = new();
     private readonly List<Label> _pendingPartyRows = new();
     private int _selectedPoliticsCiv = -1, _selectedTargetSettlement = -1;
-    private int _war02 = -1, _trd01 = -1, _trd02 = -1, _dip03 = -1, _dip06 = -1, _dip07 = -1, _dip12 = -1, _dip16 = -1, _sea09 = -1;
+    private int _war02 = -1, _war15 = -1, _trn15 = -1, _war16 = -1, _inq17 = -1;
+    private int _trd01 = -1, _trd02 = -1, _dip03 = -1, _dip06 = -1, _dip07 = -1, _dip12 = -1, _dip16 = -1, _sea09 = -1;
     private readonly List<int> _civOrder = new();
     private readonly record struct ProjectedRelation(bool AtWar, bool Allied, bool InTruce, bool WarQueued, bool PeaceQueued, bool AllianceQueued, bool AssaultQueued);
 
@@ -67,6 +74,10 @@ public partial class Game
         if (_catalog is not null)
         {
             _war02 = _catalog.IndexOf("WAR-02");
+            _war15 = _catalog.IndexOf("WAR-15");
+            _trn15 = _catalog.IndexOf("TRN-15");
+            _war16 = _catalog.IndexOf("WAR-16");
+            _inq17 = _catalog.IndexOf("INQ-17");
             _trd01 = _catalog.IndexOf("TRD-01");
             _trd02 = _catalog.IndexOf("TRD-02");
             _dip03 = _catalog.IndexOf("DIP-03");
@@ -89,6 +100,18 @@ public partial class Game
 
         _diploEmptyLabel = UiKit.Text("", "BodySecondary", wrap: true);
         root.AddChild(_diploEmptyLabel);
+        _nuclearRetaliationToggle = new CheckButton
+        {
+            Text = "Retaliate if struck",
+            TooltipText = "When on, automatically attempt one legal nuclear strike at each attacker in the season it launches. On by default.",
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+        };
+        _nuclearRetaliationToggle.Toggled += enabled =>
+        {
+            if (_syncingNuclearRetaliationToggle || _session is null || _current is null || _current.ViewerCiv < 0) return;
+            QueueCommand(PlayerCommands.SetNuclearRetaliation(_session.Tick, _current.ViewerCiv, enabled));
+        };
+        root.AddChild(_nuclearRetaliationToggle);
 
         // Body: the peoples you know on the left, the selected people on the right.
         var body = UiKit.Row(UiTokens.Sp3);
@@ -130,7 +153,7 @@ public partial class Game
         title.AddChild(identity);
         detail.AddChild(title);
 
-        // 2. The settlement the next gift, barter, raid, assault or blockade goes to.
+        // 2. The settlement the next gift, barter, raid, assault, blockade or nuclear strike goes to.
         var targetRow = UiKit.Row(UiTokens.Sp3);
         var targetLabel = UiKit.Text("TARGET", "EyebrowTertiary");
         targetLabel.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
@@ -140,11 +163,12 @@ public partial class Game
             CustomMinimumSize = new Vector2(0, UiTokens.ControlS),
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             ClipText = true,
-            TooltipText = "Used for gifts and barter. Raids and assaults also use this target. Choose Civilization decides to let the simulation pick.",
+            TooltipText = "Used for gifts, barter, raids, assaults and nuclear strikes. Choose Civilization decides to let the simulation pick where supported.",
         };
         _destinationSelect.ItemSelected += selected =>
         {
             if (_syncingDestinationSelect) return;
+            if (_nuclearStrikeRow is not null) CancelConfirm(_nuclearStrikeRow);
             _selectedTargetSettlement = _destinationSelect.GetItemId((int)selected);
             if (_current is not null) RefreshDiplomacy(_current);
         };
@@ -155,7 +179,7 @@ public partial class Game
         _diploTabs = new UiSegmented(DiploTabNames, _diploTab, SelectDiplomacyTab, 96) { SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin };
         _diploTabs.SetTooltip(DiploTabRelations, "Gifts, alliances and leagues.");
         _diploTabs.SetTooltip(DiploTabTrade, "Barter trips, standing trade compacts and embargoes.");
-        _diploTabs.SetTooltip(DiploTabWar, "War and peace, raids and assaults, and how ready your fighters are.");
+        _diploTabs.SetTooltip(DiploTabWar, "War and peace, raids, assaults, nuclear strikes and how ready your fighters are.");
         detail.AddChild(_diploTabs);
 
         var pages = UiKit.Column(0);
@@ -239,6 +263,39 @@ public partial class Game
         war.AddChild(SectionLabel("ORDERS"));
         _warRow = NewOrderRow("Declare war", () => QueueDiplomacyOrder(PlayerCommands.DeclareWar), true, "Confirm war");
         _assemblyWarRow = NewOrderRow("Request war mandate", QueueAssemblyWar, true, "Confirm vote");
+        var nuclearOptions = UiKit.Row(UiTokens.Sp2);
+        var deliveryLabel = UiKit.Text("Delivery", "Caption", minWidth: 54);
+        deliveryLabel.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        nuclearOptions.AddChild(deliveryLabel);
+        _nuclearDeliverySelect = new OptionButton { CustomMinimumSize = new Vector2(114, UiTokens.ControlS) };
+        _nuclearDeliverySelect.AddItem("Bomber", (int)NuclearDelivery.Bomber);
+        _nuclearDeliverySelect.AddItem("Rocket", (int)NuclearDelivery.Rocket);
+        _nuclearDeliverySelect.Select(0);
+        _nuclearDeliverySelect.ItemSelected += _ =>
+        {
+            if (_nuclearStrikeRow is not null) CancelConfirm(_nuclearStrikeRow);
+            if (_current is not null) RefreshDiplomacy(_current);
+        };
+        nuclearOptions.AddChild(_nuclearDeliverySelect);
+        var launchLabel = UiKit.Text("From", "Caption");
+        launchLabel.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        nuclearOptions.AddChild(launchLabel);
+        _nuclearLaunchSelect = new OptionButton
+        {
+            CustomMinimumSize = new Vector2(0, UiTokens.ControlS),
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            ClipText = true,
+            TooltipText = "Choose an owned airfield for bombers or the enrichment works for rockets.",
+        };
+        _nuclearLaunchSelect.ItemSelected += _ =>
+        {
+            if (_nuclearStrikeRow is not null) CancelConfirm(_nuclearStrikeRow);
+            if (!_syncingNuclearLaunchSelect && _current is not null) RefreshDiplomacy(_current);
+        };
+        nuclearOptions.AddChild(_nuclearLaunchSelect);
+        _nuclearOptionsRow = nuclearOptions;
+        war.AddChild(nuclearOptions);
+        _nuclearStrikeRow = NewOrderRow("Nuclear strike", QueueNuclearStrike, true, "Confirm strike");
         _peaceRow = NewOrderRow("Make peace", () => QueueDiplomacyOrder(PlayerCommands.MakePeace), false, "");
         _tributeRow = NewOrderRow("Impose tribute", () => QueueDiplomacyOrder(PlayerCommands.ImposeTribute), true, "Confirm terms");
         var raidSizeRow = UiKit.Row(UiTokens.Sp2);
@@ -254,7 +311,7 @@ public partial class Game
         _raidRow = NewOrderRow("Raid", QueueRaid, true, "Confirm raid", raidSizeRow);
         _blockadeRow = NewOrderRow("Blockade harbor", QueueBlockade, true, "Confirm blockade");
         _assaultRow = NewOrderRow("Assault", QueueAssault, true, "Confirm assault");
-        foreach (OrderRow row in new[] { _warRow, _assemblyWarRow, _peaceRow, _tributeRow, _raidRow, _blockadeRow, _assaultRow }) war.AddChild(row.Root);
+        foreach (OrderRow row in new[] { _warRow, _assemblyWarRow, _peaceRow, _tributeRow, _raidRow, _blockadeRow, _assaultRow, _nuclearStrikeRow }) war.AddChild(row.Root);
         war.AddChild(BuildArmsBlock());
         pages.AddChild(war);
         _diploPages[DiploTabWar] = war;
@@ -291,7 +348,7 @@ public partial class Game
             if (_diploPages[i] is { } page) UiKit.SetVisible(page, i == _diploTab);
         _diploTabs?.Select(_diploTab, false);
         if (_diploPageScroll is not null) _diploPageScroll.ScrollVertical = 0;
-        foreach (OrderRow? row in new[] { _raidRow, _warRow, _assemblyWarRow, _assaultRow, _tributeRow, _blockadeRow })
+        foreach (OrderRow? row in new[] { _raidRow, _warRow, _assemblyWarRow, _assaultRow, _tributeRow, _blockadeRow, _nuclearStrikeRow })
             if (row is not null) CancelConfirm(row);
     }
 
@@ -351,7 +408,7 @@ public partial class Game
 
     private void TickDiplomacy(float delta)
     {
-        foreach (OrderRow? row in new[] { _raidRow, _warRow, _assemblyWarRow, _assaultRow, _tributeRow, _blockadeRow })
+        foreach (OrderRow? row in new[] { _raidRow, _warRow, _assemblyWarRow, _assaultRow, _tributeRow, _blockadeRow, _nuclearStrikeRow })
         {
             if (row is null || !row.Confirming) continue;
             row.Timer -= delta;
@@ -401,6 +458,19 @@ public partial class Game
         if (!_diplomacyOpen || _civList is null || _catalog is null) return;
         int viewer = Math.Max(0, frame.ViewerCiv);
         bool own = frame.ViewerCiv >= 0;
+        if (_nuclearRetaliationToggle is not null)
+        {
+            bool retaliation = own && frame.Modern.NuclearRetaliation;
+            if (_session is not null)
+                foreach (Command command in _session.PendingCommands)
+                    if (command.Civ == frame.ViewerCiv && command.Kind == CommandKind.SetNuclearRetaliation)
+                        retaliation = command.A != 0;
+            _syncingNuclearRetaliationToggle = true;
+            _nuclearRetaliationToggle.Visible = own && frame.Modern.Active;
+            _nuclearRetaliationToggle.Disabled = !(_session?.CanIssueCommands ?? false);
+            _nuclearRetaliationToggle.ButtonPressed = retaliation;
+            _syncingNuclearRetaliationToggle = false;
+        }
 
         _civOrder.Clear();
         for (int civ = 0; civ < frame.CivCount; civ++)
@@ -426,7 +496,7 @@ public partial class Game
             if (i >= _civRows.Count)
             {
                 row = new UiCivRow();
-                row.Pressed += () => { if (row.Civ >= 0) { CancelConfirm(_assemblyWarRow!); _selectedPoliticsCiv = row.Civ; _selectedTargetSettlement = -1; if (_current is not null) RefreshDiplomacy(_current); } };
+                row.Pressed += () => { if (row.Civ >= 0) { CancelConfirm(_assemblyWarRow!); if (_nuclearStrikeRow is not null) CancelConfirm(_nuclearStrikeRow); _selectedPoliticsCiv = row.Civ; _selectedTargetSettlement = -1; if (_current is not null) RefreshDiplomacy(_current); } };
                 _civRows.Add(row);
                 _civList.AddChild(row);
             }
@@ -512,6 +582,7 @@ public partial class Game
         UiKit.SetVisible(_diploAi!, ai.Length > 0);
 
         RefreshDestinations(frame, target);
+        RefreshNuclearLaunchOptions(frame);
         RefreshOrders(frame, target, contacted, atWar, allied, truce, relations, relation.AssaultQueued);
         RefreshParties(frame);
         RefreshArms(frame);
@@ -662,7 +733,7 @@ public partial class Game
         _destinationSelect!.Select(selectedIndex);
         _syncingDestinationSelect = false;
         _destinationSelect.TooltipText = _selectedTargetSettlement < 0
-            ? "Used for gifts and barter. Raids and assaults use the selected settlement too. The simulation picks a target by default."
+            ? "Used for gifts, barter, raids, assaults and nuclear strikes. The simulation picks a target by default where supported."
             : DestinationTooltip(frame, civ, _selectedTargetSettlement);
     }
 
@@ -670,6 +741,29 @@ public partial class Game
     {
         if (project < 0 || project >= frame.FocusProjectCount) return false;
         return (ProjectState)frame.FocusProjectState[project] is ProjectState.Completed or ProjectState.Dormant;
+    }
+
+    private void RefreshNuclearLaunchOptions(MatchFrame frame)
+    {
+        if (_nuclearLaunchSelect is null) return;
+        int selectedSettlement = _nuclearLaunchSelect.Selected >= 0
+            ? _nuclearLaunchSelect.GetItemId(_nuclearLaunchSelect.Selected) : -1;
+        _nuclearLaunchOptions.Clear();
+        _syncingNuclearLaunchSelect = true;
+        _nuclearLaunchSelect.Clear();
+        for (int row = 0; row < frame.SettlementCount; row++)
+        {
+            SettlementViewFlags flags = (SettlementViewFlags)frame.SettlementFlags[row];
+            if (frame.SettlementCiv[row] != frame.ViewerCiv || (flags & SettlementViewFlags.Own) == 0 ||
+                (flags & (SettlementViewFlags.FreeFolk | SettlementViewFlags.Empty)) != 0) continue;
+            int settlement = frame.SettlementIndex[row];
+            _nuclearLaunchOptions.Add(settlement);
+            _nuclearLaunchSelect.AddItem(SettlementLabel(settlement), settlement);
+        }
+        int selectedIndex = _nuclearLaunchOptions.IndexOf(selectedSettlement);
+        if (selectedIndex < 0 && _nuclearLaunchOptions.Count > 0) selectedIndex = 0;
+        if (selectedIndex >= 0) _nuclearLaunchSelect.Select(selectedIndex);
+        _syncingNuclearLaunchSelect = false;
     }
 
     private string NeedsName(int project) => project >= 0 && _catalog is not null ? _catalog.Projects[project].Name : "a research project";
@@ -780,6 +874,26 @@ public partial class Game
         SetOrder(_assaultRow!, true, can && atWar && !assaultQueued && !assaultInFlight && !ownOccupation,
             assaultQueued ? "Assault queued; it starts when you resume." : !atWar ? "Declare war first." : assaultInFlight ? "An assault against them is already traveling." : ownOccupation ? "Your people are occupying one of their settlements. Another assault can launch once the occupation ends." : !chosenDestination ? "Your civilization chooses its closest campaign target. Choose a settlement above to direct it." :
             rememberedDestination ? "Marches to its last known site; it may be empty or its population may have changed." : "Tries to take the selected settlement.");
+
+        bool nuclearProgram = frame.Modern.Active && HasProjectDone(frame, _war16);
+        if (_nuclearOptionsRow is not null) UiKit.SetVisible(_nuclearOptionsRow, nuclearProgram);
+        int delivery = _nuclearDeliverySelect is not null && _nuclearDeliverySelect.Selected >= 0
+            ? _nuclearDeliverySelect.GetSelectedId() : (int)NuclearDelivery.Bomber;
+        bool deliveryResearched = delivery == (int)NuclearDelivery.Rocket
+            ? HasProjectDone(frame, _inq17)
+            : HasProjectDone(frame, _war15) && HasProjectDone(frame, _trn15);
+        bool launchSelected = _nuclearLaunchSelect is not null && _nuclearLaunchSelect.Selected >= 0;
+        bool targetVisible = chosenDestination && !rememberedDestination;
+        string nuclearHint = !can ? "Orders are unavailable while this match is not accepting commands."
+            : !nuclearProgram ? $"Needs {NeedsName(_war16)} (research)."
+            : !atWar ? "Declare war first."
+            : !targetVisible ? "Choose a settlement that is visible now."
+            : !deliveryResearched ? delivery == (int)NuclearDelivery.Rocket
+                ? $"Rockets need {NeedsName(_inq17)}." : $"Bombers need {NeedsName(_war15)} and {NeedsName(_trn15)}."
+            : !launchSelected ? "Choose an owned airfield or the enrichment works."
+            : delivery == (int)NuclearDelivery.Rocket ? "A rocket costs 10 alloy and 10 fuel at the enrichment works; it cannot be intercepted."
+            : "A bomber needs an operational airfield within 25 tiles; DEF-13 radar may intercept it.";
+        SetOrder(_nuclearStrikeRow!, nuclearProgram, can && nuclearProgram && atWar && targetVisible && deliveryResearched && launchSelected, nuclearHint);
     }
 
     private void RefreshParties(MatchFrame frame)
@@ -862,6 +976,12 @@ public partial class Game
                         AddPending(owner >= 0 ? $"Blockade at {UiText.CivName(owner)}" : "Blockade");
                         break;
                     }
+                    case CommandKind.Strike:
+                    {
+                        int owner = SettlementOwner(frame, command.A);
+                        AddPending(owner >= 0 ? $"Nuclear strike on {UiText.CivName(owner)}" : "Nuclear strike");
+                        break;
+                    }
                     case CommandKind.RecallParty:
                         AddPending($"Recall order for party {command.A + 1}");
                         break;
@@ -906,6 +1026,16 @@ public partial class Game
     {
         if (_session is null || _current is null || _selectedPoliticsCiv < 0) return;
         QueueCommand(PlayerCommands.ProposeAssemblyWar(_session.Tick, Math.Max(0, _current.ViewerCiv), _selectedPoliticsCiv));
+    }
+
+    private void QueueNuclearStrike()
+    {
+        if (_session is null || _current is null || _selectedTargetSettlement < 0 ||
+            _nuclearLaunchSelect is null || _nuclearLaunchSelect.Selected < 0) return;
+        NuclearDelivery delivery = _nuclearDeliverySelect is not null && _nuclearDeliverySelect.Selected >= 0
+            ? (NuclearDelivery)_nuclearDeliverySelect.GetSelectedId() : NuclearDelivery.Bomber;
+        int launchSettlement = _nuclearLaunchSelect.GetSelectedId();
+        QueueCommand(PlayerCommands.Strike(_session.Tick, Math.Max(0, _current.ViewerCiv), _selectedTargetSettlement, launchSettlement, delivery));
     }
 
     private void QueueRaid()

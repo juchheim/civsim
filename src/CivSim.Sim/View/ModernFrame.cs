@@ -10,6 +10,8 @@ public sealed class ModernFrame
     public byte Charter;
     /// <summary>True while the viewer has GOV-17 and has not yet made the once-per-match Charter choice.</summary>
     public bool CharterPending;
+    /// <summary>Viewer's Modern standing order to answer nuclear strikes automatically.</summary>
+    public bool NuclearRetaliation;
     /// <summary>Completed E8 rows on the documented KEY-10 preparation list; populated only for the viewer.</summary>
     public int ApexPreparationDone;
     /// <summary>Completed immediate prerequisites of KEY-10's four prerequisite projects; populated only for the viewer.</summary>
