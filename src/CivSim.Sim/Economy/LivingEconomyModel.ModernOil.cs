@@ -107,17 +107,27 @@ public sealed partial class LivingEconomyModel
         if (receiver is null) return;
         _modernTransistorReceiverSettlement[civ] = receiver.Id;
 
-        SettlementState? best = null;
-        Fix64 bestCoverage = Fix64.Zero;
-        int bestPopulation = 0;
+        SettlementState? best = null, bestWithSilica = null;
+        Fix64 bestCoverage = Fix64.Zero, bestSilicaCoverage = Fix64.Zero;
+        int bestPopulation = 0, bestSilicaPopulation = 0;
         foreach (SettlementState candidate in _settlements)
         {
             if (candidate.Civilization != civ || IsFreeFolk(candidate) || Population(candidate.Id) == 0 ||
                 FactoryCount(candidate) == 0) continue;
             Fix64 coverage = FactoryCoverage(candidate);
             if (coverage <= Fix64.Zero) continue;
-            if (candidate.Id == receiver.Id) { best = candidate; break; }
             int population = Population(candidate.Id);
+            bool hasSilicaFeedstock = Stock(candidate, (int)Good.Stone) >= Fix64.FromInt(8) ||
+                ModernSilicaStoneInReach(candidate);
+            if (hasSilicaFeedstock && (bestWithSilica is null || coverage > bestSilicaCoverage ||
+                (coverage == bestSilicaCoverage && (population > bestSilicaPopulation ||
+                    (population == bestSilicaPopulation && candidate.Id < bestWithSilica.Id)))))
+            {
+                bestWithSilica = candidate;
+                bestSilicaCoverage = coverage;
+                bestSilicaPopulation = population;
+            }
+            if (candidate.Id == receiver.Id && hasSilicaFeedstock) { best = candidate; break; }
             if (best is null || coverage > bestCoverage ||
                 (coverage == bestCoverage && (population > bestPopulation || (population == bestPopulation && candidate.Id < best.Id))))
             {
@@ -126,7 +136,8 @@ public sealed partial class LivingEconomyModel
                 bestPopulation = population;
             }
         }
-        if (best is not null) _modernTransistorProducerSettlement[civ] = best.Id;
+        SettlementState? producer = bestWithSilica ?? best;
+        if (producer is not null) _modernTransistorProducerSettlement[civ] = producer.Id;
     }
 
     internal int ModernTransistorProducerFor(int civ)
@@ -134,6 +145,23 @@ public sealed partial class LivingEconomyModel
         if (!ModernChain || (uint)civ >= (uint)CivilizationCount) return -1;
         RefreshModernTransistorTarget(civ);
         return _modernTransistorProducerSettlement[civ];
+    }
+
+    private bool ModernTransistorInputsWanted(SettlementState s)
+    {
+        EnsureModernTransistorTargetCapacity();
+        int civ = s.Civilization;
+        RefreshModernTransistorTarget(civ);
+        return ModernChain && (uint)civ < (uint)_modernTransistorProducerSettlement.Length &&
+            _modernTransistorProducerSettlement[civ] == s.Id && _modernTransistorReceiverSettlement[civ] >= 0;
+    }
+
+    private bool ModernSilicaStoneInReach(SettlementState s)
+    {
+        // Silica follows the existing eight-tile quarry reach rather than the three-tile hand-gather radius.
+        foreach (int tile in ReachTiles(s.SiteTile, 8))
+            if (!IsRivalTile(s.Civilization, tile) && _stoneStock[tile] > Fix64.Zero) return true;
+        return false;
     }
 
     private int OilWellCount(SettlementState s) => ModernChain ? IronWorksCount(s, IronStructure.OilWell) : 0;
@@ -300,11 +328,6 @@ public sealed partial class LivingEconomyModel
         int civ = s.Civilization;
         RefreshModernTransistorTarget(civ);
         Fix64 buffer = Fix64.FromInt(Math.Max(1, (Population(s.Id) + 19) / 20));
-        if (Done(civ, "CER-14") && s.ModernGridCoverage > Fix64.Zero)
-        {
-            int slot = ModernSlot(ModernGood.Silicon);
-            plan.Terminal[slot] = Fix64.Max(plan.Terminal[slot], buffer);
-        }
         if (Done(civ, "CHM-13"))
         {
             int slot = ModernSlot(ModernGood.Plastic);
@@ -351,7 +374,13 @@ public sealed partial class LivingEconomyModel
             Fix64 producerStock = s.Id == receiver ? Fix64.Zero : ModernStock(s, ModernGood.Transistor);
             Fix64 remaining = Fix64.Max(Fix64.Zero, centerNeed - receiverStock - producerStock);
             if (remaining > Fix64.Zero)
+            {
                 plan.Terminal[slot] = Fix64.Max(plan.Terminal[slot], Stock(s, slot) + remaining);
+                int siliconSlot = ModernSlot(ModernGood.Silicon);
+                Fix64 siliconNeed = remaining * Fix64.Parse("0.025");
+                plan.Terminal[siliconSlot] = Fix64.Max(plan.Terminal[siliconSlot],
+                    ModernStock(s, ModernGood.Silicon) + siliconNeed);
+            }
         }
     }
 

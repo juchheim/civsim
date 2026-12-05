@@ -17,7 +17,8 @@ namespace CivSim.Harness;
 /// <summary>
 /// Plays a bounded Modern-mode match and reports the live economy and electronics state once a year.
 /// <c>--grant-e8</c> is a diagnostic convenience: each civilization receives its regular E8 rows after its own KEY-8,
-/// while KEY-9 remains a live research goal. It does not change the content pack or world generation.
+/// while KEY-9 stays draft and hidden from ordinary research selection. This mode cannot measure KEY-9 pacing. It does not
+/// change the content pack or world generation.
 /// </summary>
 internal static class ModernMatchCommand
 {
@@ -32,7 +33,13 @@ internal static class ModernMatchCommand
         "towns80Plus,smelterTowns,smelters,seasonsSinceKey8,researcherHeads,researcherPosts,staffedResearcherPosts,labs,computingCenters,computingCenterStaffed,operatorHeads,factories,poweredFactories,transistorProducer,activeModernBuilds," +
         "oilWells,refineries,powerStations,hydroDams,reactors,gridLines,oilReach,gridCoverage,crudeLitres,fuelLitres,crudePumpedThisSeason,fuelRefinedThisSeason,motorFuelUsedThisSeason," +
         "siliconStock,transistorStock,siliconGrownThisSeason,transistorsMadeThisSeason,glassStock,steelStock,blockStock,shareReach," +
-        "modernMaterialTransfers,modernMaterialStores,modernMaterialRoutes,e8Granted";
+        "modernMaterialTransfers,modernMaterialStores,modernMaterialRoutes,e8Granted," +
+        "populationWindowSeasons,births,fertileWomanYears,birthsPerFertileWomanYear,childPersonYears,adultPersonYears,elderPersonYears," +
+        "childNaturalDeaths,adultNaturalDeaths,elderNaturalDeaths,childNaturalDeathsPerPersonYear,adultNaturalDeathsPerPersonYear,elderNaturalDeathsPerPersonYear," +
+        "deathsEndemic,deathsEpidemic,deathsStarvation,deathsExposure,deathsInjury,deathsPredators,deathsViolence,deathsSenescence,deathsNuclearStrike," +
+        "foodCapTotal,housingCapTotal,groupCapTotal,effectivePopCapTotal,foodBoundSettlements,housingBoundSettlements,groupBoundSettlements," +
+        "foodStoresTotal,populationWeightedFoodSecurity,populationWeightedLateWinterSecurity,foodSecurityBelow100Settlements,foodSecurityBelow80Settlements," +
+        "foodGatheredThisSeason,foodEatenThisSeason,foodSpoiledThisSeason,foodLostToCapThisSeason,foodNeedThisSeason,foodWorkThisSeason,farmWorkThisSeason,farmFoodThisSeason";
     private const string LedgerHeader = "seed,civ,tick,season,loadDemand,sourceDemand,availableCapacity,hydroOutput,reactorOutput,fossilOutput," +
         "deliveredPower,lineLoss,fuelUsed,conservationError,coverage,connectedSettlements,connectedLines,cutLines";
 
@@ -42,9 +49,10 @@ internal static class ModernMatchCommand
 
     private static int Run(string[] args, bool ledgerOnly)
     {
-        string? packPath = null, csvPath = null;
+        string? packPath = null, csvPath = null, metalDebugPath = null;
         ulong firstSeed = 20261204;
         int seeds = 1, minutes = 220;
+        int metalDebugSettlement = -1, metalDebugFrom = int.MinValue, metalDebugThrough = int.MaxValue;
         bool grantE8 = false, seasonSamples = false;
         for (int i = 0; i < args.Length; i++)
         {
@@ -57,6 +65,10 @@ internal static class ModernMatchCommand
                 case "--grant-e8": grantE8 = true; break;
                 case "--season-samples": seasonSamples = true; break;
                 case "--csv": csvPath = Next(args, ref i); break;
+                case "--metal-debug-file": metalDebugPath = Next(args, ref i); break;
+                case "--metal-debug-settlement": metalDebugSettlement = int.Parse(Next(args, ref i), CultureInfo.InvariantCulture); break;
+                case "--metal-debug-from": metalDebugFrom = int.Parse(Next(args, ref i), CultureInfo.InvariantCulture); break;
+                case "--metal-debug-through": metalDebugThrough = int.Parse(Next(args, ref i), CultureInfo.InvariantCulture); break;
                 default: throw new ArgumentException($"Unknown modern-match option '{args[i]}'.");
             }
         }
@@ -68,13 +80,15 @@ internal static class ModernMatchCommand
         ContentPack pack = ContentPack.Load(File.ReadAllBytes(packPath));
         var report = new StringBuilder(ledgerOnly ? LedgerHeader : Header).Append('\n');
         for (int i = 0; i < seeds; i++)
-            Play(firstSeed + (ulong)i, pack, minutes, grantE8, ledgerOnly, seasonSamples, report);
+            Play(firstSeed + (ulong)i, pack, minutes, grantE8, ledgerOnly, seasonSamples, report,
+                metalDebugPath, metalDebugSettlement, metalDebugFrom, metalDebugThrough);
         if (csvPath is null) Console.Write(report);
         else File.WriteAllText(csvPath, report.ToString());
         return 0;
     }
 
-    private static void Play(ulong seed, ContentPack pack, int minutes, bool grantE8, bool ledgerOnly, bool seasonSamples, StringBuilder report)
+    private static void Play(ulong seed, ContentPack pack, int minutes, bool grantE8, bool ledgerOnly, bool seasonSamples, StringBuilder report,
+        string? metalDebugPath, int metalDebugSettlement, int metalDebugFrom, int metalDebugThrough)
     {
         GeneratedWorld world = WorldGenerator.Generate(seed);
         var controls = new[]
@@ -85,8 +99,17 @@ internal static class ModernMatchCommand
             CivControl.Ai(Difficulty.Warlord, Archetypes[3]),
         };
         MatchModel match = MatchModel.Create(seed, pack, world, Archetypes, controls, playerCouncil: true, rules: ChapterRules.Modern);
+        StringBuilder? metalDebug = metalDebugPath is null ? null : new StringBuilder();
+        if (metalDebug is not null)
+        {
+            match.Economy.MetalDebug = metalDebug;
+            match.Economy.MetalDebugSettlementId = metalDebugSettlement;
+            match.Economy.MetalDebugSeasonFrom = metalDebugFrom;
+            match.Economy.MetalDebugSeasonThrough = metalDebugThrough;
+        }
         ResearchSystem research = match.Research;
         research.DiagnosticDraftProjectGrantsEnabled = grantE8;
+        var populationWindow = new ModernPopulationWindow(research.CivCount);
         int key8 = research.Catalog.IndexOf("KEY-8");
         int key9 = research.Catalog.IndexOf("KEY-9");
         if (key8 < 0 || key9 < 0) throw new InvalidDataException("The content pack must contain KEY-8 and KEY-9.");
@@ -110,16 +133,27 @@ internal static class ModernMatchCommand
             }
 
             long step = Math.Min(TicksPerSeason, horizon - runner.Tick);
+            ModernPopulationWindow.SeasonStart? populationBefore =
+                !ledgerOnly && runner.Tick % TicksPerSeason == 0 && step == TicksPerSeason
+                    ? populationWindow.BeginSeason(match.Economy)
+                    : null;
             runner.Advance(step);
+            if (!ledgerOnly && populationBefore is not null && runner.Tick % TicksPerSeason == 0)
+                populationWindow.CompleteSeason(match.Economy, populationBefore);
             if ((seasonSamples && runner.Tick % TicksPerSeason == 0) || runner.Tick % (TicksPerSeason * 4) == 0 || runner.Tick == horizon)
-                Capture(seed, runner.Tick, match, key8, key9, granted, key8Season, ledgerOnly, report);
+            {
+                Capture(seed, runner.Tick, match, key8, key9, granted, key8Season, ledgerOnly, populationWindow, report);
+                if (!ledgerOnly && runner.Tick % TicksPerSeason == 0) populationWindow.Reset();
+            }
 
             MatchEnd end = match.EndOfMatch(humanSeat: 0);
             if (end.IsOver(runner.Tick)) break;
         }
+        if (metalDebugPath is not null) File.WriteAllText(metalDebugPath, metalDebug!.ToString());
     }
 
-    private static void Capture(ulong seed, long tick, MatchModel match, int key8, int key9, bool[] granted, int[] key8Season, bool ledgerOnly, StringBuilder report)
+    private static void Capture(ulong seed, long tick, MatchModel match, int key8, int key9, bool[] granted, int[] key8Season,
+        bool ledgerOnly, ModernPopulationWindow populationWindow, StringBuilder report)
     {
         LivingEconomyModel economy = match.Economy;
         ResearchSystem research = match.Research;
@@ -154,6 +188,16 @@ internal static class ModernMatchCommand
             int operatorHeads = 0, factories = 0, poweredFactories = 0;
             Fix64 weightedGrid = Fix64.Zero, crude = Fix64.Zero, fuel = Fix64.Zero, silicon = Fix64.Zero, transistors = Fix64.Zero;
             Fix64 glass = Fix64.Zero, steel = Fix64.Zero, blocks = Fix64.Zero;
+            Fix64 foodCapTotal = Fix64.Zero, housingCapTotal = Fix64.Zero, groupCapTotal = Fix64.Zero, effectivePopCapTotal = Fix64.Zero;
+            Fix64 foodStoresTotal = Fix64.Zero, populationWeightedFoodSecurity = Fix64.Zero, populationWeightedLateWinterSecurity = Fix64.Zero;
+            Fix64 foodGatheredThisSeason = Fix64.Zero, foodEatenThisSeason = Fix64.Zero, foodSpoiledThisSeason = Fix64.Zero;
+            Fix64 foodLostToCapThisSeason = Fix64.Zero, foodNeedThisSeason = Fix64.Zero, foodWorkThisSeason = Fix64.Zero;
+            Fix64 farmWorkThisSeason = Fix64.Zero, farmFoodThisSeason = Fix64.Zero;
+            int foodBoundSettlements = 0, housingBoundSettlements = 0, groupBoundSettlements = 0;
+            int foodSecurityBelow100Settlements = 0, foodSecurityBelow80Settlements = 0;
+            var foodLedger = new Fix64[LivingEconomyModel.FoodLedgerLineCount];
+            var laborLedger = new Fix64[LivingEconomyModel.LaborLineCount];
+            var actionLedger = new Fix64[LivingEconomyModel.ActionLedgerLineCount];
             var activeModernBuilds = new List<string>();
             var modernMaterialStores = new List<string>();
             for (int i = 0; i < economy.SettlementCount; i++)
@@ -162,6 +206,32 @@ internal static class ModernMatchCommand
                 if (settlement.Civilization != civ) continue;
                 settlements++;
                 population += settlement.Population;
+                foodStoresTotal += settlement.FoodStores;
+                populationWeightedFoodSecurity += Fix64.FromInt(settlement.Population) * settlement.LastFoodSecurity;
+                populationWeightedLateWinterSecurity += Fix64.FromInt(settlement.Population) * settlement.LastLateWinterFoodShare;
+                if (settlement.Population > 0 && settlement.LastFoodSecurity < Fix64.One) foodSecurityBelow100Settlements++;
+                if (settlement.Population > 0 && settlement.LastFoodSecurity < Fix64.FromRatio(8, 10)) foodSecurityBelow80Settlements++;
+                foodCapTotal += settlement.FoodCap;
+                housingCapTotal += settlement.HousingCap;
+                groupCapTotal += settlement.GroupCap;
+                effectivePopCapTotal += settlement.EffectivePopulationCap;
+                if (economy.FoodLedgerLines(i, foodLedger))
+                {
+                    foodGatheredThisSeason += foodLedger[1];
+                    foodEatenThisSeason += foodLedger[2];
+                    foodSpoiledThisSeason += foodLedger[3];
+                    foodLostToCapThisSeason += foodLedger[4];
+                    foodNeedThisSeason += foodLedger[6];
+                }
+                economy.LaborLines(i, laborLedger);
+                foodWorkThisSeason += laborLedger[LivingEconomyModel.LaborFood];
+                economy.ActionLedgerLines(i, actionLedger);
+                int farm = LivingEconomyModel.ActionFarm * LivingEconomyModel.ActionLedgerFields;
+                farmWorkThisSeason += actionLedger[farm + LivingEconomyModel.ActionApplied];
+                farmFoodThisSeason += actionLedger[farm + LivingEconomyModel.ActionOutput];
+                if (settlement.FoodCap == settlement.EffectivePopulationCap) foodBoundSettlements++;
+                if (settlement.HousingCap == settlement.EffectivePopulationCap) housingBoundSettlements++;
+                if (settlement.GroupCap == settlement.EffectivePopulationCap) groupBoundSettlements++;
                 if (settlement.Population >= 80) towns80Plus++;
                 int localSmelters = economy.FixtureSettlementSmelterCount(i);
                 smelters += localSmelters;
@@ -271,7 +341,49 @@ internal static class ModernMatchCommand
                 .Append('"').Append(string.Join("|", modernMaterialTransfers).Replace("\"", "\"\"")).Append('"').Append(',')
                 .Append('"').Append(string.Join("|", modernMaterialStores).Replace("\"", "\"\"")).Append('"').Append(',')
                 .Append('"').Append(materialRoutes.Replace("\"", "\"\"")).Append('"').Append(',')
-                .Append(granted[civ] ? "true" : "false").Append('\n');
+                .Append(granted[civ] ? "true" : "false").Append(',')
+                .Append(populationWindow.Seasons.ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(populationWindow.Births(civ).ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(Display(populationWindow.FertileWomanYears(civ))).Append(',')
+                .Append(populationWindow.BirthsPerFertileWomanYear(civ)).Append(',')
+                .Append(Display(populationWindow.PersonYears(civ, 0))).Append(',')
+                .Append(Display(populationWindow.PersonYears(civ, 1))).Append(',')
+                .Append(Display(populationWindow.PersonYears(civ, 2))).Append(',')
+                .Append(populationWindow.NaturalDeaths(civ, 0).ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(populationWindow.NaturalDeaths(civ, 1).ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(populationWindow.NaturalDeaths(civ, 2).ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(populationWindow.NaturalDeathsPerPersonYear(civ, 0)).Append(',')
+                .Append(populationWindow.NaturalDeathsPerPersonYear(civ, 1)).Append(',')
+                .Append(populationWindow.NaturalDeathsPerPersonYear(civ, 2)).Append(',')
+                .Append(populationWindow.Deaths(civ, EconomyDeathCause.Endemic).ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(populationWindow.Deaths(civ, EconomyDeathCause.Epidemic).ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(populationWindow.Deaths(civ, EconomyDeathCause.Starvation).ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(populationWindow.Deaths(civ, EconomyDeathCause.Exposure).ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(populationWindow.Deaths(civ, EconomyDeathCause.Injury).ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(populationWindow.Deaths(civ, EconomyDeathCause.Predators).ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(populationWindow.Deaths(civ, EconomyDeathCause.Violence).ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(populationWindow.Deaths(civ, EconomyDeathCause.Senescence).ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(populationWindow.Deaths(civ, EconomyDeathCause.NuclearStrike).ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(Display(foodCapTotal)).Append(',')
+                .Append(Display(housingCapTotal)).Append(',')
+                .Append(Display(groupCapTotal)).Append(',')
+                .Append(Display(effectivePopCapTotal)).Append(',')
+                .Append(foodBoundSettlements.ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(housingBoundSettlements.ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(groupBoundSettlements.ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(Display(foodStoresTotal)).Append(',')
+                .Append(Display(population > 0 ? populationWeightedFoodSecurity / Fix64.FromInt(population) : Fix64.Zero)).Append(',')
+                .Append(Display(population > 0 ? populationWeightedLateWinterSecurity / Fix64.FromInt(population) : Fix64.Zero)).Append(',')
+                .Append(foodSecurityBelow100Settlements.ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(foodSecurityBelow80Settlements.ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(Display(foodGatheredThisSeason)).Append(',')
+                .Append(Display(foodEatenThisSeason)).Append(',')
+                .Append(Display(foodSpoiledThisSeason)).Append(',')
+                .Append(Display(foodLostToCapThisSeason)).Append(',')
+                .Append(Display(foodNeedThisSeason)).Append(',')
+                .Append(Display(foodWorkThisSeason)).Append(',')
+                .Append(Display(farmWorkThisSeason)).Append(',')
+                .Append(Display(farmFoodThisSeason)).Append('\n');
         }
     }
 
@@ -281,5 +393,105 @@ internal static class ModernMatchCommand
     {
         if (++i >= args.Length) throw new ArgumentException($"{args[i - 1]} needs a value.");
         return args[i];
+    }
+
+    /// <summary>Annual or seasonal person-time, birth, death-cause, and cap totals for M-T4/V15 review.</summary>
+    private sealed class ModernPopulationWindow
+    {
+        private const int AgeBandCount = 3;
+        private const int DeathCauseCount = (int)EconomyDeathCause.NuclearStrike + 1;
+        private readonly long[] _births;
+        private readonly long[] _fertileWomanPersonSeasons;
+        private readonly long[,] _personSeasons;
+        private readonly long[,] _naturalDeathsByAge;
+        private readonly long[,] _deathsByCause;
+
+        internal sealed class SeasonStart
+        {
+            internal required HashSet<long> FigureIds { get; init; }
+        }
+
+        public int Seasons { get; private set; }
+
+        public ModernPopulationWindow(int civilizations)
+        {
+            _births = new long[civilizations];
+            _fertileWomanPersonSeasons = new long[civilizations];
+            _personSeasons = new long[civilizations, AgeBandCount];
+            _naturalDeathsByAge = new long[civilizations, AgeBandCount];
+            _deathsByCause = new long[civilizations, DeathCauseCount];
+        }
+
+        public SeasonStart BeginSeason(LivingEconomyModel economy)
+        {
+            var ids = new HashSet<long>(economy.FigureCount);
+            for (int i = 0; i < economy.FigureCount; i++)
+            {
+                FigureView figure = economy.Figure(i);
+                if ((uint)figure.Civilization >= (uint)_births.Length) continue;
+                ids.Add(figure.Id);
+                int band = AgeBand(figure.Age);
+                _personSeasons[figure.Civilization, band]++;
+                if (figure.Female && figure.Age is >= 14 and < 45)
+                    _fertileWomanPersonSeasons[figure.Civilization]++;
+            }
+            return new SeasonStart { FigureIds = ids };
+        }
+
+        public void CompleteSeason(LivingEconomyModel economy, SeasonStart start)
+        {
+            Seasons++;
+            for (int i = 0; i < economy.FigureCount; i++)
+            {
+                FigureView figure = economy.Figure(i);
+                if ((uint)figure.Civilization < (uint)_births.Length &&
+                    !start.FigureIds.Contains(figure.Id) && figure.Age == 0)
+                    _births[figure.Civilization]++;
+            }
+            for (int i = 0; i < economy.LastDeathEventCount; i++)
+            {
+                EconomyDeathEvent death = economy.LastDeathEvent(i);
+                int civ = death.Civilization;
+                int cause = (int)death.Cause;
+                if ((uint)civ >= (uint)_births.Length || (uint)cause >= DeathCauseCount) continue;
+                _deathsByCause[civ, cause]++;
+                if (death.Cause != EconomyDeathCause.NuclearStrike)
+                    _naturalDeathsByAge[civ, AgeBand(death.Age)]++;
+            }
+        }
+
+        public long Births(int civ) => _births[civ];
+        public long Deaths(int civ, EconomyDeathCause cause) => _deathsByCause[civ, (int)cause];
+        public long NaturalDeaths(int civ, int band) => _naturalDeathsByAge[civ, band];
+
+        public Fix64 FertileWomanYears(int civ) => Fix64.FromRatio(_fertileWomanPersonSeasons[civ], 4);
+        public string BirthsPerFertileWomanYear(int civ)
+        {
+            long denominator = _fertileWomanPersonSeasons[civ];
+            return denominator == 0
+                ? "n/a"
+                : Fix64.FromRatio(_births[civ] * 4, denominator).ToDoubleForDisplay().ToString("F3", CultureInfo.InvariantCulture);
+        }
+
+        public Fix64 PersonYears(int civ, int band) => Fix64.FromRatio(_personSeasons[civ, band], 4);
+        public string NaturalDeathsPerPersonYear(int civ, int band)
+        {
+            long denominator = _personSeasons[civ, band];
+            return denominator == 0
+                ? "n/a"
+                : Fix64.FromRatio(_naturalDeathsByAge[civ, band] * 4, denominator).ToDoubleForDisplay().ToString("F6", CultureInfo.InvariantCulture);
+        }
+
+        public void Reset()
+        {
+            Seasons = 0;
+            Array.Clear(_births);
+            Array.Clear(_fertileWomanPersonSeasons);
+            Array.Clear(_personSeasons);
+            Array.Clear(_naturalDeathsByAge);
+            Array.Clear(_deathsByCause);
+        }
+
+        private static int AgeBand(int age) => age < 14 ? 0 : age < 45 ? 1 : 2;
     }
 }

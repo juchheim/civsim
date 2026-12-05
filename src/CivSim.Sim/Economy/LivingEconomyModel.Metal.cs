@@ -1768,6 +1768,8 @@ public sealed partial class LivingEconomyModel
         if (IronChain && (m.Access & (SourceIron | AccessIron)) != 0) potential[MetalSlot(MetalGood.IronOre)] = Plenty; // own or shared hub supply
         if (ModernOilCanBeProduced(s)) potential[ModernSlot(ModernGood.Crude)] = Plenty;
         if (ModernBauxiteDepositInReach(s)) potential[ModernSlot(ModernGood.Bauxite)] = Plenty;
+        if (ModernChain && Done(civ, "CER-14") && ModernTransistorInputsWanted(s) && ModernSilicaStoneInReach(s))
+            potential[(int)Good.Stone] = Plenty;
         if (blockedOres is not null)
             for (int slot = 0; slot < PlanSlots; slot++)
                 if (blockedOres[slot]) potential[slot] = Stock(s, slot);
@@ -2630,6 +2632,28 @@ public sealed partial class LivingEconomyModel
         return Fix64.Max(Fix64.Zero, stock - Fix64.Min(stock, reserve));
     }
 
+    private Fix64 AvailableStockForRecipe(SettlementState s, CompiledRecipe recipe, int slot)
+    {
+        Fix64 available = AvailableStock(s, slot);
+        if (!ModernChain || recipe.Def.Id != "fabricate_transistor" || slot != MetalSlot(MetalGood.Copper) ||
+            !ModernTransistorInputsWanted(s)) return available;
+
+        int civ = s.Civilization;
+        int receiver = _modernTransistorReceiverSettlement[civ];
+        if (receiver != s.Id) return available;
+        Fix64 transistorsNeeded = Fix64.Max(Fix64.Zero,
+            ModernComputingTransistorNeed(IronSpecs[(int)IronStructure.ComputingCenter]) -
+            ModernStock(_settlements[receiver], ModernGood.Transistor));
+        if (transistorsNeeded <= Fix64.Zero) return available;
+
+        Fix64 stock = Stock(s, slot);
+        Fix64 reservedForOtherBuilds = ModernBuildMaterialReserveExcluding(s, slot, (int)IronStructure.ComputingCenter);
+        Fix64 copperAvailableWithoutCenterReserve = Fix64.Max(Fix64.Zero, stock - reservedForOtherBuilds);
+        Fix64 componentCopperNeed = transistorsNeeded * Fix64.Parse("0.05");
+        Fix64 releasedCenterReserve = Fix64.Max(Fix64.Zero, copperAvailableWithoutCenterReserve - available);
+        return available + Fix64.Min(componentCopperNeed, releasedCenterReserve);
+    }
+
     private Fix64 RunRecipe(SettlementState s, CompiledRecipe recipe, Fix64 planned, bool anyMetalKit, ref Fix64 metalPool, ref Fix64 craftPool)
     {
         Fix64 labor = RecipeLabor(s, recipe, anyMetalKit);
@@ -2639,7 +2663,7 @@ public sealed partial class LivingEconomyModel
         for (int i = 0; i < recipe.InputSlots.Length; i++)
         {
             Fix64 have = Fix64.Zero;
-            foreach (int slot in recipe.InputSlots[i]) have += AvailableStock(s, slot);
+            foreach (int slot in recipe.InputSlots[i]) have += AvailableStockForRecipe(s, recipe, slot);
             Fix64 q = InputQuantity(s, recipe, i);
             if (q > Fix64.Zero) batches = Fix64.Min(batches, have / q);
         }
@@ -2654,7 +2678,7 @@ public sealed partial class LivingEconomyModel
             {
                 inputStocksBefore[i] = new Fix64[recipe.InputSlots[i].Length];
                 for (int j = 0; j < recipe.InputSlots[i].Length; j++)
-                    inputStocksBefore[i][j] = AvailableStock(s, recipe.InputSlots[i][j]);
+                    inputStocksBefore[i][j] = AvailableStockForRecipe(s, recipe, recipe.InputSlots[i][j]);
             }
         }
         string? wp7TraceRow = null;
@@ -2697,7 +2721,7 @@ public sealed partial class LivingEconomyModel
             Fix64 need = batches * InputQuantity(s, recipe, i);
             foreach (int slot in recipe.InputSlots[i])
             {
-                Fix64 take = Fix64.Min(need, AvailableStock(s, slot));
+                Fix64 take = Fix64.Min(need, AvailableStockForRecipe(s, recipe, slot));
                 AddStock(s, slot, -take);
                 need -= take;
                 if (need <= Fix64.Zero) break;
@@ -2713,7 +2737,7 @@ public sealed partial class LivingEconomyModel
                     if (actual.Length > 0) actual.Append(';');
                     int slot = recipe.InputSlots[i][j];
                     actual.Append(i).Append(':').Append(StoreSlotId(slot)).Append(':')
-                        .Append((inputStocksBefore[i][j] - AvailableStock(s, slot)).Raw);
+                        .Append((inputStocksBefore[i][j] - AvailableStockForRecipe(s, recipe, slot)).Raw);
                 }
             inputActual = actual.ToString();
         }

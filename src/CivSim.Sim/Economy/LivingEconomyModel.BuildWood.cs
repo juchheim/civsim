@@ -444,6 +444,23 @@ public sealed partial class LivingEconomyModel
         return reserve;
     }
 
+    private Fix64 ModernBuildMaterialReserveExcluding(SettlementState s, int slot, int excludedKind)
+    {
+        if (!ModernChain || s.Metal is not { } metal) return Fix64.Zero;
+        Fix64 reserve = Fix64.Zero;
+        void Include(int kind)
+        {
+            if (kind == excludedKind || (uint)kind >= (uint)IronSpecs.Length || !IsModernBuildStructure(IronSpecs[kind].Name)) return;
+            reserve = Fix64.Max(reserve, ModernBuildMaterialNeed(s, IronSpecs[kind], slot));
+        }
+
+        if (metal.IronBuildKind >= 0) Include(metal.IronBuildKind);
+        if (metal.IronShelf is { } shelf)
+            for (int kind = 0; kind < shelf.Length; kind++)
+                if (shelf[kind] > Fix64.Zero) Include(kind);
+        return reserve;
+    }
+
     private Fix64 ModernBuildMaterialNeed(SettlementState s, IronSpec spec, int slot)
     {
         if (slot == MetalSlot(MetalGood.Block)) return Fix64.FromInt(spec.Block);

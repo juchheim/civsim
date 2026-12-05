@@ -228,8 +228,8 @@ public sealed partial class LivingEconomyModel
     }
 
     /// <summary>
-    /// GOV-04 Tribute & Redistribution (docs/MVP/23 §16): each season stores rebalance between own settlements within 20 tiles: a
-    /// settlement with more than two seasons of food sends toward sisters with less than one.
+    /// GOV-04 Tribute & Redistribution (docs/MVP/23 §16) retains two seasons of food before a normal donation. Modern supermarket
+    /// transfers retain one season, use powered rail or fueled trucks, and are also called after the annual harvest before cap trimming.
     /// </summary>
     private void RedistributeFood()
     {
@@ -249,7 +249,8 @@ public sealed partial class LivingEconomyModel
                     SettlementState donor = _settlements[d];
                     if (d == r || !IsMember(donor, civ) || donor.Civic is null ||
                         HexGrid.Distance(donor.SiteTile, receiver.SiteTile, _world.Width) > reach) continue;
-                    Fix64 surplus = FoodStores(donor) - FoodNeed(donor, false) * 2;
+                    Fix64 reserveSeasons = modernSupermarkets ? Fix64.One : Fix64.FromInt(2);
+                    Fix64 surplus = FoodStores(donor) - FoodNeed(donor, false) * reserveSeasons;
                     if (surplus <= Fix64.Zero) continue;
                     Fix64 truckFuelPerRation = Fix64.Zero;
                     if (modernSupermarkets && !ModernFreshFoodRoute(donor, receiver, out truckFuelPerRation)) continue;
