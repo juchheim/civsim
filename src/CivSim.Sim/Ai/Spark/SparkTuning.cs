@@ -93,6 +93,8 @@ public static class SparkTuning
     public static readonly Fix64 HubBonus = Fix64.FromRatio(1, 10);
     /// <summary>Option value of a project on the next keystone's closure: forced, so done early is never wasted (07 F8).</summary>
     public static readonly Fix64 ClosureBonus = Fix64.FromInt(2);
+    /// <summary>Small Modern-only preference for E8 projects in KEY-10's closure, leaving KEY-9 closure value dominant.</summary>
+    public static readonly Fix64 ApexPreparationBonus = Fix64.One;
     /// <summary>How the Council prior enters the search ordering, relative to the forecast heuristic (both normalized to 1).</summary>
     public static readonly Fix64 PriorWeight = Fix64.One;
 }
