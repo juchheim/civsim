@@ -774,6 +774,7 @@ public sealed partial class LivingEconomyModel
         }
         for (int civ = 0; civ < _completedProjects.Length; civ++)
         {
+            if (ModernChain) ShareModernStationFuel(civ);
             int reach = ShareReach(civ);
             if (reach < 0) continue;
             for (int k = 0; k < SharedGoods.Length; k++)
@@ -829,7 +830,13 @@ public sealed partial class LivingEconomyModel
                     }
                 }
             }
-            if (IronChain && IronSharingEnabled) { ShareIronGoods(civ, reach, season); SharePublicGrain(civ, reach); ShareBuildStone(civ, reach); }
+            if (IronChain && IronSharingEnabled)
+            {
+                ShareIronGoods(civ, reach, season);
+                SharePublicGrain(civ, reach);
+                ShareBuildStone(civ, reach);
+                if (ModernChain) ShareModernBuildMaterials(civ);
+            }
         }
         if (traceShare && traceReceiver?.Metal is { } afterReceiver && traceDonor?.Metal is { } afterDonor)
         {
@@ -1484,7 +1491,13 @@ public sealed partial class LivingEconomyModel
 
     private bool IsDiscretionaryFinishingRecipe(CompiledRecipe recipe)
         => recipe.Def.Order >= CraftOrder && !(FiefChain && recipe.Def.Id == "crucible_steel") &&
+            !IsModernConstructionProductionRecipe(recipe) &&
             !IsMilitaryAssemblyRecipe(recipe.OutputSlot) && !IsEssentialTransportRecipe(recipe.OutputSlot);
+
+    /// <summary>Modern materials with active construction or electronics demand get craft labor before discretionary finishing goods.</summary>
+    private bool IsModernConstructionProductionRecipe(CompiledRecipe recipe)
+        => ModernChain && (recipe.Def.Id is "glass" or "refine_crude" or "crush_silica" or "grow_silicon" or
+            "smelt_aluminium" or "make_alloy_steel" or "fabricate_transistor");
 
     private string MilitaryInputReadiness(SettlementState s, CompiledRecipe recipe, Fix64 batches)
     {
@@ -1565,6 +1578,7 @@ public sealed partial class LivingEconomyModel
         IronKitWant(s, m, plan);
         IronExportWant(s, m, plan, pop);
         IronBuildWants(s, m, plan);
+        if (ModernChain) ModernBuildGlassExportWant(s, plan);
         IronCraftWants(s, m, plan);
         Fix64 ironHubOreNeed = SisterIronOreDeficit(s);
         if (ironHubOreNeed > Fix64.Zero)
@@ -2605,13 +2619,15 @@ public sealed partial class LivingEconomyModel
 
     /// <summary>Runs one recipe for up to <paramref name="planned"/> batches; returns the batches made.</summary>
     /// <summary>
-    /// What a recipe may draw of a slot. In the Iron chapter the bloom the structure under construction still needs is held back from the kit chain: without that claim the
-    /// chain turns every litre into tools each season and a finished-but-unpaid structure waits forever (seen in the first whole Iron matches).
+    /// What a recipe may draw of a slot. Construction inputs are held back from production recipes so a worked structure can keep the materials it is waiting to pay.
+    /// In Iron, the bloom claim prevents the kit chain from consuming build iron; Modern extends the same protection to advanced structure materials.
     /// </summary>
     private Fix64 AvailableStock(SettlementState s, int slot)
     {
         Fix64 stock = Stock(s, slot);
-        return slot == MetalSlot(MetalGood.Iron) && IronChain ? Fix64.Max(Fix64.Zero, stock - IronBloomReserve(s)) : stock;
+        Fix64 reserve = slot == MetalSlot(MetalGood.Iron) && IronChain ? IronBloomReserve(s) : Fix64.Zero;
+        if (ModernChain) reserve += ModernBuildMaterialReserve(s, slot);
+        return Fix64.Max(Fix64.Zero, stock - Fix64.Min(stock, reserve));
     }
 
     private Fix64 RunRecipe(SettlementState s, CompiledRecipe recipe, Fix64 planned, bool anyMetalKit, ref Fix64 metalPool, ref Fix64 craftPool)
@@ -2701,7 +2717,14 @@ public sealed partial class LivingEconomyModel
                 }
             inputActual = actual.ToString();
         }
-        AddStock(s, recipe.OutputSlot, batches * OutputQuantity(s, recipe));
+        Fix64 outputMade = batches * OutputQuantity(s, recipe);
+        AddStock(s, recipe.OutputSlot, outputMade);
+        if (ModernChain)
+        {
+            if (recipe.Def.Id == "refine_crude") RecordModernFlow(s.Civilization, ModernFlowKind.FuelRefined, outputMade);
+            else if (recipe.Def.Id == "grow_silicon") RecordModernFlow(s.Civilization, ModernFlowKind.SiliconGrown, outputMade);
+            else if (recipe.Def.Id == "fabricate_transistor") RecordModernFlow(s.Civilization, ModernFlowKind.TransistorsMade, outputMade);
+        }
         if (IndustryChain && recipe.Def.Id == "distil_coal") AddStock(s, DiscoverySlot(DiscoveryGood.Coke), batches * DistilledCokePerBatch); // the second output (a recipe makes one slot): FIR-13's coke
         SpendLabor(batches * labor, recipe.Def.Order < CraftOrder, ref metalPool, ref craftPool);
         if (wp7Observer is not null && wp7TraceRow is not null && inputActual is not null)
@@ -3167,7 +3190,11 @@ public sealed partial class LivingEconomyModel
             Fix64 copperWant = plan.Want[MetalSlot(MetalGood.CopperOre)];
             B12CopperShareTrace.Add($"season={season} phase=s11-camp copperWant={F(copperWant)} stockBefore={F(copperStockBefore)} campNetProductionDelivered={F(copperCampDug)} stockAfter={F(s.Metal!.Goods[(int)MetalGood.CopperOre])}");
         }
-        if (truckFuelUsed > Fix64.Zero) AddStock(s, ModernSlot(ModernGood.Fuel), -truckFuelUsed);
+        if (truckFuelUsed > Fix64.Zero)
+        {
+            AddStock(s, ModernSlot(ModernGood.Fuel), -truckFuelUsed);
+            RecordModernFlow(civ, ModernFlowKind.MotorFuelUsed, truckFuelUsed);
+        }
         _ = season;
         return total;
     }

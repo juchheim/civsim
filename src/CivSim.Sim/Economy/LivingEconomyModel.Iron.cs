@@ -832,7 +832,11 @@ public sealed partial class LivingEconomyModel
                 Fix64 manualMove = move - motorizedMove;
                 Fix64 haulLabor = motorizedMove * truckHaulPerLitre + manualMove * manualHaulPerLitre;
                 if (motorizedMove > Fix64.Zero)
-                    AddStock(supplier, ModernSlot(ModernGood.Fuel), -motorizedMove * truckFuelPerLitre);
+                {
+                    Fix64 fuelUsed = motorizedMove * truckFuelPerLitre;
+                    AddStock(supplier, ModernSlot(ModernGood.Fuel), -fuelUsed);
+                    RecordModernFlow(civ, ModernFlowKind.MotorFuelUsed, fuelUsed);
+                }
                 AddMetalStat(civ, StatMetalLabor, haulLabor);
                 RecordIT6OreHaul(civ, haulLabor, ironOre: true);
             }
@@ -2901,13 +2905,23 @@ public sealed partial class LivingEconomyModel
                 m.IronWait = 0;
             }
         }
+        // A fully worked Modern project may be shelved after waiting for inputs. Once pooled materials make it payable,
+        // finish it before starting another project; otherwise the civilization-wide material route can strand it forever.
+        if (!focused && m.IronShelf is { } modernShelf)
+        {
+            int resume = FundedWorkedModernBuild(s, m, modernShelf);
+            if (resume >= 0 && resume != m.IronBuildKind) SwitchIronBuild(s, m, resume);
+        }
         // A structure that is fully worked but has stood unpaid for IronPatienceSeasons does not hold the queue: its progress is shelved and the town turns to something it can finish.
         if (m.IronBuildKind >= 0 && !focused)
         {
             IronSpec current = IronSpecs[m.IronBuildKind];
             bool workedOut = m.IronBuildProgress >= IronLaborOf(s, current);
             m.IronWait = workedOut && !CanPayIronBuild(s, m, current) ? m.IronWait + 1 : 0;
-            if (m.IronWait >= IronPatienceSeasons)
+            int patience = ModernChain && IsModernBuildStructure(current.Name)
+                ? ModernBuildPatienceSeasons
+                : IronPatienceSeasons;
+            if (m.IronWait >= patience)
             {
                 int other = NextWantedIronKind(s, m, civ, skip: m.IronBuildKind, passShelved: false);
                 if (other >= 0) SwitchIronBuild(s, m, other);
@@ -2998,6 +3012,29 @@ public sealed partial class LivingEconomyModel
         }
     }
 
+    private int FundedWorkedModernBuild(SettlementState s, MetalState metal, Fix64[] shelf)
+    {
+        int best = -1, bestPriority = int.MaxValue;
+        int count = Math.Min(shelf.Length, IronSpecs.Length);
+        for (int kind = 0; kind < count; kind++)
+        {
+            Fix64 progress = shelf[kind];
+            if (progress <= Fix64.Zero) continue;
+            IronSpec spec = IronSpecs[kind];
+            IronStructure structure = (IronStructure)kind;
+            if (!IsModernBuildStructure(spec.Name) || progress < IronLaborOf(s, spec) ||
+                !IronBuildFeasible(s, structure) ||
+                BuildFocusSkips(s, BuildTrack.Iron, kind) || !CanPayIronBuild(s, metal, spec)) continue;
+            int priority = ModernBuildMaterialPriorityRank(spec.Name);
+            if (priority < bestPriority || (priority == bestPriority && (best < 0 || kind < best)))
+            {
+                best = kind;
+                bestPriority = priority;
+            }
+        }
+        return best;
+    }
+
     /// <summary>
     /// Off, an Iron structure's timber is not part of the town's wood target and only turns up by chance (the pre-2026-11-13 behavior). Diagnostics and tests only.
     /// </summary>
@@ -3017,6 +3054,8 @@ public sealed partial class LivingEconomyModel
 
     /// <summary>Seasons a fully worked structure may stand unpaid before the town shelves it and builds something else (provisional).</summary>
     private const int IronPatienceSeasons = 8;
+    /// <summary>Modern structures wait longer for civilization-wide electronics, fuel, and construction inputs.</summary>
+    private const int ModernBuildPatienceSeasons = 32;
 
     /// <summary>The first wanted structure kind in enum order (not <paramref name="skip"/>); kinds shelved fully worked and waiting on materials come last unless <paramref name="passShelved"/>.</summary>
     private int NextWantedIronKind(SettlementState s, MetalState m, int civ, int skip, bool passShelved)

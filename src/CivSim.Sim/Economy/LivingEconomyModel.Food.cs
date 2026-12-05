@@ -260,7 +260,11 @@ public sealed partial class LivingEconomyModel
                     ConsumeStoredFoodValue(donor, move);
                     GiveGoods(r, move);
                     if (truckFuelPerRation > Fix64.Zero)
-                        AddStock(donor, ModernSlot(ModernGood.Fuel), -move * truckFuelPerRation);
+                    {
+                        Fix64 fuelUsed = move * truckFuelPerRation;
+                        AddStock(donor, ModernSlot(ModernGood.Fuel), -fuelUsed);
+                        RecordModernFlow(civ, ModernFlowKind.MotorFuelUsed, fuelUsed);
+                    }
                     RecordSupplyTransfer(donor.Id, receiver.Id, "G-FOOD", move);
                     deficit -= move;
                 }

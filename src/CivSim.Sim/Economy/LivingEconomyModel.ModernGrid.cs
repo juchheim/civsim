@@ -296,7 +296,10 @@ public sealed partial class LivingEconomyModel
         if (!ModernChain) return;
         foreach (SettlementState s in _settlements)
             if (StaffedAirfieldCount(s) > 0 && ModernStock(s, ModernGood.Fuel) >= Fix64.One)
+            {
                 AddStock(s, ModernSlot(ModernGood.Fuel), -Fix64.One);
+                RecordModernFlow(s.Civilization, ModernFlowKind.MotorFuelUsed, Fix64.One);
+            }
     }
 
     private Fix64 ModernGridWorkFactor(SettlementState s)

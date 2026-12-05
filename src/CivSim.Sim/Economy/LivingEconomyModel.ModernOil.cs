@@ -7,12 +7,24 @@ using CivSim.Sim.World;
 
 namespace CivSim.Sim.Economy;
 
+/// <summary>Non-authoritative seasonal flow counters used by the Modern live-match diagnostic.</summary>
+internal readonly record struct ModernEconomyFlowSnapshot(
+    Fix64 CrudePumped,
+    Fix64 FuelRefined,
+    Fix64 MotorFuelUsed,
+    Fix64 SiliconGrown,
+    Fix64 TransistorsMade);
+
 /// <summary>The Modern oil and refined-fuel chain (docs/MVP/42 §5.2, WP-E8-6). State is isolated to Modern saves.</summary>
 public sealed partial class LivingEconomyModel
 {
     private const int MaxModernOilWells = 3;
     private const int MaxModernRefineries = 3;
     private int[]? _modernOilSeepTiles;
+    private int[]? _modernOilSeepDepositTiles;
+    private int[] _modernTransistorReceiverSettlement = Array.Empty<int>();
+    private int[] _modernTransistorProducerSettlement = Array.Empty<int>();
+    private int[] _modernTransistorTargetSeason = Array.Empty<int>();
 
     // Append only: v57 added plastics/silicon/consumer goods; v59 bauxite/aluminium/alloy; v60 transistors; v62 warheads.
     private enum ModernGood : byte { Crude, Fuel, Plastic, Sand, Silicon, ConsumerGoods, Bauxite, Aluminium, Alloy, Transistor, Warhead, Count }
@@ -39,6 +51,90 @@ public sealed partial class LivingEconomyModel
     private const uint ModernOilSnapshotMagic = 0x4C49_4F4D; // "MOIL" little-endian
     private const ulong ModernOilHashTag = 0x4D4F_444F_494C_3031; // "MODOIL01"
     private static readonly Fix64 ModernOilWellYield = Fix64.FromInt(5);
+    private ModernEconomyFlowSnapshot[] _modernSeasonFlows = Array.Empty<ModernEconomyFlowSnapshot>();
+
+    private enum ModernFlowKind : byte { CrudePumped, FuelRefined, MotorFuelUsed, SiliconGrown, TransistorsMade }
+
+    private void ResetModernSeasonFlows()
+    {
+        if (!ModernChain) return;
+        if (_modernSeasonFlows.Length != CivilizationCount)
+            _modernSeasonFlows = new ModernEconomyFlowSnapshot[CivilizationCount];
+        else Array.Clear(_modernSeasonFlows);
+    }
+
+    private void RecordModernFlow(int civ, ModernFlowKind kind, Fix64 amount)
+    {
+        if (!ModernChain || amount <= Fix64.Zero || (uint)civ >= (uint)_modernSeasonFlows.Length) return;
+        ModernEconomyFlowSnapshot flow = _modernSeasonFlows[civ];
+        _modernSeasonFlows[civ] = kind switch
+        {
+            ModernFlowKind.CrudePumped => flow with { CrudePumped = flow.CrudePumped + amount },
+            ModernFlowKind.FuelRefined => flow with { FuelRefined = flow.FuelRefined + amount },
+            ModernFlowKind.MotorFuelUsed => flow with { MotorFuelUsed = flow.MotorFuelUsed + amount },
+            ModernFlowKind.SiliconGrown => flow with { SiliconGrown = flow.SiliconGrown + amount },
+            ModernFlowKind.TransistorsMade => flow with { TransistorsMade = flow.TransistorsMade + amount },
+            _ => flow,
+        };
+    }
+
+    internal ModernEconomyFlowSnapshot ModernEconomyFlowFor(int civ)
+        => (uint)civ < (uint)_modernSeasonFlows.Length ? _modernSeasonFlows[civ] : default;
+
+    private void EnsureModernTransistorTargetCapacity()
+    {
+        if (_modernTransistorReceiverSettlement.Length == CivilizationCount) return;
+        _modernTransistorReceiverSettlement = new int[CivilizationCount];
+        _modernTransistorProducerSettlement = new int[CivilizationCount];
+        _modernTransistorTargetSeason = new int[CivilizationCount];
+        Array.Fill(_modernTransistorReceiverSettlement, -1);
+        Array.Fill(_modernTransistorProducerSettlement, -1);
+        Array.Fill(_modernTransistorTargetSeason, -1);
+    }
+
+    private void RefreshModernTransistorTarget(int civ)
+    {
+        EnsureModernTransistorTargetCapacity();
+        int season = checked((int)_seasonsCompleted);
+        if ((uint)civ >= (uint)CivilizationCount || _modernTransistorTargetSeason[civ] == season) return;
+        _modernTransistorTargetSeason[civ] = season;
+        _modernTransistorReceiverSettlement[civ] = -1;
+        _modernTransistorProducerSettlement[civ] = -1;
+        if (!ModernChain || !Done(civ, "MEC-13") || !Done(civ, "INQ-18") ||
+            CivWorksCount(civ, IronStructure.ComputingCenter) > 0) return;
+
+        SettlementState? receiver = ModernBuildMaterialPriority(civ, ModernSlot(ModernGood.Transistor));
+        if (receiver is null) return;
+        _modernTransistorReceiverSettlement[civ] = receiver.Id;
+
+        SettlementState? best = null;
+        Fix64 bestCoverage = Fix64.Zero;
+        int bestPopulation = 0;
+        foreach (SettlementState candidate in _settlements)
+        {
+            if (candidate.Civilization != civ || IsFreeFolk(candidate) || Population(candidate.Id) == 0 ||
+                FactoryCount(candidate) == 0) continue;
+            Fix64 coverage = FactoryCoverage(candidate);
+            if (coverage <= Fix64.Zero) continue;
+            if (candidate.Id == receiver.Id) { best = candidate; break; }
+            int population = Population(candidate.Id);
+            if (best is null || coverage > bestCoverage ||
+                (coverage == bestCoverage && (population > bestPopulation || (population == bestPopulation && candidate.Id < best.Id))))
+            {
+                best = candidate;
+                bestCoverage = coverage;
+                bestPopulation = population;
+            }
+        }
+        if (best is not null) _modernTransistorProducerSettlement[civ] = best.Id;
+    }
+
+    internal int ModernTransistorProducerFor(int civ)
+    {
+        if (!ModernChain || (uint)civ >= (uint)CivilizationCount) return -1;
+        RefreshModernTransistorTarget(civ);
+        return _modernTransistorProducerSettlement[civ];
+    }
 
     private int OilWellCount(SettlementState s) => ModernChain ? IronWorksCount(s, IronStructure.OilWell) : 0;
     private int RefineryCount(SettlementState s) => ModernChain ? IronWorksCount(s, IronStructure.Refinery) : 0;
@@ -67,6 +163,48 @@ public sealed partial class LivingEconomyModel
         foreach (int clue in _modernOilSeepTiles)
             if (HexGrid.Distance(tile, clue, _world.Width) <= 10) return true;
         return false;
+    }
+
+    private int[] ModernOilSeepDepositTiles()
+    {
+        if (_modernOilSeepDepositTiles is not null) return _modernOilSeepDepositTiles;
+        var candidates = new List<int>();
+        for (int tile = 0; tile < _world.TileCount; tile++)
+        {
+            WorldDeposit deposit = _world.Deposit(tile);
+            if (deposit.Kind == DepositKind.Oil && deposit.Depth == 3 && HasOilSeepEvidenceNear(tile)) candidates.Add(tile);
+        }
+        _modernOilSeepDepositTiles = candidates.ToArray();
+        return _modernOilSeepDepositTiles;
+    }
+
+    /// <summary>Read-only oil-field ownership and mining-reach summary for the Modern live-match diagnostic.</summary>
+    internal string ModernOilReachFor(int civ)
+    {
+        if (!ModernChain || (uint)civ >= (uint)CivilizationCount) return "inactive";
+        int[] candidates = ModernOilSeepDepositTiles();
+        var reachable = new HashSet<int>();
+        int eligibleTowns = 0;
+        foreach (SettlementState settlement in _settlements)
+        {
+            if (settlement.Civilization != civ || IsFreeFolk(settlement) || Population(settlement.Id) == 0) continue;
+            if (ModernOilDepositInReach(settlement)) eligibleTowns++;
+            int reach = MiningReach(civ, settlement.SiteTile);
+            foreach (int tile in candidates)
+                if (_ore[tile] > Fix64.Zero && HexGrid.Distance(settlement.SiteTile, tile, _world.Width) <= reach) reachable.Add(tile);
+        }
+        int ownedReach = 0, neutralReach = 0, rivalReach = 0;
+        foreach (int tile in reachable)
+        {
+            if (IsOwnTile(civ, tile) && !IsRivalTile(civ, tile)) ownedReach++;
+            else if (IsRivalTile(civ, tile)) rivalReach++;
+            else neutralReach++;
+        }
+        int ownedAnywhere = 0;
+        foreach (int tile in candidates)
+            if (_ore[tile] > Fix64.Zero && IsOwnTile(civ, tile) && !IsRivalTile(civ, tile)) ownedAnywhere++;
+        return $"tech={Done(civ, "MIN-13")};seepFields={candidates.Length};owned={ownedAnywhere};reachable={reachable.Count};" +
+               $"reachableOwned={ownedReach};reachableNeutral={neutralReach};reachableRival={rivalReach};eligibleTowns={eligibleTowns}";
     }
 
     private bool ModernOilDepositWorkable(int civ, int tile)
@@ -121,11 +259,46 @@ public sealed partial class LivingEconomyModel
         plan.Terminal[slot] = Fix64.Max(plan.Terminal[slot], Fix64.FromInt(target));
     }
 
+    /// <summary>Move refined fuel from local refineries to the capital's power stations before the next grid dispatch.</summary>
+    private Fix64 ShareModernStationFuel(int civ)
+    {
+        if (!ModernChain || (uint)civ >= (uint)CivilizationCount) return Fix64.Zero;
+        int capital = CapitalOf(civ);
+        if (capital < 0) return Fix64.Zero;
+        SettlementState receiver = _settlements[capital];
+        int stations = PowerStationCount(receiver);
+        if (stations <= 0) return Fix64.Zero;
+
+        int slot = ModernSlot(ModernGood.Fuel);
+        Fix64 need = Fix64.Max(Fix64.Zero, Fix64.FromInt(20 * stations) - ModernStock(receiver, ModernGood.Fuel));
+        Fix64 moved = Fix64.Zero;
+        for (int i = 0; i < _settlements.Count && need > Fix64.Zero; i++)
+        {
+            SettlementState donor = _settlements[i];
+            if (donor.Id == capital || donor.Civilization != civ || IsFreeFolk(donor)) continue;
+
+            // Leave one season of local vehicle fuel in each town that has Modern transport or farming enabled.
+            Fix64 reserve = Fix64.Zero;
+            if (StaffedAirfieldCount(donor) > 0 || Done(civ, "TRN-13")) reserve += Fix64.One;
+            if (Done(civ, "AGR-14") && donor.FieldTiles.Count > 0) reserve += Fix64.One;
+            Fix64 surplus = Fix64.Max(Fix64.Zero, ModernStock(donor, ModernGood.Fuel) - reserve);
+            Fix64 take = Fix64.Min(need, surplus);
+            if (take <= Fix64.Zero) continue;
+            AddStock(donor, slot, -take);
+            AddStock(receiver, slot, take);
+            RecordSupplyTransfer(donor.Id, receiver.Id, ModernGoodId(ModernGood.Fuel), take);
+            moved += take;
+            need -= take;
+        }
+        return moved;
+    }
+
     /// <summary>Bounded local buffers for Modern manufactured goods; recipe expansion supplies the raw inputs.</summary>
     private void ModernGoodsWants(SettlementState s, MetalPlan plan)
     {
         if (!ModernChain) return;
         int civ = s.Civilization;
+        RefreshModernTransistorTarget(civ);
         Fix64 buffer = Fix64.FromInt(Math.Max(1, (Population(s.Id) + 19) / 20));
         if (Done(civ, "CER-14") && s.ModernGridCoverage > Fix64.Zero)
         {
@@ -168,11 +341,16 @@ public sealed partial class LivingEconomyModel
             int slot = IndustrySlot(IndustryGood.Cement);
             plan.Terminal[slot] = Fix64.Max(plan.Terminal[slot], Fix64.FromInt(20));
         }
-        if (Done(civ, "MEC-13") && ResearchLaboratoryCount(s) > 0 &&
-            CivWorksCount(civ, IronStructure.ComputingCenter) == 0 && Done(civ, "INQ-18"))
+        if (_modernTransistorProducerSettlement[civ] == s.Id && _modernTransistorReceiverSettlement[civ] >= 0)
         {
             int slot = ModernSlot(ModernGood.Transistor);
-            plan.Terminal[slot] = Fix64.Max(plan.Terminal[slot], ModernComputingTransistorNeed(IronSpecs[(int)IronStructure.ComputingCenter]));
+            int receiver = _modernTransistorReceiverSettlement[civ];
+            Fix64 centerNeed = ModernComputingTransistorNeed(IronSpecs[(int)IronStructure.ComputingCenter]);
+            Fix64 receiverStock = ModernStock(_settlements[receiver], ModernGood.Transistor);
+            Fix64 producerStock = s.Id == receiver ? Fix64.Zero : ModernStock(s, ModernGood.Transistor);
+            Fix64 remaining = Fix64.Max(Fix64.Zero, centerNeed - receiverStock - producerStock);
+            if (remaining > Fix64.Zero)
+                plan.Terminal[slot] = Fix64.Max(plan.Terminal[slot], Stock(s, slot) + remaining);
         }
     }
 
@@ -193,7 +371,11 @@ public sealed partial class LivingEconomyModel
             left -= take;
         }
         Fix64 pumped = before - left;
-        if (pumped > Fix64.Zero) AddStock(s, crudeSlot, pumped);
+        if (pumped > Fix64.Zero)
+        {
+            AddStock(s, crudeSlot, pumped);
+            RecordModernFlow(s.Civilization, ModernFlowKind.CrudePumped, pumped);
+        }
         return pumped;
     }
 

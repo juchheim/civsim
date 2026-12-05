@@ -1285,6 +1285,7 @@ public sealed partial class LivingEconomyModel : ISimModel
     private void EndSeason(int season)
     {
         _supplyTransfers.Clear();
+        if (ModernChain) ResetModernSeasonFlows();
         if (FoodWorkAttributionTraceEnabled)
         {
             _foodWorkAttribution.Clear();

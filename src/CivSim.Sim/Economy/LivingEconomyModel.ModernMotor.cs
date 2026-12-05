@@ -29,7 +29,9 @@ public sealed partial class LivingEconomyModel
         int slot = ModernSlot(ModernGood.Fuel);
         Fix64 motorized = Fix64.Min(manualWork, Stock(s, slot) / ModernTractorFuelPerWork);
         if (motorized <= Fix64.Zero) return manualWork;
-        AddStock(s, slot, -motorized * ModernTractorFuelPerWork);
+        Fix64 fuelUsed = motorized * ModernTractorFuelPerWork;
+        AddStock(s, slot, -fuelUsed);
+        RecordModernFlow(s.Civilization, ModernFlowKind.MotorFuelUsed, fuelUsed);
         return manualWork + motorized * Fix64.FromInt(3);
     }
 

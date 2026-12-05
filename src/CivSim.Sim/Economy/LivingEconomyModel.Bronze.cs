@@ -309,7 +309,7 @@ public sealed partial class LivingEconomyModel
         for (int tile = 0; tile < tiles; tile++)
         {
             WorldDeposit d = _world.Deposit(tile);
-            _ore[tile] = OreLitres(d, FiefChain, DiscoveryChain);
+            _ore[tile] = OreLitres(d, FiefChain, DiscoveryChain, ModernChain);
         }
         _metalStats = new Fix64[_completedProjects.Length * StatCount];
         _metalOutputCurrent = new Fix64[_completedProjects.Length * StatCount];
@@ -319,8 +319,8 @@ public sealed partial class LivingEconomyModel
         InitializeFood();
     }
 
-    /// <summary>Candidate finite reserves: six times each existing deposit quantity in the docs/MVP/22 §5.1 mapping.</summary>
-    private static Fix64 OreLitres(WorldDeposit d, bool includeFiefResources = false, bool includeDiscoveryResources = false)
+    /// <summary>Finite mapped reserves for deposits; Modern oil uses the 6,000-litre basin scale alongside Discovery coal.</summary>
+    private static Fix64 OreLitres(WorldDeposit d, bool includeFiefResources = false, bool includeDiscoveryResources = false, bool includeModernResources = false)
     {
         Fix64 mapped = d.Kind switch
         {
@@ -335,6 +335,8 @@ public sealed partial class LivingEconomyModel
         DepositKind.Sulfur when includeFiefResources => Fix64.FromInt(600),
         // Draft Discovery fit hypothesis (docs/MVP/38 §5.1): a coal basin tile holds as much as an iron tile, with no strategic multiplier.
         DepositKind.Coal when includeDiscoveryResources => Fix64.FromInt(6000),
+        // Modern oil fields are finite, using the same basin-scale reserve as coal until WP-E8-6 fits a world deposit quantity.
+        DepositKind.Oil when includeModernResources => Fix64.FromInt(6000),
         _ => Fix64.Zero,
         };
         bool strategicFiefMineral = d.Kind is DepositKind.Tin or DepositKind.CopperOre or DepositKind.ArsenicalCopper or
@@ -395,7 +397,7 @@ public sealed partial class LivingEconomyModel
     public bool DepositWorked(int tile)
     {
         if (!_bronzeActive || unchecked((uint)tile) >= unchecked((uint)_ore.Length)) return false;
-        return _ore[tile] < OreLitres(_world.Deposit(tile), FiefChain, DiscoveryChain);
+        return _ore[tile] < OreLitres(_world.Deposit(tile), FiefChain, DiscoveryChain, ModernChain);
     }
 
     /// <summary>The view's forest band of a tile (docs/MVP/23 §7.4): 0 under 5 L, 1 for 5–14, 2 for 15–24, 3 from 25 L.</summary>

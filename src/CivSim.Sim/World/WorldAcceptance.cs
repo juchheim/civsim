@@ -18,13 +18,18 @@ public static class WorldAcceptance
         if (pointMismatch != 0) failures.Add($"point symmetry differs on {pointMismatch} tiles");
 
         int clueOnlyTiles = 0, deepDepositsWithoutClue = 0, oilDepthErrors = 0;
+        var barrenOilSeeps = new List<int>();
         bool oilSeepAwayFromOil = false;
         for (int i = 0; i < world.TileCount; i++)
         {
             WorldTile tile = world.TileAt(i);
             if (tile.IsLand && tile.Geology == GeologyProvince.None) failures.Add("land tile has no generated geology");
             if (!tile.IsLand && tile.SurfaceEvidence != SurfaceEvidence.None) failures.Add("surface evidence appears on water");
-            if (tile.SurfaceEvidence != SurfaceEvidence.None && tile.Deposit == DepositKind.None) clueOnlyTiles++;
+            if (tile.SurfaceEvidence != SurfaceEvidence.None && tile.Deposit == DepositKind.None)
+            {
+                clueOnlyTiles++;
+                if (tile.SurfaceEvidence == SurfaceEvidence.OilSeep) barrenOilSeeps.Add(i);
+            }
             if (tile.Deposit != DepositKind.None && tile.DepositDepth >= 2 && tile.SurfaceEvidence == SurfaceEvidence.None)
                 deepDepositsWithoutClue++;
             if (tile.Deposit == DepositKind.Oil && tile.DepositDepth != 3) oilDepthErrors++;
@@ -45,6 +50,7 @@ public static class WorldAcceptance
             if (!HasDeposit(world, start, DepositKind.NativeCopper, 20)) failures.Add($"civ {i} has no native copper within 20 tiles");
             if (!HasDeposit(world, start, DepositKind.Flint, 15)) failures.Add($"civ {i} has no flint within 15 tiles");
             if (!HasProspectableArsenical(world, start, 25)) failures.Add($"civ {i} has no arsenical vein near a discoverable mineral outcrop");
+            if (!HasAccessibleModernOil(world, start, barrenOilSeeps)) failures.Add($"civ {i} has no owned-reach oil field with a nearby barren seep clue");
             if (!HasPredator(world, start, PredatorSpecies.Wolves, 20)) failures.Add($"civ {i} has no wolf pack within 20 tiles");
             if (!HasSmallHerd(world, start, 25)) failures.Add($"civ {i} has no goat/sheep or camelid herd within 25 tiles");
             if (!HasTwoHerds(world, start, 12)) failures.Add($"civ {i} has fewer than two nearby herds or no large game");
@@ -229,6 +235,19 @@ public static class WorldAcceptance
             if (iron < 2) failures.Add($"continent {continent} has fewer than two iron deposits");
             if (!salt) failures.Add($"continent {continent} lacks salt");
         }
+    }
+
+    private static bool HasAccessibleModernOil(GeneratedWorld world, int start, List<int> barrenOilSeeps)
+    {
+        for (int oil = 0; oil < world.TileCount; oil++)
+        {
+            WorldTile field = world.TileAt(oil);
+            if (field.Deposit != DepositKind.Oil || field.DepositDepth != 3 ||
+                HexGrid.Distance(start, oil, world.Width) > 4) continue;
+            foreach (int clue in barrenOilSeeps)
+                if (HexGrid.Distance(oil, clue, world.Width) is > 0 and <= 10) return true;
+        }
+        return false;
     }
 
 

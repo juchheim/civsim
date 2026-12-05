@@ -64,6 +64,7 @@ public static class WorldGenerator
         ApplyContinentalGuarantees(work);
         KeepStartCoresClean(work, starts);
         BuildSurfaceEvidence(work, starts);
+        EnsureModernOilFieldAccess(work, starts);
         SortFauna(work);
 
         int land = CountLand(work.Tiles);
@@ -426,6 +427,76 @@ public static class WorldGenerator
         EnsureBarrenEvidence(w, starts, SurfaceEvidence.DarkSeam);
         EnsureBarrenEvidence(w, starts, SurfaceEvidence.OilSeep);
         EnsureArsenicalOutcrops(w);
+    }
+
+    /// <summary>Guarantees every starting civilization a nearby owned oil field with its required barren seep clue.</summary>
+    private static void EnsureModernOilFieldAccess(Work w, int[] starts)
+    {
+        const int ownedReach = 4;
+        for (int representative = 0; representative < 2; representative++)
+        {
+            int start = starts[representative];
+            int oilTile = -1, bestDistance = int.MaxValue;
+            for (int tile = 0; tile < w.Count; tile++)
+            {
+                WorldTile candidate = w.Tiles[tile];
+                int distance = HexGrid.Distance(start, tile, w.Width);
+                if (candidate.Continent != 0 || candidate.Deposit != DepositKind.Oil || candidate.DepositDepth != 3 ||
+                    distance <= SettlementCoreRules.CoreRadius || distance > ownedReach) continue;
+                if (distance < bestDistance || (distance == bestDistance && tile < oilTile))
+                { oilTile = tile; bestDistance = distance; }
+            }
+
+            if (oilTile < 0)
+            {
+                int bestScore = int.MaxValue;
+                for (int tile = 0; tile < w.Count; tile++)
+                {
+                    WorldTile candidate = w.Tiles[tile];
+                    int distance = HexGrid.Distance(start, tile, w.Width);
+                    if (tile % w.Width >= w.Width / 2 || candidate.Continent != 0 || !candidate.IsLand ||
+                        candidate.Deposit != DepositKind.None || candidate.Biome is Biome.Peak or Biome.Ice ||
+                        distance <= SettlementCoreRules.CoreRadius || distance > ownedReach || !FourWayOrbitIsDepositFree(w, tile)) continue;
+                    int score = distance * 1_000 + (int)(Hash64.Mix(Hash64.Combine(w.Seed,
+                        Hash64.Combine(Hash64.OfString("modern.oil.field"), (ulong)tile))) % 1_000);
+                    if (score < bestScore) { oilTile = tile; bestScore = score; }
+                }
+                if (oilTile < 0) throw new InvalidOperationException("Could not place the guaranteed Modern oil field within a start's owned reach.");
+                PlaceDepositPointSymmetric(w, oilTile, DepositKind.Oil, 2, 3);
+                w.Repairs++;
+            }
+
+            if (HasBarrenOilSeepWithin(w, oilTile, 10)) continue;
+            int seepTile = -1, bestSeepScore = int.MaxValue;
+            for (int tile = 0; tile < w.Count; tile++)
+            {
+                WorldTile candidate = w.Tiles[tile];
+                int distance = HexGrid.Distance(oilTile, tile, w.Width);
+                if (tile % w.Width >= w.Width / 2 || candidate.Continent != 0 || !candidate.IsLand ||
+                    candidate.Deposit != DepositKind.None || candidate.SurfaceEvidence != SurfaceEvidence.None ||
+                    distance == 0 || distance > 10 || !FourWayOrbitIsDepositFree(w, tile)) continue;
+                int score = distance * 1_000 + (int)(Hash64.Mix(Hash64.Combine(w.Seed,
+                    Hash64.Combine(Hash64.OfString("modern.oil.seep"), (ulong)tile))) % 1_000);
+                if (score < bestSeepScore) { seepTile = tile; bestSeepScore = score; }
+            }
+            if (seepTile < 0) throw new InvalidOperationException("Could not place the guaranteed barren oil-seep clue near a Modern oil field.");
+            MarkSymmetricTile(w, seepTile, (tile, _) =>
+            {
+                tile.Geology = GeologyProvince.SedimentaryBasin;
+                tile.GeologyFlags |= GeologyFlags.OrganicBasin | GeologyFlags.Faulted;
+                tile.SurfaceEvidence = SurfaceEvidence.OilSeep;
+                return tile;
+            });
+            w.Repairs++;
+        }
+    }
+
+    private static bool HasBarrenOilSeepWithin(Work w, int oilTile, int radius)
+    {
+        for (int tile = 0; tile < w.Count; tile++)
+            if (w.Tiles[tile].SurfaceEvidence == SurfaceEvidence.OilSeep && w.Tiles[tile].Deposit == DepositKind.None &&
+                HexGrid.Distance(oilTile, tile, w.Width) <= radius) return true;
+        return false;
     }
 
     private static void EnsureBarrenEvidence(Work w, int[] starts, SurfaceEvidence evidence)

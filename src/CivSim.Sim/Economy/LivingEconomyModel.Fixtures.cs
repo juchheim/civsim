@@ -926,6 +926,9 @@ public sealed partial class LivingEconomyModel
         return (m.BuildKind.ToString(), m.BuildProgress, m.Forges, s.Structures[(int)Structure.Kiln], m.Smelters);
     }
 
+    internal int FixtureSettlementSmelterCount(int settlementIndex)
+        => _settlements[settlementIndex].Metal?.Smelters ?? 0;
+
     /// <summary>Applies the completion-only civic-to-metal transfer to a hand-made plan; returns the labor moved and the plan's new BuildAssigned.</summary>
     internal (Fix64 Moved, Fix64 BuildAssigned) FixtureCivicToMetalCompletion(int settlementIndex, Fix64 buildNeed, Fix64 buildAssigned,
         Fix64 civicAssigned, Fix64 civicCanals, Fix64 civicHousing)
