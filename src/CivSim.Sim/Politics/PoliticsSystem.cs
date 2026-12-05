@@ -236,7 +236,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     private static readonly ulong AssaultStream = Hash64.OfString("politics.assault");
     private static readonly ulong CaptureStream = Hash64.OfString("politics.capture");
     private const uint ModernCharterSnapshotMagic = 0x52544843; // "CHTR"
-    private const int ModernCharterSnapshotVersion = 5;
+    private const int ModernCharterSnapshotVersion = 6;
 
     /// <summary>Tiles a party covers in a season on foot.</summary>
     public const int TilesPerSeason = 10;
@@ -263,6 +263,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     private readonly Territory _territory;
     private readonly Diplomacy _dip;
     private readonly byte[] _posture;
+    private readonly int[] _modernNuclearRetaliatedSeason;
     private readonly Fix64?[] _warlordE3ExpandFissionThresholdOverride;
     private readonly bool[] _externalMind;
     private readonly bool[] _maxCampaignOriginForDiagnostics;
@@ -329,6 +330,8 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         _width = generated.Width;
         _height = generated.Height;
         _civs = economy.CivilizationCount;
+        _modernNuclearRetaliatedSeason = new int[_civs * _civs];
+        Array.Fill(_modernNuclearRetaliatedSeason, -1);
         _assemblyWarAuthorizations = new bool[_civs * _civs];
         _fiefTradeProfit = new Fix64[_civs];
         _seed = seed;
@@ -642,6 +645,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
                     break;
             }
         }
+        QueueAiNuclearRetaliations(tick);
         ResolveUnchosenWorldCharters(tick);
         AdvanceScoutSimulation(tick);
     }
@@ -2535,6 +2539,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
             HashLeagues(ref h);
             HashWorldAssembly(ref h);
             HashModernNuclearStrikes(ref h);
+            foreach (int season in _modernNuclearRetaliatedSeason) h.Add(season);
         }
     }
 
@@ -2549,6 +2554,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         foreach (League league in _leagues) w.Write(league.CollectiveSecurity);
         WriteWorldAssemblySnapshot(w);
         WriteModernNuclearStrikeSnapshot(w);
+        WriteModernNuclearRetaliationSnapshot(w);
     }
 
     /// <summary>Restores the Modern-only charter tail; absent tails are older E8 saves and mean no charter chosen yet.</summary>
@@ -2559,11 +2565,12 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         Array.Clear(_assemblyWarAuthorizations);
         _modernNuclearStrikes.Clear();
         _nextModernNuclearStrikeId = 0;
+        Array.Fill(_modernNuclearRetaliatedSeason, -1);
         if (!_research.Rules.IsModern || !r.BaseStream.CanSeek || r.BaseStream.Position >= r.BaseStream.Length) return;
         if (r.ReadUInt32() != ModernCharterSnapshotMagic)
             throw new InvalidDataException("The snapshot has an unsupported Modern Charter state.");
         int version = r.ReadInt32();
-        if (version is not (1 or 2 or 3 or 4 or ModernCharterSnapshotVersion))
+        if (version is not (1 or 2 or 3 or 4 or 5 or ModernCharterSnapshotVersion))
             throw new InvalidDataException("The snapshot has an unsupported Modern Charter state.");
         for (int civ = 0; civ < _worldCharters.Length; civ++)
         {
@@ -2580,6 +2587,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         }
         if (version >= 3) ReadWorldAssemblySnapshot(r, version);
         if (version >= 5) ReadModernNuclearStrikeSnapshot(r);
+        if (version >= 6) ReadModernNuclearRetaliationSnapshot(r);
     }
 
     public void WriteSnapshot(BinaryWriter w)

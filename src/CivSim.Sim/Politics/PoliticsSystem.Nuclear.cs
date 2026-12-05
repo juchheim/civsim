@@ -25,14 +25,14 @@ public sealed partial class PoliticsSystem
 
     private readonly record struct ModernNuclearStrike(int Id, int Attacker, int Defender, int TargetSettlement, int LaunchSettlement, NuclearDelivery Delivery);
 
-    private void OrderModernStrike(int civ, int targetSettlement, int deliveryValue, int launchSettlement, in Command command)
+    private bool OrderModernStrike(int civ, int targetSettlement, int deliveryValue, int launchSettlement, in Command command, bool reportFailure = true)
     {
         if (!_research.Rules.IsModern || !Done(civ, _catalog.IndexOf("WAR-16")) ||
             (uint)targetSettlement >= (uint)_sCount || (uint)launchSettlement >= (uint)_sCount ||
             deliveryValue is < (int)NuclearDelivery.Bomber or > (int)NuclearDelivery.Rocket)
         {
-            Refused(command, targetSettlement, OrderRefusalReason.InvalidTarget);
-            return;
+            if (reportFailure) Refused(command, targetSettlement, OrderRefusalReason.InvalidTarget);
+            return false;
         }
 
         (int Id, int Civilization, int SiteTile, Fix64 LastFoodSecurity, Fix64 LateWinterFoodForecast, int Fissions) target = _economy.SettlementLite(targetSettlement);
@@ -42,33 +42,87 @@ public sealed partial class PoliticsSystem
             _economy.Population(targetSettlement) <= 0 || launch.Civilization != civ ||
             _economy.IsFreeFolkSettlement(launchSettlement))
         {
-            Refused(command, targetSettlement, OrderRefusalReason.InvalidTarget);
-            return;
+            if (reportFailure) Refused(command, targetSettlement, OrderRefusalReason.InvalidTarget);
+            return false;
         }
         if (!SightedRecently(civ, targetSettlement))
         {
-            Refused(command, targetSettlement, OrderRefusalReason.OutOfReach);
-            return;
+            if (reportFailure) Refused(command, targetSettlement, OrderRefusalReason.OutOfReach);
+            return false;
         }
         if (!_dip.AtWar(civ, defender))
         {
-            Refused(command, targetSettlement, OrderRefusalReason.RequirementsNotMet);
-            return;
+            if (reportFailure) Refused(command, targetSettlement, OrderRefusalReason.RequirementsNotMet);
+            return false;
         }
         if (deliveryValue == (int)NuclearDelivery.Bomber && HexGrid.Distance(launch.SiteTile, target.SiteTile, _width) > 25)
         {
-            Refused(command, targetSettlement, OrderRefusalReason.OutOfReach);
-            return;
+            if (reportFailure) Refused(command, targetSettlement, OrderRefusalReason.OutOfReach);
+            return false;
         }
         if (!_economy.TrySpendModernNuclearLaunch(civ, launchSettlement, deliveryValue))
         {
-            Refused(command, targetSettlement, OrderRefusalReason.RequirementsNotMet);
-            return;
+            if (reportFailure) Refused(command, targetSettlement, OrderRefusalReason.RequirementsNotMet);
+            return false;
         }
 
         var strike = new ModernNuclearStrike(_nextModernNuclearStrikeId++, civ, defender, targetSettlement, launchSettlement, (NuclearDelivery)deliveryValue);
         _modernNuclearStrikes.Add(strike);
         AddNuclearStrikeEvent(strike, PoliticsEventKind.NuclearStrikeLaunched);
+        return true;
+    }
+
+    /// <summary>AI policy: answer one incoming strike per civilization per season when a legal delivery is available.</summary>
+    private void QueueAiNuclearRetaliations(long tick)
+    {
+        if (!_research.Rules.IsModern || _modernNuclearStrikes.Count == 0) return;
+        int pendingAtStart = _modernNuclearStrikes.Count;
+        var considered = new bool[_civs * _civs];
+        for (int i = 0; i < pendingAtStart; i++)
+        {
+            ModernNuclearStrike incoming = _modernNuclearStrikes[i];
+            int defender = incoming.Defender;
+            int pair = defender * _civs + incoming.Attacker;
+            if ((uint)defender >= (uint)_civs || (uint)incoming.Attacker >= (uint)_civs || considered[pair]) continue;
+            considered[pair] = true;
+            if (!_research.IsAiControlled(defender) || _modernNuclearRetaliatedSeason[pair] == _season ||
+                !_dip.AtWar(defender, incoming.Attacker) || !Done(defender, _catalog.IndexOf("WAR-16"))) continue;
+
+            var targets = new List<(int Settlement, int Population)>();
+            for (int settlement = 0; settlement < _economy.SettlementCount; settlement++)
+            {
+                var candidate = _economy.SettlementLite(settlement);
+                int population = _economy.Population(settlement);
+                if (candidate.Civilization != incoming.Attacker || _economy.IsFreeFolkSettlement(settlement) ||
+                    population <= 0 || !SightedRecently(defender, settlement)) continue;
+                targets.Add((settlement, population));
+            }
+            targets.Sort(static (a, b) => a.Population != b.Population
+                ? b.Population.CompareTo(a.Population) : a.Settlement.CompareTo(b.Settlement));
+
+            bool launched = false;
+            int works = _economy.ModernEnrichmentWorksSettlement(defender);
+            int rocketry = _catalog.IndexOf("INQ-17");
+            foreach ((int target, _) in targets)
+            {
+                if (works >= 0 && Done(defender, rocketry))
+                {
+                    var rocket = new Command(tick, (byte)defender, CommandKind.Strike, target, (int)NuclearDelivery.Rocket, works);
+                    launched = OrderModernStrike(defender, target, (int)NuclearDelivery.Rocket, works, rocket, reportFailure: false);
+                    if (launched) break;
+                }
+                for (int launch = 0; launch < _economy.SettlementCount && !launched; launch++)
+                {
+                    var origin = _economy.SettlementLite(launch);
+                    if (origin.Civilization != defender || _economy.IsFreeFolkSettlement(launch) ||
+                        HexGrid.Distance(origin.SiteTile, _economy.SettlementLite(target).SiteTile, _width) > 25) continue;
+                    var bomber = new Command(tick, (byte)defender, CommandKind.Strike, target, (int)NuclearDelivery.Bomber, launch);
+                    launched = OrderModernStrike(defender, target, (int)NuclearDelivery.Bomber, launch, bomber, reportFailure: false);
+                }
+                if (launched) break;
+            }
+            if (launched) _modernNuclearRetaliatedSeason[pair] = _season;
+        }
     }
 
     private void ResolveModernNuclearStrikes()
@@ -199,6 +253,26 @@ public sealed partial class PoliticsSystem
                 throw new InvalidDataException("Snapshot contains an invalid pending nuclear strike.");
             _modernNuclearStrikes.Add(new ModernNuclearStrike(id, attacker, defender, target, launch, (NuclearDelivery)delivery));
             previousId = id;
+        }
+    }
+
+    private void WriteModernNuclearRetaliationSnapshot(BinaryWriter writer)
+    {
+        writer.Write(_modernNuclearRetaliatedSeason.Length);
+        foreach (int season in _modernNuclearRetaliatedSeason) writer.Write(season);
+    }
+
+    private void ReadModernNuclearRetaliationSnapshot(BinaryReader reader)
+    {
+        int count = reader.ReadInt32();
+        if (count != _modernNuclearRetaliatedSeason.Length)
+            throw new InvalidDataException("Snapshot contains invalid nuclear retaliation state.");
+        for (int civ = 0; civ < count; civ++)
+        {
+            int season = reader.ReadInt32();
+            if (season < -1 || season > _season)
+                throw new InvalidDataException("Snapshot contains an invalid nuclear retaliation season.");
+            _modernNuclearRetaliatedSeason[civ] = season;
         }
     }
 }
