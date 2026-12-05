@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using CivSim.Game.Ui;
 using CivSim.Sim.Core;
+using CivSim.Sim.Numerics;
 using CivSim.Sim.Politics;
 using CivSim.Sim.Research;
 using CivSim.Sim.View;
@@ -48,14 +49,14 @@ public partial class Game
     private readonly List<(int Settlement, string Text)> _destinationOptions = new();
     private int _destinationOptionsCiv = -1;
     private bool _syncingDestinationSelect;
-    private OrderRow? _giftRow, _barterRow, _allianceRow, _peaceRow, _raidRow, _warRow, _assemblyWarRow, _assaultRow, _nuclearStrikeRow;
+    private OrderRow? _giftRow, _barterRow, _allianceRow, _peaceRow, _raidRow, _warRow, _assemblyWarRow, _assaultRow, _nuclearStrikeRow, _armsControlRow;
     // Iron chapter orders (docs/MVP/25 §7, §8): shown only when the match plays the Iron chapter.
     private OrderRow? _leagueRow, _leaveLeagueRow, _tributeRow, _blockadeRow;
     private VBoxContainer? _partyList;
     private readonly List<(HBoxContainer Root, Label Text, UiProgressBar Bar, UiButton Recall)> _partyRows = new();
     private readonly List<Label> _pendingPartyRows = new();
     private int _selectedPoliticsCiv = -1, _selectedTargetSettlement = -1;
-    private int _war02 = -1, _war15 = -1, _trn15 = -1, _war16 = -1, _inq17 = -1;
+    private int _war02 = -1, _war15 = -1, _trn15 = -1, _war16 = -1, _inq17 = -1, _dip13 = -1;
     private int _trd01 = -1, _trd02 = -1, _dip03 = -1, _dip06 = -1, _dip07 = -1, _dip12 = -1, _dip16 = -1, _sea09 = -1;
     private readonly List<int> _civOrder = new();
     private readonly record struct ProjectedRelation(bool AtWar, bool Allied, bool InTruce, bool WarQueued, bool PeaceQueued, bool AllianceQueued, bool AssaultQueued);
@@ -78,6 +79,7 @@ public partial class Game
             _trn15 = _catalog.IndexOf("TRN-15");
             _war16 = _catalog.IndexOf("WAR-16");
             _inq17 = _catalog.IndexOf("INQ-17");
+            _dip13 = _catalog.IndexOf("DIP-13");
             _trd01 = _catalog.IndexOf("TRD-01");
             _trd02 = _catalog.IndexOf("TRD-02");
             _dip03 = _catalog.IndexOf("DIP-03");
@@ -296,6 +298,7 @@ public partial class Game
         _nuclearOptionsRow = nuclearOptions;
         war.AddChild(nuclearOptions);
         _nuclearStrikeRow = NewOrderRow("Nuclear strike", QueueNuclearStrike, true, "Confirm strike");
+        _armsControlRow = NewOrderRow("Sign arms-control treaty", QueueArmsControlTreaty, true, "Confirm treaty");
         _peaceRow = NewOrderRow("Make peace", () => QueueDiplomacyOrder(PlayerCommands.MakePeace), false, "");
         _tributeRow = NewOrderRow("Impose tribute", () => QueueDiplomacyOrder(PlayerCommands.ImposeTribute), true, "Confirm terms");
         var raidSizeRow = UiKit.Row(UiTokens.Sp2);
@@ -311,7 +314,7 @@ public partial class Game
         _raidRow = NewOrderRow("Raid", QueueRaid, true, "Confirm raid", raidSizeRow);
         _blockadeRow = NewOrderRow("Blockade harbor", QueueBlockade, true, "Confirm blockade");
         _assaultRow = NewOrderRow("Assault", QueueAssault, true, "Confirm assault");
-        foreach (OrderRow row in new[] { _warRow, _assemblyWarRow, _peaceRow, _tributeRow, _raidRow, _blockadeRow, _assaultRow, _nuclearStrikeRow }) war.AddChild(row.Root);
+        foreach (OrderRow row in new[] { _warRow, _assemblyWarRow, _peaceRow, _tributeRow, _raidRow, _blockadeRow, _assaultRow, _nuclearStrikeRow, _armsControlRow }) war.AddChild(row.Root);
         war.AddChild(BuildArmsBlock());
         pages.AddChild(war);
         _diploPages[DiploTabWar] = war;
@@ -348,7 +351,7 @@ public partial class Game
             if (_diploPages[i] is { } page) UiKit.SetVisible(page, i == _diploTab);
         _diploTabs?.Select(_diploTab, false);
         if (_diploPageScroll is not null) _diploPageScroll.ScrollVertical = 0;
-        foreach (OrderRow? row in new[] { _raidRow, _warRow, _assemblyWarRow, _assaultRow, _tributeRow, _blockadeRow, _nuclearStrikeRow })
+        foreach (OrderRow? row in new[] { _raidRow, _warRow, _assemblyWarRow, _assaultRow, _tributeRow, _blockadeRow, _nuclearStrikeRow, _armsControlRow })
             if (row is not null) CancelConfirm(row);
     }
 
@@ -408,7 +411,7 @@ public partial class Game
 
     private void TickDiplomacy(float delta)
     {
-        foreach (OrderRow? row in new[] { _raidRow, _warRow, _assemblyWarRow, _assaultRow, _tributeRow, _blockadeRow, _nuclearStrikeRow })
+        foreach (OrderRow? row in new[] { _raidRow, _warRow, _assemblyWarRow, _assaultRow, _tributeRow, _blockadeRow, _nuclearStrikeRow, _armsControlRow })
         {
             if (row is null || !row.Confirming) continue;
             row.Timer -= delta;
@@ -496,7 +499,7 @@ public partial class Game
             if (i >= _civRows.Count)
             {
                 row = new UiCivRow();
-                row.Pressed += () => { if (row.Civ >= 0) { CancelConfirm(_assemblyWarRow!); if (_nuclearStrikeRow is not null) CancelConfirm(_nuclearStrikeRow); _selectedPoliticsCiv = row.Civ; _selectedTargetSettlement = -1; if (_current is not null) RefreshDiplomacy(_current); } };
+                row.Pressed += () => { if (row.Civ >= 0) { CancelConfirm(_assemblyWarRow!); if (_nuclearStrikeRow is not null) CancelConfirm(_nuclearStrikeRow); if (_armsControlRow is not null) CancelConfirm(_armsControlRow); _selectedPoliticsCiv = row.Civ; _selectedTargetSettlement = -1; if (_current is not null) RefreshDiplomacy(_current); } };
                 _civRows.Add(row);
                 _civList.AddChild(row);
             }
@@ -574,6 +577,14 @@ public partial class Game
         string charter = frame.CivCharter[target] > 0 ? $" Their public Charter is {CharterName(frame.CivCharter[target])}." : "";
         if (frame.CivCharterVoided[target] != 0) charter += " First nuclear use voided its Concord benefits.";
         if (frame.CivAggressor[target] != 0) charter += " Marked nuclear Aggressor; its Legacy is penalized.";
+        int armsPartner = (uint)target < (uint)frame.CivArmsControlPartner.Length ? frame.CivArmsControlPartner[target] : -1;
+        if (armsPartner >= 0)
+        {
+            charter += $" Under arms control with {UiText.CivName(armsPartner)}.";
+            if (frame.CivNuclearWarheadsKnown[target] != 0)
+                charter += $" Verified arsenal: {FormatFixed(frame.CivNuclearWarheads[target])} warheads.";
+        }
+        else if (frame.CivNuclearTreatyReady[target] != 0) charter += " Has completed arms-control research.";
         UiKit.SetText(_diploMeta!, settlements + charter);
         UiKit.SetText(_diploStanding!, StandingText(contacted, atWar, allied, truce, relations));
         string ai = "";
@@ -660,7 +671,8 @@ public partial class Game
             int target = kind switch
             {
                 CommandKind.SendGift or CommandKind.SendBarter or CommandKind.DeclareWar or CommandKind.MakePeace or
-                    CommandKind.FormAlliance or CommandKind.ImposeTribute or CommandKind.FormLeague or CommandKind.ProposeAssemblyWar => command.A,
+                    CommandKind.FormAlliance or CommandKind.ImposeTribute or CommandKind.FormLeague or CommandKind.ProposeAssemblyWar or
+                    CommandKind.SignArmsControlTreaty => command.A,
                 CommandKind.LaunchRaidAgainst => command.A,
                 CommandKind.LaunchRaid or CommandKind.Blockade => SettlementOwner(frame, command.A),
                 _ => -1,
@@ -896,6 +908,29 @@ public partial class Game
             : delivery == (int)NuclearDelivery.Rocket ? "A rocket costs 10 alloy and 10 fuel at the enrichment works; it cannot be intercepted."
             : "A bomber needs an operational airfield within 25 tiles; DEF-13 radar may intercept it.";
         SetOrder(_nuclearStrikeRow!, nuclearProgram, can && nuclearProgram && atWar && targetVisible && deliveryResearched && launchSelected, nuclearHint);
+
+        bool treatyProgram = frame.Modern.Active && HasProjectDone(frame, _war16);
+        bool treatyQueued = HasPendingDiplomaticOrder(frame, civ, CommandKind.SignArmsControlTreaty);
+        long ownWarheads = frame.Modern.NuclearWarheadCountRaw;
+        bool ownTreaty = frame.Modern.ArmsControlPartnerCiv >= 0;
+        int targetTreaty = (uint)civ < (uint)frame.CivArmsControlPartner.Length ? frame.CivArmsControlPartner[civ] : -1;
+        bool bothReady = _dip13 >= 0 && _war16 >= 0 &&
+            HasProjectDone(frame, _dip13) && HasProjectDone(frame, _war16) &&
+            (uint)civ < (uint)frame.CivNuclearTreatyReady.Length && frame.CivNuclearTreatyReady[civ] != 0;
+        bool ownCountWithinCap = ownWarheads <= Fix64.FromInt(3).Raw;
+        string treatyHint = treatyQueued ? "Treaty queued; it starts when you resume."
+            : !treatyProgram ? $"Needs {NeedsName(_war16)} (research)."
+            : !contacted ? "Meet them first."
+            : !bothReady ? $"Both civilizations need {NeedsName(_dip13)} and {NeedsName(_war16)}."
+            : atWar ? "Arms control requires peace."
+            : relations < 0 ? "Relations must be at least neutral."
+            : ownTreaty ? $"Your civilization already has an arms-control treaty with {UiText.CivName(frame.Modern.ArmsControlPartnerCiv)}."
+            : targetTreaty >= 0 ? $"They already have an arms-control treaty with {UiText.CivName(targetTreaty)}."
+            : !ownCountWithinCap ? "You must reduce your arsenal to 3 warheads or fewer."
+            : "Both arsenals must be at 3 warheads or fewer. Their exact count stays secret until the treaty is signed. The treaty reduces both sides’ warhead upkeep by 20%.";
+        bool treatyEnabled = can && treatyProgram && contacted && bothReady && !atWar && relations >= 0 &&
+            !ownTreaty && targetTreaty < 0 && ownCountWithinCap && !treatyQueued;
+        SetOrder(_armsControlRow!, treatyProgram, treatyEnabled, treatyHint);
     }
 
     private void RefreshParties(MatchFrame frame)
@@ -1038,6 +1073,12 @@ public partial class Game
             ? (NuclearDelivery)_nuclearDeliverySelect.GetSelectedId() : NuclearDelivery.Bomber;
         int launchSettlement = _nuclearLaunchSelect.GetSelectedId();
         QueueCommand(PlayerCommands.Strike(_session.Tick, Math.Max(0, _current.ViewerCiv), _selectedTargetSettlement, launchSettlement, delivery));
+    }
+
+    private void QueueArmsControlTreaty()
+    {
+        if (_session is null || _current is null || _selectedPoliticsCiv < 0) return;
+        QueueCommand(PlayerCommands.SignArmsControlTreaty(_session.Tick, Math.Max(0, _current.ViewerCiv), _selectedPoliticsCiv));
     }
 
     private void QueueRaid()

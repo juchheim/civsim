@@ -17,6 +17,9 @@ public sealed partial class LivingEconomyModel
     private const int ModernRocketAlloyCost = 10;
     private const int ModernRocketFuelCost = 10;
 
+    /// <summary>Military upkeep discount granted while the civilization is party to an arms-control treaty.</summary>
+    internal Func<int, Fix64>? ModernWarheadUpkeepFactor { get; set; }
+
     private int EnrichmentWorksCount(SettlementState s)
         => ModernChain ? IronWorksCount(s, IronStructure.EnrichmentWorks) : 0;
 
@@ -28,7 +31,8 @@ public sealed partial class LivingEconomyModel
     {
         if (!ModernChain) return Fix64.Zero;
         Fix64 works = ModernEnrichmentWorksStaffed(s) ? ModernEnrichmentPowerDemand : Fix64.Zero;
-        return works + ModernStock(s, ModernGood.Warhead) * ModernWarheadPowerUpkeep;
+        Fix64 upkeep = ModernWarheadUpkeepFactor?.Invoke(s.Civilization) ?? Fix64.One;
+        return works + ModernStock(s, ModernGood.Warhead) * ModernWarheadPowerUpkeep * upkeep;
     }
 
     private Fix64 ModernEnrichmentAlloyNeed(IronSpec spec)
@@ -41,6 +45,15 @@ public sealed partial class LivingEconomyModel
         foreach (SettlementState settlement in _settlements)
             if (settlement.Civilization == civ && EnrichmentWorksCount(settlement) > 0) return settlement.Id;
         return -1;
+    }
+
+    internal Fix64 ModernNuclearWarheadCount(int civ)
+    {
+        if (!ModernChain || (uint)civ >= (uint)CivilizationCount) return Fix64.Zero;
+        Fix64 count = Fix64.Zero;
+        foreach (SettlementState settlement in _settlements)
+            if (settlement.Civilization == civ) count += ModernStock(settlement, ModernGood.Warhead);
+        return count;
     }
 
     /// <summary>
@@ -129,8 +142,10 @@ public sealed partial class LivingEconomyModel
         Fix64 warheads = ModernStock(s, ModernGood.Warhead);
         if (warheads > Fix64.Zero)
         {
-            Fix64 maintainable = Fix64.Min(warheads * s.ModernGridCoverage, ModernStock(s, ModernGood.Alloy) / ModernWarheadAlloyUpkeep);
-            Fix64 alloyUsed = maintainable * ModernWarheadAlloyUpkeep;
+            Fix64 upkeep = ModernWarheadUpkeepFactor?.Invoke(s.Civilization) ?? Fix64.One;
+            Fix64 alloyPerWarhead = ModernWarheadAlloyUpkeep * upkeep;
+            Fix64 maintainable = Fix64.Min(warheads * s.ModernGridCoverage, ModernStock(s, ModernGood.Alloy) / alloyPerWarhead);
+            Fix64 alloyUsed = maintainable * alloyPerWarhead;
             if (alloyUsed > Fix64.Zero) AddStock(s, ModernSlot(ModernGood.Alloy), -alloyUsed);
             if (maintainable < warheads) AddStock(s, ModernSlot(ModernGood.Warhead), maintainable - warheads);
         }

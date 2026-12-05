@@ -397,6 +397,13 @@ public sealed class MatchFrame
     public byte[] CivCharterVoided = Array.Empty<byte>();
     /// <summary>Public: true after this civilization has paid a nuclear first-use penalty.</summary>
     public byte[] CivAggressor = Array.Empty<byte>();
+    /// <summary>Public on contact: true when the civilization has completed DIP-13 and WAR-16.</summary>
+    public byte[] CivNuclearTreatyReady = Array.Empty<byte>();
+    /// <summary>Arms-control partner known to the viewer, or -1.</summary>
+    public int[] CivArmsControlPartner = Array.Empty<int>();
+    /// <summary>Exact warhead counts only for the viewer, omniscient frames, or an arms-control partner.</summary>
+    public byte[] CivNuclearWarheadsKnown = Array.Empty<byte>();
+    public long[] CivNuclearWarheads = Array.Empty<long>();
     public short[] CivBreadthDone = Array.Empty<short>(), CivBreadthNeeded = Array.Empty<short>();
     /// <summary>Bronze Age metals some settlement of the civ holds in stores: bit 0 copper, 1 arsenical, 2 tin (the research [Has] gates). Filled for the viewer's own civ only, and 0 before the Bronze Age begins.</summary>
     public byte[] CivMetalAccess = Array.Empty<byte>();
@@ -653,7 +660,7 @@ public sealed class MatchFrame
     internal void EnsureCivs(int n)
     {
         if (CivFlags.Length >= n) return;
-        CivFlags = new ushort[n]; CivEra = new byte[n]; CivCharter = new byte[n]; CivCharterVoided = new byte[n]; CivAggressor = new byte[n]; CivBreadthDone = new short[n]; CivBreadthNeeded = new short[n]; CivMetalAccess = new byte[n];
+        CivFlags = new ushort[n]; CivEra = new byte[n]; CivCharter = new byte[n]; CivCharterVoided = new byte[n]; CivAggressor = new byte[n]; CivNuclearTreatyReady = new byte[n]; CivArmsControlPartner = new int[n]; CivNuclearWarheadsKnown = new byte[n]; CivNuclearWarheads = new long[n]; CivBreadthDone = new short[n]; CivBreadthNeeded = new short[n]; CivMetalAccess = new byte[n];
         CivLegacy = new long[n]; CivThrivingLegacy = new long[n]; CivDominion = new long[n]; CivLandBasisPoints = new int[n];
         CivPosture = new byte[n]; CivRelations = new short[n]; CivWeaponTier = new byte[n]; CivPopulation = new int[n];
         CivSettlements = new int[n]; CivProjectsDone = new int[n]; CivInsightPerYear = new long[n];

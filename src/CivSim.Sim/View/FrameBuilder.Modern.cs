@@ -22,6 +22,8 @@ public sealed partial class FrameBuilder
         modern.Charter = 0;
         modern.CharterBenefitsVoided = false;
         modern.NuclearAggressor = false;
+        modern.ArmsControlPartnerCiv = -1;
+        modern.NuclearWarheadCountRaw = 0;
         modern.CharterPending = false;
         modern.NuclearRetaliation = false;
         modern.ApexPreparationDone = 0;
@@ -62,6 +64,8 @@ public sealed partial class FrameBuilder
         modern.Charter = (byte)match.Politics.CharterOf(_viewer);
         modern.CharterBenefitsVoided = match.Politics.CharterBenefitsVoided(_viewer);
         modern.NuclearAggressor = match.Politics.NuclearAggressorOf(_viewer);
+        modern.ArmsControlPartnerCiv = match.Politics.ArmsControlPartnerOf(_viewer);
+        modern.NuclearWarheadCountRaw = match.Politics.NuclearWarheadCount(_viewer).Raw;
         modern.NuclearRetaliation = match.Politics.NuclearRetaliationOf(_viewer);
         for (int targetCiv = 0; targetCiv < target.CivCount; targetCiv++)
         {

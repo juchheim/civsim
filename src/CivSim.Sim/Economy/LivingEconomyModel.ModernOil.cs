@@ -323,7 +323,8 @@ public sealed partial class LivingEconomyModel
         if (Done(civ, "MET-17") && FactoryCoverage(s) > Fix64.Zero && ModernStock(s, ModernGood.Warhead) > Fix64.Zero)
         {
             int slot = ModernSlot(ModernGood.Alloy);
-            Fix64 upkeepBuffer = ModernStock(s, ModernGood.Alloy) + ModernStock(s, ModernGood.Warhead);
+            Fix64 upkeepFactor = ModernWarheadUpkeepFactor?.Invoke(civ) ?? Fix64.One;
+            Fix64 upkeepBuffer = ModernStock(s, ModernGood.Alloy) + ModernStock(s, ModernGood.Warhead) * upkeepFactor;
             plan.Terminal[slot] = Fix64.Max(plan.Terminal[slot], upkeepBuffer);
         }
         if (s.Id == CapitalOf(civ) && ModernReactorWanted(civ))

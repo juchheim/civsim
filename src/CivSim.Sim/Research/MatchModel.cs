@@ -108,6 +108,7 @@ public sealed class MatchModel : ISimModel
         research.ModernCharterResearchCostFactor = politics.CharterResearchCostFactor;
         research.ModernCharterThrivingFactor = politics.CharterThrivingFactor;
         economy.ModernSoftClaimCharterRangeFactor = politics.CharterSoftClaimRangeFactor;
+        economy.ModernWarheadUpkeepFactor = politics.ModernWarheadUpkeepFactor;
         economy.ConquestProspectProbe = politics.ConquestProspect; // the Arsenal's planner appetite (docs/MVP/37)
         AiSystem? ai = null;
         foreach (CivControl control in controls)

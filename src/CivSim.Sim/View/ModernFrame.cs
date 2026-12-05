@@ -12,6 +12,10 @@ public sealed class ModernFrame
     public bool CharterBenefitsVoided;
     /// <summary>True after the viewer has paid a nuclear first-use Legacy penalty.</summary>
     public bool NuclearAggressor;
+    /// <summary>Arms-control treaty partner for the viewer, or -1.</summary>
+    public int ArmsControlPartnerCiv = -1;
+    /// <summary>The viewer's exact current warhead stock (Fix64 raw Q32.32).</summary>
+    public long NuclearWarheadCountRaw;
     /// <summary>True while the viewer has GOV-17 and has not yet made the once-per-match Charter choice.</summary>
     public bool CharterPending;
     /// <summary>Viewer's Modern standing order to answer nuclear strikes automatically.</summary>

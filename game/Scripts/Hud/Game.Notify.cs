@@ -1388,6 +1388,33 @@ public partial class Game
                 _chronicleUnseenCritical |= !_chronicleOpen;
                 break;
             }
+            case ViewEventKind.ArmsControlTreatySigned:
+            {
+                string text = $"Your civilization signed an arms-control treaty with {OtherName(item)}. Both arsenals are capped at 3 warheads, verified counts are shared, and warhead upkeep falls by 20%.";
+                AddChronicle(item, text, ChronicleClass.Rivals, true);
+                ShowAlert("Arms-control treaty", ToastKind.Milestone, text, key: $"arms-control-signed-{item.Other}");
+                break;
+            }
+            case ViewEventKind.ArmsControlTreatyBroken:
+            {
+                bool us = item.B == viewer;
+                string text = us
+                    ? $"Your civilization exceeded the 3-warhead arms-control cap and broke its treaty with {OtherName(item)}. Relations fell by 60 and your Reputation fell by 20."
+                    : $"{UiText.CivName(item.B)} exceeded the 3-warhead arms-control cap and broke its treaty with your civilization. Relations fell by 60; its Reputation fell by 20.";
+                AddChronicle(item, text, ChronicleClass.Danger, us);
+                ShowAlert("Arms-control treaty broken", ToastKind.Critical, text, key: $"arms-control-broken-{item.B}");
+                _chronicleUnseenCritical |= !_chronicleOpen;
+                break;
+            }
+            case ViewEventKind.NuclearAccident:
+            {
+                string owner = item.Other == viewer ? "Your enrichment works" : $"{UiText.CivName(item.Other)}'s enrichment works";
+                string text = $"An accident at {owner} left fallout 50 at the site. It caused no detonation deaths.";
+                AddChronicle(item, text, ChronicleClass.Danger, item.Other == viewer);
+                ShowAlert("Nuclear accident", ToastKind.Critical, text, key: $"nuclear-accident-{item.Other}");
+                _chronicleUnseenCritical |= !_chronicleOpen;
+                break;
+            }
             case ViewEventKind.BeaconPlaced:
                 AddChronicle(item, "You placed a Beacon.", ChronicleClass.People, true);
                 break;

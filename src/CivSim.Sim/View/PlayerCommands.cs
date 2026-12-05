@@ -87,6 +87,9 @@ public static class PlayerCommands
     /// <summary>Set the Modern standing order to retaliate automatically after a nuclear strike.</summary>
     public static Command SetNuclearRetaliation(long tick, int civ, bool enabled)
         => new(tick, (byte)civ, CommandKind.SetNuclearRetaliation, enabled ? 1 : 0, 0, 0);
+    /// <summary>Sign an arms-control treaty with a contacted civilization that has also completed DIP-13.</summary>
+    public static Command SignArmsControlTreaty(long tick, int civ, int partner)
+        => new(tick, (byte)civ, CommandKind.SignArmsControlTreaty, partner, 0, 0);
 
     // ---- settlement labor policies ----
     public static Command SetScoutPolicy(long tick, int civ, int settlement, ScoutPolicy policy)

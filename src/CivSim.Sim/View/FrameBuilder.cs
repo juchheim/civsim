@@ -1370,9 +1370,11 @@ public sealed partial class FrameBuilder
         Diplomacy dip = pol.Diplomacy;
         target.EnsureCivs(_civs);
         target.CivCount = _civs;
+        int dip13 = _catalog.IndexOf("DIP-13"), war16 = _catalog.IndexOf("WAR-16");
         for (int c = 0; c < _civs; c++)
         {
             bool self = _omniscient || c == _viewer;
+            bool intelKnown = self || dip.Contacted(_viewer, c);
             CivViewFlags flags = self ? CivViewFlags.Self | CivViewFlags.Detailed : CivViewFlags.None;
             if (!_omniscient && c != _viewer)
             {
@@ -1387,10 +1389,14 @@ public sealed partial class FrameBuilder
             target.CivEmbargoByViewer[c] = (byte)(_omniscient || c == _viewer ? 0 : pol.EmbargoMask(_viewer, c));
             target.CivEmbargoOnViewer[c] = (byte)(_omniscient || c == _viewer ? 0 : pol.EmbargoMask(c, _viewer));
             target.CivFlags[c] = (ushort)flags;
-            bool charterKnown = _omniscient || c == _viewer || dip.Contacted(_viewer, c);
-            target.CivCharter[c] = (byte)(charterKnown ? pol.CharterOf(c) : WorldCharter.None);
-            target.CivCharterVoided[c] = (byte)(charterKnown && pol.CharterBenefitsVoided(c) ? 1 : 0);
+            target.CivCharter[c] = (byte)(intelKnown ? pol.CharterOf(c) : WorldCharter.None);
+            target.CivCharterVoided[c] = (byte)(intelKnown && pol.CharterBenefitsVoided(c) ? 1 : 0);
             target.CivAggressor[c] = (byte)(pol.NuclearAggressorOf(c) ? 1 : 0);
+            target.CivNuclearTreatyReady[c] = (byte)(intelKnown && dip13 >= 0 && war16 >= 0 && research.IsDone(c, dip13) && research.IsDone(c, war16) ? 1 : 0);
+            target.CivArmsControlPartner[c] = intelKnown ? pol.ArmsControlPartnerOf(c) : -1;
+            bool warheadsKnown = _omniscient || c == _viewer || pol.ArmsControlPartnerOf(_viewer) == c;
+            target.CivNuclearWarheadsKnown[c] = (byte)(warheadsKnown ? 1 : 0);
+            target.CivNuclearWarheads[c] = warheadsKnown ? pol.NuclearWarheadCount(c).Raw : 0;
             int era = research.Era(c);
             target.CivEra[c] = (byte)era;
             target.CivBreadthDone[c] = (short)research.DoneInEra(c, era);

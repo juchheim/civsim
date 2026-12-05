@@ -350,6 +350,9 @@ public enum ViewEventKind : ushort
     NuclearStrikeResolved = 89,
     /// <summary>A civilization paid the public Legacy penalty for nuclear first use. Other = aggressor, A = count, B = penalty percent.</summary>
     NuclearFirstUse = 90,
+    ArmsControlTreatySigned = 91,
+    ArmsControlTreatyBroken = 92,
+    NuclearAccident = 93,
 }
 
 /// <summary>
@@ -386,6 +389,7 @@ public enum ChronicleKey : ushort
     CollectiveSecurityJoined = 126, CollectiveSecurityEnded = 127,
     AssemblyMotionProposed = 128, AssemblyVoteCast = 129, AssemblyVoteResolved = 130,
     NuclearStrikeLaunched = 131, NuclearStrikeIntercepted = 132, NuclearStrikeResolved = 133, NuclearFirstUse = 134,
+    ArmsControlTreatySigned = 135, ArmsControlTreatyBroken = 136, NuclearAccident = 137,
 }
 
 /// <summary>Stable dotted names for <see cref="ChronicleKey"/> values: the keys of the front end's localisation table.</summary>
@@ -501,6 +505,9 @@ public static class ViewText
         ChronicleKey.NuclearStrikeIntercepted => "chronicle.nuclear.intercepted",
         ChronicleKey.NuclearStrikeResolved => "chronicle.nuclear.resolved",
         ChronicleKey.NuclearFirstUse => "chronicle.nuclear.first_use",
+        ChronicleKey.ArmsControlTreatySigned => "chronicle.nuclear.arms_control_signed",
+        ChronicleKey.ArmsControlTreatyBroken => "chronicle.nuclear.arms_control_broken",
+        ChronicleKey.NuclearAccident => "chronicle.nuclear.accident",
         _ => "",
     };
 }

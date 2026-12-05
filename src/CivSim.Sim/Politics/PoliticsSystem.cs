@@ -120,6 +120,12 @@ public enum PoliticsEventKind : byte
     NuclearStrikeResolved,
     /// <summary>A public nuclear first-use penalty was applied. Other = aggressor, A = first-use strike count, B = Legacy penalty percent.</summary>
     NuclearFirstUse,
+    /// <summary>A DIP-13 arms-control treaty began. Other = partner, A = 3-warhead cap.</summary>
+    ArmsControlTreatySigned,
+    /// <summary>A party built over the treaty's warhead cap. Other = former partner, A = warhead count.</summary>
+    ArmsControlTreatyBroken,
+    /// <summary>A seeded enrichment accident caused fallout without a detonation. Other = affected civilization, Tile = works tile.</summary>
+    NuclearAccident,
 }
 
 /// <summary>Diagnostic-only mining-camp claim-radius alternatives for frontier projection.</summary>
@@ -238,7 +244,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     private static readonly ulong AssaultStream = Hash64.OfString("politics.assault");
     private static readonly ulong CaptureStream = Hash64.OfString("politics.capture");
     private const uint ModernCharterSnapshotMagic = 0x52544843; // "CHTR"
-    private const int ModernCharterSnapshotVersion = 8;
+    private const int ModernCharterSnapshotVersion = 9;
 
     /// <summary>Tiles a party covers in a season on foot.</summary>
     public const int TilesPerSeason = 10;
@@ -270,6 +276,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     private readonly bool[] _modernNuclearHasStruck;
     private readonly ushort[] _modernNuclearFirstUseStrikes;
     private readonly bool[] _modernNuclearPendingEmbargo;
+    private readonly int[] _modernArmsControlPartner;
     private readonly Fix64?[] _warlordE3ExpandFissionThresholdOverride;
     private readonly bool[] _externalMind;
     private readonly bool[] _maxCampaignOriginForDiagnostics;
@@ -306,7 +313,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     {
         public readonly int Way01, Way02, Way03, Trn02, Ter02, Trd01, Trd02, Dip01, Dip03, Com01, Com02, Com04,
             Def01, Def02, Def03, Hus01, War01, War02, War03, War04, War05, War06, War12, Def04, Def05,
-            Hnt02, Hnt03, Hnt05, Hnt06, Gov02, Gov03, Art05, Bel01, Sea04, Fod07, Def06, Def07, Def08, Def09, War09, War11, Trd06, Trd07, Way06, Hus09, Sea07, Sea09, Dip06, Dip07, Dip12, Dip16, Gov08, Gov09, Def10, War13, Gov12;
+            Hnt02, Hnt03, Hnt05, Hnt06, Gov02, Gov03, Art05, Bel01, Sea04, Fod07, Def06, Def07, Def08, Def09, War09, War11, Trd06, Trd07, Way06, Hus09, Sea07, Sea09, Dip06, Dip07, Dip12, Dip13, Dip16, Gov08, Gov09, Def10, War13, Gov12;
 
         public P(ResearchCatalog c)
         {
@@ -321,7 +328,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
             Gov02 = c.IndexOf("GOV-02"); Gov03 = c.IndexOf("GOV-03"); Art05 = c.IndexOf("ART-05"); Bel01 = c.IndexOf("BEL-01");
             Sea04 = c.IndexOf("SEA-04"); Fod07 = c.IndexOf("FOD-07");
             Trd06 = c.IndexOf("TRD-06"); Trd07 = c.IndexOf("TRD-07"); Way06 = c.IndexOf("WAY-06"); Hus09 = c.IndexOf("HUS-09"); Sea07 = c.IndexOf("SEA-07"); Sea09 = c.IndexOf("SEA-09"); Dip06 = c.IndexOf("DIP-06"); Dip07 = c.IndexOf("DIP-07"); Gov08 = c.IndexOf("GOV-08"); Gov09 = c.IndexOf("GOV-09");
-            Dip12 = c.IndexOf("DIP-12"); Dip16 = c.IndexOf("DIP-16");
+            Dip12 = c.IndexOf("DIP-12"); Dip13 = c.IndexOf("DIP-13"); Dip16 = c.IndexOf("DIP-16");
             Def06 = c.IndexOf("DEF-06"); Def07 = c.IndexOf("DEF-07"); Def08 = c.IndexOf("DEF-08"); Def09 = c.IndexOf("DEF-09"); Def10 = c.IndexOf("DEF-10"); War13 = c.IndexOf("WAR-13"); Gov12 = c.IndexOf("GOV-12"); War09 = c.IndexOf("WAR-09"); War11 = c.IndexOf("WAR-11");
         }
     }
@@ -343,6 +350,8 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         _modernNuclearHasStruck = new bool[_civs];
         _modernNuclearFirstUseStrikes = new ushort[_civs];
         _modernNuclearPendingEmbargo = new bool[_civs];
+        _modernArmsControlPartner = new int[_civs];
+        Array.Fill(_modernArmsControlPartner, -1);
         _assemblyWarAuthorizations = new bool[_civs * _civs];
         _fiefTradeProfit = new Fix64[_civs];
         _seed = seed;
@@ -422,6 +431,11 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     public bool NuclearRetaliationOf(int civ) => (uint)civ < (uint)_modernNuclearRetaliationOrder.Length && _modernNuclearRetaliationOrder[civ];
     /// <summary>Whether the civilization has publicly been marked a nuclear aggressor.</summary>
     public bool NuclearAggressorOf(int civ) => (uint)civ < (uint)_modernNuclearFirstUseStrikes.Length && _modernNuclearFirstUseStrikes[civ] > 0;
+    /// <summary>Arms-control treaty partner, or -1 when no treaty is active.</summary>
+    public int ArmsControlPartnerOf(int civ) => (uint)civ < (uint)_modernArmsControlPartner.Length ? _modernArmsControlPartner[civ] : -1;
+    public Fix64 NuclearWarheadCount(int civ) => _economy.ModernNuclearWarheadCount(civ);
+    internal Fix64 ModernWarheadUpkeepFactor(int civ)
+        => ArmsControlPartnerOf(civ) >= 0 ? Fix64.FromRatio(4, 5) : Fix64.One;
     /// <summary>Whether Concord's benefits were voided by its first use of a nuclear weapon.</summary>
     public bool CharterBenefitsVoided(int civ) => CharterOf(civ) == WorldCharter.Concord && NuclearAggressorOf(civ);
     internal bool ConcordCharterActive(int civ) => CharterOf(civ) == WorldCharter.Concord && !CharterBenefitsVoided(civ);
@@ -526,6 +540,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     public void Step(long tick, ReadOnlySpan<Command> commands)
     {
         _tick = tick;
+        CheckModernArmsControlCaps();
         DrainIndustryNotes(); // what the economy noted last tick (a strike began, firedamp): told to the Chronicle (Industry)
         foreach (Command command in commands)
         {
@@ -675,6 +690,10 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
                 case CommandKind.SetNuclearRetaliation:
                     if (_research.Rules.IsModern && !_research.IsAiControlled(civ) && command.A is 0 or 1)
                         _modernNuclearRetaliationOrder[civ] = command.A != 0;
+                    break;
+                case CommandKind.SignArmsControlTreaty:
+                    if (!OrderModernArmsControlTreaty(civ, command.A, command))
+                        Refused(command, command.A, OrderRefusalReason.RequirementsNotMet);
                     break;
                 case CommandKind.Pilgrimage:
                     if (command.A < 0 || command.A >= _sCount || command.B < 0 || command.B >= _sCount)
@@ -851,6 +870,8 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         _tick = tick;
         _season = checked((int)_economy.SeasonsCompleted);
         ResolveModernNuclearStrikes();
+        CheckModernArmsControlCaps();
+        ResolveModernNuclearAccidents();
         ApplyPendingRaidResponses();
         RefreshSettlements();
         AdvanceFiefLeadership();
@@ -2581,6 +2602,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
             foreach (int season in _modernNuclearRetaliatedSeason) h.Add(season);
             foreach (bool enabled in _modernNuclearRetaliationOrder) h.Add(enabled);
             HashModernNuclearUseState(ref h);
+            HashModernArmsControlState(ref h);
         }
     }
 
@@ -2597,6 +2619,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         WriteModernNuclearStrikeSnapshot(w);
         WriteModernNuclearRetaliationSnapshot(w);
         WriteModernNuclearUseSnapshot(w);
+        WriteModernArmsControlSnapshot(w);
     }
 
     /// <summary>Restores the Modern-only charter tail; absent tails are older E8 saves and mean no charter chosen yet.</summary>
@@ -2612,6 +2635,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         Array.Clear(_modernNuclearHasStruck);
         Array.Clear(_modernNuclearFirstUseStrikes);
         Array.Clear(_modernNuclearPendingEmbargo);
+        Array.Fill(_modernArmsControlPartner, -1);
         if (!_research.Rules.IsModern || !r.BaseStream.CanSeek || r.BaseStream.Position >= r.BaseStream.Length) return;
         if (r.ReadUInt32() != ModernCharterSnapshotMagic)
             throw new InvalidDataException("The snapshot has an unsupported Modern Charter state.");
@@ -2635,6 +2659,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         if (version >= 5) ReadModernNuclearStrikeSnapshot(r);
         if (version >= 6) ReadModernNuclearRetaliationSnapshot(r, version >= 7);
         if (version >= 8) ReadModernNuclearUseSnapshot(r);
+        if (version >= 9) ReadModernArmsControlSnapshot(r);
     }
 
     public void WriteSnapshot(BinaryWriter w)

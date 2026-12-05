@@ -59,6 +59,14 @@ public sealed partial class LivingEconomyModel
         _modernNuclearWinterSeasons = 4;
     }
 
+    /// <summary>Leaves the documented 50-point, works-tile fallout from an enrichment accident, with no detonation effects.</summary>
+    internal void ApplyModernNuclearAccidentFallout(int tile)
+    {
+        if (!ModernChain || unchecked((uint)tile) >= unchecked((uint)_world.TileCount)) return;
+        _modernNuclearFallout ??= new Fix64[_world.TileCount];
+        SetFalloutAtLeast(tile, Fix64.FromInt(50));
+    }
+
     private void SetFalloutAtLeast(int tile, Fix64 value)
     {
         if (_modernNuclearFallout![tile] < value) _modernNuclearFallout[tile] = value;

@@ -21,6 +21,9 @@ public sealed partial class PoliticsSystem
     private const ulong ModernNuclearStrikeStream = 0x4D4F_444E_5354_524B;
     private const ulong ModernNuclearStrikeHashTag = 0x4D4F_444E_5354_5231;
     private const ulong ModernNuclearUseHashTag = 0x4D4F_444E_5553_4531;
+    private const ulong ModernNuclearAccidentStream = 0x4D4F_444E_4143_4349;
+    private const ulong ModernArmsControlHashTag = 0x4D4F_444E_4152_4D53;
+    private static readonly Fix64 ModernArmsControlWarheadCap = Fix64.FromInt(3);
     private readonly List<ModernNuclearStrike> _modernNuclearStrikes = new();
     private int _nextModernNuclearStrikeId;
 
@@ -83,6 +86,68 @@ public sealed partial class PoliticsSystem
         }
         AddNuclearStrikeEvent(strike, PoliticsEventKind.NuclearStrikeLaunched);
         return true;
+    }
+
+    private bool OrderModernArmsControlTreaty(int civ, int partner, in Command command)
+    {
+        if (!_research.Rules.IsModern || (uint)civ >= (uint)_civs || (uint)partner >= (uint)_civs || partner == civ ||
+            _p.Dip13 < 0 || !Done(civ, _p.Dip13) || !Done(partner, _p.Dip13) ||
+            !Done(civ, _catalog.IndexOf("WAR-16")) || !Done(partner, _catalog.IndexOf("WAR-16")) ||
+            !_dip.Contacted(civ, partner) || _dip.AtWar(civ, partner) || _dip.Relations(civ, partner) < 0 ||
+            ArmsControlPartnerOf(civ) >= 0 || ArmsControlPartnerOf(partner) >= 0 ||
+            NuclearWarheadCount(civ) > ModernArmsControlWarheadCap || NuclearWarheadCount(partner) > ModernArmsControlWarheadCap)
+            return false;
+
+        _modernArmsControlPartner[civ] = partner;
+        _modernArmsControlPartner[partner] = civ;
+        _events.Add(new PoliticsEvent(_tick, (byte)civ, PoliticsEventKind.ArmsControlTreatySigned, partner, 3, 0));
+        _events.Add(new PoliticsEvent(_tick, (byte)partner, PoliticsEventKind.ArmsControlTreatySigned, civ, 3, 0));
+        return true;
+    }
+
+    private void CheckModernArmsControlCaps()
+    {
+        if (!_research.Rules.IsModern) return;
+        for (int civ = 0; civ < _civs; civ++)
+            if (ArmsControlPartnerOf(civ) >= 0 && NuclearWarheadCount(civ) > ModernArmsControlWarheadCap)
+                BreakModernArmsControlTreaty(civ);
+    }
+
+    private void BreakModernArmsControlTreaty(int violator)
+    {
+        int partner = ArmsControlPartnerOf(violator);
+        if (partner < 0) return;
+        int count = (NuclearWarheadCount(violator) + Fix64.Half).FloorToInt();
+        _modernArmsControlPartner[violator] = -1;
+        _modernArmsControlPartner[partner] = -1;
+        _dip.BreakAlliance(violator, partner);
+        _dip.Shift(violator, partner, -60);
+        _dip.AdjustReputation(violator, -20);
+        _events.Add(new PoliticsEvent(_tick, (byte)violator, PoliticsEventKind.ArmsControlTreatyBroken, partner, count, violator));
+        _events.Add(new PoliticsEvent(_tick, (byte)partner, PoliticsEventKind.ArmsControlTreatyBroken, violator, count, violator));
+    }
+
+    private void ResolveModernNuclearAccidents()
+    {
+        if (!_research.Rules.IsModern || _season % 4 != 0) return;
+        const int denominator = 1_000_000;
+        for (int civ = 0; civ < _civs; civ++)
+        {
+            int works = _economy.ModernEnrichmentWorksSettlement(civ);
+            Fix64 warheads = NuclearWarheadCount(civ);
+            if (works < 0 || warheads <= Fix64.Zero) continue;
+            Fix64 chance = warheads * Fix64.FromRatio(1, 500); // one percent for each five warheads
+            if (_p.Dip13 >= 0 && Done(civ, _p.Dip13)) chance *= Fix64.FromRatio(1, 10);
+            int numerator = Math.Clamp((chance * Fix64.FromInt(denominator)).RoundToInt(), 0, denominator);
+            if (numerator == 0 || !Pcg32.ForStream(_seed, ModernNuclearAccidentStream, (ulong)(uint)civ, _season)
+                    .NextChance((uint)numerator, (uint)denominator)) continue;
+
+            int tile = _economy.SettlementLite(works).SiteTile;
+            _economy.ApplyModernNuclearAccidentFallout(tile);
+            for (int observer = 0; observer < _civs; observer++)
+                if (observer == civ || _dip.Contacted(observer, civ))
+                    _events.Add(new PoliticsEvent(_tick, (byte)observer, PoliticsEventKind.NuclearAccident, civ, works, 50, tile));
+        }
     }
 
     private void ApplyModernNuclearFirstUse(int aggressor)
@@ -315,6 +380,15 @@ public sealed partial class PoliticsSystem
         }
     }
 
+    private void HashModernArmsControlState(ref StateHasher hash)
+    {
+        bool any = false;
+        for (int civ = 0; civ < _civs && !any; civ++) any = _modernArmsControlPartner[civ] >= 0;
+        if (!any) return;
+        hash.Add(ModernArmsControlHashTag);
+        foreach (int partner in _modernArmsControlPartner) hash.Add(partner);
+    }
+
     private void WriteModernNuclearStrikeSnapshot(BinaryWriter writer)
     {
         writer.Write(_nextModernNuclearStrikeId);
@@ -400,6 +474,29 @@ public sealed partial class PoliticsSystem
             _modernNuclearHasStruck[civ] = hasStruck;
             _modernNuclearFirstUseStrikes[civ] = firstUseStrikes;
             _modernNuclearPendingEmbargo[civ] = pendingEmbargo;
+        }
+    }
+
+    private void WriteModernArmsControlSnapshot(BinaryWriter writer)
+    {
+        foreach (int partner in _modernArmsControlPartner) writer.Write(partner);
+    }
+
+    private void ReadModernArmsControlSnapshot(BinaryReader reader)
+    {
+        for (int civ = 0; civ < _civs; civ++)
+        {
+            int partner = reader.ReadInt32();
+            if (partner < -1 || partner >= _civs || partner == civ)
+                throw new InvalidDataException("Snapshot contains an invalid arms-control partner.");
+            _modernArmsControlPartner[civ] = partner;
+        }
+        for (int civ = 0; civ < _civs; civ++)
+        {
+            int partner = _modernArmsControlPartner[civ];
+            if (partner < 0) continue;
+            if (_modernArmsControlPartner[partner] != civ || _p.Dip13 < 0 || !Done(civ, _p.Dip13) || !Done(partner, _p.Dip13))
+                throw new InvalidDataException("Snapshot contains an inconsistent arms-control treaty.");
         }
     }
 }

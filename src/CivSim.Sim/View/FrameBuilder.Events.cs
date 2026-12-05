@@ -473,6 +473,18 @@ public sealed partial class FrameBuilder
                 case PoliticsEventKind.NuclearFirstUse:
                     e.Kind = ViewEventKind.NuclearFirstUse; e.Text = ChronicleKey.NuclearFirstUse; e.Tier = ViewEventTier.Critical;
                     break;
+                case PoliticsEventKind.ArmsControlTreatySigned:
+                    e.Kind = ViewEventKind.ArmsControlTreatySigned; e.Text = ChronicleKey.ArmsControlTreatySigned; e.Tier = ViewEventTier.Milestone;
+                    e.A = p.A;
+                    break;
+                case PoliticsEventKind.ArmsControlTreatyBroken:
+                    e.Kind = ViewEventKind.ArmsControlTreatyBroken; e.Text = ChronicleKey.ArmsControlTreatyBroken; e.Tier = ViewEventTier.Critical;
+                    e.A = p.A; e.B = p.B;
+                    break;
+                case PoliticsEventKind.NuclearAccident:
+                    e.Kind = ViewEventKind.NuclearAccident; e.Text = ChronicleKey.NuclearAccident; e.Tier = ViewEventTier.Critical;
+                    e.Settlement = p.A; e.Tile = p.Tile; e.A = p.B;
+                    break;
                 case PoliticsEventKind.FiefLawIncident:
                     e.Kind = ViewEventKind.FiefLawIncident; e.Text = ChronicleKey.FiefLawIncident; e.Tier = ViewEventTier.Info;
                     e.Settlement = p.A; e.Tile = TileOf(p.A);
