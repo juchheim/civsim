@@ -11,6 +11,7 @@ using CivSim.Sim.Economy;
 using CivSim.Sim.Numerics;
 using CivSim.Sim.Research;
 using CivSim.Sim.World;
+using CivSim.Sim.View;
 
 namespace CivSim.Harness;
 
@@ -29,7 +30,7 @@ internal static class ModernMatchCommand
     private static readonly string[] ModernBuildKinds =
         { "power_station", "grid_line", "hydroelectric_dam", "oil_well", "refinery", "research_laboratory", "computing_center", "reactor", "highway", "airfield", "broadcast_studio", "enrichment_works", "radar_station" };
 
-    private const string Header = "seed,civ,tick,season,era,key8,key9,e8ProjectsDone,insightPerYear,settlements,population," +
+    private const string Header = "seed,civ,tick,season,era,key8,key9,apexPreparationDone,apexPreparationTotal,e8ProjectsDone,insightPerYear,settlements,population," +
         "towns80Plus,smelterTowns,smelters,seasonsSinceKey8,researcherHeads,researcherPosts,staffedResearcherPosts,labs,computingCenters,computingCenterStaffed,operatorHeads,factories,poweredFactories,transistorProducer,activeModernBuilds," +
         "oilWells,refineries,powerStations,hydroDams,reactors,gridLines,oilReach,gridCoverage,crudeLitres,fuelLitres,crudePumpedThisSeason,fuelRefinedThisSeason,motorFuelUsedThisSeason," +
         "siliconStock,transistorStock,siliconGrownThisSeason,transistorsMadeThisSeason,glassStock,steelStock,blockStock,shareReach," +
@@ -298,6 +299,8 @@ internal static class ModernMatchCommand
                 .Append(research.Era(civ).ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(research.IsDone(civ, key8) ? "true" : "false").Append(',')
                 .Append(research.IsDone(civ, key9) ? "true" : "false").Append(',')
+                .Append(ModernFrame.CountApexPreparationDone(research, civ).ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(ModernFrame.ApexPreparationTotal.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(research.DoneInEra(civ, 8).ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(research.InsightPerYear(civ).ToDoubleForDisplay().ToString("F2", CultureInfo.InvariantCulture)).Append(',')
                 .Append(settlements.ToString(CultureInfo.InvariantCulture)).Append(',')

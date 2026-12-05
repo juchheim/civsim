@@ -8,13 +8,6 @@ namespace CivSim.Sim.View;
 
 public sealed partial class FrameBuilder
 {
-    // docs/MVP/42 §3.2.3: the E8 rows that prepare a civilization for KEY-10.
-    private static readonly string[] ApexPreparationRows =
-    {
-        "ART-12", "CHM-12", "CHM-13", "COM-15", "INQ-14", "INQ-17", "MET-16",
-        "MET-17", "MIN-13", "MIN-14", "NRG-10", "TRN-13", "TRN-15", "WAY-12",
-    };
-
     private void FillModern(MatchModel match, MatchFrame target)
     {
         ModernFrame modern = target.Modern;
@@ -107,11 +100,7 @@ public sealed partial class FrameBuilder
             modern.SettlementEmissions[row] = _economy.ModernSettlementEmissions(settlement).RoundToInt();
         }
 
-        foreach (string id in ApexPreparationRows)
-        {
-            int project = research.Catalog.IndexOf(id);
-            if (project >= 0 && research.IsDone(_viewer, project)) modern.ApexPreparationDone++;
-        }
+        modern.ApexPreparationDone = ModernFrame.CountApexPreparationDone(research, _viewer);
 
         int key10 = research.Catalog.IndexOf("KEY-10");
         if (key10 >= 0)
