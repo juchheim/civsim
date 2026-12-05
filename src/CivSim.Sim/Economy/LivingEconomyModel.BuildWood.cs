@@ -347,14 +347,16 @@ public sealed partial class LivingEconomyModel
         return best;
     }
 
-    /// <summary>Plans civilization-wide glass production for the prioritized Modern build.</summary>
+    /// <summary>Plans glass production for the prioritized Modern build, locally or in a sister town.</summary>
     private void ModernBuildGlassExportWant(SettlementState producer, MetalPlan plan)
     {
         if (!ModernChain || producer.Metal is not { Smelters: > 0 }) return;
         int slot = MetalSlot(MetalGood.Glass), civ = producer.Civilization;
         EnsureModernGlassBuildTargetCapacity();
         int receiver = _modernGlassBuildTargetSettlement[civ];
-        if (receiver < 0 || receiver == producer.Id || _modernGlassBuildProducerSettlement[civ] != producer.Id) return;
+        if (receiver < 0 || _modernGlassBuildProducerSettlement[civ] != producer.Id) return;
+        // Keep a local construction site's glass in primary craft wants too; otherwise the build-specific target
+        // disappears when that town is selected as the producer and glass competes only as a secondary luxury.
         Fix64 need = _modernGlassBuildTargetNeed[civ];
         if (need <= Fix64.Zero) return;
         plan.Terminal[slot] = Fix64.Max(plan.Terminal[slot], Stock(producer, slot) + need);
