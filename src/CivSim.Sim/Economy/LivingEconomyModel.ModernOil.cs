@@ -264,23 +264,30 @@ public sealed partial class LivingEconomyModel
     private bool ModernOilWellWanted(SettlementState s)
     {
         if (!ModernOilDepositInReach(s) || OilWellCount(s) != 0) return false;
-        int civilizationWells = CivModernOilWellProjects(s.Civilization);
+        int wellKind = (int)IronStructure.OilWell;
+        bool projectAtSite = s.Metal is { } metal &&
+            (metal.IronBuildKind == wellKind ||
+             metal.IronShelf is { } shelf && (uint)wellKind < (uint)shelf.Length && shelf[wellKind] > Fix64.Zero);
+        if (projectAtSite) return true;
+        int civilizationWells = CivModernStructureSlotsInUse(s.Civilization, IronStructure.OilWell);
         int civilizationRefineries = CivWorksCount(s.Civilization, IronStructure.Refinery);
         // Finish one well/refinery pair before opening more well sites. Otherwise the per-town plan can
         // scatter all three wells across the realm while none can refine the crude they pump.
         return civilizationWells < MaxModernOilWells && civilizationWells <= civilizationRefineries;
     }
 
-    private int CivModernOilWellProjects(int civ)
+    /// <summary>Counts completed works and active or shelved projects reserving a civilization-wide Modern structure cap.</summary>
+    private int CivModernStructureSlotsInUse(int civ, IronStructure structure, int excludedSettlement = -1)
     {
-        int kind = (int)IronStructure.OilWell;
-        int count = CivWorksCount(civ, IronStructure.OilWell);
+        int kind = (int)structure;
+        int count = CivWorksCount(civ, structure);
         foreach (SettlementState settlement in _settlements)
         {
-            if (settlement.Civilization != civ || settlement.Metal is not { } metal) continue;
+            if (settlement.Civilization != civ || settlement.Id == excludedSettlement || settlement.Metal is not { } metal) continue;
             bool active = metal.IronBuildKind == kind;
             bool shelved = metal.IronShelf is { } shelf && (uint)kind < (uint)shelf.Length && shelf[kind] > Fix64.Zero;
-            if (active || shelved) count++;
+            if (!(active || shelved) || !IronBuildFeasible(settlement, structure)) continue;
+            count++;
         }
         return count;
     }

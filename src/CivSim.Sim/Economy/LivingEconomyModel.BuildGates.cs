@@ -552,7 +552,9 @@ public sealed partial class LivingEconomyModel
                 if (!(gate = Town()).Open) return gate;
                 if (!(gate = Size(80)).Open) return gate;
                 if (!Done(civ, "MIN-13")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "MIN-13");
-                if (CivWorksCount(civ, kind) >= MaxModernOilWells) return Stop(BuildCause.Cap, BuildWhy.AtLimit, MaxModernOilWells);
+                if (CivWorksCount(civ, kind) >= MaxModernOilWells ||
+                    (includeAppetite && CivModernStructureSlotsInUse(civ, kind, s.Id) >= MaxModernOilWells))
+                    return Stop(BuildCause.Cap, BuildWhy.AtLimit, MaxModernOilWells);
                 if (!ModernOilDepositInReach(s)) return Stop(BuildCause.Site, BuildWhy.NeedsOilEvidence);
                 if (includeAppetite && !ModernOilWellWanted(s)) return Stop(BuildCause.NotNeeded, BuildWhy.OilWellNotNeeded);
                 return BuildGate.Pass;
@@ -565,7 +567,9 @@ public sealed partial class LivingEconomyModel
                 if (!(gate = Size(80)).Open) return gate;
                 if (!Done(civ, "MIN-13")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "MIN-13");
                 if (OilWellCount(s) == 0) return Stop(BuildCause.Requires, BuildWhy.NeedsOilWell);
-                if (CivWorksCount(civ, kind) >= MaxModernRefineries) return Stop(BuildCause.Cap, BuildWhy.AtLimit, MaxModernRefineries);
+                if (CivWorksCount(civ, kind) >= MaxModernRefineries ||
+                    (includeAppetite && CivModernStructureSlotsInUse(civ, kind, s.Id) >= MaxModernRefineries))
+                    return Stop(BuildCause.Cap, BuildWhy.AtLimit, MaxModernRefineries);
                 if (includeAppetite && !ModernRefineryWanted(s)) return Stop(BuildCause.NotNeeded, BuildWhy.RefineryNotNeeded);
                 return BuildGate.Pass;
             }
@@ -599,7 +603,9 @@ public sealed partial class LivingEconomyModel
                 return BuildGate.Pass;
             case IronStructure.EnrichmentWorks:
                 if (!ModernChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
-                if (CivWorksCount(civ, kind) >= MaxModernEnrichmentWorks) return Stop(BuildCause.Taken, BuildWhy.OnePerCivilization);
+                if (CivWorksCount(civ, kind) >= MaxModernEnrichmentWorks ||
+                    (includeAppetite && CivModernStructureSlotsInUse(civ, kind, s.Id) >= MaxModernEnrichmentWorks))
+                    return Stop(BuildCause.Taken, BuildWhy.OnePerCivilization);
                 if (s.Civic is not { Tier: >= 2 }) return Stop(BuildCause.Size, BuildWhy.NeedsCity);
                 if (!Done(civ, "WAR-16")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "WAR-16");
                 if (!Done(civ, "NRG-09")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "NRG-09");
