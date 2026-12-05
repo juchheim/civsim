@@ -25,11 +25,6 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
     private const ulong StreamPart = 0x535041524BUL; // "SPARK": the Settler's and Chieftain's prior picks
     internal const int B29ReportHorizonSeasons = 360;
     private static readonly string[] FrontierDecisionPrerequisiteIds = { "MET-02", "SOC-07", "TRD-03", "NUM-03" };
-    private static readonly string[] ModernApexPreparationIds =
-    {
-        "ART-12", "CHM-12", "CHM-13", "COM-15", "INQ-14", "INQ-17", "MET-16", "MET-17",
-        "MIN-13", "MIN-14", "NRG-10", "TRN-13", "TRN-15", "WAY-12",
-    };
     private static readonly Fix64 Third = Fix64.FromRatio(1, 3);
 
     private readonly AiSpec _spec;
@@ -248,11 +243,8 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
         _depth = new int[_fc.Count];
         _lineageCode = new string[_fc.Count];
         for (int p = 0; p < _fc.Count; p++) _lineageCode[p] = _fc.Lineage[p] >= 0 ? catalog.LineageCodes[_fc.Lineage[p]] : "";
-        foreach (string id in ModernApexPreparationIds)
-        {
-            int project = catalog.IndexOf(id);
-            if ((uint)project < (uint)_modernApexPreparation.Length) _modernApexPreparation[project] = true;
-        }
+        for (int project = 0; project < _modernApexPreparation.Length; project++)
+            _modernApexPreparation[project] = catalog.IsModernApexPreparation(project);
         _met03 = catalog.IndexOf("MET-03"); _met04 = catalog.IndexOf("MET-04"); _met05 = catalog.IndexOf("MET-05");
         _min04 = catalog.IndexOf("MIN-04"); _trn05 = catalog.IndexOf("TRN-05"); _sea05 = catalog.IndexOf("SEA-05");
         _gov02 = catalog.IndexOf("GOV-02");

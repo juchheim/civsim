@@ -6,12 +6,6 @@ namespace CivSim.Sim.View;
 /// <summary>Read-only Modern chapter information for the viewer's own civilization.</summary>
 public sealed class ModernFrame
 {
-    private static readonly string[] ApexPreparationRows =
-    {
-        "ART-12", "CHM-12", "CHM-13", "COM-15", "INQ-14", "INQ-17", "MET-16",
-        "MET-17", "MIN-13", "MIN-14", "NRG-10", "TRN-13", "TRN-15", "WAY-12",
-    };
-
     public bool Active;
     /// <summary>The viewer's public Modern Charter, or 0 before the GOV-17 choice.</summary>
     public byte Charter;
@@ -65,16 +59,11 @@ public sealed class ModernFrame
     public int[] SettlementRefinedFuelLitres = Array.Empty<int>();
     /// <summary>Per-season site emissions by the viewer's own live towns, aligned with the MatchFrame settlement block.</summary>
     public int[] SettlementEmissions = Array.Empty<int>();
-    public const int ApexPreparationTotal = 14;
-
     internal static int CountApexPreparationDone(ResearchSystem research, int civ)
     {
         int done = 0;
-        foreach (string id in ApexPreparationRows)
-        {
-            int project = research.Catalog.IndexOf(id);
-            if (project >= 0 && research.IsDone(civ, project)) done++;
-        }
+        for (int project = 0; project < research.Catalog.Count; project++)
+            if (research.Catalog.IsModernApexPreparation(project) && research.IsDone(civ, project)) done++;
         return done;
     }
 

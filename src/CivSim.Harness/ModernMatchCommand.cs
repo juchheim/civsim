@@ -302,7 +302,7 @@ internal static class ModernMatchCommand
                 .Append(research.IsDone(civ, key8) ? "true" : "false").Append(',')
                 .Append(research.IsDone(civ, key9) ? "true" : "false").Append(',')
                 .Append(ModernFrame.CountApexPreparationDone(research, civ).ToString(CultureInfo.InvariantCulture)).Append(',')
-                .Append(ModernFrame.ApexPreparationTotal.ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(research.Catalog.ModernApexPreparationCount.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(research.DoneInEra(civ, 8).ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(research.InsightPerYear(civ).ToDoubleForDisplay().ToString("F2", CultureInfo.InvariantCulture)).Append(',')
                 .Append(settlements.ToString(CultureInfo.InvariantCulture)).Append(',')

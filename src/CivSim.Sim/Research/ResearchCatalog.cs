@@ -169,6 +169,8 @@ public sealed class ResearchCatalog
     private readonly string[] _ids;
     private readonly int[] _keystoneByLeavingEra = new int[EraCount];
     private readonly bool[][] _closure;
+    private readonly bool[] _modernApexPreparation;
+    private readonly int _modernApexPreparationCount;
     private readonly (int Lineage, int Percent)[][] _practiceLineages;
     private readonly (int Lineage, int Percent)[][] _practiceLineagesFromEra2;
     private readonly bool[] _practiceHasEra2;
@@ -243,6 +245,21 @@ public sealed class ResearchCatalog
         _closure = new bool[EraCount][];
         for (int era = 0; era < EraCount; era++)
             if (_keystoneByLeavingEra[era] >= 0) _closure[era] = ComputeClosure(_keystoneByLeavingEra[era]);
+        _modernApexPreparation = new bool[Projects.Count];
+        bool[]? key9Closure = ClosureOf(8);
+        bool[]? key10Closure = ClosureOf(9);
+        int modernApexPreparationCount = 0;
+        if (key10Closure is not null)
+        {
+            for (int project = 0; project < Projects.Count; project++)
+            {
+                bool isPreparation = Projects[project].Era == 8 && key10Closure[project] &&
+                    (key9Closure is null || !key9Closure[project]);
+                _modernApexPreparation[project] = isPreparation;
+                if (isPreparation) modernApexPreparationCount++;
+            }
+        }
+        _modernApexPreparationCount = modernApexPreparationCount;
 
         var roles = new List<RoleDef>();
         foreach (ContentValue r in Registry(registries, "roles"))
@@ -541,6 +558,13 @@ public sealed class ResearchCatalog
     /// cheapest alternative. The keystone itself is included.
     /// </summary>
     public bool[]? ClosureOf(int era) => era is >= 0 and < EraCount ? _closure[era] : null;
+
+    /// <summary>True for an E8 project required by KEY-10 but not already required by KEY-9.</summary>
+    public bool IsModernApexPreparation(int project)
+        => (uint)project < (uint)_modernApexPreparation.Length && _modernApexPreparation[project];
+
+    /// <summary>Number of E8 Apex-preparation projects derived from the KEY-9 and KEY-10 closures.</summary>
+    public int ModernApexPreparationCount => _modernApexPreparationCount;
 
     private bool[] ComputeClosure(int keystone)
     {
