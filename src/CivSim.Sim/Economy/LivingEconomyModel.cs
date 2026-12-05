@@ -5622,26 +5622,27 @@ public sealed partial class LivingEconomyModel : ISimModel
         Fix64 annualNeedPerPerson = AnnualFoodNeedPerPerson(settlement);
         if (annualNeedPerPerson <= Fix64.Zero) return Fix64.Zero;
         Fix64 capacity = (annual + FoodStores(settlement)) / annualNeedPerPerson;
-        return capacity * ModernFoodProcessingCapMultiplier(settlement.Civilization);
+        return capacity * ModernFoodCapMultiplier(settlement.Civilization);
     }
 
-    /// <summary>FOD-13's doc 09 §5 food-cap step; its supermarket handling saving is represented as half the truck return-leg fuel because haul work has no job bucket.</summary>
-    private Fix64 ModernFoodProcessingCapMultiplier(int civilization)
+    /// <summary>Modern food-cap steps that are not already reflected by sustainable field yield (doc 09 §5).</summary>
+    private Fix64 ModernFoodCapMultiplier(int civilization)
     {
         if (!ModernChain) return Fix64.One;
+        Fix64 multiplier = Fix64.One;
         for (int p = 0; p < _content.Projects.Length; p++)
         {
             EconomyProject project = _content.Projects[p];
-            if (project.Id != "FOD-13" || !_completedProjects[civilization][project.Index]) continue;
+            if (project.Era != 8 || !_completedProjects[civilization][project.Index] ||
+                project.Id is not ("FOD-12" or "AGR-14" or "FOD-13")) continue;
             for (int i = project.EffectStart; i < project.EffectStart + project.EffectCount; i++)
             {
                 EconomyEffect effect = _content.Effects[i];
                 if (effect.Kind == "cap" && effect.Cap == "food" && effect.Mult is { } value)
-                    return FixMath.Pow(value, effect.Take ?? Fix64.One);
+                    multiplier *= FixMath.Pow(value, effect.Take ?? Fix64.One);
             }
-            break;
         }
-        return Fix64.One;
+        return multiplier;
     }
 
     private Fix64 AnnualFoodNeedPerPerson(SettlementState settlement)
