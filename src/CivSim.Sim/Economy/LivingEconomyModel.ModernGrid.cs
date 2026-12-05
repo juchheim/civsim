@@ -157,7 +157,7 @@ public sealed partial class LivingEconomyModel
         return Math.Max(1, range.RoundToInt());
     }
 
-    private int ModernSoftClaimPressureAt(int targetCiv, int tile)
+    private uint ModernSoftClaimProjectorsAt(int targetCiv, int tile)
     {
         if (!ModernChain || (uint)targetCiv >= (uint)CivilizationCount || (uint)tile >= (uint)_world.TileCount ||
             !IsOwnTile(targetCiv, tile)) return 0;
@@ -166,11 +166,18 @@ public sealed partial class LivingEconomyModel
         {
             SettlementState source = _settlements[i];
             int civ = source.Civilization;
-            if (civ == targetCiv || !IsMember(source, civ) || StaffedBroadcastStudioCount(source) <= 0) continue;
+            if ((uint)civ >= (uint)CivilizationCount || civ == targetCiv || civ >= 32 ||
+                !IsMember(source, civ) || StaffedBroadcastStudioCount(source) <= 0) continue;
             int range = ModernBroadcastRange(civ);
             if (range == 0 || HexGrid.Distance(source.SiteTile, tile, _world.Width) > range) continue;
             sources |= 1u << civ;
         }
+        return sources;
+    }
+
+    private int ModernSoftClaimPressureAt(int targetCiv, int tile)
+    {
+        uint sources = ModernSoftClaimProjectorsAt(targetCiv, tile);
         int count = 0;
         for (int civ = 0; civ < CivilizationCount && civ < 32; civ++)
             if ((sources & (1u << civ)) != 0) count++;
@@ -178,6 +185,17 @@ public sealed partial class LivingEconomyModel
     }
 
     internal int ModernSoftClaimPressureAtTile(int targetCiv, int tile) => ModernSoftClaimPressureAt(targetCiv, tile);
+
+    /// <summary>Whether a staffed, live broadcast reaches any currently owned settlement of the target civilization.</summary>
+    internal bool ModernSoftClaimPressuresCiv(int projectorCiv, int targetCiv)
+    {
+        if (!ModernChain || (uint)projectorCiv >= (uint)CivilizationCount || projectorCiv >= 32 ||
+            (uint)targetCiv >= (uint)CivilizationCount || projectorCiv == targetCiv) return false;
+        foreach (SettlementState target in _settlements)
+            if (target.Civilization == targetCiv && IsMember(target, targetCiv) &&
+                (ModernSoftClaimProjectorsAt(targetCiv, target.SiteTile) & (1u << projectorCiv)) != 0) return true;
+        return false;
+    }
 
     private bool ModernBroadcastStudioWanted(SettlementState s)
     {
