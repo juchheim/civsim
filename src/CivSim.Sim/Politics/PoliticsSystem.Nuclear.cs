@@ -389,16 +389,22 @@ public sealed partial class PoliticsSystem
     private void AddNuclearStrikeEvent(ModernNuclearStrike strike, PoliticsEventKind kind)
     {
         int tile = _economy.SettlementLite(strike.TargetSettlement).SiteTile;
-        _events.Add(new PoliticsEvent(_tick, (byte)strike.Attacker, kind, strike.Defender, strike.TargetSettlement, (int)strike.Delivery, tile));
-        _events.Add(new PoliticsEvent(_tick, (byte)strike.Defender, kind, strike.Attacker, strike.TargetSettlement, (int)strike.Delivery, tile));
+        int originTile = _economy.SettlementLite(strike.LaunchSettlement).SiteTile;
+        _events.Add(new PoliticsEvent(_tick, (byte)strike.Attacker, kind, strike.Defender,
+            strike.TargetSettlement, (int)strike.Delivery, tile, OriginTile: originTile));
+        _events.Add(new PoliticsEvent(_tick, (byte)strike.Defender, kind, strike.Attacker,
+            strike.TargetSettlement, (int)strike.Delivery, tile, OriginTile: originTile));
     }
 
     private void AddNuclearStrikeResolutionEvents(ModernNuclearStrike strike, bool intercepted, int casualties)
     {
         PoliticsEventKind kind = intercepted ? PoliticsEventKind.NuclearStrikeIntercepted : PoliticsEventKind.NuclearStrikeResolved;
         int tile = _economy.SettlementLite(strike.TargetSettlement).SiteTile;
-        _events.Add(new PoliticsEvent(_tick, (byte)strike.Attacker, kind, strike.Defender, strike.TargetSettlement, casualties, tile));
-        _events.Add(new PoliticsEvent(_tick, (byte)strike.Defender, kind, strike.Attacker, strike.TargetSettlement, casualties, tile));
+        int originTile = _economy.SettlementLite(strike.LaunchSettlement).SiteTile;
+        _events.Add(new PoliticsEvent(_tick, (byte)strike.Attacker, kind, strike.Defender,
+            strike.TargetSettlement, casualties, tile, OriginTile: originTile));
+        _events.Add(new PoliticsEvent(_tick, (byte)strike.Defender, kind, strike.Attacker,
+            strike.TargetSettlement, casualties, tile, OriginTile: originTile));
     }
 
     private void HashModernNuclearStrikes(ref StateHasher hash)

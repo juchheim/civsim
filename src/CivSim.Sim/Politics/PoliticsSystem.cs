@@ -150,10 +150,11 @@ public enum OrderRefusalReason : byte
 }
 
 /// <summary>
-/// Something that happened between civilizations, for the Chronicle (docs/MVP/13 §10). <paramref name="Tile"/> and
-/// <paramref name="Fight"/> are presentation only: where a fight happened and who was in it (see <see cref="PackFight"/>).
+/// Something that happened between civilizations, for the Chronicle (docs/MVP/13 §10). <paramref name="Tile"/>,
+/// <paramref name="Fight"/>, and <paramref name="OriginTile"/> are presentation-only locations/data.
 /// </summary>
-public readonly record struct PoliticsEvent(long Tick, byte Civ, PoliticsEventKind Kind, int Other, int A, int B, int Tile = -1, int Fight = 0)
+public readonly record struct PoliticsEvent(long Tick, byte Civ, PoliticsEventKind Kind, int Other, int A, int B,
+    int Tile = -1, int Fight = 0, int OriginTile = -1)
 {
     /// <summary>Head counts of a fight in one int: attackers, defenders, attackers down, defenders down (a byte each; the last capped at 127).</summary>
     public static int PackFight(int attackers, int defenders, int attackersDown, int defendersDown)

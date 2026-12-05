@@ -51,7 +51,7 @@ var skirmish_rig: M7SkirmishRig
 var zig_rig: M7ZigguratRig
 var war_rig: M7WarRig
 var discovery_rig: M7DiscoveryRig
-var world_layer: M7ModernWorldLayer    # Modern world layer: public Charter badges are live; soft-claim, fallout, bloc pennants and strikes await frame data (docs/MVP/47 §5)
+var world_layer: M7ModernWorldLayer    # Modern world layer: Charter badges, soft-claim, fallout, bloc pennants and strike effects are wired to viewer-filtered frame data (docs/MVP/47 §5)
 var modern_rig: M7ModernRig            # Modern works that move: station smoke, pumpjacks, the refinery flare and highway traffic (docs/MVP/47 §7); empty until the frame has the data
 var golden_hour := false
 var camera_focus := Vector3.ZERO
@@ -117,6 +117,7 @@ func _modern_world_data() -> Dictionary:
 	var fallout: Array = []
 	var reservoir: Array = []
 	var halo: Array = []
+	var strikes: Array = []
 	for s in world.settlements:
 		var civ := int(s.get("civ", -1))
 		var settlement_tile := int(s.get("tile", -1))
@@ -154,12 +155,23 @@ func _modern_world_data() -> Dictionary:
 		var halo_pos := Vector3(halo_centre.x, maxf(world.height_at(halo_centre), 0.0), halo_centre.y)
 		var halo_color := M7WorldData.civ_color(projector)
 		halo.append({"pos": halo_pos, "tint": Color(halo_color.r, halo_color.g, halo_color.b, 0.55), "strength": float(world.modern_soft_claim[i + 2]) / 100.0})
+	for i in range(0, world.modern_strikes.size(), 3):
+		var from_tile := int(world.modern_strikes[i])
+		var to_tile := int(world.modern_strikes[i + 1])
+		if from_tile < 0 or from_tile >= world.width * world.height or to_tile < 0 or to_tile >= world.width * world.height:
+			continue
+		var from_centre := world.tile_center(from_tile)
+		var to_centre := world.tile_center(to_tile)
+		var from_pos := Vector3(from_centre.x, maxf(world.height_at(from_centre), 0.0), from_centre.y)
+		var to_pos := Vector3(to_centre.x, maxf(world.height_at(to_centre), 0.0), to_centre.y)
+		strikes.append({"from": from_pos, "to": to_pos, "t0": float(world.modern_strikes[i + 2]) * 0.1})
 	var data := {}
 	if not badges.is_empty(): data["badges"] = badges
 	if not blocs.is_empty(): data["blocs"] = blocs
 	if not fallout.is_empty(): data["fallout"] = fallout
 	if not reservoir.is_empty(): data["reservoir"] = reservoir
 	if not halo.is_empty(): data["halo"] = halo
+	if not strikes.is_empty(): data["strikes"] = strikes
 	return data
 
 ## The viewer's overseas colonies (docs/MVP/39 §7.3): a pennant, a state ring when strained or blockaded, and a tether to the capital. The sim's colony state

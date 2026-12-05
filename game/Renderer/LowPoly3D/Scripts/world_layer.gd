@@ -8,7 +8,7 @@
 ##   strikes               the launch trail, flash and crater of a resolved nuclear strike (docs/MVP/47 §5.5, D2), played once per sim strike event from the time it starts
 ## The climate gauge is a HUD control (game/Scripts/Hud/ClimateGauge.cs) and the climate's tint on the world is the view's `set_climate`; this layer only holds what stands on the map.
 ##
-## Live matches feed contact-filtered Charter badges and pact pennants, currently visible fallout and reservoir tiles, and viewer-filtered soft-claim halos. Strike effects still await frame data; the gallery's world demo
+## Live matches feed contact-filtered Charter badges and pact pennants, currently visible fallout and reservoir tiles, viewer-filtered soft-claim halos, and recent nuclear launches from the viewer-filtered event stream. The gallery's world demo
 ## (LowPoly3DView.show_modern_world) feeds a demo list around a town and drives it from the wall clock. Everything is a pure function of the time handed to `update`, so pause, speed and loading all work and nothing is stored.
 ##
 ## Data given to `sync` (a Dictionary, every key optional):
