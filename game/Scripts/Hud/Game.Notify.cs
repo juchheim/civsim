@@ -38,7 +38,7 @@ public partial class Game
     private sealed class ChronicleEntry
     {
         public ViewEventKind Kind;
-        public int Civ, Other, Year, Season, Count, Sum, Tile;
+        public int Civ, Other, Year, Season, Count, Sum, Tile, Cause;
         public ChronicleClass Class;
         public string Text = "";
         public List<string> Names = new();
@@ -881,6 +881,7 @@ public partial class Game
         int season = (int)(item.Tick / 150) & 3;
         ChronicleEntry? head = _chronicle.Count > 0 ? _chronicle[0] : null;
         bool merge = head is not null && head.Kind == item.Kind && head.Civ == item.Civ && head.Other == item.Other && head.Year == year &&
+                     (item.Kind != ViewEventKind.Deaths || head.Cause == item.A) &&
                      item.Kind is ViewEventKind.Births or ViewEventKind.Deaths or ViewEventKind.FirstClaimed or ViewEventKind.ProjectUnlocked
                          or ViewEventKind.StructureBuilt or ViewEventKind.Adopted or ViewEventKind.VisibleChange;
         if (merge && head is not null)
@@ -897,7 +898,7 @@ public partial class Game
             {
                 Kind = item.Kind, Civ = item.Civ, Other = item.Other, Year = year, Season = season, Count = 1,
                 Sum = item.Kind is ViewEventKind.Births ? item.A : item.Kind is ViewEventKind.Deaths ? item.B : 0,
-                Tile = item.Tile, Class = cls, Text = text, Yours = yours,
+                Tile = item.Tile, Cause = item.A, Class = cls, Text = text, Yours = yours,
             };
             if (groupName.Length > 0) entry.Names.Add(groupName);
             entry.Text = FormatGrouped(entry, text);
@@ -914,7 +915,10 @@ public partial class Game
         switch (entry.Kind)
         {
             case ViewEventKind.Births: return $"{entry.Sum} children were born this year.";
-            case ViewEventKind.Deaths: return $"{entry.Sum} people died this year.";
+            case ViewEventKind.Deaths:
+                return (EconomyDeathCause)entry.Cause == EconomyDeathCause.NuclearStrike
+                    ? $"{entry.Sum} people died in nuclear strikes this year."
+                    : $"{entry.Sum} people died this year.";
             case ViewEventKind.FirstClaimed when entry.Civ != _current?.ViewerCiv: return $"The {UiText.CivName(entry.Civ)} claimed {entry.Count} world firsts.";
             case ViewEventKind.ProjectUnlocked:
                 {
@@ -1019,8 +1023,13 @@ public partial class Game
                 AddChronicle(item, $"{item.A} {(item.A == 1 ? "child was" : "children were")} born this year.", ChronicleClass.People, true);
                 break;
             case ViewEventKind.Deaths:
-                AddChronicle(item, $"{item.B} {(item.B == 1 ? "person" : "people")} died this year.", ChronicleClass.People, true);
-                break;
+                {
+                    string deathText = (EconomyDeathCause)item.A == EconomyDeathCause.NuclearStrike
+                        ? $"{item.B} {(item.B == 1 ? "person" : "people")} died in a nuclear strike."
+                        : $"{item.B} {(item.B == 1 ? "person" : "people")} died this year.";
+                    AddChronicle(item, deathText, ChronicleClass.People, true);
+                    break;
+                }
             case ViewEventKind.SettlementFounded:
                 {
                     bool island = item.C == 1;

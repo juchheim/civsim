@@ -202,8 +202,8 @@ internal static class ResearchE3
         string b10ShareBand = b10ExpectedShare is >= 0.07 and <= 0.13 ? "IN BAND" : "OUT OF BAND";
         text.AppendLine($"B10 expected E3 epidemic share (expected epidemic hazard / total expected baseline mortality hazard, age-exposure weighted; conditional winter-shortfall surcharge excluded): {b10ExpectedShare * 100:F1}% (target 7–13%, sample {b10ShareBand}; acceptance uses the 24-seed cohort in 22 §16); including the surcharge: {ExpEpidemicShare(3, includeWinterShortfall: true) * 100:F1}% (diagnostic only)");
         text.AppendLine($"  expected adult cause hazards E0/E3 per mille: " +
-                        string.Join("; ", Enum.GetNames<EconomyDeathCause>().Select((name, cause) =>
-                            $"{name} {ExpCauseBand(0, cause, 14, 45) * 1000:F2}/{ExpCauseBand(3, cause, 14, 45) * 1000:F2}")) +
+                        string.Join("; ", Enumerable.Range(0, (int)EconomyDeathCause.NuclearStrike).Select(cause =>
+                            $"{(EconomyDeathCause)cause} {ExpCauseBand(0, cause, 14, 45) * 1000:F2}/{ExpCauseBand(3, cause, 14, 45) * 1000:F2}")) +
                         $"; winter-shortfall surcharge {ExpWinterShortfallBand(0, 14, 45) * 1000:F2}/{ExpWinterShortfallBand(3, 14, 45) * 1000:F2}");
         text.AppendLine($"T14 claimed land at each civ's KEY-4: median {P(Median(claimed))} (target 30-42%)");
         text.AppendLine($"T15 paired neighbours' borders touching by the end: {touchPaired}/{pairs} (target >= 75% by KEY-4)");

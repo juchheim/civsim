@@ -207,7 +207,7 @@ public enum ViewEventKind : ushort
     SeasonBegan = 1,
     /// <summary>Children born last season. A = count.</summary>
     Births = 2,
-    /// <summary>Deaths last season by cause (seasonal hazards; battle deaths come with the battle). A = <see cref="Economy.EconomyDeathCause"/>, B = count.</summary>
+    /// <summary>Deaths last season by cause (seasonal hazards and direct nuclear casualties; battle deaths come with the battle). A = <see cref="Economy.EconomyDeathCause"/>, B = count.</summary>
     Deaths = 3,
     /// <summary>A settlement appeared (fission, or refugees founding a camp). A = 1 if Free Folk.</summary>
     SettlementFounded = 4,

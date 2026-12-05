@@ -248,6 +248,8 @@ public sealed partial class LivingEconomyModel : ISimModel
     private static readonly ulong BirthStream = Hash64.OfString("economy.birth");
     private static readonly ulong MortalityStream = Hash64.OfString("economy.mortality");
     private static readonly ulong DeathCauseStream = Hash64.OfString("economy.death-cause");
+    // Hazard ledgers cover age-related and seasonal mortality only. Direct nuclear casualties are recorded in
+    // _lastDeathEvents, whose cause enum also includes NuclearStrike, so legacy hazard snapshots keep their shape.
     private const int DeathCauseCount = (int)EconomyDeathCause.Senescence + 1;
     private static readonly ulong IllnessStream = Hash64.OfString("economy.illness");
     private static readonly ulong WoundStream = Hash64.OfString("economy.wound");
@@ -741,9 +743,17 @@ public sealed partial class LivingEconomyModel : ISimModel
     public int FigureCount => _figures.Count;
     public int WildHerdCount => _wildHerds.Length;
     public bool LastWinterWasHarsh => _lastWinterWasHarsh;
+    /// <summary>Seasonal mortality counts by hazard; direct nuclear casualties are represented by last-death events.</summary>
     public ReadOnlySpan<int> LastDeathsByCause => _lastDeathsByCause;
     public int LastDeathEventCount => _lastDeathEvents.Count;
     public EconomyDeathEvent LastDeathEvent(int index) => _lastDeathEvents[index];
+    public int LastDeathEventCountByCause(EconomyDeathCause cause)
+    {
+        int count = 0;
+        foreach (EconomyDeathEvent death in _lastDeathEvents)
+            if (death.Cause == cause) count++;
+        return count;
+    }
 
     /// <summary>
     /// Whether the deterministic cause-selection draw for a last-season death landed in the conditional Winter shortfall
@@ -7537,6 +7547,8 @@ public sealed partial class LivingEconomyModel : ISimModel
         {
             long id = reader.ReadInt64(); int civ = reader.ReadInt32(), settlement = reader.ReadInt32(), age = reader.ReadInt32();
             bool female = reader.ReadBoolean(); byte pregnancy = reader.ReadByte(); var cause = (EconomyDeathCause)reader.ReadInt32();
+            if ((uint)cause > (uint)EconomyDeathCause.NuclearStrike)
+                throw new InvalidDataException("Snapshot contains an invalid death cause.");
             Fix64 F() => Fix64.FromRaw(reader.ReadInt64());
             Fix64 total = F(), endemic = F(), epidemic = F(), starvation = F(), exposure = F(), injury = F(), predators = F(),
                 violence = F(), senescence = F(), winterShortfall = F();

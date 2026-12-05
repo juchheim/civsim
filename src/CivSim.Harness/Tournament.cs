@@ -189,7 +189,7 @@ internal sealed class FfaFoodWindow
     public Fix64 FoodRequested, FoodAssigned, ForageWork, HuntWork, FishWork, FarmWork, PreserveWork;
     public Fix64 ForageYield, MeatYield, FishYield, WeirFishYield, GrainYield, OrchardFruitYield;
     public int Seasons, Births;
-    public readonly int[] DeathsByCause = new int[(int)EconomyDeathCause.Senescence + 1];
+    public readonly int[] DeathsByCause = new int[Enum.GetValues<EconomyDeathCause>().Length];
 }
 
 /// <summary>Runs matches headless and scores them. The harness may use doubles and threads; the simulation does not.</summary>
@@ -739,7 +739,7 @@ internal static class Tournament
         bool checkpointDemographyTrace = warlordSettlementTrace &&
             seats.Any(static seat => string.Equals(seat.Name, "warlord", StringComparison.OrdinalIgnoreCase)) &&
             seats.Any(static seat => string.Equals(seat.Name, "rusher", StringComparison.OrdinalIgnoreCase));
-        var checkpointDeathCauses = new int[civs, (int)EconomyDeathCause.Senescence + 1];
+        var checkpointDeathCauses = new int[civs, Enum.GetValues<EconomyDeathCause>().Length];
         var checkpointBirths = new int[civs];
         var checkpointBirthFigureIds = new HashSet<long>();
         long checkpointPriorNextFigureId = match.Economy.NextFigureId;
@@ -1244,7 +1244,7 @@ internal static class Tournament
                     starvationDeaths[death.Civilization]++;
                     if (fissionSiteDiagnostics is not null) leadStarvationDeathsWindow[death.Civilization]++;
                 }
-                if (checkpointDemographyTrace && (uint)death.Cause <= (uint)EconomyDeathCause.Senescence)
+                if (checkpointDemographyTrace && (uint)death.Cause < Enum.GetValues<EconomyDeathCause>().Length)
                     checkpointDeathCauses[death.Civilization, (int)death.Cause]++;
                 if (checkpointDemographyTrace && death.FigureId >= checkpointPriorNextFigureId &&
                     checkpointBirthFigureIds.Add(death.FigureId))
@@ -1260,7 +1260,7 @@ internal static class Tournament
                     for (int d = 0; d < match.Economy.LastDeathEventCount; d++)
                     {
                         EconomyDeathEvent death = match.Economy.LastDeathEvent(d);
-                        if (death.SettlementId >= 0 && (uint)death.Cause <= (uint)EconomyDeathCause.Senescence)
+                        if (death.SettlementId >= 0 && (uint)death.Cause < Enum.GetValues<EconomyDeathCause>().Length)
                             GetFfaFoodWindow(ffaFoodWindows!, death.SettlementId).DeathsByCause[(int)death.Cause]++;
                     }
                     for (int f = 0; f < match.Economy.FigureCount; f++)
@@ -2925,7 +2925,7 @@ internal static class Tournament
             int deaths = 0;
             string causeCounts = string.Join(',', Enum.GetValues<EconomyDeathCause>().Select(cause =>
             {
-                int count = (int)cause <= (int)EconomyDeathCause.Senescence ? deathsByCause[civ, (int)cause] : 0;
+                int count = deathsByCause[civ, (int)cause];
                 deaths += count;
                 return $"{cause}:{count}";
             }));
@@ -2936,7 +2936,7 @@ internal static class Tournament
                 $"meanFoodSecurity={(foodSecurity / Fix64.FromInt(Math.Max(1, settlements))).ToDoubleForDisplay():F2} foodStores={foodStores.ToDoubleForDisplay():F1} " +
                 $"fissionPressureSites={pressureCount} pending={pending} completed={completed} InsightPerYear={match.Research.InsightPerYear(civ).ToDoubleForDisplay():F1} " +
                 $"GOV-02={match.Research.State(civ, gov02)} prereqs=[{govPrereqs}] sites=[{string.Join(';', settlementRows)}]");
-            for (int cause = 0; cause <= (int)EconomyDeathCause.Senescence; cause++) deathsByCause[civ, cause] = 0;
+            for (int cause = 0; cause < Enum.GetValues<EconomyDeathCause>().Length; cause++) deathsByCause[civ, cause] = 0;
         }
     }
 

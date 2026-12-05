@@ -14,6 +14,8 @@ namespace CivSim.Sim.View;
 /// </summary>
 public sealed partial class FrameBuilder
 {
+    private const int DeathCauseCount = (int)EconomyDeathCause.NuclearStrike + 1;
+
     private readonly ViewEvent[] _ring;
     private readonly int _window;
     private int _ringStart, _ringCount;
@@ -60,7 +62,7 @@ public sealed partial class FrameBuilder
     private void InitEventScratch()
     {
         _birthsByCiv = new int[_civs];
-        _deathsByCivCause = new int[_civs * 8];
+        _deathsByCivCause = new int[_civs * DeathCauseCount];
         _prevFire = new bool[128]; _prevOutbreak = new byte[128]; _prevFood = new byte[128]; _prevForecast = new byte[128]; _prevPopulation = new int[128];
         _prevStructures = new byte[128 * MatchFrame.StructureKinds];
         _fromResearch = new ViewEvent[256];
@@ -536,14 +538,15 @@ public sealed partial class FrameBuilder
             for (int i = 0; i < eco.LastDeathEventCount; i++)
             {
                 EconomyDeathEvent d = eco.LastDeathEvent(i);
-                if ((d.Civilization >= 0 && d.Civilization < _civs)) _deathsByCivCause[d.Civilization * 8 + (int)d.Cause]++;
+                if ((uint)d.Civilization < (uint)_civs && (uint)d.Cause < DeathCauseCount)
+                    _deathsByCivCause[d.Civilization * DeathCauseCount + (int)d.Cause]++;
             }
             for (int c = 0; c < _civs; c++)
             {
                 if (!_omniscient && c != _viewer) continue;
-                for (int cause = 0; cause < 8; cause++)
+                for (int cause = 0; cause < DeathCauseCount; cause++)
                 {
-                    int count = _deathsByCivCause[c * 8 + cause];
+                    int count = _deathsByCivCause[c * DeathCauseCount + cause];
                     if (count == 0) continue;
                     ViewEvent death = New(tick, ViewEventKind.Deaths, ChronicleKey.Deaths, ViewEventTier.Ambient, c, -1);
                     death.A = cause; death.B = count;

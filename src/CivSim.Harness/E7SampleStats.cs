@@ -23,7 +23,7 @@ internal sealed class E7SampleStats
     public E7SampleStats(int civs)
     {
         _civs = civs;
-        _deaths = new int[civs, (int)EconomyDeathCause.Senescence + 1];
+        _deaths = new int[civs, Enum.GetValues<EconomyDeathCause>().Length];
         _pollutionExcess = new double[civs];
         _adultDeathsOfPollutedCauses = new int[civs];
     }
@@ -59,8 +59,8 @@ internal sealed class E7SampleStats
         for (int c = 0; c < civs; c++)
         {
             int total = 0;
-            for (int k = 0; k <= (int)EconomyDeathCause.Senescence; k++) total += _deaths[c, k];
-            string byCause = string.Join(" ", Enumerable.Range(0, (int)EconomyDeathCause.Senescence + 1).Select(k => $"{(EconomyDeathCause)k}={_deaths[c, k]}"));
+            for (int k = 0; k < Enum.GetValues<EconomyDeathCause>().Length; k++) total += _deaths[c, k];
+            string byCause = string.Join(" ", Enumerable.Range(0, Enum.GetValues<EconomyDeathCause>().Length).Select(k => $"{(EconomyDeathCause)k}={_deaths[c, k]}"));
             int strikes = 0, firedamp = 0, busts = 0, seceded = 0, blockades = 0;
             foreach (PoliticsEvent e in events)
             {

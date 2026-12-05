@@ -107,8 +107,22 @@ public sealed partial class LivingEconomyModel
             (ids[i], ids[j]) = (ids[j], ids[i]);
         }
         int killed = 0;
-        for (int i = 0; i < count; i++) if (KillFigure(ids[i])) killed++;
+        for (int i = 0; i < count; i++) if (KillFigureByModernNuclearStrike(ids[i])) killed++;
         return killed;
+    }
+
+    private bool KillFigureByModernNuclearStrike(long figureId)
+    {
+        int index = FigureIndex(figureId);
+        if (index < 0) return false;
+        FigureState figure = _figures[index];
+        RecordIT6IronKitRetired(figure.Civilization, figure.SettlementId, figure.Kit, Fix64.One, "nuclear-strike-death");
+        _lastDeathEvents.Add(new EconomyDeathEvent(
+            figure.Id, figure.Civilization, figure.SettlementId, figure.Age, figure.Female,
+            figure.PregnancySeasons, EconomyDeathCause.NuclearStrike, Fix64.Zero, Fix64.Zero, Fix64.Zero,
+            Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero));
+        RemoveFigureAt(index);
+        return true;
     }
 
     /// <summary>Destroys structures stored on the specified tile without removing its people or material stores.</summary>

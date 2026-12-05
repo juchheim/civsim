@@ -49,10 +49,11 @@ public readonly record struct FertilityAttribution(
 
 public enum EconomyDeathCause : byte
 {
-    Endemic, Epidemic, Starvation, Exposure, Injury, Predators, Violence, Senescence
+    Endemic, Epidemic, Starvation, Exposure, Injury, Predators, Violence, Senescence,
+    NuclearStrike
 }
 
-/// <summary>Cause and seasonal hazard inputs for a figure that died at the last season boundary.</summary>
+/// <summary>Cause and seasonal hazard inputs for a figure that died at the last season boundary. Direct nuclear casualties have zero hazard inputs.</summary>
 public readonly record struct EconomyDeathEvent(
     long FigureId, int Civilization, int SettlementId, int Age, bool Female, byte PregnancySeasons,
     EconomyDeathCause Cause, Fix64 TotalHazard, Fix64 EndemicHazard, Fix64 EpidemicHazard,

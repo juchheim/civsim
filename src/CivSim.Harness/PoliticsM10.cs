@@ -222,7 +222,7 @@ internal static class PoliticsM10
         long foundProbeTick = -1;
         var demographyHistory = trace ? new List<string>() : null;
         int[] birthsSinceDemographySample = new int[4];
-        int[,,] deathsSinceDemographySample = new int[4, 3, (int)EconomyDeathCause.Senescence + 1];
+        int[,,] deathsSinceDemographySample = new int[4, 3, Enum.GetValues<EconomyDeathCause>().Length];
         long priorNextFigureId = economy.NextFigureId;
         var previousFissions = new Dictionary<int, int>();
         var previousFissionPending = new Dictionary<int, bool>();
@@ -244,7 +244,7 @@ internal static class PoliticsM10
                 int totalDeaths = 0;
                 var causesByAge = new List<string>();
                 for (int ageBand = 0; ageBand < 3; ageBand++)
-                for (int cause = 0; cause <= (int)EconomyDeathCause.Senescence; cause++)
+                for (int cause = 0; cause < Enum.GetValues<EconomyDeathCause>().Length; cause++)
                 {
                     int count = deathsSinceDemographySample[c, ageBand, cause];
                     totalDeaths += count;
