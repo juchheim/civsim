@@ -280,22 +280,22 @@ public sealed partial class PoliticsSystem
                 _modernNuclearRetaliatedSeason[pair] == _season ||
                 !_dip.AtWar(defender, incoming.Attacker) || !Done(defender, _catalog.IndexOf("WAR-16"))) continue;
 
-            var targets = new List<(int Settlement, int Population)>();
+            var targets = new List<int>();
             for (int settlement = 0; settlement < _economy.SettlementCount; settlement++)
             {
                 var candidate = _economy.SettlementLite(settlement);
-                int population = _economy.Population(settlement);
                 if (candidate.Civilization != incoming.Attacker || _economy.IsFreeFolkSettlement(settlement) ||
-                    population <= 0 || !SightedRecently(defender, settlement)) continue;
-                targets.Add((settlement, population));
+                    !SightedRecently(defender, settlement)) continue;
+                targets.Add(settlement);
             }
-            targets.Sort(static (a, b) => a.Population != b.Population
-                ? b.Population.CompareTo(a.Population) : a.Settlement.CompareTo(b.Settlement));
+            // Do not rank retaliation targets using the enemy's exact population. A stale sighting remains a legal target
+            // candidate; OrderModernStrike rechecks current ownership, population, reach, war and delivery before spending.
+            targets.Sort();
 
             bool launched = false;
             int works = _economy.ModernEnrichmentWorksSettlement(defender);
             int rocketry = _catalog.IndexOf("INQ-17");
-            foreach ((int target, _) in targets)
+            foreach (int target in targets)
             {
                 if (works >= 0 && Done(defender, rocketry))
                 {
