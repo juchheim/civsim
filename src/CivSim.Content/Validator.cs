@@ -706,7 +706,7 @@ public static class Validator
         foreach (string id in new[]
         {
             "enrichment_works", "power_station", "grid_line", "hydroelectric_dam", "reactor", "oil_well", "refinery",
-            "highway", "airfield", "studio", "research_laboratory", "launch_site"
+            "highway", "airfield", "studio", "research_laboratory", "launch_site", "radar_station"
         })
             if (set.Reg("structures").Find(id) is null)
                 report.Error("V25", set.Reg("structures").File, $"Modern systems require structure registry entry {id}");

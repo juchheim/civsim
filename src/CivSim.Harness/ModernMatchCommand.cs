@@ -26,7 +26,7 @@ internal static class ModernMatchCommand
     private static readonly EconomyArchetype[] Archetypes =
         { EconomyArchetype.Builder, EconomyArchetype.Grower, EconomyArchetype.Warlord, EconomyArchetype.Sage };
     private static readonly string[] ModernBuildKinds =
-        { "power_station", "grid_line", "hydroelectric_dam", "oil_well", "refinery", "research_laboratory", "computing_center", "reactor", "highway", "airfield", "broadcast_studio", "enrichment_works" };
+        { "power_station", "grid_line", "hydroelectric_dam", "oil_well", "refinery", "research_laboratory", "computing_center", "reactor", "highway", "airfield", "broadcast_studio", "enrichment_works", "radar_station" };
 
     private const string Header = "seed,civ,tick,season,era,key8,key9,e8ProjectsDone,insightPerYear,settlements,population," +
         "towns80Plus,smelterTowns,smelters,seasonsSinceKey8,researcherHeads,researcherPosts,staffedResearcherPosts,labs,computingCenters,computingCenterStaffed,operatorHeads,factories,poweredFactories,transistorProducer,activeModernBuilds," +

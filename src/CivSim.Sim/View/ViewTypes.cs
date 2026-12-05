@@ -342,6 +342,12 @@ public enum ViewEventKind : ushort
     AssemblyVoteCast = 85,
     /// <summary>A public result. A = TradeGood, B = weighted yes votes, C packs weighted no votes, Charter block and motion kind.</summary>
     AssemblyVoteResolved = 86,
+    /// <summary>A nuclear weapon launched at Settlement; Tile is the target. B = delivery route.</summary>
+    NuclearStrikeLaunched = 87,
+    /// <summary>A target's radar intercepted the nuclear weapon. Settlement and Tile identify the target.</summary>
+    NuclearStrikeIntercepted = 88,
+    /// <summary>A nuclear strike resolved. A = people killed; Settlement and Tile identify the target.</summary>
+    NuclearStrikeResolved = 89,
 }
 
 /// <summary>
@@ -377,6 +383,7 @@ public enum ChronicleKey : ushort
     StrikeBegan = 122, FiredampDeaths = 123, BustBegan = 124, OutbreakBegan = 125,
     CollectiveSecurityJoined = 126, CollectiveSecurityEnded = 127,
     AssemblyMotionProposed = 128, AssemblyVoteCast = 129, AssemblyVoteResolved = 130,
+    NuclearStrikeLaunched = 131, NuclearStrikeIntercepted = 132, NuclearStrikeResolved = 133,
 }
 
 /// <summary>Stable dotted names for <see cref="ChronicleKey"/> values: the keys of the front end's localisation table.</summary>
@@ -488,6 +495,9 @@ public static class ViewText
         ChronicleKey.AssemblyMotionProposed => "chronicle.assembly.motion_proposed",
         ChronicleKey.AssemblyVoteCast => "chronicle.assembly.vote_cast",
         ChronicleKey.AssemblyVoteResolved => "chronicle.assembly.vote_resolved",
+        ChronicleKey.NuclearStrikeLaunched => "chronicle.nuclear.launched",
+        ChronicleKey.NuclearStrikeIntercepted => "chronicle.nuclear.intercepted",
+        ChronicleKey.NuclearStrikeResolved => "chronicle.nuclear.resolved",
         _ => "",
     };
 }

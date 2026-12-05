@@ -606,6 +606,14 @@ public sealed partial class LivingEconomyModel
                 if (ModernPowerSourceCount(civ) == 0) return Stop(BuildCause.Requires, BuildWhy.NeedsPower);
                 if (!ModernGridConnected(s)) return Stop(BuildCause.Requires, BuildWhy.GridNeedsConnection);
                 return BuildGate.Pass;
+            case IronStructure.RadarStation:
+                if (!ModernChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
+                if (!(gate = Built()).Open) return gate;
+                if (!(gate = Town()).Open) return gate;
+                if (!(gate = Size(80)).Open) return gate;
+                if (!Done(civ, "DEF-13")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "DEF-13");
+                if (IronWorksCount(s, kind) > 0) return Stop(BuildCause.Cap, BuildWhy.AlreadyBuilt);
+                return BuildGate.Pass;
             case IronStructure.Highway:
             {
                 if (!ModernChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);

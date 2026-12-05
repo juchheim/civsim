@@ -112,6 +112,12 @@ public enum PoliticsEventKind : byte
     AssemblyVoteCast,
     /// <summary>A public result. Other = target, A packs TradeGood and motion kind, B packs weighted yes/no totals and a Charter block flag.</summary>
     AssemblyVoteResolved,
+    /// <summary>A nuclear weapon was launched at a settlement. Other = target civ, A = settlement, B = delivery, Tile = target.</summary>
+    NuclearStrikeLaunched,
+    /// <summary>A nuclear strike was intercepted by the target's radar. Other = opposing civ, A = settlement, B = delivery, Tile = target.</summary>
+    NuclearStrikeIntercepted,
+    /// <summary>A nuclear strike resolved. Other = opposing civ, A = settlement, B = people killed, Tile = target.</summary>
+    NuclearStrikeResolved,
 }
 
 /// <summary>Diagnostic-only mining-camp claim-radius alternatives for frontier projection.</summary>
@@ -230,7 +236,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     private static readonly ulong AssaultStream = Hash64.OfString("politics.assault");
     private static readonly ulong CaptureStream = Hash64.OfString("politics.capture");
     private const uint ModernCharterSnapshotMagic = 0x52544843; // "CHTR"
-    private const int ModernCharterSnapshotVersion = 4;
+    private const int ModernCharterSnapshotVersion = 5;
 
     /// <summary>Tiles a party covers in a season on foot.</summary>
     public const int TilesPerSeason = 10;
@@ -336,6 +342,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         _passable = HexGrid.BuildWalkingPassability(_tileArray, _width, _height);
         InitVoyages();
         _territory = new Territory(generated, _civs) { FlipGuard = FrontierGuarded };
+        _territory.ClaimBlock = _economy.ModernTileBlockedByFallout;
         _dip = new Diplomacy(_civs);
         _posture = new byte[_civs];
         _warlordE3ExpandFissionThresholdOverride = new Fix64?[_civs];
@@ -624,6 +631,9 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
                     if (!OrderAssemblyWarAuthorization(civ, command.A))
                         Refused(command, command.A, command.A < 0 || command.A >= _civs || command.A == civ ? OrderRefusalReason.InvalidTarget : OrderRefusalReason.RequirementsNotMet);
                     break;
+                case CommandKind.Strike:
+                    OrderModernStrike(civ, command.A, command.B, command.C, command);
+                    break;
                 case CommandKind.Pilgrimage:
                     if (command.A < 0 || command.A >= _sCount || command.B < 0 || command.B >= _sCount)
                         Refused(command, command.B, OrderRefusalReason.InvalidTarget);
@@ -797,6 +807,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     {
         _tick = tick;
         _season = checked((int)_economy.SeasonsCompleted);
+        ResolveModernNuclearStrikes();
         ApplyPendingRaidResponses();
         RefreshSettlements();
         AdvanceFiefLeadership();
@@ -2523,6 +2534,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
             foreach (byte charter in _worldCharters) h.Add(charter);
             HashLeagues(ref h);
             HashWorldAssembly(ref h);
+            HashModernNuclearStrikes(ref h);
         }
     }
 
@@ -2536,6 +2548,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         w.Write(_leagues.Count);
         foreach (League league in _leagues) w.Write(league.CollectiveSecurity);
         WriteWorldAssemblySnapshot(w);
+        WriteModernNuclearStrikeSnapshot(w);
     }
 
     /// <summary>Restores the Modern-only charter tail; absent tails are older E8 saves and mean no charter chosen yet.</summary>
@@ -2544,11 +2557,13 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         Array.Clear(_worldCharters);
         _assemblyMotion = null;
         Array.Clear(_assemblyWarAuthorizations);
+        _modernNuclearStrikes.Clear();
+        _nextModernNuclearStrikeId = 0;
         if (!_research.Rules.IsModern || !r.BaseStream.CanSeek || r.BaseStream.Position >= r.BaseStream.Length) return;
         if (r.ReadUInt32() != ModernCharterSnapshotMagic)
             throw new InvalidDataException("The snapshot has an unsupported Modern Charter state.");
         int version = r.ReadInt32();
-        if (version is not (1 or 2 or 3 or ModernCharterSnapshotVersion))
+        if (version is not (1 or 2 or 3 or 4 or ModernCharterSnapshotVersion))
             throw new InvalidDataException("The snapshot has an unsupported Modern Charter state.");
         for (int civ = 0; civ < _worldCharters.Length; civ++)
         {
@@ -2564,6 +2579,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
             foreach (League league in _leagues) league.CollectiveSecurity = r.ReadBoolean();
         }
         if (version >= 3) ReadWorldAssemblySnapshot(r, version);
+        if (version >= 5) ReadModernNuclearStrikeSnapshot(r);
     }
 
     public void WriteSnapshot(BinaryWriter w)

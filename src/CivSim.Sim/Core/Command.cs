@@ -91,6 +91,8 @@ public enum CommandKind : ushort
     ProposeAssemblyVote = 32,
     /// <summary>A = contacted target civilization; a Concord member asks the Modern assembly for a one-use offensive-war mandate.</summary>
     ProposeAssemblyWar = 33,
+    /// <summary>A = target settlement, B = <see cref="CivSim.Sim.Politics.NuclearDelivery"/>, C = own launch settlement. Modern only.</summary>
+    Strike = 34,
 }
 
 /// <summary>How an alerted settlement responds to an ordinary raid. Surprise always forces a normal fight.</summary>

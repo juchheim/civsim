@@ -1426,6 +1426,8 @@ public sealed partial class LivingEconomyModel
             ? (int)IronStructure.NuclearReactor
         : ModernChain && FiefSnapshotVersionForRestore == ModernReactorSnapshotVersion
             ? (int)IronStructure.Highway
+        : ModernChain && FiefSnapshotVersionForRestore == 62
+            ? (int)IronStructure.RadarStation
         : ModernChain && FiefSnapshotVersionForRestore >= ModernTransportSnapshotVersion && FiefSnapshotVersionForRestore < ModernSnapshotVersion
             ? (int)IronStructure.BroadcastStudio
         : IndustryChain ? (int)IronStructure.Count : DiscoveryChain ? (int)IronStructure.WattEngine : FiefChain ? (int)IronStructure.AtmosphericEngine : IronStructuresBeforeFief;
@@ -2649,7 +2651,7 @@ public sealed partial class LivingEconomyModel
         // Cultural broadcasting (docs/MVP/42 §5.6, WP-E8-9).
         BroadcastStudio,
         // Nuclear arsenal foundations (docs/MVP/43 §6.5.1; E8 only).
-        EnrichmentWorks,
+        EnrichmentWorks, RadarStation,
         Count
     }
 
@@ -2782,6 +2784,8 @@ public sealed partial class LivingEconomyModel
         new("broadcast_studio", "ART-12", 35, 12, 0, 0, 0, Stone: true, Steel: 4),
         // WAR-16 enrichment works: one staffed City on the grid; concrete is charged through the large-work rule.
         new("enrichment_works", "WAR-16", 160, 0, 0, 0, 0, Large: true, Stone: true, Alloy: 20),
+        // DEF-13 radar protects nearby settlements from bomber interception checks (docs/MVP/42 §5.8a).
+        new("radar_station", "DEF-13", 55, 20, 0, 0, 0, Stone: true, Copper: 4, Steel: 10),
     };
 
     /// <summary>
@@ -2857,6 +2861,7 @@ public sealed partial class LivingEconomyModel
             IronStructure.ResearchLaboratory => ModernChain && IronWorksCount(s, kind) == 0,
             IronStructure.ComputingCenter => ModernChain && IronWorksCount(s, kind) == 0 && CivWorksCount(s.Civilization, kind) < 1,
             IronStructure.EnrichmentWorks => ModernChain && s.Civic is { Tier: >= 2 } && CivWorksCount(s.Civilization, kind) < MaxModernEnrichmentWorks && ModernGridConnected(s),
+            IronStructure.RadarStation => ModernChain && IronWorksCount(s, kind) == 0,
             IronStructure.NuclearReactor => ModernChain && CapitalOf(s.Civilization) == s.Id && CivWorksCount(s.Civilization, kind) < MaxModernReactors,
             IronStructure.Highway or IronStructure.Airfield or IronStructure.BroadcastStudio => ModernChain && IronWorksCount(s, kind) == 0,
             IronStructure.Terrace => NextTerraceTile(s) >= 0,

@@ -416,9 +416,10 @@ public sealed partial class LivingEconomyModel
     }
 
     /// <summary>Razes a settlement: its people are gone and the buildings are ashes (docs/MVP/13 §8.3). The record stays so ids remain stable.</summary>
-    public void RazeSettlement(int settlementIndex)
+    public void RazeSettlement(int settlementIndex, bool preserveModernWarheads = false)
     {
         SettlementState s = _settlements[settlementIndex];
+        Fix64 preservedWarheads = ModernChain && preserveModernWarheads ? ModernStock(s, ModernGood.Warhead) : Fix64.Zero;
         RemoveFiefKnowHowOnOwnerExit(s);
         for (int i = _figures.Count - 1; i >= 0; i--)
             if (_figures[i].SettlementId == s.Id)
@@ -434,7 +435,11 @@ public sealed partial class LivingEconomyModel
         if (s.FiefGoods is { } bows) Array.Clear(bows);
         if (s.DiscoveryGoods is { } discovery) Array.Clear(discovery);
         if (s.IndustryGoods is { } industry) Array.Clear(industry);
-        if (s.ModernGoods is { } modern) Array.Clear(modern);
+        if (s.ModernGoods is { } modern)
+        {
+            Array.Clear(modern);
+            if (preservedWarheads > Fix64.Zero) modern[ModernSlot(ModernGood.Warhead)] = preservedWarheads;
+        }
         s.EngineUnits = Fix64.Zero;
         s.EnginePumping = false;
         if (s.Metal is { } metal)

@@ -458,6 +458,18 @@ public sealed partial class FrameBuilder
                     e.A = p.A & 0xFF; e.B = p.B & 0x3FF;
                     e.C = (p.B >> 10) & 0x3FF | ((p.B >> 20) & 1) << 16 | ((p.A >> 8) & 0xFF) << 17;
                     break;
+                case PoliticsEventKind.NuclearStrikeLaunched:
+                    e.Kind = ViewEventKind.NuclearStrikeLaunched; e.Text = ChronicleKey.NuclearStrikeLaunched; e.Tier = ViewEventTier.Critical;
+                    e.Settlement = p.A; e.Tile = p.Tile; e.B = p.B;
+                    break;
+                case PoliticsEventKind.NuclearStrikeIntercepted:
+                    e.Kind = ViewEventKind.NuclearStrikeIntercepted; e.Text = ChronicleKey.NuclearStrikeIntercepted; e.Tier = ViewEventTier.Critical;
+                    e.Settlement = p.A; e.Tile = p.Tile; e.B = p.B;
+                    break;
+                case PoliticsEventKind.NuclearStrikeResolved:
+                    e.Kind = ViewEventKind.NuclearStrikeResolved; e.Text = ChronicleKey.NuclearStrikeResolved; e.Tier = ViewEventTier.Critical;
+                    e.Settlement = p.A; e.Tile = p.Tile; e.A = p.B;
+                    break;
                 case PoliticsEventKind.FiefLawIncident:
                     e.Kind = ViewEventKind.FiefLawIncident; e.Text = ChronicleKey.FiefLawIncident; e.Tier = ViewEventTier.Info;
                     e.Settlement = p.A; e.Tile = TileOf(p.A);

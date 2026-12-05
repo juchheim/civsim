@@ -229,7 +229,7 @@ public sealed partial class LivingEconomyModel : ISimModel
     private const int ModernTransportSnapshotVersion = 58;
     private const int ModernMaterialsSnapshotVersion = 59;
     private const int ModernAirfieldSnapshotVersion = 60;
-    private const int ModernSnapshotVersion = 62;
+    private const int ModernSnapshotVersion = 63;
     internal int FiefSnapshotVersionForRestore { get; private set; } = FiefSnapshotVersion;
     private bool _fiefCraftNeedsMigration;
     private bool _toolWorkTailPresent;
@@ -3073,7 +3073,7 @@ public sealed partial class LivingEconomyModel : ISimModel
             // A terraced hillside plot (Iron chapter): built-up soil, a fixed yield, never flooded.
             if (IronChain && IsIronTerrace(settlement, tile))
             {
-                Fix64 terraceYield = TerraceYield * FiefFieldYield(settlement) * PollutionYieldFactor(tile);
+                Fix64 terraceYield = TerraceYield * FiefFieldYield(settlement) * PollutionYieldFactor(tile) * ModernNuclearYieldFactor(tile);
                 yield += terraceYield;
                 if (claimedTile) claimedYield += terraceYield;
                 continue;
@@ -3095,7 +3095,7 @@ public sealed partial class LivingEconomyModel : ISimModel
                 if (settlement.Civic is not null)
                 {
                     Fix64 floodedYield = FieldBaseYield(settlement.Civilization, input) * soilRatio * irrigation *
-                        (Fix64.One - FloodLoss(settlement)) * FiefFieldYield(settlement) * PollutionYieldFactor(tile);
+                        (Fix64.One - FloodLoss(settlement)) * FiefFieldYield(settlement) * PollutionYieldFactor(tile) * ModernNuclearYieldFactor(tile);
                     yield += floodedYield;
                     if (claimedTile) claimedYield += floodedYield;
                 }
@@ -3106,6 +3106,7 @@ public sealed partial class LivingEconomyModel : ISimModel
                 if (irrigation != Fix64.One) fieldYield *= irrigation;
                 fieldYield *= FiefFieldYield(settlement);
                 if (IndustryChain) fieldYield *= PollutionYieldFactor(tile);
+                fieldYield *= ModernNuclearYieldFactor(tile);
                 if (_tendedStandYieldBonus[tile] && factor > Fix64.Zero)
                 {
                     fieldYield *= Fix64.Parse("1.25");
@@ -4451,6 +4452,11 @@ public sealed partial class LivingEconomyModel : ISimModel
             WinterShortfall = (famine == Fix64.One ? starvationHazard : starvationHazard * Fix64.Half) * CauseModifier(civ, "starvation"),
         };
         if (discrete && figure.Infected) hazards = hazards with { Epidemic = hazards.Epidemic + InfectedHazard(figure) };
+        if (ModernChain && figure.Age >= 14)
+        {
+            Fix64 falloutHazard = ModernFalloutAdultHazardFactor(figure.SettlementId);
+            if (falloutHazard != Fix64.One) hazards = Scale(hazards, falloutHazard);
+        }
         return figure.Age == 0 && figure.MidwifeAttended ? Scale(hazards, Fix64.Parse("0.75")) : hazards;
     }
 
@@ -5476,7 +5482,7 @@ public sealed partial class LivingEconomyModel : ISimModel
     private bool IsHabitable(int tile)
     {
         Biome biome = (Biome)_world.Tile(tile).BiomeId;
-        return biome is not (Biome.Ocean or Biome.Coast or Biome.Ice or Biome.Peak);
+        return !ModernTileBlockedByFallout(tile) && biome is not (Biome.Ocean or Biome.Coast or Biome.Ice or Biome.Peak);
     }
 
     private SettlementState NewSettlement(int civ, int site)
@@ -5675,7 +5681,7 @@ public sealed partial class LivingEconomyModel : ISimModel
                     soilRatio *= irrigation;
                 }
                 Fix64 yield = input.FieldYieldPerYear * soilRatio * Modifier(civ, "field_yield") *
-                    FiefFieldCropShare(settlement) * FiefFieldYield(settlement) * PollutionYieldFactor(tile);
+                    FiefFieldCropShare(settlement) * FiefFieldYield(settlement) * PollutionYieldFactor(tile) * ModernNuclearYieldFactor(tile);
                 if (HasProject(civ, "AGR-02")) yield *= Fix64.FromInt(2);
                 grainIncome += yield * FoodValue(Good.Grain, settlement);
             }
@@ -7272,6 +7278,7 @@ public sealed partial class LivingEconomyModel : ISimModel
         HashModernClimate(ref hash);
         HashModernOilGoods(ref hash);
         HashModernOpenPitScars(ref hash);
+        HashModernNuclearWorld(ref hash);
         return hash.Finish();
     }
 
@@ -7383,6 +7390,7 @@ public sealed partial class LivingEconomyModel : ISimModel
         WriteModernClimate(writer);
         WriteModernOilGoods(writer);
         WriteModernOpenPitScars(writer);
+        WriteModernNuclearWorld(writer);
     }
 
     public void ReadSnapshot(BinaryReader reader)
@@ -7397,7 +7405,7 @@ public sealed partial class LivingEconomyModel : ISimModel
     {
         int magic = reader.ReadInt32();
         int version = reader.ReadInt32();
-        if (magic != 0x45434F4E || (FiefChain ? version != ModernSnapshotVersion && version != ModernAirfieldSnapshotVersion && version != ModernMaterialsSnapshotVersion && version != ModernTransportSnapshotVersion && version != ModernReactorSnapshotVersion && version != ModernPreviousSnapshotVersion && version != ModernPreOpenPitSnapshotVersion && version != ModernResearchLabSnapshotVersion && version != ModernOilSnapshotVersion && version != 52 && version != ModernGridSnapshotVersion && version != FiefSnapshotVersion && version != 49 && version != 48 && version != 47 && version != 46 && version != 45 && version != 44 && version != 43 && version != 42 && version != 41 && version != 40 && version != 61 : version != SnapshotVersion && version != IronSnapshotVersion)) // a Bronze economy may read an Iron save's Bronze prefix (tested); MatchModel rejects the cross-mode save
+        if (magic != 0x45434F4E || (FiefChain ? version != ModernSnapshotVersion && version != 62 && version != ModernAirfieldSnapshotVersion && version != ModernMaterialsSnapshotVersion && version != ModernTransportSnapshotVersion && version != ModernReactorSnapshotVersion && version != ModernPreviousSnapshotVersion && version != ModernPreOpenPitSnapshotVersion && version != ModernResearchLabSnapshotVersion && version != ModernOilSnapshotVersion && version != 52 && version != ModernGridSnapshotVersion && version != FiefSnapshotVersion && version != 49 && version != 48 && version != 47 && version != 46 && version != 45 && version != 44 && version != 43 && version != 42 && version != 41 && version != 40 && version != 61 : version != SnapshotVersion && version != IronSnapshotVersion)) // a Bronze economy may read an Iron save's Bronze prefix (tested); MatchModel rejects the cross-mode save
             throw new InvalidDataException("Unsupported living-economy snapshot.");
         if (FiefChain) FiefSnapshotVersionForRestore = version;
         _toolWorkTailPresent = FiefChain ? version >= 49 : IronChain && version >= IronSnapshotVersion;
@@ -7568,6 +7576,7 @@ public sealed partial class LivingEconomyModel : ISimModel
         if (ModernChain && version >= ModernClimateSnapshotVersion) ReadModernClimate(reader);
         if (ModernChain && version >= ModernOilSnapshotVersion) ReadModernOilGoods(reader);
         if (ModernChain && version >= ModernPreviousSnapshotVersion) ReadModernOpenPitScars(reader);
+        if (ModernChain && version >= ModernSnapshotVersion) ReadModernNuclearWorld(reader);
         RefreshBronzeActive();
         RebuildWeirOwnership();
         ValidateSnapshotState();
@@ -7786,6 +7795,9 @@ public sealed partial class LivingEconomyModel : ISimModel
         Array.Copy(source._wildfireSeasonsRemaining, _wildfireSeasonsRemaining, _wildfireSeasonsRemaining.Length);
         _modernClimateStress = source._modernClimateStress;
         _modernClimateAnnualEmissions = source._modernClimateAnnualEmissions;
+        _modernNuclearFallout = source._modernNuclearFallout is null ? null : (Fix64[])source._modernNuclearFallout.Clone();
+        _modernNuclearWinterSeasons = source._modernNuclearWinterSeasons;
+        _modernNuclearWinterStacks = source._modernNuclearWinterStacks;
         for (int i = 0; i < _wildHerds.Length; i++) CopyWildHerdState(source._wildHerds[i], _wildHerds[i]);
         if (_hasIndividualHerds) RebuildWildHerdFoodStock();
         Array.Copy(source._fieldOwner, _fieldOwner, _fieldOwner.Length);

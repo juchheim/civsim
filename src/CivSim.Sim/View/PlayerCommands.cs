@@ -81,6 +81,10 @@ public static class PlayerCommands
     public static Command ProposeAssemblyWar(long tick, int civ, int targetCiv)
         => new(tick, (byte)civ, CommandKind.ProposeAssemblyWar, targetCiv, 0, 0);
 
+    /// <summary>Strike a visible enemy settlement while at war, using an owned airfield or enrichment works.</summary>
+    public static Command Strike(long tick, int civ, int targetSettlement, int launchSettlement, NuclearDelivery delivery)
+        => new(tick, (byte)civ, CommandKind.Strike, targetSettlement, (int)delivery, launchSettlement);
+
     // ---- settlement labor policies ----
     public static Command SetScoutPolicy(long tick, int civ, int settlement, ScoutPolicy policy)
         => new(tick, (byte)civ, CommandKind.SetScoutPolicy, settlement, (int)policy, 0);

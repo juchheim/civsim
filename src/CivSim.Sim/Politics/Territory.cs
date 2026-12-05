@@ -39,6 +39,7 @@ public sealed class Territory
 
     /// <summary>Asks whether a tile of <c>owner</c> is behind a built frontier segment facing <c>challenger</c>; politics sets it. Null means no tile ever is.</summary>
     public Func<int, int, int, bool>? FlipGuard { get; set; }
+    public Func<int, bool>? ClaimBlock { get; set; }
     private const int LeadNumerator = 6, LeadDenominator = 5; // leader must hold 1.2x the runner-up
     public const int CampRadius = 2;
     private const int NoOwner = -1;
@@ -511,6 +512,7 @@ public sealed class Territory
                     else if (v > second) second = v;
                 }
                 int want = top >= OwnThresholdMilli && (long)top * LeadDenominator >= (long)second * LeadNumerator ? leader : NoOwner;
+                if (ClaimBlock?.Invoke(tile) == true) want = NoOwner;
                 if (want == _owner[tile])
                 {
                     _pendingWho[tile] = -2;

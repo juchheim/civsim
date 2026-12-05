@@ -49,7 +49,9 @@ public sealed partial class LivingEconomyModel
 
     private void AdvanceModernClimate(int season)
     {
-        if (!ModernChain || season % 4 != 3) return;
+        if (!ModernChain) return;
+        AdvanceModernNuclearWorld(season);
+        if (season % 4 != 3) return;
         _modernClimateStress = Fix64.Clamp(
             _modernClimateStress * (Fix64.One - ModernClimateAnnualDecay) + _modernClimateAnnualEmissions / ModernClimateEmissionThreshold,
             Fix64.Zero, Fix64.One);

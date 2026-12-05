@@ -1,4 +1,7 @@
+using System;
+using System.Collections.Generic;
 using CivSim.Sim.Numerics;
+using CivSim.Sim.Randomness;
 
 namespace CivSim.Sim.Economy;
 
@@ -11,6 +14,8 @@ public sealed partial class LivingEconomyModel
     private static readonly Fix64 ModernWarheadPowerUpkeep = Fix64.FromInt(2);
     private static readonly Fix64 ModernWarheadAlloyUpkeep = Fix64.One;
     private static readonly Fix64 ModernWarheadProductionPerSeason = Fix64.FromRatio(1, 8);
+    private const int ModernRocketAlloyCost = 10;
+    private const int ModernRocketFuelCost = 10;
 
     private int EnrichmentWorksCount(SettlementState s)
         => ModernChain ? IronWorksCount(s, IronStructure.EnrichmentWorks) : 0;
@@ -28,6 +33,90 @@ public sealed partial class LivingEconomyModel
 
     private Fix64 ModernEnrichmentAlloyNeed(IronSpec spec)
         => ModernChain && spec.Name == "enrichment_works" ? Fix64.FromInt(spec.Alloy) : Fix64.Zero;
+
+    /// <summary>Finds the unique E8 enrichment works city for a civilization, or -1.</summary>
+    internal int ModernEnrichmentWorksSettlement(int civ)
+    {
+        if (!ModernChain || !Done(civ, "WAR-16")) return -1;
+        foreach (SettlementState settlement in _settlements)
+            if (settlement.Civilization == civ && EnrichmentWorksCount(settlement) > 0) return settlement.Id;
+        return -1;
+    }
+
+    /// <summary>
+    /// Atomically checks and pays for one E8 launch. Delivery 0 is a bomber from an operational airfield;
+    /// delivery 1 is a rocket from the enrichment works. One warhead is removed when the launch is accepted.
+    /// </summary>
+    internal bool TrySpendModernNuclearLaunch(int civ, int launchSettlement, int delivery)
+    {
+        if (!ModernChain || (uint)launchSettlement >= (uint)_settlements.Count) return false;
+        SettlementState launch = _settlements[launchSettlement];
+        if (launch.Civilization != civ) return false;
+        int worksId = ModernEnrichmentWorksSettlement(civ);
+        if (worksId < 0) return false;
+        SettlementState works = _settlements[worksId];
+        if (ModernStock(works, ModernGood.Warhead) < Fix64.One) return false;
+
+        if (delivery == 0)
+        {
+            if (!Done(civ, "WAR-15") || !Done(civ, "TRN-15") || !ModernAirfieldOperational(launch)) return false;
+        }
+        else if (delivery == 1)
+        {
+            if (!Done(civ, "INQ-17") || launchSettlement != worksId ||
+                ModernStock(works, ModernGood.Alloy) < Fix64.FromInt(ModernRocketAlloyCost) ||
+                ModernStock(works, ModernGood.Fuel) < Fix64.FromInt(ModernRocketFuelCost)) return false;
+            AddStock(works, ModernSlot(ModernGood.Alloy), Fix64.FromInt(-ModernRocketAlloyCost));
+            AddStock(works, ModernSlot(ModernGood.Fuel), Fix64.FromInt(-ModernRocketFuelCost));
+        }
+        else return false;
+
+        AddStock(works, ModernSlot(ModernGood.Warhead), -Fix64.One);
+        return true;
+    }
+
+    /// <summary>Seeded deterministic casualty application used by Modern strikes.</summary>
+    internal int ModernStrikeKillFigures(int settlementId, int count, ulong seed, ulong stream)
+    {
+        if (!ModernChain || (uint)settlementId >= (uint)_settlements.Count || count <= 0) return 0;
+        var ids = new List<long>();
+        for (int i = 0; i < FigureCount; i++)
+        {
+            FigureView figure = Figure(i);
+            if (figure.SettlementId == settlementId) ids.Add(figure.Id);
+        }
+        if (ids.Count == 0) return 0;
+        count = Math.Min(count, ids.Count);
+        Pcg32 rng = Pcg32.ForStream(seed, stream, (ulong)(uint)settlementId, _seasonsCompleted);
+        for (int i = ids.Count - 1; i > 0; i--)
+        {
+            int j = (int)rng.NextBelow((uint)(i + 1));
+            (ids[i], ids[j]) = (ids[j], ids[i]);
+        }
+        int killed = 0;
+        for (int i = 0; i < count; i++) if (KillFigure(ids[i])) killed++;
+        return killed;
+    }
+
+    /// <summary>Destroys structures stored on the specified tile without removing its people or material stores.</summary>
+    internal void ModernDestroyStructuresAtTile(int tile)
+    {
+        if (!ModernChain || unchecked((uint)tile) >= unchecked((uint)_world.TileCount)) return;
+        foreach (SettlementState settlement in _settlements)
+        {
+            if (settlement.SiteTile != tile) continue;
+            Array.Clear(settlement.Structures);
+            if (settlement.Civic is { } civic) civic.BuildKind = CivicBuild.None;
+            if (settlement.Metal is not { } metal) continue;
+            if (metal.IronWorks is { } works) Array.Clear(works);
+            metal.IronBuildKind = -1;
+            metal.IronBuildProgress = Fix64.Zero;
+            metal.IronTerraces?.Clear();
+            metal.IronFacing?.Clear();
+            if (!Done(settlement.Civilization, "DEF-14") && settlement.ModernGoods is { } goods)
+                goods[ModernSlot(ModernGood.Warhead)] = Fix64.Zero;
+        }
+    }
 
     /// <summary>
     /// Pays warhead upkeep from the works city's alloy store and the delivered grid share. Any fraction that cannot be maintained is lost;

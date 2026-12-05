@@ -57,7 +57,17 @@ public sealed partial class LivingEconomyModel
     private int NuclearReactorCount(SettlementState s) => ModernChain ? IronWorksCount(s, IronStructure.NuclearReactor) : 0;
     private int HighwayCount(SettlementState s) => ModernChain ? IronWorksCount(s, IronStructure.Highway) : 0;
     private int AirfieldCount(SettlementState s) => ModernChain ? IronWorksCount(s, IronStructure.Airfield) : 0;
+    private int RadarStationCount(SettlementState s) => ModernChain ? IronWorksCount(s, IronStructure.RadarStation) : 0;
     private int BroadcastStudioCount(SettlementState s) => ModernChain ? IronWorksCount(s, IronStructure.BroadcastStudio) : 0;
+
+    internal bool ModernRadarCoversTile(int civ, int tile)
+    {
+        if (!ModernChain || !Done(civ, "DEF-13")) return false;
+        foreach (SettlementState station in _settlements)
+            if (station.Civilization == civ && RadarStationCount(station) > 0 &&
+                HexGrid.Distance(station.SiteTile, tile, _world.Width) <= 12) return true;
+        return false;
+    }
 
     private int StaffedHydroDamCount(SettlementState s)
     {
