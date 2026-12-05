@@ -353,6 +353,7 @@ public enum ViewEventKind : ushort
     ArmsControlTreatySigned = 91,
     ArmsControlTreatyBroken = 92,
     NuclearAccident = 93,
+    NuclearTest = 94,
 }
 
 /// <summary>
@@ -389,7 +390,7 @@ public enum ChronicleKey : ushort
     CollectiveSecurityJoined = 126, CollectiveSecurityEnded = 127,
     AssemblyMotionProposed = 128, AssemblyVoteCast = 129, AssemblyVoteResolved = 130,
     NuclearStrikeLaunched = 131, NuclearStrikeIntercepted = 132, NuclearStrikeResolved = 133, NuclearFirstUse = 134,
-    ArmsControlTreatySigned = 135, ArmsControlTreatyBroken = 136, NuclearAccident = 137,
+    ArmsControlTreatySigned = 135, ArmsControlTreatyBroken = 136, NuclearAccident = 137, NuclearTest = 138,
 }
 
 /// <summary>Stable dotted names for <see cref="ChronicleKey"/> values: the keys of the front end's localisation table.</summary>
@@ -508,6 +509,7 @@ public static class ViewText
         ChronicleKey.ArmsControlTreatySigned => "chronicle.nuclear.arms_control_signed",
         ChronicleKey.ArmsControlTreatyBroken => "chronicle.nuclear.arms_control_broken",
         ChronicleKey.NuclearAccident => "chronicle.nuclear.accident",
+        ChronicleKey.NuclearTest => "chronicle.nuclear.test",
         _ => "",
     };
 }

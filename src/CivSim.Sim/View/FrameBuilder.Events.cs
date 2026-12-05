@@ -143,10 +143,24 @@ public sealed partial class FrameBuilder
         if (events.Count < _researchCursor) _researchCursor = 0; // the list was cleared (a snapshot was loaded)
         long lastFigure = -1;
         int lastSettlement = -1, lastProject = -1;
+        int nuclearWeapons = _catalog.IndexOf("WAR-16");
         for (; _researchCursor < events.Count; _researchCursor++)
         {
             ResearchEvent r = events[_researchCursor];
             bool mine = _omniscient || r.Civ == _viewer;
+            if (r.Kind == ResearchEventKind.Completed && r.Project == nuclearWeapons &&
+                (mine || ((uint)_viewer < (uint)match.Economy.CivilizationCount && match.Politics.Diplomacy.Contacted(_viewer, r.Civ))))
+            {
+                ViewEvent test = New(r.Tick, ViewEventKind.NuclearTest, ChronicleKey.NuclearTest, ViewEventTier.Moment, r.Civ, -1);
+                test.Project = r.Project;
+                if (match.Economy.TryFigure(r.A, out FigureView tester))
+                {
+                    test.Figure = tester.Id;
+                    test.Settlement = tester.SettlementId;
+                    test.Tile = TileOf(tester.SettlementId);
+                }
+                AddResearch(test);
+            }
             ViewEvent e;
             switch (r.Kind)
             {

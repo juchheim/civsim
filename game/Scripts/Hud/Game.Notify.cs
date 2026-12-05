@@ -1388,6 +1388,56 @@ public partial class Game
                 _chronicleUnseenCritical |= !_chronicleOpen;
                 break;
             }
+            case ViewEventKind.NuclearTest:
+            {
+                bool ours = item.Civ == viewer;
+                string tester = ours ? "Your civilization" : $"The {UiText.CivName(item.Civ)}";
+                string text = $"{tester} completed Nuclear Weapons and held a public nuclear test. Its warhead count remains secret.";
+                AddChronicle(item, text, ChronicleClass.Rivals, ours);
+                ShowAlert(ours ? "Nuclear test" : "A rival tested a nuclear weapon",
+                    ours ? ToastKind.Milestone : ToastKind.Critical, text, item.Tile, key: $"nuclear-test-{item.Civ}");
+                if (!ours) _chronicleUnseenCritical |= !_chronicleOpen;
+                break;
+            }
+            case ViewEventKind.NuclearStrikeLaunched:
+            {
+                bool targetIsUs = SettlementOwner(frame, item.Settlement) == viewer;
+                string delivery = item.B == (int)NuclearDelivery.Rocket ? "rocket" : "bomber";
+                string town = SettlementLabel(item.Settlement);
+                string text = targetIsUs
+                    ? $"{OtherName(item)} launched a nuclear {delivery} strike against {town}. Your forces may still retaliate this season."
+                    : $"Your civilization launched a nuclear {delivery} strike against {OtherName(item)} at {town}.";
+                AddChronicle(item, text, ChronicleClass.Danger, targetIsUs);
+                ShowAlert(targetIsUs ? "Incoming nuclear strike" : "Nuclear strike launched", ToastKind.Critical,
+                    text, item.Tile, key: $"nuclear-launch-{item.Sequence}");
+                _chronicleUnseenCritical |= !_chronicleOpen;
+                break;
+            }
+            case ViewEventKind.NuclearStrikeIntercepted:
+            {
+                bool targetIsUs = SettlementOwner(frame, item.Settlement) == viewer;
+                string town = SettlementLabel(item.Settlement);
+                string text = targetIsUs
+                    ? $"Radar intercepted {OtherName(item)}'s nuclear bomber before it reached {town}."
+                    : $"Radar intercepted the nuclear bomber your civilization sent toward {OtherName(item)} at {town}.";
+                AddChronicle(item, text, ChronicleClass.Rivals, targetIsUs);
+                ShowAlert("Nuclear bomber intercepted", targetIsUs ? ToastKind.Milestone : ToastKind.Warning,
+                    text, item.Tile, key: $"nuclear-intercept-{item.Sequence}");
+                break;
+            }
+            case ViewEventKind.NuclearStrikeResolved:
+            {
+                bool targetIsUs = SettlementOwner(frame, item.Settlement) == viewer;
+                string town = SettlementLabel(item.Settlement);
+                string text = targetIsUs
+                    ? $"A nuclear strike from {OtherName(item)} hit {town}, killing {item.A} people. Fallout now covers the site and surrounding tiles."
+                    : $"Your nuclear strike hit {OtherName(item)} at {town}, killing {item.A} people and leaving fallout. The fallout also harms future harvests and settlement growth.";
+                AddChronicle(item, text, ChronicleClass.Danger, targetIsUs);
+                ShowAlert(targetIsUs ? "Nuclear strike hit" : "Nuclear strike resolved", ToastKind.Critical,
+                    text, item.Tile, key: $"nuclear-resolved-{item.Sequence}");
+                _chronicleUnseenCritical |= !_chronicleOpen;
+                break;
+            }
             case ViewEventKind.ArmsControlTreatySigned:
             {
                 string text = $"Your civilization signed an arms-control treaty with {OtherName(item)}. Both arsenals are capped at 3 warheads, verified counts are shared, and warhead upkeep falls by 20%.";
