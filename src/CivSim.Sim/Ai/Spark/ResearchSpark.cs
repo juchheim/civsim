@@ -411,8 +411,12 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
                 : Fix64.One + SparkTuning.StyleWeight * (Fix64.FromRatio(_start.Leaning[(int)theme], 100) - Third);
             Fix64 bonus = SparkTuning.HubBonus * fc.HubWeight[p];
             if (closure is not null && closure[p] && !_start.Done[p]) bonus += SparkTuning.ClosureBonus;
-            if (ctx.Research.Rules.IsModern && _start.Era == 8 && _modernApexPreparation[p] && !_start.Done[p])
+            if (ctx.Research.Rules.IsModern && _start.Era >= 8 && _modernApexPreparation[p] && !_start.Done[p])
+            {
                 bonus += SparkTuning.ApexPreparationBonus;
+                if (_start.Era >= 9 && intent.Plan == GrandPlan.ApexRace)
+                    bonus += SparkTuning.ApexRacePreparationBonus;
+            }
             string code = _lineageCode[p];
             Fix64 foodValue = foodNeed * _foodCapability[p] * foodNeedBonus;
             Fix64 leanValue = leanNeed * _leanCapability[p] * SparkTuning.LeanNeedBonus;

@@ -27,6 +27,10 @@ public static class StrategistTuning
     public static readonly Fix64 ProsperWeight = Fix64.FromRatio(80, 100);
     public static readonly Fix64 DefendWeight = Fix64.FromRatio(130, 100);
     public static readonly Fix64 ConquerBase = Fix64.FromRatio(45, 100);
+    /// <summary>After KEY-9, the Apex race is the standing strategic objective unless an urgent defense or coalition outranks it.</summary>
+    public static readonly Fix64 ApexRaceBase = Fix64.One;
+    /// <summary>Additional Apex plan value from the share of KEY-10's E8 preparation rows already completed.</summary>
+    public static readonly Fix64 ApexRaceReadinessWeight = Fix64.FromRatio(50, 100);
     /// <summary>Margin by which an already feasible conquest outranks SecureTin (plan ranking only; tactical gates remain).</summary>
     public static readonly Fix64 FeasibleConquestPriorityMargin = Fix64.FromRatio(15, 100);
     /// <summary>Conquer X = (base + war value in Legacy ÷ 25, at most +0.8, + window) × archetype aggression.</summary>

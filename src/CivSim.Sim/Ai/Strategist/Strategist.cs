@@ -307,8 +307,8 @@ public sealed partial class Strategist : IStrategist
     {
         Span<Fix64> value = stackalloc Fix64[7];
         Span<int> target = stackalloc int[7];
-        // ApexRace is reserved but not yet scored. Initialize every slot so an unassigned plan cannot inherit
-        // stack contents and make the selected plan vary with call history or runtime layout.
+        // Initialize every slot so a plan that is not eligible in the current era cannot inherit stack contents
+        // and make the selected plan vary with call history or runtime layout.
         value.Clear();
         target.Fill(-1);
         Fix64 frontierEarlyBonus = FrontierEarlyBonusForDiagnostics is { } overrideBonus
@@ -337,6 +337,23 @@ public sealed partial class Strategist : IStrategist
         }
         value[(int)GrandPlan.CoalitionAgainstLeader] = s.CoalitionValue;
         target[(int)GrandPlan.CoalitionAgainstLeader] = s.Leader;
+        if (v.ModernChapter && v.Own.Era >= 9)
+        {
+            int apexPreparationDone = 0;
+            int apexPreparationTotal = 0;
+            foreach (ProjectDef project in v.Catalog.Projects)
+            {
+                if (!v.Catalog.IsModernApexPreparation(project.Index)) continue;
+                apexPreparationTotal++;
+                if (v.OwnDone(project.Index)) apexPreparationDone++;
+            }
+            Fix64 apexReadiness = apexPreparationTotal > 0
+                ? Fix64.FromRatio(apexPreparationDone, apexPreparationTotal)
+                : Fix64.Zero;
+            value[(int)GrandPlan.ApexRace] = StrategistTuning.ApexRaceBase
+                + StrategistTuning.ApexRaceReadinessWeight * apexReadiness;
+        }
+        target[(int)GrandPlan.ApexRace] = -1;
         value[(int)GrandPlan.SecureTin] = s.SecureTinValue;
         target[(int)GrandPlan.SecureTin] = -1;
 
@@ -351,6 +368,7 @@ public sealed partial class Strategist : IStrategist
         var why = new System.Text.StringBuilder();
         why.Append("frontier ").Append(F2(value[0])).Append(", prosper ").Append(F2(value[1])).Append(", defend ").Append(F2(value[2]))
            .Append(", conquer ").Append(F2(value[3])).Append(", coalition ").Append(F2(value[4]))
+           .Append(", apex race ").Append(F2(value[(int)GrandPlan.ApexRace]))
            .Append(", secure tin ").Append(F2(value[(int)GrandPlan.SecureTin]));
 
         if (!_started)
