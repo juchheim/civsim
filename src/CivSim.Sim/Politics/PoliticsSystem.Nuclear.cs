@@ -23,11 +23,14 @@ public sealed partial class PoliticsSystem
     private const ulong ModernNuclearUseHashTag = 0x4D4F_444E_5553_4531;
     private const ulong ModernNuclearAccidentStream = 0x4D4F_444E_4143_4349;
     private const ulong ModernArmsControlHashTag = 0x4D4F_444E_4152_4D53;
+    private const ulong ModernNuclearCohesionHashTag = 0x4D4F_444E_434F_4845;
     private static readonly Fix64 ModernArmsControlWarheadCap = Fix64.FromInt(3);
     private readonly List<ModernNuclearStrike> _modernNuclearStrikes = new();
+    private readonly List<ModernNuclearCohesionEffect> _modernNuclearCohesionEffects = new();
     private int _nextModernNuclearStrikeId;
 
     private readonly record struct ModernNuclearStrike(int Id, int Attacker, int Defender, int TargetSettlement, int LaunchSettlement, NuclearDelivery Delivery);
+    private readonly record struct ModernNuclearCohesionEffect(int Settlement, Fix64 AppliedDelta, int ExpiresSeason);
 
     private bool OrderModernStrike(int civ, int targetSettlement, int deliveryValue, int launchSettlement, in Command command, bool reportFailure = true)
     {
@@ -152,6 +155,13 @@ public sealed partial class PoliticsSystem
 
     private void ApplyModernNuclearFirstUse(int aggressor)
     {
+        for (int settlement = 0; settlement < _economy.SettlementCount; settlement++)
+        {
+            var town = _economy.SettlementLite(settlement);
+            if (town.Civilization == aggressor && !_economy.IsFreeFolkSettlement(settlement) && _economy.Population(settlement) > 0)
+                AddModernNuclearTemporaryCohesion(settlement, -Fix64.FromRatio(10, 100));
+        }
+
         for (int other = 0; other < _civs; other++)
         {
             if (other == aggressor) continue;
@@ -169,6 +179,43 @@ public sealed partial class PoliticsSystem
         for (int observer = 0; observer < _civs; observer++)
             _events.Add(new PoliticsEvent(_tick, (byte)observer, PoliticsEventKind.NuclearFirstUse,
                 aggressor, _modernNuclearFirstUseStrikes[aggressor], penaltyPercent));
+    }
+
+    private void ApplyModernNuclearStrikeCohesion(int defender, int targetSettlement, int hits)
+    {
+        if (hits <= 0) return;
+        _economy.AdjustCohesion(targetSettlement, -Fix64.FromRatio(15, 100) * Fix64.FromInt(hits));
+        Fix64 rally = Fix64.FromRatio(5, 100) * Fix64.FromInt(hits);
+        for (int settlement = 0; settlement < _economy.SettlementCount; settlement++)
+        {
+            if (settlement == targetSettlement) continue;
+            var town = _economy.SettlementLite(settlement);
+            if (town.Civilization == defender && !_economy.IsFreeFolkSettlement(settlement) && _economy.Population(settlement) > 0)
+                AddModernNuclearTemporaryCohesion(settlement, rally);
+        }
+    }
+
+    private void AddModernNuclearTemporaryCohesion(int settlement, Fix64 requestedDelta)
+    {
+        if (!_research.Rules.IsModern || (uint)settlement >= (uint)_economy.SettlementCount || requestedDelta == Fix64.Zero) return;
+        Fix64 before = _economy.SettlementCohesion(settlement);
+        _economy.AdjustCohesion(settlement, requestedDelta);
+        Fix64 applied = _economy.SettlementCohesion(settlement) - before;
+        if (applied != Fix64.Zero)
+            _modernNuclearCohesionEffects.Add(new ModernNuclearCohesionEffect(settlement, applied, checked(_season + 8)));
+    }
+
+    private void ResolveModernNuclearCohesionEffects()
+    {
+        if (!_research.Rules.IsModern) return;
+        for (int i = _modernNuclearCohesionEffects.Count - 1; i >= 0; i--)
+        {
+            ModernNuclearCohesionEffect effect = _modernNuclearCohesionEffects[i];
+            if (_season < effect.ExpiresSeason) continue;
+            if ((uint)effect.Settlement < (uint)_economy.SettlementCount)
+                _economy.AdjustCohesion(effect.Settlement, -effect.AppliedDelta);
+            _modernNuclearCohesionEffects.RemoveAt(i);
+        }
     }
 
     private void ApplyModernNuclearRetaliationRelations(int retaliator, int firstUser)
@@ -312,6 +359,7 @@ public sealed partial class PoliticsSystem
             int neighborCount = HexGrid.Neighbors(center, _width, _height, neighbors);
             for (int n = 0; n < neighborCount; n++) _economy.ModernDestroyStructuresAtTile(neighbors[n]);
             for (int hit = cursor; hit < end; hit++) _economy.ApplyModernNuclearFallout(center);
+            ApplyModernNuclearStrikeCohesion(successful[cursor].Defender, targetId, hits);
 
             if (_economy.Population(targetId) < 6)
             {
@@ -387,6 +435,17 @@ public sealed partial class PoliticsSystem
         if (!any) return;
         hash.Add(ModernArmsControlHashTag);
         foreach (int partner in _modernArmsControlPartner) hash.Add(partner);
+    }
+
+    private void HashModernNuclearCohesionEffects(ref StateHasher hash)
+    {
+        if (_modernNuclearCohesionEffects.Count == 0) return;
+        hash.Add(ModernNuclearCohesionHashTag);
+        hash.Add(_modernNuclearCohesionEffects.Count);
+        foreach (ModernNuclearCohesionEffect effect in _modernNuclearCohesionEffects)
+        {
+            hash.Add(effect.Settlement); hash.Add(effect.AppliedDelta); hash.Add(effect.ExpiresSeason);
+        }
     }
 
     private void WriteModernNuclearStrikeSnapshot(BinaryWriter writer)
@@ -497,6 +556,32 @@ public sealed partial class PoliticsSystem
             if (partner < 0) continue;
             if (_modernArmsControlPartner[partner] != civ || _p.Dip13 < 0 || !Done(civ, _p.Dip13) || !Done(partner, _p.Dip13))
                 throw new InvalidDataException("Snapshot contains an inconsistent arms-control treaty.");
+        }
+    }
+
+    private void WriteModernNuclearCohesionSnapshot(BinaryWriter writer)
+    {
+        writer.Write(_modernNuclearCohesionEffects.Count);
+        foreach (ModernNuclearCohesionEffect effect in _modernNuclearCohesionEffects)
+        {
+            writer.Write(effect.Settlement); writer.Write(effect.AppliedDelta.Raw); writer.Write(effect.ExpiresSeason);
+        }
+    }
+
+    private void ReadModernNuclearCohesionSnapshot(BinaryReader reader)
+    {
+        _modernNuclearCohesionEffects.Clear();
+        int count = reader.ReadInt32();
+        if (count < 0 || count > 1_000_000)
+            throw new InvalidDataException("Snapshot contains invalid temporary nuclear Cohesion effects.");
+        for (int i = 0; i < count; i++)
+        {
+            int settlement = reader.ReadInt32();
+            Fix64 appliedDelta = Fix64.FromRaw(reader.ReadInt64());
+            int expiresSeason = reader.ReadInt32();
+            if ((uint)settlement >= (uint)_economy.SettlementCount || appliedDelta == Fix64.Zero || expiresSeason < 0)
+                throw new InvalidDataException("Snapshot contains an invalid temporary nuclear Cohesion effect.");
+            _modernNuclearCohesionEffects.Add(new ModernNuclearCohesionEffect(settlement, appliedDelta, expiresSeason));
         }
     }
 }

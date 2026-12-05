@@ -244,7 +244,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     private static readonly ulong AssaultStream = Hash64.OfString("politics.assault");
     private static readonly ulong CaptureStream = Hash64.OfString("politics.capture");
     private const uint ModernCharterSnapshotMagic = 0x52544843; // "CHTR"
-    private const int ModernCharterSnapshotVersion = 9;
+    private const int ModernCharterSnapshotVersion = 10;
 
     /// <summary>Tiles a party covers in a season on foot.</summary>
     public const int TilesPerSeason = 10;
@@ -869,6 +869,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     {
         _tick = tick;
         _season = checked((int)_economy.SeasonsCompleted);
+        ResolveModernNuclearCohesionEffects();
         ResolveModernNuclearStrikes();
         CheckModernArmsControlCaps();
         ResolveModernNuclearAccidents();
@@ -2603,6 +2604,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
             foreach (bool enabled in _modernNuclearRetaliationOrder) h.Add(enabled);
             HashModernNuclearUseState(ref h);
             HashModernArmsControlState(ref h);
+            HashModernNuclearCohesionEffects(ref h);
         }
     }
 
@@ -2620,6 +2622,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         WriteModernNuclearRetaliationSnapshot(w);
         WriteModernNuclearUseSnapshot(w);
         WriteModernArmsControlSnapshot(w);
+        WriteModernNuclearCohesionSnapshot(w);
     }
 
     /// <summary>Restores the Modern-only charter tail; absent tails are older E8 saves and mean no charter chosen yet.</summary>
@@ -2636,6 +2639,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         Array.Clear(_modernNuclearFirstUseStrikes);
         Array.Clear(_modernNuclearPendingEmbargo);
         Array.Fill(_modernArmsControlPartner, -1);
+        _modernNuclearCohesionEffects.Clear();
         if (!_research.Rules.IsModern || !r.BaseStream.CanSeek || r.BaseStream.Position >= r.BaseStream.Length) return;
         if (r.ReadUInt32() != ModernCharterSnapshotMagic)
             throw new InvalidDataException("The snapshot has an unsupported Modern Charter state.");
@@ -2660,6 +2664,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         if (version >= 6) ReadModernNuclearRetaliationSnapshot(r, version >= 7);
         if (version >= 8) ReadModernNuclearUseSnapshot(r);
         if (version >= 9) ReadModernArmsControlSnapshot(r);
+        if (version >= 10) ReadModernNuclearCohesionSnapshot(r);
     }
 
     public void WriteSnapshot(BinaryWriter w)
