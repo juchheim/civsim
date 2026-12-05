@@ -767,8 +767,50 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
             case EconomyArchetype.Warlord: ascendancy += 20; break;
             case EconomyArchetype.Sage: renown += 18; break;
         }
+        concord += AiCharterResearchForecast(civ, WorldCharter.Concord);
+        ascendancy += AiCharterResearchForecast(civ, WorldCharter.Ascendancy);
+        renown += AiCharterResearchForecast(civ, WorldCharter.Renown);
         if (concord >= ascendancy && concord >= renown) return WorldCharter.Concord;
         return ascendancy >= renown ? WorldCharter.Ascendancy : WorldCharter.Renown;
+    }
+
+    /// <summary>
+    /// A bounded forecast bonus from the AI's own slotted and queued E8 research. The current plan gets more weight than a civilization-wide
+    /// project count, and only remaining cost in its live pipeline is considered; this reads no rival research state.
+    /// </summary>
+    private int AiCharterResearchForecast(int civ, WorldCharter charter)
+    {
+        var pipeline = new HashSet<int>();
+        for (int slot = 0; slot < CivResearch.SlotCount; slot++)
+        {
+            int project = _research.Slot(civ, slot);
+            if (project >= 0) pipeline.Add(project);
+        }
+        foreach (int project in _research.Queue(civ)) pipeline.Add(project);
+
+        Fix64 total = Fix64.Zero, favored = Fix64.Zero;
+        foreach (int project in pipeline)
+        {
+            if ((uint)project >= (uint)_catalog.Projects.Count) continue;
+            ProjectDef def = _catalog.Projects[project];
+            if (def.Era != 8 || _research.IsDone(civ, project)) continue;
+            Fix64 remaining = Fix64.Max(Fix64.Zero, _research.EffectiveCost(civ, project) - _research.Progress(civ, project));
+            total += remaining;
+            if (CharterFavorsProject(charter, def.Id)) favored += remaining;
+        }
+        return total > Fix64.Zero ? Math.Clamp((favored * Fix64.FromInt(20) / total).FloorToInt(), 0, 20) : 0;
+    }
+
+    private static bool CharterFavorsProject(WorldCharter charter, string projectId)
+    {
+        string prefix = projectId.Length >= 3 ? projectId[..3] : projectId;
+        return charter switch
+        {
+            WorldCharter.Concord => prefix is "DIP" or "TRD",
+            WorldCharter.Ascendancy => prefix is "WAR" or "DEF" or "MEC" or "NRG" or "MET" or "MIN" or "TRN" or "CHM",
+            WorldCharter.Renown => prefix is "ART" or "COM" or "LRN" or "INQ",
+            _ => false,
+        };
     }
 
     private void SetWorldCharter(int civ, WorldCharter charter)
