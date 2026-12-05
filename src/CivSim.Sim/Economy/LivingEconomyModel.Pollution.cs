@@ -90,6 +90,20 @@ public sealed partial class LivingEconomyModel
         }
     }
 
+    /// <summary>CHM-13 plastic conversion adds one standard works-unit of pollution per recipe batch.</summary>
+    private void EmitModernPetrochemicalPollution(SettlementState s, Fix64 batches)
+    {
+        if (!ModernChain || !Done(s.Civilization, "CHM-13") || !PollutionOn(s.Civilization) || batches <= Fix64.Zero) return;
+        Fix64 scale = Modifier(s.Civilization, "pollution_emitted");
+        Fix64 site = batches * PollutionAtSite * scale;
+        Fix64 neighbor = batches * PollutionAtNeighbor * scale;
+        AccumulateModernClimateEmissions(s, site);
+        _pollution ??= new Fix64[_world.TileCount];
+        AddPollution(s.SiteTile, site);
+        foreach (int tile in RangeTiles(s.SiteTile))
+            if (HexGrid.Distance(s.SiteTile, tile, _world.Width) == 1) AddPollution(tile, neighbor);
+    }
+
     private void AddPollution(int tile, Fix64 amount) => _pollution![tile] = Fix64.Min(PollutionCap, _pollution[tile] + amount);
 
     /// <summary>The pollution of the whole map fades by a tenth each season (called from the per-tile season step).</summary>
