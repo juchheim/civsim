@@ -9,6 +9,15 @@ namespace CivSim.Sim.View;
 
 public sealed partial class FrameBuilder
 {
+    private static int ModernIronWorkIndex(string id)
+    {
+        for (int k = 0; k < LivingEconomyModel.IronWorkKindCount; k++)
+            if (LivingEconomyModel.IronWorkId(k) == id) return k;
+        return -1;
+    }
+
+    private static readonly int AirfieldKind = ModernIronWorkIndex("airfield");
+
     private void FillModern(MatchModel match, MatchFrame target)
     {
         ModernFrame modern = target.Modern;
@@ -49,6 +58,7 @@ public sealed partial class FrameBuilder
         Array.Clear(modern.SettlementRefinedFuelLitres, 0, settlementRows);
         Array.Clear(modern.SettlementEmissions, 0, settlementRows);
         Array.Clear(modern.SettlementOperatingFlags, 0, settlementRows);
+        Array.Clear(modern.SettlementSkylineFlags, 0, settlementRows);
         if (!modern.Active) return;
         modern.EnsureFallout(_tileCount);
         modern.EnsureReservoir(_tileCount);
@@ -89,20 +99,35 @@ public sealed partial class FrameBuilder
                 modern.SoftClaimStrength[row] = strength;
             }
         }
+        ResearchSystem research = match.Research;
+        int skyscraperProject = research.Catalog.IndexOf("BLD-15");
         for (int row = 0; row < settlementRows; row++)
         {
             SettlementViewFlags flags = (SettlementViewFlags)target.SettlementFlags[row];
             bool ownLive = (flags & (SettlementViewFlags.Own | SettlementViewFlags.Remembered | SettlementViewFlags.FreeFolk)) == SettlementViewFlags.Own;
             int settlement = target.SettlementIndex[row];
             if ((uint)settlement >= (uint)_economy.SettlementCount) continue;
-            if (_omniscient || ownLive && target.SettlementCiv[row] == _viewer)
-            {
-                modern.SettlementOperatingFlags[row] = _economy.ModernOperatingFlagsAt(settlement);
-                continue;
-            }
             int tile = target.SettlementTile[row];
-            if ((uint)tile >= (uint)_tileCount || target.Visibility[tile] != (byte)TileVisibility.Visible) continue;
-            modern.SettlementOperatingFlags[row] = (ushort)(_economy.ModernOperatingFlagsAt(settlement) & LivingEconomyModel.ModernWorkRadar);
+            bool isOwn = _omniscient || ownLive && target.SettlementCiv[row] == _viewer;
+            bool isVisible = _omniscient || (uint)tile < (uint)_tileCount && target.Visibility[tile] == (byte)TileVisibility.Visible;
+            if (!isOwn && !isVisible) continue;
+
+            ushort operations = _economy.ModernOperatingFlagsAt(settlement);
+            modern.SettlementOperatingFlags[row] = isOwn
+                ? operations
+                : (ushort)(operations & LivingEconomyModel.ModernWorkRadar);
+
+            byte skyline = 0;
+            if ((operations & LivingEconomyModel.ModernWorkPowerStation) != 0) skyline |= ModernFrame.SkylineStationWorking;
+            if ((operations & LivingEconomyModel.ModernWorkRefinery) != 0) skyline |= ModernFrame.SkylineRefineryFlare;
+            int civ = target.SettlementCiv[row];
+            if ((uint)civ < (uint)target.CivCount && skyscraperProject >= 0 && research.IsDone(civ, skyscraperProject) && _economy.CivicTier(settlement) >= 2)
+                skyline |= ModernFrame.SkylineSkyscraper;
+            if (AirfieldKind >= 0 && _economy.IronWorkAt(settlement, AirfieldKind) > 0) skyline |= ModernFrame.SkylineAirfield;
+            if ((operations & LivingEconomyModel.ModernWorkStudio) != 0) skyline |= ModernFrame.SkylineBroadcastMast;
+            if ((operations & LivingEconomyModel.ModernWorkReactor) != 0) skyline |= ModernFrame.SkylineReactor;
+            if (_economy.ModernGridAt(settlement).Coverage > Fix64.Zero) skyline |= ModernFrame.SkylineLitGrid;
+            modern.SettlementSkylineFlags[row] = skyline;
         }
         if (match.Politics.PendingAssemblyMotion is { } motion)
         {
@@ -115,7 +140,6 @@ public sealed partial class FrameBuilder
         }
         if (_viewer < 0) return;
 
-        ResearchSystem research = match.Research;
         modern.ApexPreparationTotal = research.Catalog.ModernApexPreparationCount;
         modern.Charter = (byte)match.Politics.CharterOf(_viewer);
         modern.CharterBenefitsVoided = match.Politics.CharterBenefitsVoided(_viewer);

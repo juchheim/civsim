@@ -1842,6 +1842,11 @@ func _outer(s: Dictionary, si: int, st: Array, decor: Array, aqueduct_at) -> voi
 		if w.modern_active:
 			wb.kit.ensure_modern()
 			var modern := w.modern_settlement(s)
+			var public_rival := w.viewer_civ >= 0 and int(s.get("civ", -1)) != w.viewer_civ
+			if M7WorldData.modern_skyline(modern, M7WorldData.MODERN_SKYLINE_SKYSCRAPER):
+				_whole([Q.CIVIC] + big, "skyscraper", "sky_block_1", 1.3)
+			if M7WorldData.modern_skyline(modern, M7WorldData.MODERN_SKYLINE_SKYSCRAPER) or M7WorldData.modern_skyline(modern, M7WorldData.MODERN_SKYLINE_LIT_GRID):
+				wb.modern_works.append({"kind": "glow", "pos": Vector3(_c.x, _h0 + 0.11, _c.y), "strength": 65})
 			var oil_well_working := M7WorldData.modern_working(modern, M7WorldData.MODERN_WORK_OIL_WELL)
 			for well_index in mini(w.iron_works(s, "oil_well"), 3):
 				var well_site = _modern_oil_site(int(s.get("civ", -1)), _c0, tint, oil_well_working)
@@ -1886,9 +1891,25 @@ func _outer(s: Dictionary, si: int, st: Array, decor: Array, aqueduct_at) -> voi
 					var working := M7WorldData.modern_working(modern, int(mw[5]))
 					var active_mesh := String(mw[1])
 					var idle_mesh := String(mw[2])
+					var rig_kind := String(mw[4])
+					if public_rival:
+						if modern_id == "power_station":
+							working = M7WorldData.modern_skyline(modern, M7WorldData.MODERN_SKYLINE_STATION_WORKING)
+							active_mesh = "power_station_generic"
+							idle_mesh = "power_station_generic_idle"
+							rig_kind = "power_generic"
+						elif modern_id == "refinery":
+							working = M7WorldData.modern_skyline(modern, M7WorldData.MODERN_SKYLINE_REFINERY_FLARE)
+						elif modern_id == "reactor":
+							working = M7WorldData.modern_skyline(modern, M7WorldData.MODERN_SKYLINE_REACTOR)
+						elif modern_id == "airfield":
+							if not M7WorldData.modern_skyline(modern, M7WorldData.MODERN_SKYLINE_AIRFIELD):
+								continue
+							working = false # field presence is public; fuel and staffing state stay private
+						elif modern_id == "broadcast_studio":
+							working = false # presence is public; fuel and staffing state stay private
 					if modern_id == "power_station" and M7WorldData.modern_working(modern, M7WorldData.MODERN_WORK_POWER_STATION_OIL):
 						active_mesh = "power_station_oil"
-					var rig_kind := String(mw[4])
 					if modern_id == "power_station" and M7WorldData.modern_working(modern, M7WorldData.MODERN_WORK_POWER_STATION_OIL):
 						rig_kind = "power_oil"
 					if modern_id == "enrichment_works" and int(s.get("civ", -1)) != w.viewer_civ and w.viewer_civ >= 0:
@@ -1906,6 +1927,15 @@ func _outer(s: Dictionary, si: int, st: Array, decor: Array, aqueduct_at) -> voi
 					if rig_kind != "":
 						wb.modern_works.append({"kind": rig_kind, "pos": Vector3(mp.x, w.height_at(mp), mp.y), "yaw": myaw, "scale": float(mw[3]),
 							"state": "work" if working else "idle", "seed": "%s%d_%d" % [modern_id, si, modern_index]})
+			if w.iron_works(s, "broadcast_studio") > 0:
+				var mast_working := M7WorldData.modern_skyline(modern, M7WorldData.MODERN_SKYLINE_BROADCAST_MAST) if public_rival else M7WorldData.modern_working(modern, M7WorldData.MODERN_WORK_STUDIO)
+				var mast_mesh := "broadcast_mast" if mast_working else "broadcast_mast_idle"
+				var mast_site = _modern_outer_site(outer_fief_sites, taken, "broadcast_mast", mast_mesh, 0.8, tint)
+				if mast_site != null:
+					var mast_pos: Vector2 = mast_site[1]
+					var mast_yaw := atan2((_c0 - mast_pos).x, (_c0 - mast_pos).y)
+					wb.modern_works.append({"kind": "broadcast_mast", "pos": Vector3(mast_pos.x, w.height_at(mast_pos), mast_pos.y), "yaw": mast_yaw, "scale": 0.8,
+						"state": "work" if mast_working else "idle", "seed": "broadcast_mast%d" % si})
 		var build_k := int(s.get("ironBuildKind", -1))
 		var build_id := String(w.iron_work_ids[build_k]) if build_k >= 0 and build_k < w.iron_work_ids.size() else ""
 		if w.iron_works(s, "monastery") > 0:

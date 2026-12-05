@@ -121,6 +121,13 @@ const MODERN_WORK_STUDIO := 128
 const MODERN_WORK_LABORATORY := 256
 const MODERN_WORK_ENRICHMENT := 512
 const MODERN_WORK_RADAR := 1024
+const MODERN_SKYLINE_STATION_WORKING := 1
+const MODERN_SKYLINE_REFINERY_FLARE := 2
+const MODERN_SKYLINE_SKYSCRAPER := 4
+const MODERN_SKYLINE_AIRFIELD := 8
+const MODERN_SKYLINE_BROADCAST_MAST := 16
+const MODERN_SKYLINE_REACTOR := 32
+const MODERN_SKYLINE_LIT_GRID := 64
 var road_meta := PackedInt32Array()      # stride 4: settlement index, start, length, bridged (paved roads to the capital, TRN-07)
 var road_tiles := PackedInt32Array()     # flat tile list, -1 = a tile of someone else's road that is not in sight
 var legends := {}                       # figure id (low 30 bits) -> plate text, for the viewer's living Legends (docs/MVP/40)
@@ -230,7 +237,11 @@ func modern_settlement(s: Dictionary) -> Dictionary:
 		"grid": int(s.get("modernGrid", 0)), "crude": int(s.get("modernCrude", 0)),
 		"fuel": int(s.get("modernFuel", 0)), "emissions": int(s.get("modernEmissions", 0)),
 		"operations": int(s.get("modernOperating", 0)),
+		"skyline": int(s.get("modernSkyline", 0)),
 	}
+
+func modern_skyline(modern: Dictionary, flag: int) -> bool:
+	return (int(modern.get("skyline", 0)) & flag) != 0
 
 func modern_working(modern: Dictionary, work_flag: int) -> bool:
 	return (int(modern.get("operations", 0)) & work_flag) != 0

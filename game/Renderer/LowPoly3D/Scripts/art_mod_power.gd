@@ -48,7 +48,8 @@ static func build(kit) -> void:
 	kit.meshes["power_station_coal_idle"] = _station(kit, true, false)
 	kit.meshes["power_station_oil"] = _station(kit, false, true)
 	kit.meshes["power_station_oil_idle"] = _station(kit, false, false)
-	kit.meshes["power_station_generic_idle"] = _station_generic_idle(kit)
+	kit.meshes["power_station_generic"] = _station_generic(kit, true)
+	kit.meshes["power_station_generic_idle"] = _station_generic(kit, false)
 	kit.meshes["pylon_span"] = _pylon_span(kit)
 	kit.meshes["substation"] = _substation(kit)
 	kit.meshes["dam"] = _dam(kit, true)
@@ -126,14 +127,14 @@ static func _station(kit, coal: bool, working: bool) -> ArrayMesh:
 	b.box(Vector3(-0.02, 0.008 + 0.016, 0.125), Vector3(0.05, 0.032, 0.036), P.CONCRETE_LIGHT, P.CONCRETE)
 	return b.commit()
 
-## A neutral idle silhouette for frames that report a station but not its fuel type; it carries no coal heap, fuel tanks or emissions cue.
-static func _station_generic_idle(kit) -> ArrayMesh:
-	var b: M7MeshBuilder = kit._b(3250)
+## A neutral silhouette for visible rival stations; it carries no coal heap or fuel tanks.
+static func _station_generic(kit, working: bool) -> ArrayMesh:
+	var b: M7MeshBuilder = kit._b(3250 + (1 if working else 0))
 	b.tag = PLAIN
 	b.box(Vector3(0, 0.004, 0), Vector3(0.52, 0.008, 0.3), P.CONCRETE_DARK, P.CONCRETE)
 	b.box(Vector3(-0.06, 0.053, 0.02), Vector3(0.3, 0.09, 0.14), P.CONCRETE, P.CONCRETE_LIGHT)
 	b.box(Vector3(-0.06, 0.102, 0.02), Vector3(0.28, 0.008, 0.02), P.CONCRETE_DARK)
-	_windows(b, -0.19, 0.07, 0.058, 0.0915, 5, false)
+	_windows(b, -0.19, 0.07, 0.058, 0.0915, 5, working)
 	b.box(Vector3(0.1, 0.088, -0.06), Vector3(0.16, 0.16, 0.14), P.CONCRETE_LIGHT, P.CONCRETE)
 	b.box(Vector3(0.1, 0.172, -0.06), Vector3(0.12, 0.012, 0.1), P.CONCRETE_DARK)
 	b.box(Vector3(0.1, 0.108, 0.0112), Vector3(0.1, 0.05, 0.003), P.CONCRETE_DARK)

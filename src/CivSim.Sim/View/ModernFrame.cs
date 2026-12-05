@@ -3,9 +3,17 @@ using CivSim.Sim.Research;
 
 namespace CivSim.Sim.View;
 
-/// <summary>Read-only Modern chapter information for the viewer's own civilization.</summary>
+/// <summary>Read-only Modern information for the viewer, including coarse public cues for currently visible settlements.</summary>
 public sealed class ModernFrame
 {
+    public const byte SkylineStationWorking = 1 << 0;
+    public const byte SkylineRefineryFlare = 1 << 1;
+    public const byte SkylineSkyscraper = 1 << 2;
+    public const byte SkylineAirfield = 1 << 3;
+    public const byte SkylineBroadcastMast = 1 << 4;
+    public const byte SkylineReactor = 1 << 5;
+    public const byte SkylineLitGrid = 1 << 6;
+
     public bool Active;
     /// <summary>The viewer's public Modern Charter, or 0 before the GOV-17 choice.</summary>
     public byte Charter;
@@ -76,6 +84,8 @@ public sealed class ModernFrame
     public int[] SettlementEmissions = Array.Empty<int>();
     /// <summary>Operational state for the viewer's live works plus public radar tells in currently visible towns.</summary>
     public ushort[] SettlementOperatingFlags = Array.Empty<ushort>();
+    /// <summary>Coarse public skyline cues for the viewer's live towns and currently visible towns; contains no counts or stocks.</summary>
+    public byte[] SettlementSkylineFlags = Array.Empty<byte>();
     /// <summary>Capital-to-town highway links that are connected for the viewer's civilization.</summary>
     public int HighwayRouteCount;
     public int[] HighwayRouteFromTile = Array.Empty<int>();
@@ -101,13 +111,14 @@ public sealed class ModernFrame
 
     internal void EnsureSettlements(int count)
     {
-        if (SettlementGridCoveragePercent.Length >= count && SettlementOperatingFlags.Length >= count) return;
+        if (SettlementGridCoveragePercent.Length >= count && SettlementOperatingFlags.Length >= count && SettlementSkylineFlags.Length >= count) return;
         int size = Math.Max(count, Math.Max(4, SettlementGridCoveragePercent.Length * 2));
         SettlementGridCoveragePercent = new byte[size];
         SettlementCrudeOilLitres = new int[size];
         SettlementRefinedFuelLitres = new int[size];
         SettlementEmissions = new int[size];
         SettlementOperatingFlags = new ushort[size];
+        SettlementSkylineFlags = new byte[size];
     }
 
     internal void EnsureFallout(int count)

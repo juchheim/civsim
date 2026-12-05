@@ -108,6 +108,9 @@ func sync(works: Array) -> void:
 		var pos: Vector3 = w.get("pos", Vector3.ZERO)
 		var phase := float(absi(String(w.get("seed", 0)).hash()) % 100) / 100.0
 		match String(w.kind):
+			"power_generic":
+				if working:
+					_column(pos + rot * (Power.STATION_SMOKE * scale), 0.08, 14, 5.0, false, scale)
 			"power_coal":
 				if working:
 					_column(pos + rot * (Power.STATION_SMOKE * scale), 0.1, 26, 6.5, true, scale)
