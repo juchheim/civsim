@@ -43,6 +43,18 @@ public sealed partial class PoliticsSystem
 
     private bool ModernPactResearch(int civ) => _economy.ModernChain && Done(civ, _p.Dip16);
 
+    /// <summary>Modern pact entry charge in Relations, with Charter prices from docs/MVP/42 §8.4.</summary>
+    private int ModernPactJoinRelationsCost(int civ)
+    {
+        WorldCharter charter = CharterBenefitsVoided(civ) ? WorldCharter.None : CharterOf(civ);
+        return charter switch
+        {
+            WorldCharter.Concord => 0,
+            WorldCharter.Renown => 20,
+            _ => 10,
+        };
+    }
+
     private bool PactMembersReady(League league)
     {
         if (!league.CollectiveSecurity) return false;
@@ -80,12 +92,15 @@ public sealed partial class PoliticsSystem
             return true;
         }
         if (mine >= 0 && theirs >= 0) return false;
+        int joiningMember = mine >= 0 ? partner : civ;
         if (mine < 0 && theirs < 0)
         {
             var league = new League { CollectiveSecurity = modernPact };
             league.Members.Add(Math.Min(civ, partner));
             league.Members.Add(Math.Max(civ, partner));
             _leagues.Add(league);
+            if (modernPact)
+                _dip.Shift(joiningMember, joiningMember == civ ? partner : civ, -ModernPactJoinRelationsCost(joiningMember));
         }
         else
         {
@@ -97,6 +112,8 @@ public sealed partial class PoliticsSystem
                 if (into.CollectiveSecurity && !PactMembersReady(into)) return false;
                 foreach (int member in into.Members)
                     if (!ModernPactResearch(member) || !_dip.Contacted(joiner, member) || _dip.AtWar(joiner, member)) return false;
+                int joinCost = ModernPactJoinRelationsCost(joiner);
+                foreach (int member in into.Members) _dip.Shift(joiner, member, -joinCost);
                 into.CollectiveSecurity = true;
             }
             else
@@ -109,7 +126,6 @@ public sealed partial class PoliticsSystem
         }
         League formed = _leagues[LeagueOf(civ)];
         int eventType = formed.CollectiveSecurity ? 2 : 0;
-        int joiningMember = mine >= 0 ? partner : civ;
         foreach (int member in formed.Members)
             _events.Add(new PoliticsEvent(_tick, (byte)member, PoliticsEventKind.LeagueJoined,
                 member == joiningMember ? (member == civ ? partner : civ) : joiningMember, formed.Members.Count, eventType));
