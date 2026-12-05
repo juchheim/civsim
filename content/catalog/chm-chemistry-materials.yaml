@@ -155,6 +155,7 @@ projects:
     requires: [CHM-11, NRG-09, AGR-13]
     effects:
       - {kind: mod, stat: field_yield, op: mult, value: 1.8, note: "Haber–Bosch nitrogen raises farm yield; included in the live E8 food-cap calculation"}
+      - {kind: cap, cap: food, mult: 1.50, take: 0.9, note: "doc 09 §5 E8 food-cap target; live yield already feeds FoodCap"}
       - {kind: rule, text: "Haber–Bosch nitrogen: synthetic fertilizer raises farm yield ×1.8 (supports billions in the real world)."}
   - id: CHM-13
     name: "Petrochemicals & Plastics"
