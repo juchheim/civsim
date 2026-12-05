@@ -1387,17 +1387,21 @@ public sealed partial class FrameBuilder
             target.CivEmbargoByViewer[c] = (byte)(_omniscient || c == _viewer ? 0 : pol.EmbargoMask(_viewer, c));
             target.CivEmbargoOnViewer[c] = (byte)(_omniscient || c == _viewer ? 0 : pol.EmbargoMask(c, _viewer));
             target.CivFlags[c] = (ushort)flags;
-            target.CivCharter[c] = (byte)(_omniscient || c == _viewer || dip.Contacted(_viewer, c) ? pol.CharterOf(c) : WorldCharter.None);
+            bool charterKnown = _omniscient || c == _viewer || dip.Contacted(_viewer, c);
+            target.CivCharter[c] = (byte)(charterKnown ? pol.CharterOf(c) : WorldCharter.None);
+            target.CivCharterVoided[c] = (byte)(charterKnown && pol.CharterBenefitsVoided(c) ? 1 : 0);
+            target.CivAggressor[c] = (byte)(pol.NuclearAggressorOf(c) ? 1 : 0);
             int era = research.Era(c);
             target.CivEra[c] = (byte)era;
             target.CivBreadthDone[c] = (short)research.DoneInEra(c, era);
             target.CivBreadthNeeded[c] = (short)_catalog.EraBreadth[Math.Min(era, ResearchCatalog.EraCount - 1)];
             target.CivMetalAccess[c] = (byte)(_omniscient || c == _viewer ? MetalAccessBits(match.Economy, c) : 0);
-            // The public Legacy total must match Scoring.Of: research legacy plus accumulated Dominion.
             // ResearchSystem.Legacy contains Mastery, Thriving and Wonders; Territory owns Dominion.
-            target.CivLegacy[c] = (research.Legacy(c) + pol.Territory.Dominion(c)).Raw;
-            target.CivThrivingLegacy[c] = research.ThrivingLegacy(c).Raw;
-            target.CivDominion[c] = pol.Territory.Dominion(c).Raw;
+            // The nuclear first-use factor applies to the civilization's whole final score.
+            Fix64 legacyFactor = pol.NuclearLegacyFactor(c);
+            target.CivLegacy[c] = ((research.Legacy(c) + pol.Territory.Dominion(c)) * legacyFactor).Raw;
+            target.CivThrivingLegacy[c] = (research.ThrivingLegacy(c) * legacyFactor).Raw;
+            target.CivDominion[c] = (pol.Territory.Dominion(c) * legacyFactor).Raw;
             target.CivLandBasisPoints[c] = pol.Territory.ShareBasisPoints(c);
             target.CivPosture[c] = (byte)pol.PostureOf(c);
             target.CivRelations[c] = (short)(_omniscient || c == _viewer ? 0 : dip.Relations(_viewer, c));

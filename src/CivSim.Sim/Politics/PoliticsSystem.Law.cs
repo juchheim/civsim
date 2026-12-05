@@ -37,7 +37,7 @@ public sealed partial class PoliticsSystem
         int best = -1; Fix64 top = Fix64.Zero, second = Fix64.Zero;
         for (int c = 0; c < _civs; c++)
         {
-            Fix64 legacy = _research.Legacy(c);
+            Fix64 legacy = (_research.Legacy(c) + _territory.Dominion(c)) * NuclearLegacyFactor(c);
             if (legacy > top) { second = top; top = legacy; best = c; }
             else if (legacy > second) second = legacy;
         }

@@ -12,8 +12,12 @@ public readonly record struct Standing(int Civ, Fix64 Dominion, Fix64 Mastery, F
 public static class Scoring
 {
     public static Standing Of(MatchModel match, int civ)
-        => new(civ, match.Politics.Territory.Dominion(civ), match.Research.MasteryLegacy(civ), match.Research.ThrivingLegacy(civ),
-            match.Research.WondersLegacy(civ));
+    {
+        Fix64 factor = match.Politics.NuclearLegacyFactor(civ);
+        return new Standing(civ, match.Politics.Territory.Dominion(civ) * factor,
+            match.Research.MasteryLegacy(civ) * factor, match.Research.ThrivingLegacy(civ) * factor,
+            match.Research.WondersLegacy(civ) * factor);
+    }
 
     /// <summary>The civilization with the most Legacy; ties go to the lowest id.</summary>
     public static int Leader(MatchModel match)

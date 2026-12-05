@@ -600,14 +600,16 @@ public partial class Game
             who.AddChild(UiKit.Text($"{rank + 1}", "NumStrong", minWidth: 20));
             who.AddChild(new UiEmblem(civ, 26));
             grid.AddChild(who);
-            grid.AddChild(UiKit.Text(civ == viewer ? "Your people" : UiText.CivName(civ), civ == viewer ? "BodyStrong" : "Body", ellipsis: true));
+            string name = civ == viewer ? "Your people" : UiText.CivName(civ);
+            if (frame.CivAggressor[civ] != 0) name += " · Aggressor";
+            grid.AddChild(UiKit.Text(name, civ == viewer ? "BodyStrong" : "Body", ellipsis: true));
             grid.AddChild(UiKit.Text(FormatFixed(frame.CivLegacy[civ]), "Num"));
             grid.AddChild(UiKit.Text(FormatFixed(frame.CivDominion[civ]), "Num"));
             grid.AddChild(UiKit.Text(FormatFixed(frame.CivThrivingLegacy[civ]), "Num"));
             grid.AddChild(UiKit.Text($"{frame.CivLandBasisPoints[civ] / 100.0:F1}%", "Num"));
         }
         left.AddChild(grid);
-        left.AddChild(UiKit.Text("Legacy includes Mastery, Dominion, thriving people and built Wonders. Dominion is accumulated from land held over time; Land is your current share of claimed land.", "CaptionTertiary", wrap: true));
+        left.AddChild(UiKit.Text("Legacy includes Mastery, Dominion, thriving people and built Wonders. Nuclear first use reduces final Legacy; Aggressor marks first users. Dominion is accumulated from land held over time; Land is your current share of claimed land.", "CaptionTertiary", wrap: true));
         if (_session is not null)
             left.AddChild(UiKit.Text($"Rivals played at {DifficultyName(_session.Difficulty)}.", "CaptionTertiary", wrap: true));
 

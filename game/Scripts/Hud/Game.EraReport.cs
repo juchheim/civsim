@@ -120,7 +120,9 @@ public partial class Game
             var who = UiKit.Row(UiTokens.Sp2);
             who.AddChild(UiKit.Text($"{row + 1}", "NumStrong", minWidth: 20));
             who.AddChild(new UiEmblem(civ, 26));
-            who.AddChild(UiKit.Text(me ? "Your people" : UiText.CivName(civ), me ? "BodyStrong" : "Body", minWidth: 110));
+            string name = me ? "Your people" : UiText.CivName(civ);
+            if (frame.CivAggressor[civ] != 0) name += " · Aggressor";
+            who.AddChild(UiKit.Text(name, me ? "BodyStrong" : "Body", minWidth: 110));
             grid.AddChild(who);
             grid.AddChild(UiKit.Text(UiText.AgeName(frame.CivEra[civ]), "Body"));
             grid.AddChild(UiKit.Text(FormatFixed(frame.CivLegacy[civ]), "Num"));

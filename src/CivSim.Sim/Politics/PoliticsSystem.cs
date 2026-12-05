@@ -118,6 +118,8 @@ public enum PoliticsEventKind : byte
     NuclearStrikeIntercepted,
     /// <summary>A nuclear strike resolved. Other = opposing civ, A = settlement, B = people killed, Tile = target.</summary>
     NuclearStrikeResolved,
+    /// <summary>A public nuclear first-use penalty was applied. Other = aggressor, A = first-use strike count, B = Legacy penalty percent.</summary>
+    NuclearFirstUse,
 }
 
 /// <summary>Diagnostic-only mining-camp claim-radius alternatives for frontier projection.</summary>
@@ -236,7 +238,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     private static readonly ulong AssaultStream = Hash64.OfString("politics.assault");
     private static readonly ulong CaptureStream = Hash64.OfString("politics.capture");
     private const uint ModernCharterSnapshotMagic = 0x52544843; // "CHTR"
-    private const int ModernCharterSnapshotVersion = 7;
+    private const int ModernCharterSnapshotVersion = 8;
 
     /// <summary>Tiles a party covers in a season on foot.</summary>
     public const int TilesPerSeason = 10;
@@ -265,6 +267,9 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     private readonly byte[] _posture;
     private readonly int[] _modernNuclearRetaliatedSeason;
     private readonly bool[] _modernNuclearRetaliationOrder;
+    private readonly bool[] _modernNuclearHasStruck;
+    private readonly ushort[] _modernNuclearFirstUseStrikes;
+    private readonly bool[] _modernNuclearPendingEmbargo;
     private readonly Fix64?[] _warlordE3ExpandFissionThresholdOverride;
     private readonly bool[] _externalMind;
     private readonly bool[] _maxCampaignOriginForDiagnostics;
@@ -335,6 +340,9 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         Array.Fill(_modernNuclearRetaliatedSeason, -1);
         _modernNuclearRetaliationOrder = new bool[_civs];
         Array.Fill(_modernNuclearRetaliationOrder, true);
+        _modernNuclearHasStruck = new bool[_civs];
+        _modernNuclearFirstUseStrikes = new ushort[_civs];
+        _modernNuclearPendingEmbargo = new bool[_civs];
         _assemblyWarAuthorizations = new bool[_civs * _civs];
         _fiefTradeProfit = new Fix64[_civs];
         _seed = seed;
@@ -412,11 +420,33 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     public WorldCharter CharterOf(int civ) => (uint)civ < (uint)_worldCharters.Length ? (WorldCharter)_worldCharters[civ] : WorldCharter.None;
     /// <summary>Whether a civilization's standing order answers a nuclear strike automatically; AI retaliation is unconditional.</summary>
     public bool NuclearRetaliationOf(int civ) => (uint)civ < (uint)_modernNuclearRetaliationOrder.Length && _modernNuclearRetaliationOrder[civ];
+    /// <summary>Whether the civilization has publicly been marked a nuclear aggressor.</summary>
+    public bool NuclearAggressorOf(int civ) => (uint)civ < (uint)_modernNuclearFirstUseStrikes.Length && _modernNuclearFirstUseStrikes[civ] > 0;
+    /// <summary>Whether Concord's benefits were voided by its first use of a nuclear weapon.</summary>
+    public bool CharterBenefitsVoided(int civ) => CharterOf(civ) == WorldCharter.Concord && NuclearAggressorOf(civ);
+    internal bool ConcordCharterActive(int civ) => CharterOf(civ) == WorldCharter.Concord && !CharterBenefitsVoided(civ);
+
+    /// <summary>Final-score factor after the documented nuclear first-use price.</summary>
+    public Fix64 NuclearLegacyFactor(int civ)
+    {
+        if ((uint)civ >= (uint)_modernNuclearFirstUseStrikes.Length || _modernNuclearFirstUseStrikes[civ] == 0) return Fix64.One;
+        int percent = 15 + 10 * (_modernNuclearFirstUseStrikes[civ] - 1);
+        Fix64 charterFactor = CharterOf(civ) switch
+        {
+            WorldCharter.Concord => Fix64.FromRatio(3, 2),
+            WorldCharter.Ascendancy => Fix64.FromRatio(3, 4),
+            WorldCharter.Renown => Fix64.FromInt(2),
+            _ => Fix64.One,
+        };
+        Fix64 penalty = Fix64.FromRatio(percent, 100) * charterFactor;
+        if (penalty > Fix64.One) penalty = Fix64.One;
+        return Fix64.One - penalty;
+    }
 
     /// <summary>GOV-17's 15% cost cut for the lineages favored by a civilization's Charter.</summary>
     internal Fix64 CharterResearchCostFactor(int civ, string projectId)
     {
-        WorldCharter charter = CharterOf(civ);
+        WorldCharter charter = CharterBenefitsVoided(civ) ? WorldCharter.None : CharterOf(civ);
         if (charter == WorldCharter.None || string.IsNullOrEmpty(projectId)) return Fix64.One;
         string prefix = projectId.Length >= 3 ? projectId[..3] : projectId;
         bool favored = charter switch
@@ -431,11 +461,11 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
 
     /// <summary>Renown's Legacy advantage uses the existing Thriving channel, not a new score (docs/MVP/42 §8.4).</summary>
     internal Fix64 CharterThrivingFactor(int civ)
-        => _economy.ModernChain && CharterOf(civ) == WorldCharter.Renown ? Fix64.FromRatio(11, 10) : Fix64.One;
+        => _economy.ModernChain && CharterOf(civ) == WorldCharter.Renown && !NuclearAggressorOf(civ) ? Fix64.FromRatio(11, 10) : Fix64.One;
 
     /// <summary>Renown extends cultural broadcast range as a behavior modifier (docs/MVP/42 §8.4).</summary>
     internal Fix64 CharterSoftClaimRangeFactor(int civ)
-        => _economy.ModernChain && CharterOf(civ) == WorldCharter.Renown ? Fix64.FromRatio(3, 2) : Fix64.One;
+        => _economy.ModernChain && CharterOf(civ) == WorldCharter.Renown && !NuclearAggressorOf(civ) ? Fix64.FromRatio(3, 2) : Fix64.One;
 
     internal void UseMaxCampaignOriginForDiagnostics(int civ, bool enabled) => _maxCampaignOriginForDiagnostics[civ] = enabled;
 
@@ -2550,6 +2580,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
             HashModernNuclearStrikes(ref h);
             foreach (int season in _modernNuclearRetaliatedSeason) h.Add(season);
             foreach (bool enabled in _modernNuclearRetaliationOrder) h.Add(enabled);
+            HashModernNuclearUseState(ref h);
         }
     }
 
@@ -2565,6 +2596,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         WriteWorldAssemblySnapshot(w);
         WriteModernNuclearStrikeSnapshot(w);
         WriteModernNuclearRetaliationSnapshot(w);
+        WriteModernNuclearUseSnapshot(w);
     }
 
     /// <summary>Restores the Modern-only charter tail; absent tails are older E8 saves and mean no charter chosen yet.</summary>
@@ -2577,11 +2609,14 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         _nextModernNuclearStrikeId = 0;
         Array.Fill(_modernNuclearRetaliatedSeason, -1);
         Array.Fill(_modernNuclearRetaliationOrder, true);
+        Array.Clear(_modernNuclearHasStruck);
+        Array.Clear(_modernNuclearFirstUseStrikes);
+        Array.Clear(_modernNuclearPendingEmbargo);
         if (!_research.Rules.IsModern || !r.BaseStream.CanSeek || r.BaseStream.Position >= r.BaseStream.Length) return;
         if (r.ReadUInt32() != ModernCharterSnapshotMagic)
             throw new InvalidDataException("The snapshot has an unsupported Modern Charter state.");
         int version = r.ReadInt32();
-        if (version is not (1 or 2 or 3 or 4 or 5 or 6 or ModernCharterSnapshotVersion))
+        if (version < 1 || version > ModernCharterSnapshotVersion)
             throw new InvalidDataException("The snapshot has an unsupported Modern Charter state.");
         for (int civ = 0; civ < _worldCharters.Length; civ++)
         {
@@ -2599,6 +2634,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         if (version >= 3) ReadWorldAssemblySnapshot(r, version);
         if (version >= 5) ReadModernNuclearStrikeSnapshot(r);
         if (version >= 6) ReadModernNuclearRetaliationSnapshot(r, version >= 7);
+        if (version >= 8) ReadModernNuclearUseSnapshot(r);
     }
 
     public void WriteSnapshot(BinaryWriter w)

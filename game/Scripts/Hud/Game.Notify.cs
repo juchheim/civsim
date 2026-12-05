@@ -1377,6 +1377,17 @@ public partial class Game
                 }
                 break;
             }
+            case ViewEventKind.NuclearFirstUse:
+            {
+                string actor = item.Other == viewer ? "Your civilization" : $"The {UiText.CivName(item.Other)}";
+                string text = $"{actor} became a nuclear Aggressor. Its final Legacy is reduced by {item.B}%" +
+                              (item.A > 1 ? $" after {item.A} first-use strikes." : ".");
+                AddChronicle(item, text, ChronicleClass.Danger, item.Other == viewer);
+                ShowAlert(item.Other == viewer ? "Nuclear first use" : "A civilization used a nuclear weapon first",
+                    ToastKind.Critical, text, key: $"nuclear-first-use-{item.Other}");
+                _chronicleUnseenCritical |= !_chronicleOpen;
+                break;
+            }
             case ViewEventKind.BeaconPlaced:
                 AddChronicle(item, "You placed a Beacon.", ChronicleClass.People, true);
                 break;

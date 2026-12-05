@@ -91,7 +91,7 @@ internal static class OwnViewBuilder
         view.ArsenicAccess = economy.CivHasMetalAccess(civ, MetalAccessKind.Arsenic);
         politics.WeaponOf(civ, out view.RangedWeapon);
         view.InsightPerYear = research.InsightPerYear(civ);
-        view.Legacy = research.Legacy(civ) + politics.Territory.Dominion(civ);
+        view.Legacy = (research.Legacy(civ) + politics.Territory.Dominion(civ)) * politics.NuclearLegacyFactor(civ);
         view.Dominion = politics.Territory.Dominion(civ);
         view.ClaimedTiles = politics.Territory.OwnedTiles(civ);
         view.Settlements.Clear();

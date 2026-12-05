@@ -64,7 +64,9 @@ public sealed partial class PoliticsSystem
     /// <summary>Called once at each season end after contacts have been updated.</summary>
     private void AdvanceWorldAssembly()
     {
-        if (!_economy.ModernChain || _assemblyMotion is not { } motion || _season < motion.MeetingSeason) return;
+        if (!_economy.ModernChain) return;
+        if (!_assemblyMotion.HasValue) ScheduleNuclearEmbargo();
+        if (_assemblyMotion is not { } motion || _season < motion.MeetingSeason) return;
 
         var ballots = new List<(int Civ, int Weight, bool Yes)>();
         int yesWeight = 0, noWeight = 0;
@@ -72,14 +74,14 @@ public sealed partial class PoliticsSystem
         {
             if (civ == motion.Target || _p.Dip12 < 0 || !_research.IsDone(civ, _p.Dip12) || !_dip.Contacted(civ, motion.Target)) continue;
             bool yes = civ == motion.Proposer || _dip.AtWar(civ, motion.Target) || _dip.Relations(civ, motion.Target) <= AssemblyYesRelationThreshold;
-            int weight = CharterOf(civ) == WorldCharter.Concord ? 2 : 1;
+            int weight = ConcordCharterActive(civ) ? 2 : 1;
             ballots.Add((civ, weight, yes));
             if (yes) yesWeight += weight;
             else noWeight += weight;
         }
 
         bool charterBlocked = CharterOf(motion.Proposer) == WorldCharter.Ascendancy &&
-                              CharterOf(motion.Target) == WorldCharter.Concord;
+                              ConcordCharterActive(motion.Target);
         bool passed = yesWeight > noWeight && !charterBlocked;
         PublishAssemblyBallots(motion, ballots);
         PublishAssemblyEvent(observer => new PoliticsEvent(_tick, (byte)observer, PoliticsEventKind.AssemblyVoteResolved,

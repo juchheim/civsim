@@ -20,6 +20,8 @@ public sealed partial class FrameBuilder
         ModernFrame modern = target.Modern;
         modern.Active = match.Research.Rules.IsModern;
         modern.Charter = 0;
+        modern.CharterBenefitsVoided = false;
+        modern.NuclearAggressor = false;
         modern.CharterPending = false;
         modern.NuclearRetaliation = false;
         modern.ApexPreparationDone = 0;
@@ -58,6 +60,8 @@ public sealed partial class FrameBuilder
 
         ResearchSystem research = match.Research;
         modern.Charter = (byte)match.Politics.CharterOf(_viewer);
+        modern.CharterBenefitsVoided = match.Politics.CharterBenefitsVoided(_viewer);
+        modern.NuclearAggressor = match.Politics.NuclearAggressorOf(_viewer);
         modern.NuclearRetaliation = match.Politics.NuclearRetaliationOf(_viewer);
         for (int targetCiv = 0; targetCiv < target.CivCount; targetCiv++)
         {

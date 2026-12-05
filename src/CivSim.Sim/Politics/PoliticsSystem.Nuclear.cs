@@ -20,6 +20,7 @@ public sealed partial class PoliticsSystem
 {
     private const ulong ModernNuclearStrikeStream = 0x4D4F_444E_5354_524B;
     private const ulong ModernNuclearStrikeHashTag = 0x4D4F_444E_5354_5231;
+    private const ulong ModernNuclearUseHashTag = 0x4D4F_444E_5553_4531;
     private readonly List<ModernNuclearStrike> _modernNuclearStrikes = new();
     private int _nextModernNuclearStrikeId;
 
@@ -68,8 +69,86 @@ public sealed partial class PoliticsSystem
 
         var strike = new ModernNuclearStrike(_nextModernNuclearStrikeId++, civ, defender, targetSettlement, launchSettlement, (NuclearDelivery)deliveryValue);
         _modernNuclearStrikes.Add(strike);
+        bool firstUse = !_modernNuclearHasStruck[defender];
+        bool retaliationAgainstFirstUser = !firstUse && NuclearAggressorOf(defender);
+        _modernNuclearHasStruck[civ] = true;
+        if (firstUse)
+        {
+            if (_modernNuclearFirstUseStrikes[civ] < ushort.MaxValue) _modernNuclearFirstUseStrikes[civ]++;
+            ApplyModernNuclearFirstUse(civ);
+        }
+        else if (retaliationAgainstFirstUser)
+        {
+            ApplyModernNuclearRetaliationRelations(civ, defender);
+        }
         AddNuclearStrikeEvent(strike, PoliticsEventKind.NuclearStrikeLaunched);
         return true;
+    }
+
+    private void ApplyModernNuclearFirstUse(int aggressor)
+    {
+        for (int other = 0; other < _civs; other++)
+        {
+            if (other == aggressor) continue;
+            _dip.MarkAware(aggressor, other);
+            _dip.BreakAlliance(aggressor, other);
+            _dip.Shift(aggressor, other, -60);
+        }
+
+        if (CharterOf(aggressor) == WorldCharter.Concord && _modernNuclearFirstUseStrikes[aggressor] == 1)
+            DissolveCollectiveSecurityPactForNuclearUse(aggressor);
+
+        _modernNuclearPendingEmbargo[aggressor] = true;
+        ScheduleNuclearEmbargo();
+        int penaltyPercent = ((Fix64.One - NuclearLegacyFactor(aggressor)) * Fix64.FromInt(100)).RoundToInt();
+        for (int observer = 0; observer < _civs; observer++)
+            _events.Add(new PoliticsEvent(_tick, (byte)observer, PoliticsEventKind.NuclearFirstUse,
+                aggressor, _modernNuclearFirstUseStrikes[aggressor], penaltyPercent));
+    }
+
+    private void ApplyModernNuclearRetaliationRelations(int retaliator, int firstUser)
+    {
+        for (int thirdParty = 0; thirdParty < _civs; thirdParty++)
+        {
+            if (thirdParty == retaliator || thirdParty == firstUser) continue;
+            _dip.MarkAware(retaliator, thirdParty);
+            _dip.BreakAlliance(retaliator, thirdParty);
+            _dip.Shift(retaliator, thirdParty, -20);
+        }
+    }
+
+    private void DissolveCollectiveSecurityPactForNuclearUse(int civ)
+    {
+        int leagueIndex = LeagueOf(civ);
+        if (leagueIndex < 0 || !_leagues[leagueIndex].CollectiveSecurity) return;
+        League league = _leagues[leagueIndex];
+        int before = league.Members.Count;
+        foreach (int member in league.Members)
+        {
+            if (member == civ) continue;
+            _dip.BreakAlliance(civ, member);
+        }
+        league.Members.Remove(civ);
+        _events.Add(new PoliticsEvent(_tick, (byte)civ, PoliticsEventKind.LeagueEnded, -1, before, 2));
+        foreach (int member in league.Members)
+            _events.Add(new PoliticsEvent(_tick, (byte)member, PoliticsEventKind.LeagueEnded, civ, before, 2));
+        if (league.Members.Count < 2) _leagues.RemoveAt(leagueIndex);
+    }
+
+    private void ScheduleNuclearEmbargo()
+    {
+        if (_assemblyMotion.HasValue || _p.Dip12 < 0) return;
+        for (int target = 0; target < _civs; target++)
+        {
+            if (!_modernNuclearPendingEmbargo[target]) continue;
+            for (int proposer = 0; proposer < _civs; proposer++)
+            {
+                if (proposer == target || !_research.IsDone(proposer, _p.Dip12) || !_dip.Contacted(proposer, target)) continue;
+                _modernNuclearPendingEmbargo[target] = false;
+                ProposeAssemblyMotion(proposer, target, WorldAssemblyMotionKind.Sanctions, TradeGood.None);
+                return;
+            }
+        }
     }
 
     /// <summary>AI policy: answer one incoming strike per civilization per season when a legal delivery is available.</summary>
@@ -221,6 +300,21 @@ public sealed partial class PoliticsSystem
         }
     }
 
+    private void HashModernNuclearUseState(ref StateHasher hash)
+    {
+        bool any = false;
+        for (int civ = 0; civ < _civs && !any; civ++)
+            any = _modernNuclearHasStruck[civ] || _modernNuclearFirstUseStrikes[civ] != 0 || _modernNuclearPendingEmbargo[civ];
+        if (!any) return;
+        hash.Add(ModernNuclearUseHashTag);
+        for (int civ = 0; civ < _civs; civ++)
+        {
+            hash.Add(_modernNuclearHasStruck[civ]);
+            hash.Add((int)_modernNuclearFirstUseStrikes[civ]);
+            hash.Add(_modernNuclearPendingEmbargo[civ]);
+        }
+    }
+
     private void WriteModernNuclearStrikeSnapshot(BinaryWriter writer)
     {
         writer.Write(_nextModernNuclearStrikeId);
@@ -282,5 +376,30 @@ public sealed partial class PoliticsSystem
         if (orderCount != _modernNuclearRetaliationOrder.Length)
             throw new InvalidDataException("Snapshot contains invalid nuclear retaliation orders.");
         for (int civ = 0; civ < orderCount; civ++) _modernNuclearRetaliationOrder[civ] = reader.ReadBoolean();
+    }
+
+    private void WriteModernNuclearUseSnapshot(BinaryWriter writer)
+    {
+        for (int civ = 0; civ < _civs; civ++)
+        {
+            writer.Write(_modernNuclearHasStruck[civ]);
+            writer.Write(_modernNuclearFirstUseStrikes[civ]);
+            writer.Write(_modernNuclearPendingEmbargo[civ]);
+        }
+    }
+
+    private void ReadModernNuclearUseSnapshot(BinaryReader reader)
+    {
+        for (int civ = 0; civ < _civs; civ++)
+        {
+            bool hasStruck = reader.ReadBoolean();
+            ushort firstUseStrikes = reader.ReadUInt16();
+            bool pendingEmbargo = reader.ReadBoolean();
+            if (firstUseStrikes > 0 && !hasStruck)
+                throw new InvalidDataException("Snapshot contains nuclear first use without a recorded launch.");
+            _modernNuclearHasStruck[civ] = hasStruck;
+            _modernNuclearFirstUseStrikes[civ] = firstUseStrikes;
+            _modernNuclearPendingEmbargo[civ] = pendingEmbargo;
+        }
     }
 }

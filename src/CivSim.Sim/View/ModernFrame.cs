@@ -8,6 +8,10 @@ public sealed class ModernFrame
     public bool Active;
     /// <summary>The viewer's public Modern Charter, or 0 before the GOV-17 choice.</summary>
     public byte Charter;
+    /// <summary>True when the viewer's nuclear first use voided its Concord benefits.</summary>
+    public bool CharterBenefitsVoided;
+    /// <summary>True after the viewer has paid a nuclear first-use Legacy penalty.</summary>
+    public bool NuclearAggressor;
     /// <summary>True while the viewer has GOV-17 and has not yet made the once-per-match Charter choice.</summary>
     public bool CharterPending;
     /// <summary>Viewer's Modern standing order to answer nuclear strikes automatically.</summary>

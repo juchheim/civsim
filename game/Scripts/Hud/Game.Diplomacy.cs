@@ -572,6 +572,8 @@ public partial class Game
             if (frame.SettlementCiv[i] == target && (frame.SettlementFlags[i] & (ushort)(SettlementViewFlags.FreeFolk | SettlementViewFlags.Empty)) == 0) seen++;
         string settlements = seen == 0 ? "None of their settlements seen yet." : $"{seen} of their {(seen == 1 ? "settlement" : "settlements")} seen.";
         string charter = frame.CivCharter[target] > 0 ? $" Their public Charter is {CharterName(frame.CivCharter[target])}." : "";
+        if (frame.CivCharterVoided[target] != 0) charter += " First nuclear use voided its Concord benefits.";
+        if (frame.CivAggressor[target] != 0) charter += " Marked nuclear Aggressor; its Legacy is penalized.";
         UiKit.SetText(_diploMeta!, settlements + charter);
         UiKit.SetText(_diploStanding!, StandingText(contacted, atWar, allied, truce, relations));
         string ai = "";
