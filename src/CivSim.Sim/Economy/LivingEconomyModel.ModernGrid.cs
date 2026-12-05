@@ -292,6 +292,9 @@ public sealed partial class LivingEconomyModel
                 (RiversOnLink(s) == 0 || IronWorksCount(s, IronStructure.Bridge) > 0) && !GridLineCut(s));
     }
 
+    internal bool ModernHighwayConnectedAt(int settlementIndex)
+        => (uint)settlementIndex < (uint)_settlements.Count && ModernHighwayConnected(_settlements[settlementIndex]);
+
     internal int ModernHighwayMarch(int civ, int fromTile, int toTile, int walk)
     {
         if (!ModernChain || (uint)civ >= (uint)CivilizationCount) return walk;
@@ -339,6 +342,10 @@ public sealed partial class LivingEconomyModel
             if (s.Civilization == civ && s.SiteTile == tile && ModernAirfieldOperational(s)) return true;
         return false;
     }
+
+    internal bool ModernAirfieldOperationalAtSettlement(int civ, int settlementIndex)
+        => (uint)settlementIndex < (uint)_settlements.Count && _settlements[settlementIndex].Civilization == civ &&
+           ModernAirfieldOperational(_settlements[settlementIndex]);
 
     private void ConsumeModernTransportFuel()
     {

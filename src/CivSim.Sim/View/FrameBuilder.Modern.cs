@@ -29,6 +29,8 @@ public sealed partial class FrameBuilder
         modern.FalloutTileCount = 0;
         modern.ReservoirTileCount = 0;
         modern.SoftClaimCount = 0;
+        modern.HighwayRouteCount = 0;
+        modern.AirRouteCount = 0;
         modern.AssemblyVotePending = false;
         modern.AssemblyProposerCiv = -1;
         modern.AssemblyTargetCiv = -1;
@@ -147,6 +149,37 @@ public sealed partial class FrameBuilder
             modern.GridCoveragePercent = (coveredPopulation * Fix64.FromInt(100) / population).RoundToInt();
         modern.CrudeOilLitres = crude.RoundToInt();
         modern.RefinedFuelLitres = refinedFuel.RoundToInt();
+
+        int capital = _economy.Capital(_viewer);
+        int capitalTile = capital >= 0 ? _economy.SettlementLite(capital).SiteTile : -1;
+        int routeCapacity = _economy.SettlementCount;
+        modern.EnsureRoutes(routeCapacity);
+        int airHubTile = -1;
+        var operationalAirfields = new int[routeCapacity];
+        int operationalAirfieldCount = 0;
+        for (int settlement = 0; settlement < routeCapacity; settlement++)
+        {
+            var lite = _economy.SettlementLite(settlement);
+            if (lite.Civilization != _viewer) continue;
+            if (capitalTile >= 0 && lite.SiteTile != capitalTile && _economy.ModernHighwayConnectedAt(settlement))
+            {
+                int route = modern.HighwayRouteCount++;
+                modern.HighwayRouteFromTile[route] = capitalTile;
+                modern.HighwayRouteToTile[route] = lite.SiteTile;
+            }
+            if (!_economy.ModernAirfieldOperationalAtSettlement(_viewer, settlement)) continue;
+            operationalAirfields[operationalAirfieldCount++] = lite.SiteTile;
+            if (settlement == capital) airHubTile = lite.SiteTile;
+        }
+        if (airHubTile < 0 && operationalAirfieldCount > 0) airHubTile = operationalAirfields[0];
+        for (int i = 0; i < operationalAirfieldCount; i++)
+        {
+            int tile = operationalAirfields[i];
+            if (tile == airHubTile) continue;
+            int route = modern.AirRouteCount++;
+            modern.AirRouteFromTile[route] = airHubTile;
+            modern.AirRouteToTile[route] = tile;
+        }
 
         for (int row = 0; row < settlementRows; row++)
         {

@@ -6,7 +6,7 @@
 ## for a highway, {kind: traffic, path: [Vector3], state, cars, trucks, tint, seed}. It animates only the works whose state is `work`: an idle works stands still and gives no smoke, flame or
 ## traffic (docs/MVP/47 rule 2). Everything is a pure function of the time handed to `update`, so pause, speed and loading all work and nothing is stored.
 ##
-## Not wired to the simulation yet (the `ModernFrame` of docs/MVP/47 §6 will feed `sync`, WP-E8-13); the Modern gallery feeds it a demo list (LowPoly3DView.show_modern_gallery) and drives it
+## ModernFrame supplies the viewer-owned operational highway and airfield links in a live match; the Modern gallery feeds it a demo list (LowPoly3DView.show_modern_gallery) and drives it
 ## from the wall clock so the motion can be photographed on a paused match.
 ##
 ## Budgets (docs/MVP/47 §10): at most one smoke column per working works and MAX_COLUMNS in the whole scene; vehicles are two MultiMeshes per highway (cars and trucks), at most

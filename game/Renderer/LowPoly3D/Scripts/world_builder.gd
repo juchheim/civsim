@@ -2835,6 +2835,7 @@ func _industry_lines() -> void:
 		return
 	if w.modern_active:
 		_modern_power_lines()
+		_modern_transport_routes()
 	var done := {}
 	for si in w.settlements.size():
 		var sd: Dictionary = w.settlements[si]
@@ -2970,6 +2971,90 @@ func _modern_power_lines() -> void:
 				var xf := Transform3D(Basis(Vector3.UP, atan2(span.x, span.y)) * Basis.from_scale(Vector3(1.0, 1.0, span.length() / SPAN_STEP)), Vector3(here.x, maxf(w.height_at(here), 0.0) + 0.035, here.y))
 				props.add("pylon_span", xf, tint)
 			d += SPAN_STEP
+
+## E8 highways and aircraft use only connected/operational links supplied for the viewer by ModernFrame.
+func _modern_transport_routes() -> void:
+	if w.viewer_civ < 0:
+		return
+	kit.ensure_modern()
+	var tint := M7MeshBuilder.lin(M7WorldData.civ_color(w.viewer_civ), 0.5)
+	for ri in range(0, w.modern_highway_routes.size(), 2):
+		var from_tile := int(w.modern_highway_routes[ri])
+		var to_tile := int(w.modern_highway_routes[ri + 1])
+		var tiles := _modern_land_path(from_tile, to_tile)
+		if tiles.size() < 2:
+			continue
+		var line := PackedVector2Array()
+		for tile in tiles:
+			line.append(w.tile_center(int(tile)))
+		var total := M7TrailBuilder._length(line)
+		if total < 1.0:
+			continue
+		var start := minf(1.0, total * 0.2)
+		var finish := maxf(start, total - minf(1.0, total * 0.2))
+		if finish - start < 0.2:
+			start = 0.0
+			finish = total
+		var route: Array = []
+		var distance := start
+		while distance < finish:
+			var at: Array = _along_line(line, distance)
+			var p: Vector2 = at[0]
+			var y := maxf(w.height_at(p), 0.0)
+			route.append(Vector3(p.x, y, p.y))
+			var direction: Vector2 = at[1]
+			props.add("highway_seg", Transform3D(Basis(Vector3.UP, atan2(direction.x, direction.y)), Vector3(p.x, y, p.y)), tint)
+			distance += 0.2
+		var end_at: Array = _along_line(line, finish)
+		var end_p: Vector2 = end_at[0]
+		route.append(Vector3(end_p.x, maxf(w.height_at(end_p), 0.0), end_p.y))
+		if route.size() >= 2:
+			modern_works.append({"kind": "traffic", "path": route, "state": "work", "cars": 5, "trucks": 2,
+				"tint": Color(tint.r, tint.g, tint.b, 0.5), "seed": "highway%d_%d" % [from_tile, to_tile], "pos": route[0]})
+	for ri in range(0, w.modern_air_routes.size(), 2):
+		var from_air := int(w.modern_air_routes[ri])
+		var to_air := int(w.modern_air_routes[ri + 1])
+		if from_air < 0 or to_air < 0 or from_air >= w.width * w.height or to_air >= w.width * w.height:
+			continue
+		var a := w.tile_center(from_air)
+		var b := w.tile_center(to_air)
+		var path: Array = [Vector3(a.x, maxf(w.height_at(a), 0.0), a.y), Vector3(b.x, maxf(w.height_at(b), 0.0), b.y)]
+		modern_works.append({"kind": "air", "path": path, "state": "work", "planes": 1,
+			"tint": Color(tint.r, tint.g, tint.b, 0.5), "seed": "air%d_%d" % [from_air, to_air], "pos": path[0]})
+
+## Stable shortest land path used to lay a connected Modern highway from its frame-provided endpoints.
+func _modern_land_path(start_tile: int, goal_tile: int) -> PackedInt32Array:
+	var path := PackedInt32Array()
+	var tile_count := w.width * w.height
+	if start_tile < 0 or goal_tile < 0 or start_tile >= tile_count or goal_tile >= tile_count:
+		return path
+	if not w.is_land(start_tile) or not w.is_land(goal_tile) or w.visibility[start_tile] == 0 or w.visibility[goal_tile] == 0:
+		return path
+	var previous := PackedInt32Array()
+	previous.resize(tile_count)
+	previous.fill(-2)
+	previous[start_tile] = -1
+	var queue := PackedInt32Array([start_tile])
+	var head := 0
+	while head < queue.size() and previous[goal_tile] == -2:
+		var current := int(queue[head])
+		head += 1
+		for neighbor_value in w.neighbours(current):
+			var neighbor := int(neighbor_value)
+			if neighbor < 0 or previous[neighbor] != -2 or not w.is_land(neighbor) or w.visibility[neighbor] == 0:
+				continue
+			previous[neighbor] = current
+			queue.append(neighbor)
+	if previous[goal_tile] == -2:
+		return path
+	var reversed := PackedInt32Array()
+	var tile := goal_tile
+	while tile >= 0:
+		reversed.append(tile)
+		tile = previous[tile]
+	for i in range(reversed.size() - 1, -1, -1):
+		path.append(reversed[i])
+	return path
 
 ## Length of a polyline of 3D points.
 static func _polyline_length(pts: Array) -> float:

@@ -372,7 +372,7 @@ This is the current wiring state in the E8 implementation worktree; it updates t
 - `core_layout.gd` uses current work counts for visible Modern sites, positions wells only on known Oil deposits that the viewer owns, and places dams on visible river tiles. `ModernFrame.SettlementOperatingFlags` carries private operating state for the viewer's own works and only the radar tell for currently visible rival towns. The existing working/idle meshes and `modern_rig.gd` respond to those flags; a working capital station uses the coal or oil silhouette matching its last-season fuel use.
 - `world_builder.gd` draws the viewer's own capital-linked grid lines with the Modern pylon mesh. It does not infer or draw rival grid links. `LowPoly3DView.gd` feeds shared climate stress to the existing world tint.
 - `Game.cs` passes contact-filtered `CivCharter` values to `world_data.gd`; `LowPoly3DView.gd` turns those values into public town badges, including remembered settlements.
-- `ModernFrame` now carries visible flooded land tiles and the world layer draws the existing reservoir-water mesh over them as a single MultiMesh. The renderer still needs highway and traffic, aircraft routes and nuclear strike events; public skyline states beyond radar also remain unwired.
+- `ModernFrame` carries viewer-owned connected highway endpoints and operational airfield pairs; the renderer lays highway segments, moves traffic and flies aircraft along those links. It also carries visible flooded land tiles, which the world layer draws with the existing reservoir-water mesh as a single MultiMesh. Public skyline states beyond radar remain unwired.
 - **Verification in this worktree:** `dotnet build game/CivSim.Game.csproj --no-restore` succeeds with 0 warnings and 0 errors; `git diff --check` succeeds. No Godot CLI is installed here, so GDScript import/render verification remains outstanding.
 
 ## 10. Draw cost and performance
@@ -388,10 +388,10 @@ Industry's worst case (`--dev-ind-works`, 9 works, 3 trains, haze, poles and lam
 
 | # | Check | Result |
 |---|---|---|
-| A-1 | Every P0 mesh exists in both states where it has one and reads at game zoom in the gallery and in `mod-town` | seen in the gallery (every P0 mesh, both states where it has one, 2026-12-03); in `mod-town`: open (needs wiring) |
-| A-2 | A town shows exactly the works the sim holds; the supersede table holds (no generator house beside a station, no terraces under a suburb) | open (needs wiring: the supersede table acts in placement) |
-| A-3 | The power line, highway, air route and traffic read in a forced town; a cut grid link shows its gap and flag; an idle highway is bare | seen in the gallery (power line, highway and traffic, air route); a cut link's gap and flag: open (needs wiring) |
-| A-4 | Night: city glow at Z3 to Z4, power pulses, mast and aircraft lights; the KEY-9 Moment dims and restores the map | seen in the gallery under `--modern-night` (glow, lit panes, mast lamp and rings) and the KEY-9 hook is in; a real KEY-9 Moment: open (no Modern mode yet) |
+| A-1 | Every P0 mesh exists in both states where it has one and reads at game zoom in the gallery and in `mod-town` | seen in the gallery (every P0 mesh, both states where it has one, 2026-12-03); real-match `mod-town` review: open |
+| A-2 | A town shows exactly the works the sim holds; the supersede table holds (no generator house beside a station, no terraces under a suburb) | placement and work-state wiring are in place; real-match construction review: open |
+| A-3 | The power line, highway, air route and traffic read in a forced town; a cut grid link shows its gap and flag; an idle highway is bare | seen in the gallery (power line, highway and traffic, air route); ModernFrame endpoint wiring is in place; real-match routing and cut-link review: open |
+| A-4 | Night: city glow at Z3 to Z4, power pulses, mast and aircraft lights; the KEY-9 Moment dims and restores the map | seen in the gallery under `--modern-night` (glow, lit panes, mast lamp and rings) and the KEY-9 hook is in; a natural KEY-9 Moment: open (KEY-9 remains draft) |
 | A-5 | Earlier chapters render unchanged (no Modern mesh built, no call); an Industry match renders as before | **proven for the kit** (§9f): `modern_built=false` in Bronze, Iron, Faith & Fief, Discovery and Industry; renders in a real Modern match: open |
 | A-6 | A rival's skyline draws from the public byte; its fuel, grid, counts and warheads stay hidden (test, plus a capture) | by design (§6, §8: the public skyline byte is the only rival feed, the enrichment works has a plain rival mesh); the privacy test and the capture: open (needs the frame) |
 | A-7 | The strike: launch trail visible to the target, flash, crater, fallout stain that fades with the sim's level; replays of the same strike draw the same | seen over the capital's map (trail, flash, crater, fading stains; held at fixed times); replay-identical draws: open (needs a sim strike) |
@@ -399,7 +399,7 @@ Industry's worst case (`--dev-ind-works`, 9 works, 3 trains, haze, poles and lam
 | A-9 | Climate gauge and world tint follow the sim's value and stay readable; the tint caps | seen (the gauge at 8, 55 and 92 and the haze warming, capped); the sim's value: open |
 | A-10 | The Charter Moment shows the three choices side by side with their one-line costs; a hands-off player sees the Council's pick; badges persist on remembered towns | seen (the Moment with the three Charters side by side, plain lines, the Council's pick marked, a faded pip for a remembered town); the hands-off seal animation and a real GOV-17: open |
 | A-11 | Draw cost within §10's budgets in `mod-cost`; 60 fps at game zoom; no new `uniform_set` errors | `mod-cost` at most 75 draw calls in view per spot, 59 to 61 fps, no script errors, no new `uniform_set` errors seen; a real Modern town's +120 and +20: open |
-| A-12 | A natural Modern match (no dev flags, AI-played, window around KEY-8 to KEY-9) shows the works as they are built, with no ghost buildings | open (needs a Modern match: none can be played yet) |
+| A-12 | A natural Modern match (no dev flags, AI-played, window around KEY-8 to KEY-9) shows the works as they are built, with no ghost buildings | open (needs a natural Modern match around KEY-8 to KEY-9) |
 | A-13 | An uncoached comprehension check: at least 5 of 8 players say what a pylon line, the halo and the fallout stain mean (feeds B8-13) | open (needs uncoached players on a wired build) |
 
 ## 12. Decisions

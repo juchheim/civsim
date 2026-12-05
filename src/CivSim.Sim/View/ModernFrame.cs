@@ -76,6 +76,14 @@ public sealed class ModernFrame
     public int[] SettlementEmissions = Array.Empty<int>();
     /// <summary>Operational state for the viewer's live works plus public radar tells in currently visible towns.</summary>
     public ushort[] SettlementOperatingFlags = Array.Empty<ushort>();
+    /// <summary>Capital-to-town highway links that are connected for the viewer's civilization.</summary>
+    public int HighwayRouteCount;
+    public int[] HighwayRouteFromTile = Array.Empty<int>();
+    public int[] HighwayRouteToTile = Array.Empty<int>();
+    /// <summary>Operational airfield links, shown as a capital hub or first operational hub to other fields.</summary>
+    public int AirRouteCount;
+    public int[] AirRouteFromTile = Array.Empty<int>();
+    public int[] AirRouteToTile = Array.Empty<int>();
     internal static int CountApexPreparationDone(ResearchSystem research, int civ)
     {
         int done = 0;
@@ -122,5 +130,15 @@ public sealed class ModernFrame
         SoftClaimTile = new int[size];
         SoftClaimProjectorCiv = new byte[size];
         SoftClaimStrength = new byte[size];
+    }
+
+    internal void EnsureRoutes(int count)
+    {
+        if (HighwayRouteFromTile.Length >= count && AirRouteFromTile.Length >= count) return;
+        int size = Math.Max(count, Math.Max(4, HighwayRouteFromTile.Length * 2));
+        HighwayRouteFromTile = new int[size];
+        HighwayRouteToTile = new int[size];
+        AirRouteFromTile = new int[size];
+        AirRouteToTile = new int[size];
     }
 }

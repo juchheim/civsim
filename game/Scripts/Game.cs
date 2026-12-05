@@ -1077,6 +1077,8 @@ public partial class Game : Node3D
         int[] modernFallout = ModernFallout(frame);
         int[] modernReservoir = ModernReservoir(frame);
         int[] modernSoftClaim = ModernSoftClaim(frame);
+        int[] modernHighwayRoutes = ModernRoutePairs(frame.Modern, true);
+        int[] modernAirRoutes = ModernRoutePairs(frame.Modern, false);
 #if DEBUG
         {
             int viewerCivDev = Math.Max(0, frame.ViewerCiv), nextCiv = (viewerCivDev + 1) % 4;
@@ -1193,6 +1195,8 @@ public partial class Game : Node3D
             ["modernFallout"] = modernFallout,
             ["modernReservoir"] = modernReservoir,
             ["modernSoftClaim"] = modernSoftClaim,
+            ["modernHighwayRoutes"] = modernHighwayRoutes,
+            ["modernAirRoutes"] = modernAirRoutes,
             ["modernStrikes"] = ModernStrikes(frame),
             ["terraceTiles"] = terraceTiles,
             ["blockades"] = blockades,
@@ -1289,6 +1293,23 @@ public partial class Game : Node3D
             triples[i * 3 + 2] = modern.SoftClaimStrength[i];
         }
         return triples;
+    }
+
+    /// <summary>Viewer-owned Modern transport routes flattened as from/to tile pairs.</summary>
+    private static int[] ModernRoutePairs(ModernFrame modern, bool highway)
+    {
+        if (!modern.Active) return Array.Empty<int>();
+        int count = highway ? modern.HighwayRouteCount : modern.AirRouteCount;
+        if (count == 0) return Array.Empty<int>();
+        int[] from = highway ? modern.HighwayRouteFromTile : modern.AirRouteFromTile;
+        int[] to = highway ? modern.HighwayRouteToTile : modern.AirRouteToTile;
+        var pairs = new int[count * 2];
+        for (int i = 0; i < count; i++)
+        {
+            pairs[i * 2] = from[i];
+            pairs[i * 2 + 1] = to[i];
+        }
+        return pairs;
     }
 
     /// <summary>Recent successful nuclear strikes already filtered through the viewer's event stream: origin tile, target tile, strike tick.</summary>
