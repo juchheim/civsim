@@ -32,6 +32,13 @@ public sealed partial class PoliticsSystem
     private readonly record struct ModernNuclearStrike(int Id, int Attacker, int Defender, int TargetSettlement, int LaunchSettlement, NuclearDelivery Delivery);
     private readonly record struct ModernNuclearCohesionEffect(int Settlement, Fix64 AppliedDelta, int ExpiresSeason);
 
+    /// <summary>Direct AI order path; the same legality and stock checks as a player strike apply.</summary>
+    internal bool OrderModernStrikeFromAi(int civ, int targetSettlement, int deliveryValue, int launchSettlement)
+    {
+        var command = new Command(_tick, (byte)civ, CommandKind.Strike, targetSettlement, deliveryValue, launchSettlement);
+        return OrderModernStrike(civ, targetSettlement, deliveryValue, launchSettlement, command, reportFailure: false);
+    }
+
     private bool OrderModernStrike(int civ, int targetSettlement, int deliveryValue, int launchSettlement, in Command command, bool reportFailure = true)
     {
         if (!_research.Rules.IsModern || !Done(civ, _catalog.IndexOf("WAR-16")) ||

@@ -90,6 +90,8 @@ public sealed class AiOrders
     public bool Ally(int civ) => _politics.OrderAlliance(_civ, civ);
     public bool ProposeAssemblyWar(int civ) => _politics.OrderAssemblyWarAuthorization(_civ, civ);
     public bool AirRaid(int targetSettlement, int launchSettlement) => _politics.OrderModernAirRaid(_civ, targetSettlement, launchSettlement);
+    public bool NuclearStrike(int targetSettlement, int launchSettlement, NuclearDelivery delivery)
+        => _politics.OrderModernStrikeFromAi(_civ, targetSettlement, (int)delivery, launchSettlement);
     public bool SetPosture(Posture posture) => _politics.OrderPosture(_civ, posture);
     public bool PrioritizePhysicalDefenseBuild(int settlement) => _politics.OrderPrioritizePhysicalDefenseBuild(_civ, settlement);
     public bool PreparePhysicalDefenseBuild(int settlement) => _politics.OrderPreparePhysicalDefenseBuild(_civ, settlement);

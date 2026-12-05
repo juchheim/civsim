@@ -56,6 +56,18 @@ public sealed partial class LivingEconomyModel
         return count;
     }
 
+    /// <summary>Returns the enrichment site when an own rocket launch is currently funded and legal, otherwise -1.</summary>
+    internal int ModernNuclearRocketReadySettlement(int civ)
+    {
+        if (!ModernChain || !Done(civ, "INQ-17")) return -1;
+        int worksId = ModernEnrichmentWorksSettlement(civ);
+        if (worksId < 0) return -1;
+        SettlementState works = _settlements[worksId];
+        return ModernStock(works, ModernGood.Alloy) >= Fix64.FromInt(ModernRocketAlloyCost) &&
+            ModernStock(works, ModernGood.Fuel) >= Fix64.FromInt(ModernRocketFuelCost)
+            ? worksId : -1;
+    }
+
     /// <summary>
     /// Atomically checks and pays for one E8 launch. Delivery 0 is a bomber from an operational airfield;
     /// delivery 1 is a rocket from the enrichment works. One warhead is removed when the launch is accepted.

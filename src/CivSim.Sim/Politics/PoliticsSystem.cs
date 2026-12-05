@@ -437,6 +437,9 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     public bool NuclearRetaliationOf(int civ) => (uint)civ < (uint)_modernNuclearRetaliationOrder.Length && _modernNuclearRetaliationOrder[civ];
     /// <summary>Whether the civilization has publicly been marked a nuclear aggressor.</summary>
     public bool NuclearAggressorOf(int civ) => (uint)civ < (uint)_modernNuclearFirstUseStrikes.Length && _modernNuclearFirstUseStrikes[civ] > 0;
+    /// <summary>The civilization's exact count of nuclear first-use strikes (the count is public through the Aggressor record).</summary>
+    public int NuclearFirstUseStrikeCount(int civ) => (uint)civ < (uint)_modernNuclearFirstUseStrikes.Length
+        ? _modernNuclearFirstUseStrikes[civ] : 0;
     /// <summary>Arms-control treaty partner, or -1 when no treaty is active.</summary>
     public int ArmsControlPartnerOf(int civ) => (uint)civ < (uint)_modernArmsControlPartner.Length ? _modernArmsControlPartner[civ] : -1;
     public Fix64 NuclearWarheadCount(int civ) => _economy.ModernNuclearWarheadCount(civ);
@@ -450,7 +453,20 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     public Fix64 NuclearLegacyFactor(int civ)
     {
         if ((uint)civ >= (uint)_modernNuclearFirstUseStrikes.Length || _modernNuclearFirstUseStrikes[civ] == 0) return Fix64.One;
-        int percent = 15 + 10 * (_modernNuclearFirstUseStrikes[civ] - 1);
+        return NuclearLegacyFactorForFirstUseCount(civ, _modernNuclearFirstUseStrikes[civ]);
+    }
+
+    /// <summary>Forecast score factor if this civilization makes one more first-use strike.</summary>
+    public Fix64 NuclearLegacyFactorAfterFirstUse(int civ)
+    {
+        if ((uint)civ >= (uint)_modernNuclearFirstUseStrikes.Length || !_economy.ModernChain) return Fix64.One;
+        ushort current = _modernNuclearFirstUseStrikes[civ];
+        return current == ushort.MaxValue ? NuclearLegacyFactor(civ) : NuclearLegacyFactorForFirstUseCount(civ, current + 1);
+    }
+
+    private Fix64 NuclearLegacyFactorForFirstUseCount(int civ, int firstUses)
+    {
+        int percent = 15 + 10 * (firstUses - 1);
         Fix64 charterFactor = CharterOf(civ) switch
         {
             WorldCharter.Concord => Fix64.FromRatio(3, 2),

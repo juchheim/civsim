@@ -23,6 +23,9 @@ public sealed class OwnSettlement
     public bool PhysicalDefenseQueued;
     /// <summary>Exact own-state indicator that a Modern airfield at this settlement has staff and fuel for a raid.</summary>
     public bool ModernAirRaidReady;
+    /// <summary>Exact own-state indicator that this airfield can deliver a nuclear bomber, including warhead availability.</summary>
+    public bool ModernNuclearBomberReady;
+    public bool IsCapital;
     /// <summary>Exact own Fief siege stores at this settlement; zero outside Fief.</summary>
     public Fix64 CannonStock, PowderStock;
 }
@@ -33,6 +36,10 @@ public sealed class PairView
     public int Civ;
     public bool Aware, Contacted, AtWar, Allied, InTruce, NonAggressionPact, TinEmbargoed;
     public bool CollectiveSecurityPartner, AssemblyWarAuthorized;
+    /// <summary>Public standings marker for nuclear first use.</summary>
+    public bool NuclearAggressor;
+    /// <summary>Public season of the rival's WAR-16 nuclear test, or -1 before the test is known.</summary>
+    public int NuclearTestSeason = -1;
     public int Relations, Reputation;
     /// <summary>Public after contact: the rival's irreversible Modern commitment.</summary>
     public WorldCharter Charter;
@@ -72,6 +79,9 @@ public sealed class OwnView
     /// <summary>The current public World Assembly agenda item, when this civilization is a DIP-12 member.</summary>
     public WorldAssemblyMotion? PendingAssemblyMotion;
     public Fix64 InsightPerYear, Dominion, Legacy;
+    /// <summary>Exact own arsenal and first-use price inputs, used only by the Modern Strategist.</summary>
+    public Fix64 ModernNuclearWarheads, ModernNuclearLegacyFactor, ModernNuclearLegacyFactorAfterFirstUse;
+    public int ModernNuclearFirstUseStrikes, ModernNuclearRocketSettlement = -1;
     public Posture Posture;
     public readonly List<OwnSettlement> Settlements = new();
     public readonly List<OwnLevy> Levies = new();
@@ -106,6 +116,11 @@ internal static class OwnViewBuilder
         politics.WeaponOf(civ, out view.RangedWeapon);
         view.InsightPerYear = research.InsightPerYear(civ);
         view.Legacy = (research.Legacy(civ) + politics.Territory.Dominion(civ)) * politics.NuclearLegacyFactor(civ);
+        view.ModernNuclearWarheads = politics.NuclearWarheadCount(civ);
+        view.ModernNuclearFirstUseStrikes = politics.NuclearFirstUseStrikeCount(civ);
+        view.ModernNuclearLegacyFactor = politics.NuclearLegacyFactor(civ);
+        view.ModernNuclearLegacyFactorAfterFirstUse = politics.NuclearLegacyFactorAfterFirstUse(civ);
+        view.ModernNuclearRocketSettlement = economy.ModernNuclearRocketReadySettlement(civ);
         view.Dominion = politics.Territory.Dominion(civ);
         view.ClaimedTiles = politics.Territory.OwnedTiles(civ);
         view.Settlements.Clear();
@@ -182,6 +197,9 @@ internal static class OwnViewBuilder
         bronze.AdminSpan = research.AdminSpan(civ);
         bronze.AdminReduction = research.AdminReduction(civ);
         int totalOverreach = 0, totalSpanPenalty = 0, totalKits8 = 0, totalKits9 = 0, totalKits10 = 0;
+        int war15 = research.Catalog.IndexOf("WAR-15"), trn15 = research.Catalog.IndexOf("TRN-15");
+        bool nuclearBomberReady = view.ModernNuclearWarheads >= Fix64.One && war15 >= 0 && research.IsDone(civ, war15) &&
+            trn15 >= 0 && research.IsDone(civ, trn15);
         for (int s = 0; s < politics.SettlementTotal; s++)
         {
             if (politics.SettlementCivOf(s) != civ || politics.IsFreeFolk(s)) continue;
@@ -213,6 +231,8 @@ internal static class OwnViewBuilder
                 Cohesion = economy.SettlementCohesion(s), Defenses = m.Defenses,
                 PhysicalDefenseQueued = economy.HasQueuedPhysicalDefenseBuild(s),
                 ModernAirRaidReady = economy.ModernAirfieldCanRaid(civ, s),
+                ModernNuclearBomberReady = nuclearBomberReady && economy.ModernAirfieldCanRaid(civ, s),
+                IsCapital = economy.Capital(civ) == s,
                 LastRaidObservedSeason = politics.LastRaidObservedSeasonOf(s),
                 LastRaidObservedAttackers = politics.LastRaidObservedAttackersOf(s),
                 LastRaidObservedByCiv = politics.LastRaidObservedByCivOf(s),
@@ -261,6 +281,10 @@ internal static class OwnViewBuilder
                 ? politics.Leagues[rivalLeague].Members.Count : 0;
             p.CollectiveSecurityPartner = p.Contacted && politics.AreCollectiveSecurityPartners(civ, o);
             p.AssemblyWarAuthorized = p.Contacted && politics.HasAssemblyWarAuthorization(civ, o);
+            p.NuclearAggressor = politics.NuclearAggressorOf(o);
+            int war16 = research.Catalog.IndexOf("WAR-16");
+            p.NuclearTestSeason = p.Contacted && war16 >= 0 && research.IsDone(o, war16)
+                ? (int)(research.CompletedTick(o, war16) / ResearchSystem.SeasonTicks) : -1;
             p.Relations = d.Relations(civ, o);
             p.Reputation = d.Reputation(o);
             p.LastGiftSeason = d.LastGift(civ, o);
