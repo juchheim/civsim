@@ -694,6 +694,7 @@ public partial class Game : Node3D
                 settlement["modernCrude"] = i < frame.Modern.SettlementCrudeOilLitres.Length ? frame.Modern.SettlementCrudeOilLitres[i] : 0;
                 settlement["modernFuel"] = i < frame.Modern.SettlementRefinedFuelLitres.Length ? frame.Modern.SettlementRefinedFuelLitres[i] : 0;
                 settlement["modernEmissions"] = i < frame.Modern.SettlementEmissions.Length ? frame.Modern.SettlementEmissions[i] : 0;
+                settlement["modernOperating"] = i < frame.Modern.SettlementOperatingFlags.Length ? (int)frame.Modern.SettlementOperatingFlags[i] : 0;
             }
             // the share, in percent, of its fighters holding a crossbow, a longbow and the war bow (docs/MVP/36): the figures carrying bows follow it
             settlement["bows"] = new int[] { frame.SettlementBowPct[i * 3], frame.SettlementBowPct[i * 3 + 1], frame.SettlementBowPct[i * 3 + 2] };

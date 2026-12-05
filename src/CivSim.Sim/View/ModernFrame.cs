@@ -71,6 +71,8 @@ public sealed class ModernFrame
     public int[] SettlementRefinedFuelLitres = Array.Empty<int>();
     /// <summary>Per-season site emissions by the viewer's own live towns, aligned with the MatchFrame settlement block.</summary>
     public int[] SettlementEmissions = Array.Empty<int>();
+    /// <summary>Operational state for the viewer's live works plus public radar tells in currently visible towns.</summary>
+    public ushort[] SettlementOperatingFlags = Array.Empty<ushort>();
     internal static int CountApexPreparationDone(ResearchSystem research, int civ)
     {
         int done = 0;
@@ -88,12 +90,13 @@ public sealed class ModernFrame
 
     internal void EnsureSettlements(int count)
     {
-        if (SettlementGridCoveragePercent.Length >= count) return;
+        if (SettlementGridCoveragePercent.Length >= count && SettlementOperatingFlags.Length >= count) return;
         int size = Math.Max(count, Math.Max(4, SettlementGridCoveragePercent.Length * 2));
         SettlementGridCoveragePercent = new byte[size];
         SettlementCrudeOilLitres = new int[size];
         SettlementRefinedFuelLitres = new int[size];
         SettlementEmissions = new int[size];
+        SettlementOperatingFlags = new ushort[size];
     }
 
     internal void EnsureFallout(int count)

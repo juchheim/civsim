@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using CivSim.Sim.Economy;
 using CivSim.Sim.Numerics;
 using CivSim.Sim.Politics;
 using CivSim.Sim.Research;
@@ -44,6 +45,7 @@ public sealed partial class FrameBuilder
         Array.Clear(modern.SettlementCrudeOilLitres, 0, settlementRows);
         Array.Clear(modern.SettlementRefinedFuelLitres, 0, settlementRows);
         Array.Clear(modern.SettlementEmissions, 0, settlementRows);
+        Array.Clear(modern.SettlementOperatingFlags, 0, settlementRows);
         if (!modern.Active) return;
         modern.EnsureFallout(_tileCount);
         for (int tile = 0; tile < _tileCount; tile++)
@@ -80,6 +82,21 @@ public sealed partial class FrameBuilder
                 modern.SoftClaimProjectorCiv[row] = (byte)projector;
                 modern.SoftClaimStrength[row] = strength;
             }
+        }
+        for (int row = 0; row < settlementRows; row++)
+        {
+            SettlementViewFlags flags = (SettlementViewFlags)target.SettlementFlags[row];
+            bool ownLive = (flags & (SettlementViewFlags.Own | SettlementViewFlags.Remembered | SettlementViewFlags.FreeFolk)) == SettlementViewFlags.Own;
+            int settlement = target.SettlementIndex[row];
+            if ((uint)settlement >= (uint)_economy.SettlementCount) continue;
+            if (_omniscient || ownLive && target.SettlementCiv[row] == _viewer)
+            {
+                modern.SettlementOperatingFlags[row] = _economy.ModernOperatingFlagsAt(settlement);
+                continue;
+            }
+            int tile = target.SettlementTile[row];
+            if ((uint)tile >= (uint)_tileCount || target.Visibility[tile] != (byte)TileVisibility.Visible) continue;
+            modern.SettlementOperatingFlags[row] = (ushort)(_economy.ModernOperatingFlagsAt(settlement) & LivingEconomyModel.ModernWorkRadar);
         }
         if (match.Politics.PendingAssemblyMotion is { } motion)
         {

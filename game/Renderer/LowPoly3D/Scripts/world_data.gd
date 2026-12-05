@@ -106,6 +106,17 @@ var leagues := PackedInt32Array()        # one civilization bit mask per league
 var modern_blocs := PackedInt32Array()   # collective-security pact masks only (DIP-16)
 var modern_fallout := PackedInt32Array() # stride 2: visible tile, fallout level (1..100)
 var modern_soft_claim := PackedInt32Array() # stride 3: visible tile, projector civ, pressure (1..100)
+const MODERN_WORK_POWER_STATION := 1
+const MODERN_WORK_POWER_STATION_OIL := 2
+const MODERN_WORK_HYDRO_DAM := 4
+const MODERN_WORK_OIL_WELL := 8
+const MODERN_WORK_REFINERY := 16
+const MODERN_WORK_REACTOR := 32
+const MODERN_WORK_AIRFIELD := 64
+const MODERN_WORK_STUDIO := 128
+const MODERN_WORK_LABORATORY := 256
+const MODERN_WORK_ENRICHMENT := 512
+const MODERN_WORK_RADAR := 1024
 var road_meta := PackedInt32Array()      # stride 4: settlement index, start, length, bridged (paved roads to the capital, TRN-07)
 var road_tiles := PackedInt32Array()     # flat tile list, -1 = a tile of someone else's road that is not in sight
 var legends := {}                       # figure id (low 30 bits) -> plate text, for the viewer's living Legends (docs/MVP/40)
@@ -214,7 +225,11 @@ func modern_settlement(s: Dictionary) -> Dictionary:
 	return {
 		"grid": int(s.get("modernGrid", 0)), "crude": int(s.get("modernCrude", 0)),
 		"fuel": int(s.get("modernFuel", 0)), "emissions": int(s.get("modernEmissions", 0)),
+		"operations": int(s.get("modernOperating", 0)),
 	}
+
+func modern_working(modern: Dictionary, work_flag: int) -> bool:
+	return (int(modern.get("operations", 0)) & work_flag) != 0
 
 func discovery_settlement(s: Dictionary) -> Dictionary:
 	if not discovery_active:

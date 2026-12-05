@@ -19,6 +19,8 @@ internal readonly record struct ModernPowerLedgerSnapshot(
     Fix64 DeliveredPower,
     Fix64 LineLoss,
     Fix64 FuelUsed,
+    Fix64 CoalFuelUsed,
+    Fix64 RefinedFuelUsed,
     Fix64 ConservationError,
     Fix64 Coverage,
     int ConnectedSettlements,
@@ -32,6 +34,17 @@ internal readonly record struct ModernPowerLedgerSnapshot(
 /// </summary>
 public sealed partial class LivingEconomyModel
 {
+    internal const ushort ModernWorkPowerStation = 1 << 0;
+    internal const ushort ModernWorkPowerStationOil = 1 << 1;
+    internal const ushort ModernWorkHydroDam = 1 << 2;
+    internal const ushort ModernWorkOilWell = 1 << 3;
+    internal const ushort ModernWorkRefinery = 1 << 4;
+    internal const ushort ModernWorkReactor = 1 << 5;
+    internal const ushort ModernWorkAirfield = 1 << 6;
+    internal const ushort ModernWorkStudio = 1 << 7;
+    internal const ushort ModernWorkLaboratory = 1 << 8;
+    internal const ushort ModernWorkEnrichment = 1 << 9;
+    internal const ushort ModernWorkRadar = 1 << 10;
     private const int MaxModernPowerStations = 4;
     private const int MaxModernHydroDams = 3;
     private const int MaxModernReactors = 1;
@@ -367,6 +380,37 @@ public sealed partial class LivingEconomyModel
     internal ModernPowerLedgerSnapshot ModernPowerLedgerFor(int civ)
         => (uint)civ < (uint)_modernPowerLedger.Length ? _modernPowerLedger[civ] : default;
 
+    /// <summary>Private operating state for the viewer's own Modern works, plus public radar state at a currently seen town.</summary>
+    internal ushort ModernOperatingFlagsAt(int settlementIndex)
+    {
+        if (!ModernChain || (uint)settlementIndex >= (uint)_settlements.Count) return 0;
+        SettlementState s = _settlements[settlementIndex];
+        int civ = s.Civilization;
+        if ((uint)civ >= (uint)CivilizationCount) return 0;
+        ushort flags = 0;
+        if (RadarStationCount(s) > 0 && Done(civ, "DEF-13")) flags |= ModernWorkRadar;
+
+        if (IsFreeFolk(s)) return flags;
+        ModernPowerLedgerSnapshot power = ModernPowerLedgerFor(civ);
+        if (PowerStationCount(s) > 0)
+        {
+            if (s.Id == CapitalOf(civ) && power.FossilOutput > Fix64.Zero)
+            {
+                flags |= ModernWorkPowerStation;
+                if (power.RefinedFuelUsed > Fix64.Zero) flags |= ModernWorkPowerStationOil;
+            }
+        }
+        if (HydroDamCount(s) > 0 && StaffedHydroDamCount(s) > 0 && power.HydroOutput > Fix64.Zero) flags |= ModernWorkHydroDam;
+        if (NuclearReactorCount(s) > 0 && StaffedNuclearReactorCount(s) > 0 && power.ReactorOutput > Fix64.Zero) flags |= ModernWorkReactor;
+        if (OilWellCount(s) > 0 && ModernOilCanBeProduced(s)) flags |= ModernWorkOilWell;
+        if (RefineryCount(s) > 0 && ModernRefineryRunning(s) && ModernStock(s, ModernGood.Crude) > Fix64.Zero) flags |= ModernWorkRefinery;
+        if (AirfieldCount(s) > 0 && ModernAirfieldOperational(s)) flags |= ModernWorkAirfield;
+        if (BroadcastStudioCount(s) > 0 && StaffedBroadcastStudioCount(s) > 0) flags |= ModernWorkStudio;
+        if (ResearchLaboratoryCount(s) > 0 && ResearcherHeadsAt(s.Id) > 0) flags |= ModernWorkLaboratory;
+        if (EnrichmentWorksCount(s) > 0 && ModernEnrichmentWorksStaffed(s) && s.ModernGridCoverage > Fix64.Zero) flags |= ModernWorkEnrichment;
+        return flags;
+    }
+
     /// <summary>
     /// Called once at season end, after production and staffing. It prepares power for the coming season and burns coal, then refined fuel, from the capital's stocks.
     /// A new station is staffed this season and starts contributing to the next; loading the saved coverage makes mid-season replays deterministic.
@@ -432,7 +476,8 @@ public sealed partial class LivingEconomyModel
             {
                 _modernPowerLedger[civ] = new ModernPowerLedgerSnapshot(
                     demandAtLoads, demandAtCapital, capacity, Fix64.Zero, Fix64.Zero, Fix64.Zero,
-                    Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero,
+                    Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero,
+                    Fix64.Zero,
                     connected.Count, connectedLines, cutLines);
                 continue;
             }
@@ -456,6 +501,7 @@ public sealed partial class LivingEconomyModel
             _modernPowerLedger[civ] = new ModernPowerLedgerSnapshot(
                 demandAtLoads, demandAtCapital, capacity, hydroUsed, reactorUsed, fossilUsed,
                 delivered, lineLoss, coalUsed + refinedFuelUsed,
+                coalUsed, refinedFuelUsed,
                 powerGenerated - delivered - lineLoss, coverage, connected.Count, connectedLines, cutLines);
         }
     }

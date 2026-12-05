@@ -590,7 +590,7 @@ func _settlement_layout_digest(si: int, s: Dictionary, flagships: Dictionary, en
 			for wid in ["power_station", "grid_line", "hydroelectric_dam", "oil_well", "refinery", "research_laboratory", "computing_center", "reactor", "highway", "airfield", "broadcast_studio", "enrichment_works", "radar_station"]:
 				h = h * 31 + w.iron_works(s, wid)
 			var modern := w.modern_settlement(s)
-			h = h * 31 + int(modern.get("grid", 0)) * 3
+			h = h * 31 + int(modern.get("grid", 0)) * 3 + int(modern.get("operations", 0)) * 5
 		h = h * 31 + int(s.get("ironBuildKind", -1)) * 3 + mini(2, int(s.get("ironBuildPermille", 0)) * 3 / 1000)
 		h = h * 31 + int(s.get("faithForeign", 0)) / 150 + int(s.get("faithOur", 0)) / 150 * 7 + int(s.get("faithCiv", -1)) * 11
 		h = h * 31 + int(s.get("provinceSeat", -1)) * 13 + int(s.get("contract", 0)) * 17
