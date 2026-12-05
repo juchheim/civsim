@@ -33,6 +33,11 @@ public sealed class ModernFrame
     public bool ClimateActive;
     /// <summary>Shared bounded climate stress, 0–100 percent.</summary>
     public int ClimateStressPercent;
+    /// <summary>Currently visible tiles with active Modern fallout; hidden tiles are omitted.</summary>
+    public int FalloutTileCount;
+    public int[] FalloutTile = Array.Empty<int>();
+    /// <summary>Fallout level (1–100), aligned with <see cref="FalloutTile"/>.</summary>
+    public byte[] FalloutLevel = Array.Empty<byte>();
     /// <summary>Whether the public World Assembly has a pending vote.</summary>
     public bool AssemblyVotePending;
     /// <summary>Proposer of the public pending assembly motion, or -1 when none.</summary>
@@ -84,5 +89,12 @@ public sealed class ModernFrame
         SettlementCrudeOilLitres = new int[size];
         SettlementRefinedFuelLitres = new int[size];
         SettlementEmissions = new int[size];
+    }
+
+    internal void EnsureFallout(int count)
+    {
+        if (FalloutTile.Length >= count) return;
+        FalloutTile = new int[count];
+        FalloutLevel = new byte[count];
     }
 }

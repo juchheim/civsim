@@ -103,6 +103,8 @@ var blockades := PackedInt32Array()      # stride 3: blockaded harbor's settleme
 var iron_looks := PackedInt32Array()   # per civilization: IRON_* bits
 var tributes := PackedInt32Array()       # stride 2: overlord civ, subject civ
 var leagues := PackedInt32Array()        # one civilization bit mask per league
+var modern_blocs := PackedInt32Array()   # collective-security pact masks only (DIP-16)
+var modern_fallout := PackedInt32Array() # stride 2: visible tile, fallout level (1..100)
 var road_meta := PackedInt32Array()      # stride 4: settlement index, start, length, bridged (paved roads to the capital, TRN-07)
 var road_tiles := PackedInt32Array()     # flat tile list, -1 = a tile of someone else's road that is not in sight
 var legends := {}                       # figure id (low 30 bits) -> plate text, for the viewer's living Legends (docs/MVP/40)
@@ -307,6 +309,14 @@ func in_league(civ: int) -> bool:
 			return true
 	return false
 
+func in_modern_bloc(civ: int) -> bool:
+	if civ < 0 or civ >= 8:
+		return false
+	for m in modern_blocs:
+		if (int(m) >> civ) & 1 == 1:
+			return true
+	return false
+
 static func civ_color(civ: int) -> Color:
 	if civ < 0:
 		return Color(0.6, 0.6, 0.6)
@@ -415,6 +425,8 @@ func load_frame_data(value: Variant, include_world: bool = false) -> bool:
 		iron_looks.fill(65535)
 	tributes = _int_data(d.tributes, 2) if d.has("tributes") else PackedInt32Array()
 	leagues = _int_data(d.leagues, 1) if d.has("leagues") else PackedInt32Array()
+	modern_blocs = _int_data(d.modernBlocs, 1) if d.has("modernBlocs") else PackedInt32Array()
+	modern_fallout = _int_data(d.modernFallout, 2) if d.has("modernFallout") else PackedInt32Array()
 	road_meta = _int_data(d.roadMeta, 4) if d.has("roadMeta") else PackedInt32Array()
 	road_tiles = _int_data(d.roadTiles, 1) if d.has("roadTiles") else PackedInt32Array()
 	figures = _int_data(d.figures, 11)

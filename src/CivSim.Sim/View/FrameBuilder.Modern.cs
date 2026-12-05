@@ -25,6 +25,7 @@ public sealed partial class FrameBuilder
         modern.ApexReadinessTotal = 0;
         modern.ClimateActive = false;
         modern.ClimateStressPercent = 0;
+        modern.FalloutTileCount = 0;
         modern.AssemblyVotePending = false;
         modern.AssemblyProposerCiv = -1;
         modern.AssemblyTargetCiv = -1;
@@ -43,6 +44,16 @@ public sealed partial class FrameBuilder
         Array.Clear(modern.SettlementRefinedFuelLitres, 0, settlementRows);
         Array.Clear(modern.SettlementEmissions, 0, settlementRows);
         if (!modern.Active) return;
+        modern.EnsureFallout(_tileCount);
+        for (int tile = 0; tile < _tileCount; tile++)
+        {
+            if (target.Visibility[tile] != (byte)TileVisibility.Visible) continue;
+            int level = _economy.ModernFalloutAt(tile).RoundToInt();
+            if (level <= 0) continue;
+            int row = modern.FalloutTileCount++;
+            modern.FalloutTile[row] = tile;
+            modern.FalloutLevel[row] = (byte)Math.Clamp(level, 1, 100);
+        }
         if (match.Politics.PendingAssemblyMotion is { } motion)
         {
             modern.AssemblyVotePending = true;

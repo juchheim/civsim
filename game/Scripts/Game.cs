@@ -1072,6 +1072,8 @@ public partial class Game : Node3D
         var tributes = new int[tributeCount * 2];
         for (int i = 0; i < tributeCount; i++) { tributes[i * 2] = frame.Iron.TributeOverlord[i]; tributes[i * 2 + 1] = frame.Iron.TributeSubject[i]; }
         int[] leagues = frame.Iron.Active ? Slice(frame.Iron.LeagueMembers, frame.Iron.LeagueCount) : Array.Empty<int>();
+        int[] modernBlocs = ModernBlocMasks(frame);
+        int[] modernFallout = ModernFallout(frame);
 #if DEBUG
         {
             int viewerCivDev = Math.Max(0, frame.ViewerCiv), nextCiv = (viewerCivDev + 1) % 4;
@@ -1184,6 +1186,8 @@ public partial class Game : Node3D
             ["ironLooks"] = ironLooks,
             ["tributes"] = tributes,
             ["leagues"] = leagues,
+            ["modernBlocs"] = modernBlocs,
+            ["modernFallout"] = modernFallout,
             ["terraceTiles"] = terraceTiles,
             ["blockades"] = blockades,
             ["viewerCiv"] = frame.ViewerCiv,
@@ -1229,6 +1233,31 @@ public partial class Game : Node3D
             payload["coreDistrictIds"] = coreDistrictIds;
         }
         return payload;
+    }
+
+    /// <summary>Collective-security pact membership for the Modern world pennants; excludes ordinary Iron leagues.</summary>
+    private static int[] ModernBlocMasks(MatchFrame frame)
+    {
+        if (!frame.Modern.Active || !frame.Iron.Active || frame.Iron.LeagueCount == 0) return Array.Empty<int>();
+        var masks = new List<int>();
+        for (int i = 0; i < frame.Iron.LeagueCount; i++)
+            if (i < frame.Iron.LeagueCollectiveSecurity.Length && frame.Iron.LeagueCollectiveSecurity[i] != 0)
+                masks.Add(frame.Iron.LeagueMembers[i]);
+        return masks.ToArray();
+    }
+
+    /// <summary>Visible Modern fallout as tile/level pairs. The simulation frame has already applied fog-of-war filtering.</summary>
+    private static int[] ModernFallout(MatchFrame frame)
+    {
+        ModernFrame modern = frame.Modern;
+        if (!modern.Active || modern.FalloutTileCount == 0) return Array.Empty<int>();
+        var pairs = new int[modern.FalloutTileCount * 2];
+        for (int i = 0; i < modern.FalloutTileCount; i++)
+        {
+            pairs[i * 2] = modern.FalloutTile[i];
+            pairs[i * 2 + 1] = modern.FalloutLevel[i];
+        }
+        return pairs;
     }
 
     /// <summary>Viewer-fair E3 map layers: known deposits, mine status, settlement Cohesion bands and compact routes.</summary>

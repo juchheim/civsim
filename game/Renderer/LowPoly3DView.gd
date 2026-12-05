@@ -110,21 +110,37 @@ func setup_frame(frame_data: Dictionary) -> void:
 	_sync_hearth_fx()
 	print("M7a low-poly world built: ", builder.stats)
 
-## Public Charter badges come from the frame's contact-filtered Charter array; remembered towns keep their permanent badge.
+## Public Charter badges and contact-filtered pact membership come from the frame. Fallout is sent only for currently visible tiles.
 func _modern_world_data() -> Dictionary:
 	var badges: Array = []
+	var blocs: Array = []
+	var fallout: Array = []
 	for s in world.settlements:
 		var civ := int(s.get("civ", -1))
-		if civ < 0 or civ >= world.civ_charters.size():
+		var settlement_tile := int(s.get("tile", -1))
+		if settlement_tile < 0 or settlement_tile >= world.width * world.height:
 			continue
-		var charter := int(world.civ_charters[civ])
-		var tile := int(s.get("tile", -1))
-		if charter <= 0 or tile < 0 or tile >= world.width * world.height:
+		var settlement_centre := world.tile_center(settlement_tile)
+		var settlement_pos := Vector3(settlement_centre.x, maxf(world.height_at(settlement_centre), 0.0), settlement_centre.y)
+		if civ >= 0 and civ < world.civ_charters.size():
+			var charter := int(world.civ_charters[civ])
+			if charter > 0:
+				badges.append({"pos": settlement_pos, "charter": charter, "remembered": bool(s.get("remembered", false))})
+		if world.in_modern_bloc(civ):
+			var color := M7WorldData.civ_color(civ)
+			blocs.append({"pos": settlement_pos, "tint": Color(color.r, color.g, color.b, 0.85)})
+	for i in range(0, world.modern_fallout.size(), 2):
+		var fallout_tile := int(world.modern_fallout[i])
+		if fallout_tile < 0 or fallout_tile >= world.width * world.height or world.visibility[fallout_tile] != 2:
 			continue
-		var centre := world.tile_center(tile)
-		var pos := Vector3(centre.x, maxf(world.height_at(centre), 0.0), centre.y)
-		badges.append({"pos": pos, "charter": charter, "remembered": bool(s.get("remembered", false))})
-	return {"badges": badges} if not badges.is_empty() else {}
+		var fallout_centre := world.tile_center(fallout_tile)
+		var fallout_pos := Vector3(fallout_centre.x, maxf(world.height_at(fallout_centre), 0.0), fallout_centre.y)
+		fallout.append({"pos": fallout_pos, "level": int(world.modern_fallout[i + 1])})
+	var data := {}
+	if not badges.is_empty(): data["badges"] = badges
+	if not blocs.is_empty(): data["blocs"] = blocs
+	if not fallout.is_empty(): data["fallout"] = fallout
+	return data
 
 ## The viewer's overseas colonies (docs/MVP/39 §7.3): a pennant, a state ring when strained or blockaded, and a tether to the capital. The sim's colony state
 ## (0 none, 1 content, 2 strained, 3 blockaded, 4 independent) says which; a colony that has broken away keeps its place in the list as state 4: the pennant is struck, the
