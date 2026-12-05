@@ -1074,6 +1074,7 @@ public partial class Game : Node3D
         int[] leagues = frame.Iron.Active ? Slice(frame.Iron.LeagueMembers, frame.Iron.LeagueCount) : Array.Empty<int>();
         int[] modernBlocs = ModernBlocMasks(frame);
         int[] modernFallout = ModernFallout(frame);
+        int[] modernSoftClaim = ModernSoftClaim(frame);
 #if DEBUG
         {
             int viewerCivDev = Math.Max(0, frame.ViewerCiv), nextCiv = (viewerCivDev + 1) % 4;
@@ -1188,6 +1189,7 @@ public partial class Game : Node3D
             ["leagues"] = leagues,
             ["modernBlocs"] = modernBlocs,
             ["modernFallout"] = modernFallout,
+            ["modernSoftClaim"] = modernSoftClaim,
             ["terraceTiles"] = terraceTiles,
             ["blockades"] = blockades,
             ["viewerCiv"] = frame.ViewerCiv,
@@ -1258,6 +1260,21 @@ public partial class Game : Node3D
             pairs[i * 2 + 1] = modern.FalloutLevel[i];
         }
         return pairs;
+    }
+
+    /// <summary>Viewer-filtered soft-claim projections as tile, projector civ, strength-percent triples.</summary>
+    private static int[] ModernSoftClaim(MatchFrame frame)
+    {
+        ModernFrame modern = frame.Modern;
+        if (!modern.Active || modern.SoftClaimCount == 0) return Array.Empty<int>();
+        var triples = new int[modern.SoftClaimCount * 3];
+        for (int i = 0; i < modern.SoftClaimCount; i++)
+        {
+            triples[i * 3] = modern.SoftClaimTile[i];
+            triples[i * 3 + 1] = modern.SoftClaimProjectorCiv[i];
+            triples[i * 3 + 2] = modern.SoftClaimStrength[i];
+        }
+        return triples;
     }
 
     /// <summary>Viewer-fair E3 map layers: known deposits, mine status, settlement Cohesion bands and compact routes.</summary>

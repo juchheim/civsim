@@ -271,9 +271,9 @@ public sealed partial class FrameBuilder
         FillFief(match, target);
         FillDiscovery(match, target);
         FillIndustry(match, target);
-        FillModern(match, target);
         FillSpreads(target, season);
         FillCivs(match, target);
+        FillModern(match, target);
         FillDominion(match, target);
         FillFocus(match, target);
         FillEconomyCiv(eco, target, season);

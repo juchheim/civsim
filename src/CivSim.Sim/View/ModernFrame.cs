@@ -38,6 +38,11 @@ public sealed class ModernFrame
     public int[] FalloutTile = Array.Empty<int>();
     /// <summary>Fallout level (1–100), aligned with <see cref="FalloutTile"/>.</summary>
     public byte[] FalloutLevel = Array.Empty<byte>();
+    /// <summary>Viewer-visible soft-claim tile projections; each row names one projector and its bounded combined pressure.</summary>
+    public int SoftClaimCount;
+    public int[] SoftClaimTile = Array.Empty<int>();
+    public byte[] SoftClaimProjectorCiv = Array.Empty<byte>();
+    public byte[] SoftClaimStrength = Array.Empty<byte>();
     /// <summary>Whether the public World Assembly has a pending vote.</summary>
     public bool AssemblyVotePending;
     /// <summary>Proposer of the public pending assembly motion, or -1 when none.</summary>
@@ -96,5 +101,14 @@ public sealed class ModernFrame
         if (FalloutTile.Length >= count) return;
         FalloutTile = new int[count];
         FalloutLevel = new byte[count];
+    }
+
+    internal void EnsureSoftClaim(int count)
+    {
+        if (SoftClaimTile.Length >= count) return;
+        int size = Math.Max(count, Math.Max(8, SoftClaimTile.Length * 2));
+        SoftClaimTile = new int[size];
+        SoftClaimProjectorCiv = new byte[size];
+        SoftClaimStrength = new byte[size];
     }
 }

@@ -115,6 +115,7 @@ func _modern_world_data() -> Dictionary:
 	var badges: Array = []
 	var blocs: Array = []
 	var fallout: Array = []
+	var halo: Array = []
 	for s in world.settlements:
 		var civ := int(s.get("civ", -1))
 		var settlement_tile := int(s.get("tile", -1))
@@ -136,10 +137,20 @@ func _modern_world_data() -> Dictionary:
 		var fallout_centre := world.tile_center(fallout_tile)
 		var fallout_pos := Vector3(fallout_centre.x, maxf(world.height_at(fallout_centre), 0.0), fallout_centre.y)
 		fallout.append({"pos": fallout_pos, "level": int(world.modern_fallout[i + 1])})
+	for i in range(0, world.modern_soft_claim.size(), 3):
+		var halo_tile := int(world.modern_soft_claim[i])
+		var projector := int(world.modern_soft_claim[i + 1])
+		if halo_tile < 0 or halo_tile >= world.width * world.height or projector < 0 or projector >= 8:
+			continue
+		var halo_centre := world.tile_center(halo_tile)
+		var halo_pos := Vector3(halo_centre.x, maxf(world.height_at(halo_centre), 0.0), halo_centre.y)
+		var halo_color := M7WorldData.civ_color(projector)
+		halo.append({"pos": halo_pos, "tint": Color(halo_color.r, halo_color.g, halo_color.b, 0.55), "strength": float(world.modern_soft_claim[i + 2]) / 100.0})
 	var data := {}
 	if not badges.is_empty(): data["badges"] = badges
 	if not blocs.is_empty(): data["blocs"] = blocs
 	if not fallout.is_empty(): data["fallout"] = fallout
+	if not halo.is_empty(): data["halo"] = halo
 	return data
 
 ## The viewer's overseas colonies (docs/MVP/39 §7.3): a pennant, a state ring when strained or blockaded, and a tether to the capital. The sim's colony state

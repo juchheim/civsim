@@ -26,6 +26,7 @@ public sealed partial class FrameBuilder
         modern.ClimateActive = false;
         modern.ClimateStressPercent = 0;
         modern.FalloutTileCount = 0;
+        modern.SoftClaimCount = 0;
         modern.AssemblyVotePending = false;
         modern.AssemblyProposerCiv = -1;
         modern.AssemblyTargetCiv = -1;
@@ -49,10 +50,36 @@ public sealed partial class FrameBuilder
         {
             if (target.Visibility[tile] != (byte)TileVisibility.Visible) continue;
             int level = _economy.ModernFalloutAt(tile).RoundToInt();
-            if (level <= 0) continue;
-            int row = modern.FalloutTileCount++;
-            modern.FalloutTile[row] = tile;
-            modern.FalloutLevel[row] = (byte)Math.Clamp(level, 1, 100);
+            if (level > 0)
+            {
+                int row = modern.FalloutTileCount++;
+                modern.FalloutTile[row] = tile;
+                modern.FalloutLevel[row] = (byte)Math.Clamp(level, 1, 100);
+            }
+
+            int targetCiv = target.Owner[tile];
+            if ((uint)targetCiv >= (uint)target.CivCount) continue;
+            uint projectors = _economy.ModernSoftClaimProjectorsAtTile(targetCiv, tile);
+            if (projectors == 0) continue;
+            int pressure = Math.Min(15, System.Numerics.BitOperations.PopCount(projectors) * 5);
+            byte strength = (byte)Math.Clamp(pressure * 100 / 15, 1, 100);
+            for (int projector = 0; projector < target.CivCount && projector < 32; projector++)
+            {
+                if ((projectors & (1u << projector)) == 0) continue;
+                bool visibleToViewer = _omniscient || projector == _viewer || targetCiv == _viewer;
+                if (!visibleToViewer)
+                {
+                    bool knowsProjector = ((CivViewFlags)target.CivFlags[projector] & CivViewFlags.Contacted) != 0;
+                    bool knowsTarget = ((CivViewFlags)target.CivFlags[targetCiv] & CivViewFlags.Contacted) != 0;
+                    visibleToViewer = knowsProjector && knowsTarget;
+                }
+                if (!visibleToViewer) continue;
+                int row = modern.SoftClaimCount++;
+                modern.EnsureSoftClaim(modern.SoftClaimCount);
+                modern.SoftClaimTile[row] = tile;
+                modern.SoftClaimProjectorCiv[row] = (byte)projector;
+                modern.SoftClaimStrength[row] = strength;
+            }
         }
         if (match.Politics.PendingAssemblyMotion is { } motion)
         {

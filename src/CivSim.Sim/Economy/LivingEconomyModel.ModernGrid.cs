@@ -175,6 +175,9 @@ public sealed partial class LivingEconomyModel
         return sources;
     }
 
+    internal uint ModernSoftClaimProjectorsAtTile(int targetCiv, int tile)
+        => ModernSoftClaimProjectorsAt(targetCiv, tile);
+
     private int ModernSoftClaimPressureAt(int targetCiv, int tile)
     {
         uint sources = ModernSoftClaimProjectorsAt(targetCiv, tile);
