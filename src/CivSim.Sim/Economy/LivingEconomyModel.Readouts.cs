@@ -66,12 +66,18 @@ public sealed partial class LivingEconomyModel
     /// <summary>Rations in store (one adult eats one ration a season).</summary>
     public Fix64 FoodStoresAt(int settlementIndex) => FoodStores(_settlements[settlementIndex]);
 
-    /// <summary>The most food a settlement keeps: 12 rations, 15 more for a pit and 80 more for a granary.</summary>
+    /// <summary>The most food a settlement keeps, including the Modern refrigerated reserve when available.</summary>
     public Fix64 FoodStorageCapacity(int settlementIndex) => FoodStorageCapacity(_settlements[settlementIndex]);
 
-    private static Fix64 FoodStorageCapacity(SettlementState settlement)
-        => Fix64.FromInt(12 + 15 * settlement.Structures[(int)Structure.StoragePit] +
-                         80 * settlement.Structures[(int)Structure.Granary]);
+    private Fix64 FoodStorageCapacity(SettlementState settlement)
+    {
+        Fix64 structural = Fix64.FromInt(12 + 15 * settlement.Structures[(int)Structure.StoragePit] +
+                                         80 * settlement.Structures[(int)Structure.Granary]);
+        if (!ModernChain || !Done(settlement.Civilization, "FOD-12")) return structural;
+        // FOD-12's cold stores can carry three non-harvest seasons between the annual field harvests.
+        // Actual spoilage reduction remains proportional to the settlement's live grid coverage.
+        return Fix64.Max(structural, FoodNeed(settlement, false) * Fix64.FromInt(3));
+    }
 
     /// <summary>Rations the settlement eats when the current season ends.</summary>
     public Fix64 FoodNeedThisSeason(int settlementIndex)

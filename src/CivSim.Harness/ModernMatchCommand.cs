@@ -39,7 +39,7 @@ internal static class ModernMatchCommand
         "childNaturalDeaths,adultNaturalDeaths,elderNaturalDeaths,childNaturalDeathsPerPersonYear,adultNaturalDeathsPerPersonYear,elderNaturalDeathsPerPersonYear," +
         "deathsEndemic,deathsEpidemic,deathsStarvation,deathsExposure,deathsInjury,deathsPredators,deathsViolence,deathsSenescence,deathsNuclearStrike," +
         "foodCapTotal,housingCapTotal,groupCapTotal,effectivePopCapTotal,foodBoundSettlements,housingBoundSettlements,groupBoundSettlements," +
-        "foodStoresTotal,populationWeightedFoodSecurity,populationWeightedLateWinterSecurity,foodSecurityBelow100Settlements,foodSecurityBelow80Settlements," +
+        "foodStoresTotal,foodStorageCapacityTotal,populationWeightedFoodSecurity,populationWeightedLateWinterSecurity,foodSecurityBelow100Settlements,foodSecurityBelow80Settlements," +
         "foodGatheredThisSeason,foodEatenThisSeason,foodSpoiledThisSeason,foodLostToCapThisSeason,foodNeedThisSeason,foodWorkThisSeason,farmWorkThisSeason,farmFoodThisSeason";
     private const string LedgerHeader = "seed,civ,tick,season,loadDemand,sourceDemand,availableCapacity,hydroOutput,reactorOutput,fossilOutput," +
         "deliveredPower,lineLoss,fuelUsed,conservationError,coverage,connectedSettlements,connectedLines,cutLines";
@@ -190,7 +190,8 @@ internal static class ModernMatchCommand
             Fix64 weightedGrid = Fix64.Zero, crude = Fix64.Zero, fuel = Fix64.Zero, silicon = Fix64.Zero, transistors = Fix64.Zero;
             Fix64 glass = Fix64.Zero, steel = Fix64.Zero, blocks = Fix64.Zero;
             Fix64 foodCapTotal = Fix64.Zero, housingCapTotal = Fix64.Zero, groupCapTotal = Fix64.Zero, effectivePopCapTotal = Fix64.Zero;
-            Fix64 foodStoresTotal = Fix64.Zero, populationWeightedFoodSecurity = Fix64.Zero, populationWeightedLateWinterSecurity = Fix64.Zero;
+            Fix64 foodStoresTotal = Fix64.Zero, foodStorageCapacityTotal = Fix64.Zero;
+            Fix64 populationWeightedFoodSecurity = Fix64.Zero, populationWeightedLateWinterSecurity = Fix64.Zero;
             Fix64 foodGatheredThisSeason = Fix64.Zero, foodEatenThisSeason = Fix64.Zero, foodSpoiledThisSeason = Fix64.Zero;
             Fix64 foodLostToCapThisSeason = Fix64.Zero, foodNeedThisSeason = Fix64.Zero, foodWorkThisSeason = Fix64.Zero;
             Fix64 farmWorkThisSeason = Fix64.Zero, farmFoodThisSeason = Fix64.Zero;
@@ -208,6 +209,7 @@ internal static class ModernMatchCommand
                 settlements++;
                 population += settlement.Population;
                 foodStoresTotal += settlement.FoodStores;
+                foodStorageCapacityTotal += economy.FoodStorageCapacity(i);
                 populationWeightedFoodSecurity += Fix64.FromInt(settlement.Population) * settlement.LastFoodSecurity;
                 populationWeightedLateWinterSecurity += Fix64.FromInt(settlement.Population) * settlement.LastLateWinterFoodShare;
                 if (settlement.Population > 0 && settlement.LastFoodSecurity < Fix64.One) foodSecurityBelow100Settlements++;
@@ -375,6 +377,7 @@ internal static class ModernMatchCommand
                 .Append(housingBoundSettlements.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(groupBoundSettlements.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(Display(foodStoresTotal)).Append(',')
+                .Append(Display(foodStorageCapacityTotal)).Append(',')
                 .Append(Display(population > 0 ? populationWeightedFoodSecurity / Fix64.FromInt(population) : Fix64.Zero)).Append(',')
                 .Append(Display(population > 0 ? populationWeightedLateWinterSecurity / Fix64.FromInt(population) : Fix64.Zero)).Append(',')
                 .Append(foodSecurityBelow100Settlements.ToString(CultureInfo.InvariantCulture)).Append(',')

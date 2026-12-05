@@ -164,7 +164,7 @@ projects:
     status: draft
     requires: [FOD-11, NRG-09]
     effects:
-      - {kind: rule, text: "Spoilage −90%; fresh food shipped far."}
+      - {kind: rule, text: "Spoilage −90% with grid coverage; refrigerated stores hold three seasons of food and fresh food ships far."}
       - {kind: cap, cap: food, mult: 1.10, take: 0.8, note: "doc 09 §5 E8 food-cap target 1.10^0.8"}
   - id: FOD-13
     name: Industrial Food Processing
