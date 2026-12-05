@@ -96,6 +96,8 @@ public enum CommandKind : ushort
     /// <summary>A = 1 to strike back automatically if struck, 0 to hold fire. Human Modern setting.</summary>
     SetNuclearRetaliation = 35,
     SignArmsControlTreaty = 36,
+    /// <summary>A = enemy settlement, B = own launch settlement: carry out a Modern air raid.</summary>
+    AirRaid = 37,
 }
 
 /// <summary>How an alerted settlement responds to an ordinary raid. Surprise always forces a normal fight.</summary>

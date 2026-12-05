@@ -23,6 +23,8 @@ public sealed class ModernFrame
     public bool NuclearRetaliation;
     /// <summary>Completed E8 rows on the documented KEY-10 preparation list; populated only for the viewer.</summary>
     public int ApexPreparationDone;
+    /// <summary>Total E8 rows on the catalog-derived KEY-10 preparation list.</summary>
+    public int ApexPreparationTotal;
     /// <summary>Completed immediate prerequisites of KEY-10's four prerequisite projects; populated only for the viewer.</summary>
     public int ApexReadinessDone;
     /// <summary>Distinct immediate prerequisites of KEY-10's four prerequisite projects.</summary>

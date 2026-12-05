@@ -126,6 +126,8 @@ public enum PoliticsEventKind : byte
     ArmsControlTreatyBroken,
     /// <summary>A seeded enrichment accident caused fallout without a detonation. Other = affected civilization, Tile = works tile.</summary>
     NuclearAccident,
+    /// <summary>A conventional air raid hit a settlement. Other = opposing civilization, A = settlement, B = people killed, Tile = target.</summary>
+    AirRaidResolved,
 }
 
 /// <summary>Diagnostic-only mining-camp claim-radius alternatives for frontier projection.</summary>
@@ -689,6 +691,12 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
                     break;
                 case CommandKind.Strike:
                     OrderModernStrike(civ, command.A, command.B, command.C, command);
+                    break;
+                case CommandKind.AirRaid:
+                    if ((uint)command.A >= (uint)_sCount || (uint)command.B >= (uint)_sCount)
+                        Refused(command, command.A, OrderRefusalReason.InvalidTarget);
+                    else if (!OrderModernAirRaid(civ, command.A, command.B))
+                        Refused(command, command.A, OrderRefusalReason.RequirementsNotMet);
                     break;
                 case CommandKind.SetNuclearRetaliation:
                     if (_research.Rules.IsModern && !_research.IsAiControlled(civ) && command.A is 0 or 1)

@@ -354,6 +354,8 @@ public enum ViewEventKind : ushort
     ArmsControlTreatyBroken = 92,
     NuclearAccident = 93,
     NuclearTest = 94,
+    /// <summary>A conventional air raid hit Settlement. A = people killed; C is 1 when DEF-13 radar reduced losses.</summary>
+    AirRaidResolved = 95,
 }
 
 /// <summary>
@@ -391,6 +393,7 @@ public enum ChronicleKey : ushort
     AssemblyMotionProposed = 128, AssemblyVoteCast = 129, AssemblyVoteResolved = 130,
     NuclearStrikeLaunched = 131, NuclearStrikeIntercepted = 132, NuclearStrikeResolved = 133, NuclearFirstUse = 134,
     ArmsControlTreatySigned = 135, ArmsControlTreatyBroken = 136, NuclearAccident = 137, NuclearTest = 138,
+    AirRaidResolved = 139,
 }
 
 /// <summary>Stable dotted names for <see cref="ChronicleKey"/> values: the keys of the front end's localisation table.</summary>
@@ -510,6 +513,7 @@ public static class ViewText
         ChronicleKey.ArmsControlTreatyBroken => "chronicle.nuclear.arms_control_broken",
         ChronicleKey.NuclearAccident => "chronicle.nuclear.accident",
         ChronicleKey.NuclearTest => "chronicle.nuclear.test",
+        ChronicleKey.AirRaidResolved => "chronicle.air_raid.resolved",
         _ => "",
     };
 }

@@ -312,6 +312,11 @@ public sealed partial class LivingEconomyModel
         => ModernChain && Done(s.Civilization, "TRN-15") && AirfieldCount(s) > 0 &&
            StaffedAirfieldCount(s) > 0 && ModernStock(s, ModernGood.Fuel) >= Fix64.One;
 
+    internal bool ModernAirfieldCanRaid(int civ, int settlementIndex)
+        => ModernChain && (uint)settlementIndex < (uint)_settlements.Count &&
+           _settlements[settlementIndex].Civilization == civ && !IsFreeFolk(_settlements[settlementIndex]) &&
+           ModernAirfieldOperational(_settlements[settlementIndex]);
+
     private bool ModernAirfieldOperationalAt(int civ, int tile)
     {
         foreach (SettlementState s in _settlements)

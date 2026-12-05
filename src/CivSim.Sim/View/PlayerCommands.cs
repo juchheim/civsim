@@ -84,6 +84,9 @@ public static class PlayerCommands
     /// <summary>Strike a visible enemy settlement while at war, using an owned airfield or enrichment works.</summary>
     public static Command Strike(long tick, int civ, int targetSettlement, int launchSettlement, NuclearDelivery delivery)
         => new(tick, (byte)civ, CommandKind.Strike, targetSettlement, (int)delivery, launchSettlement);
+    /// <summary>Air raid a visible enemy settlement while at war, from an operational airfield.</summary>
+    public static Command AirRaid(long tick, int civ, int targetSettlement, int launchSettlement)
+        => new(tick, (byte)civ, CommandKind.AirRaid, targetSettlement, launchSettlement, 0);
     /// <summary>Set the Modern standing order to retaliate automatically after a nuclear strike.</summary>
     public static Command SetNuclearRetaliation(long tick, int civ, bool enabled)
         => new(tick, (byte)civ, CommandKind.SetNuclearRetaliation, enabled ? 1 : 0, 0, 0);

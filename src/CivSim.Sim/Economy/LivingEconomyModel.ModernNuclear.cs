@@ -90,6 +90,13 @@ public sealed partial class LivingEconomyModel
 
     /// <summary>Seeded deterministic casualty application used by Modern strikes.</summary>
     internal int ModernStrikeKillFigures(int settlementId, int count, ulong seed, ulong stream)
+        => ModernKillFigures(settlementId, count, seed, stream, EconomyDeathCause.NuclearStrike, "nuclear-strike-death");
+
+    /// <summary>Seeded deterministic conventional casualties from a Modern air raid.</summary>
+    internal int ModernAirRaidKillFigures(int settlementId, int count, ulong seed, ulong stream)
+        => ModernKillFigures(settlementId, count, seed, stream, EconomyDeathCause.Violence, "air-raid-death");
+
+    private int ModernKillFigures(int settlementId, int count, ulong seed, ulong stream, EconomyDeathCause cause, string retirementReason)
     {
         if (!ModernChain || (uint)settlementId >= (uint)_settlements.Count || count <= 0) return 0;
         var ids = new List<long>();
@@ -107,19 +114,19 @@ public sealed partial class LivingEconomyModel
             (ids[i], ids[j]) = (ids[j], ids[i]);
         }
         int killed = 0;
-        for (int i = 0; i < count; i++) if (KillFigureByModernNuclearStrike(ids[i])) killed++;
+        for (int i = 0; i < count; i++) if (KillFigureByModernStrike(ids[i], cause, retirementReason)) killed++;
         return killed;
     }
 
-    private bool KillFigureByModernNuclearStrike(long figureId)
+    private bool KillFigureByModernStrike(long figureId, EconomyDeathCause cause, string retirementReason)
     {
         int index = FigureIndex(figureId);
         if (index < 0) return false;
         FigureState figure = _figures[index];
-        RecordIT6IronKitRetired(figure.Civilization, figure.SettlementId, figure.Kit, Fix64.One, "nuclear-strike-death");
+        RecordIT6IronKitRetired(figure.Civilization, figure.SettlementId, figure.Kit, Fix64.One, retirementReason);
         _lastDeathEvents.Add(new EconomyDeathEvent(
             figure.Id, figure.Civilization, figure.SettlementId, figure.Age, figure.Female,
-            figure.PregnancySeasons, EconomyDeathCause.NuclearStrike, Fix64.Zero, Fix64.Zero, Fix64.Zero,
+            figure.PregnancySeasons, cause, Fix64.Zero, Fix64.Zero, Fix64.Zero,
             Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero));
         RemoveFigureAt(index);
         return true;

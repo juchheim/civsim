@@ -288,6 +288,7 @@ public partial class Game
             case CommandKind.ProposeAssemblyVote:
             case CommandKind.ProposeAssemblyWar:
             case CommandKind.Strike:
+            case CommandKind.AirRaid:
             case CommandKind.SetNuclearRetaliation:
                 if (_diplomacyOpen) RefreshDiplomacy(_current);
                 break;

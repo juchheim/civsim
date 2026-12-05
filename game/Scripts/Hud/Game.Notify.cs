@@ -1447,6 +1447,20 @@ public partial class Game
                 _chronicleUnseenCritical |= !_chronicleOpen;
                 break;
             }
+            case ViewEventKind.AirRaidResolved:
+            {
+                bool targetIsUs = SettlementOwner(frame, item.Settlement) == viewer;
+                string town = SettlementLabel(item.Settlement);
+                string radar = item.C != 0 ? " DEF-13 radar reduced the losses." : "";
+                string text = targetIsUs
+                    ? $"An air raid by {OtherName(item)} hit {town}, killing {item.A} people.{radar}"
+                    : $"Your air raid hit {OtherName(item)} at {town}, killing {item.A} people.{radar}";
+                AddChronicle(item, text, ChronicleClass.Danger, targetIsUs);
+                ShowAlert(targetIsUs ? "Air raid" : "Air raid resolved", ToastKind.Critical,
+                    text, item.Tile, key: $"air-raid-{item.Sequence}");
+                _chronicleUnseenCritical |= !_chronicleOpen;
+                break;
+            }
             case ViewEventKind.ArmsControlTreatySigned:
             {
                 string text = $"Your civilization signed an arms-control treaty with {OtherName(item)}. Both arsenals are capped at 3 warheads, verified counts are shared, and warhead upkeep falls by 20%.";

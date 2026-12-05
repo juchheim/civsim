@@ -20,6 +20,7 @@ public sealed partial class FrameBuilder
         modern.CharterPending = false;
         modern.NuclearRetaliation = false;
         modern.ApexPreparationDone = 0;
+        modern.ApexPreparationTotal = 0;
         modern.ApexReadinessDone = 0;
         modern.ApexReadinessTotal = 0;
         modern.ClimateActive = false;
@@ -54,6 +55,7 @@ public sealed partial class FrameBuilder
         if (_viewer < 0) return;
 
         ResearchSystem research = match.Research;
+        modern.ApexPreparationTotal = research.Catalog.ModernApexPreparationCount;
         modern.Charter = (byte)match.Politics.CharterOf(_viewer);
         modern.CharterBenefitsVoided = match.Politics.CharterBenefitsVoided(_viewer);
         modern.NuclearAggressor = match.Politics.NuclearAggressorOf(_viewer);

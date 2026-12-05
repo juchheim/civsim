@@ -501,6 +501,10 @@ public sealed partial class FrameBuilder
                     e.Kind = ViewEventKind.NuclearAccident; e.Text = ChronicleKey.NuclearAccident; e.Tier = ViewEventTier.Critical;
                     e.Settlement = p.A; e.Tile = p.Tile; e.A = p.B;
                     break;
+                case PoliticsEventKind.AirRaidResolved:
+                    e.Kind = ViewEventKind.AirRaidResolved; e.Text = ChronicleKey.AirRaidResolved; e.Tier = ViewEventTier.Critical;
+                    e.Settlement = p.A; e.Tile = p.Tile; e.A = p.B; e.C = p.Fight;
+                    break;
                 case PoliticsEventKind.FiefLawIncident:
                     e.Kind = ViewEventKind.FiefLawIncident; e.Text = ChronicleKey.FiefLawIncident; e.Tier = ViewEventTier.Info;
                     e.Settlement = p.A; e.Tile = TileOf(p.A);
