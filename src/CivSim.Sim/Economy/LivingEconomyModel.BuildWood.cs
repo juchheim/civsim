@@ -213,10 +213,8 @@ public sealed partial class LivingEconomyModel
         int receiverId = _modernTransistorReceiverSettlement[civ];
         int producerId = _modernTransistorProducerSettlement[civ];
         if (receiverId < 0 || producerId < 0) return Fix64.Zero;
-        SettlementState receiver = _settlements[receiverId], producer = _settlements[producerId];
-        Fix64 need = Fix64.Max(Fix64.Zero,
-            ModernComputingTransistorNeed(IronSpecs[(int)IronStructure.ComputingCenter]) -
-            ModernStock(receiver, ModernGood.Transistor) - (producerId == receiverId ? Fix64.Zero : ModernStock(producer, ModernGood.Transistor)));
+        SettlementState producer = _settlements[producerId];
+        Fix64 need = ModernTransistorNeedRemaining(civ);
         if (need <= Fix64.Zero) return Fix64.Zero;
 
         Fix64 moved = Fix64.Zero;
@@ -435,9 +433,7 @@ public sealed partial class LivingEconomyModel
             int receiver = _modernTransistorReceiverSettlement[s.Civilization];
             if (receiver >= 0)
             {
-                Fix64 centerNeed = ModernComputingTransistorNeed(IronSpecs[(int)IronStructure.ComputingCenter]);
-                Fix64 producerStock = s.Id == receiver ? Fix64.Zero : ModernStock(s, ModernGood.Transistor);
-                Fix64 remaining = Fix64.Max(Fix64.Zero, centerNeed - ModernStock(_settlements[receiver], ModernGood.Transistor) - producerStock);
+                Fix64 remaining = ModernTransistorNeedRemaining(s.Civilization);
                 reserve = Fix64.Max(reserve, remaining * Fix64.Parse("0.05"));
             }
         }

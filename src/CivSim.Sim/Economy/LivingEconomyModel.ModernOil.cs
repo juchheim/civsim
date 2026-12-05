@@ -156,6 +156,20 @@ public sealed partial class LivingEconomyModel
             _modernTransistorProducerSettlement[civ] == s.Id && _modernTransistorReceiverSettlement[civ] >= 0;
     }
 
+    private Fix64 ModernCivilizationTransistorStock(int civ)
+    {
+        Fix64 stock = Fix64.Zero;
+        foreach (SettlementState settlement in _settlements)
+            if (settlement.Civilization == civ && !IsFreeFolk(settlement)) stock += ModernStock(settlement, ModernGood.Transistor);
+        return stock;
+    }
+
+    private Fix64 ModernTransistorNeedRemaining(int civ)
+        => ModernChain && (uint)civ < (uint)CivilizationCount
+            ? Fix64.Max(Fix64.Zero,
+                ModernComputingTransistorNeed(IronSpecs[(int)IronStructure.ComputingCenter]) - ModernCivilizationTransistorStock(civ))
+            : Fix64.Zero;
+
     private bool ModernSilicaStoneInReach(SettlementState s)
     {
         // Silica follows the existing eight-tile quarry reach rather than the three-tile hand-gather radius.
@@ -412,11 +426,7 @@ public sealed partial class LivingEconomyModel
         if (_modernTransistorProducerSettlement[civ] == s.Id && _modernTransistorReceiverSettlement[civ] >= 0)
         {
             int slot = ModernSlot(ModernGood.Transistor);
-            int receiver = _modernTransistorReceiverSettlement[civ];
-            Fix64 centerNeed = ModernComputingTransistorNeed(IronSpecs[(int)IronStructure.ComputingCenter]);
-            Fix64 receiverStock = ModernStock(_settlements[receiver], ModernGood.Transistor);
-            Fix64 producerStock = s.Id == receiver ? Fix64.Zero : ModernStock(s, ModernGood.Transistor);
-            Fix64 remaining = Fix64.Max(Fix64.Zero, centerNeed - receiverStock - producerStock);
+            Fix64 remaining = ModernTransistorNeedRemaining(civ);
             if (remaining > Fix64.Zero)
             {
                 plan.Terminal[slot] = Fix64.Max(plan.Terminal[slot], Stock(s, slot) + remaining);

@@ -2641,9 +2641,7 @@ public sealed partial class LivingEconomyModel
         int civ = s.Civilization;
         int receiver = _modernTransistorReceiverSettlement[civ];
         if (receiver != s.Id) return available;
-        Fix64 transistorsNeeded = Fix64.Max(Fix64.Zero,
-            ModernComputingTransistorNeed(IronSpecs[(int)IronStructure.ComputingCenter]) -
-            ModernStock(_settlements[receiver], ModernGood.Transistor));
+        Fix64 transistorsNeeded = ModernTransistorNeedRemaining(civ);
         if (transistorsNeeded <= Fix64.Zero) return available;
 
         Fix64 stock = Stock(s, slot);
@@ -2666,6 +2664,12 @@ public sealed partial class LivingEconomyModel
             foreach (int slot in recipe.InputSlots[i]) have += AvailableStockForRecipe(s, recipe, slot);
             Fix64 q = InputQuantity(s, recipe, i);
             if (q > Fix64.Zero) batches = Fix64.Min(batches, have / q);
+        }
+        if (ModernChain && recipe.Def.Id == "fabricate_transistor" && ModernTransistorInputsWanted(s))
+        {
+            Fix64 outputPerBatch = OutputQuantity(s, recipe);
+            if (outputPerBatch > Fix64.Zero)
+                batches = Fix64.Min(batches, ModernTransistorNeedRemaining(s.Civilization) / outputPerBatch);
         }
         if (batches <= Fix64.Zero) return Fix64.Zero;
         RecordIT6Recipe(s, recipe, batches);
