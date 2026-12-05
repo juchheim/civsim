@@ -8,6 +8,8 @@ const M7WorldBuilder = preload("res://Renderer/LowPoly3D/Scripts/world_builder.g
 const M7ZigguratRig = preload("res://Renderer/LowPoly3D/Scripts/zig_rig.gd")
 const M7WarRig = preload("res://Renderer/LowPoly3D/Scripts/war_rig.gd")
 const M7DiscoveryRig = preload("res://Renderer/LowPoly3D/Scripts/discovery_rig.gd")
+const M7ModernRig = preload("res://Renderer/LowPoly3D/Scripts/modern_rig.gd")
+const M7ModernWorldLayer = preload("res://Renderer/LowPoly3D/Scripts/world_layer.gd")
 const M7SkirmishRig = preload("res://Renderer/LowPoly3D/Scripts/skirmish_rig.gd")
 const M7FiefOverlay = preload("res://Renderer/LowPoly3D/Scripts/fief_overlay.gd")
 const M7LaneOverlay = preload("res://Renderer/LowPoly3D/Scripts/lane_overlay.gd")
@@ -49,6 +51,8 @@ var skirmish_rig: M7SkirmishRig
 var zig_rig: M7ZigguratRig
 var war_rig: M7WarRig
 var discovery_rig: M7DiscoveryRig
+var world_layer: M7ModernWorldLayer    # Modern world layer: public Charter badges are live; soft-claim, fallout, bloc pennants and strikes await frame data (docs/MVP/47 §5)
+var modern_rig: M7ModernRig            # Modern works that move: station smoke, pumpjacks, the refinery flare and highway traffic (docs/MVP/47 §7); empty until the frame has the data
 var golden_hour := false
 var camera_focus := Vector3.ZERO
 var camera_distance := 40.0
@@ -97,10 +101,30 @@ func setup_frame(frame_data: Dictionary) -> void:
 	war_rig = M7WarRig.new(builder, world_root, Callable(self, "_make_smoke"))
 	war_rig.sync()
 	discovery_rig = M7DiscoveryRig.new(builder, world_root, Callable(self, "_make_smoke"))
+	modern_rig = M7ModernRig.new(builder, world_root, Callable(self, "_make_smoke"))
+	modern_rig.sync(builder.modern_works)
+	world_layer = M7ModernWorldLayer.new(builder, world_root)
+	world_layer.camera = camera
 	_apply_season(world.season)
 	_set_villages()
 	_sync_hearth_fx()
 	print("M7a low-poly world built: ", builder.stats)
+
+## Public Charter badges come from the frame's contact-filtered Charter array; remembered towns keep their permanent badge.
+func _modern_world_data() -> Dictionary:
+	var badges: Array = []
+	for s in world.settlements:
+		var civ := int(s.get("civ", -1))
+		if civ < 0 or civ >= world.civ_charters.size():
+			continue
+		var charter := int(world.civ_charters[civ])
+		var tile := int(s.get("tile", -1))
+		if charter <= 0 or tile < 0 or tile >= world.width * world.height:
+			continue
+		var centre := world.tile_center(tile)
+		var pos := Vector3(centre.x, maxf(world.height_at(centre), 0.0), centre.y)
+		badges.append({"pos": pos, "charter": charter, "remembered": bool(s.get("remembered", false))})
+	return {"badges": badges} if not badges.is_empty() else {}
 
 ## The viewer's overseas colonies (docs/MVP/39 §7.3): a pennant, a state ring when strained or blockaded, and a tether to the capital. The sim's colony state
 ## (0 none, 1 content, 2 strained, 3 blockaded, 4 independent) says which; a colony that has broken away keeps its place in the list as state 4: the pennant is struck, the
@@ -159,6 +183,8 @@ func update_frame(frame_data: Dictionary) -> void:
 	if mats.has("terrain"):
 		mats.terrain.set_shader_parameter("overlay_forecast", 1.0 if world.season >= 2 else 0.0)
 	var structures_changed := builder.update_frame()
+	if world.modern_active:
+		set_climate(float(world.modern_climate_stress_percent))
 	if builder.trails_changed:
 		builder.trails_changed = false
 		burn_rig.set_corridors(builder.trail_polys)
@@ -170,6 +196,10 @@ func update_frame(frame_data: Dictionary) -> void:
 	war_rig.sync()
 	if discovery_rig != null and not discovery_rig.demo:
 		discovery_rig.sync(builder.disc_works + builder.disc_mines)
+	if modern_rig != null and not modern_rig.demo:
+		modern_rig.sync(builder.modern_works)
+	if world_layer != null and not world_layer.demo:
+		world_layer.sync(_modern_world_data() if world.modern_active else {})
 	if lane_overlay != null and not lane_overlay.demo:
 		_sync_ocean_lanes()
 	if colony_overlay != null and not colony_overlay.demo:
@@ -229,6 +259,10 @@ func set_render_tick(tick: float, profile: bool = false) -> void:
 		war_rig.update(tick)
 	if discovery_rig != null and not discovery_rig.demo:
 		discovery_rig.update(tick * 0.1)
+	if modern_rig != null and not modern_rig.demo:
+		modern_rig.update(tick * 0.1)
+	if world_layer != null and not world_layer.demo:
+		world_layer.update(tick * 0.1)
 	if lane_overlay != null and not lane_overlay.demo:
 		lane_overlay.update(tick * 0.1)
 	if colony_overlay != null and not colony_overlay.demo:
@@ -764,6 +798,223 @@ func show_industry_gallery() -> Vector3:
 		lane_overlay.load_demo(centre + Vector3(6.5, 0.0, 45.0))
 	return centre
 
+## Dev aid for scenarios (modern-gallery, docs/MVP/47 §2): the Modern meshes on a stage above the map, each in its states, in rows from +Z (near) to -Z. Rows so far: 0 the nine era type signs,
+## 1 a scale row (an adult and the two Industry works Modern replaces), 2 the power stations and the grid, 3 the oil well and refinery, 4 the dam, 5 the highway with its vehicles, 6 the city (skyscrapers,
+## suburb, assembly hall), 7 the laboratory, hospital, studio and mast, 8 the airfield and aircraft, 9 the pit, fertilizer works and cold store, 10 the aluminium works, arc furnace, freighter, tractor and figures. Each later slice
+## appends its rows to `rows` and its shots to the scenario. The working works smoke, nod and flicker through the Modern rig, driven from the wall clock. Returns the stage centre.
+func show_modern_gallery() -> Vector3:
+	kit.ensure_industry()   # the scale row borrows Industry meshes
+	kit.ensure_modern()
+	var stage := Node3D.new()
+	stage.name = "ModernGallery"
+	var centre := Vector3(-5.0, 0.25, world.height * M7WorldData.S * 0.5)
+	stage.position = centre
+	world_root.add_child(stage)
+	var floor_mesh := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(16.0, 64.0)
+	floor_mesh.mesh = plane
+	floor_mesh.position = Vector3(0.0, -0.01, -10.0)
+	var floor_material := StandardMaterial3D.new()
+	floor_material.albedo_color = Color("#7a9a52")
+	floor_material.roughness = 1.0
+	floor_mesh.material_override = floor_material
+	stage.add_child(floor_mesh)
+	var batch := M7Batcher.new()
+	batch.chunk_size = 100.0
+	# [mesh, width it needs, scale, (optional) z offset from the row]; rows are listed near (+Z) to far (-Z), z below
+	var rows := [
+		# row 0 (z 2.4): the nine era type signs, enlarged so the glyphs read
+		[["mod_sign_bolt", 0.4, 6.0], ["mod_sign_drop", 0.4, 6.0], ["mod_sign_tower", 0.4, 6.0], ["mod_sign_wing", 0.4, 6.0], ["mod_sign_wave", 0.4, 6.0],
+			["mod_sign_atom", 0.4, 6.0], ["mod_sign_arrow", 0.4, 6.0], ["mod_sign_flask", 0.4, 6.0], ["mod_sign_cross", 0.4, 6.0]],
+		# row 1 (z -0.6): a generator house and a terrace block (the Industry works Modern replaces), two adults for height, and three signs at the size they take over a building
+		[["generator_house", 0.85, 1.4], ["terrace_block", 0.8, 1.4], ["person_plain", 0.3, 2.4], ["person_plain", 0.3, 2.4], ["mod_sign_bolt", 0.2, 2.0], ["mod_sign_tower", 0.2, 2.0], ["mod_sign_atom", 0.2, 2.0]],
+		# row 2 (z -3.6): the coal and oil power stations, working and idle, then two pylons (a span of wire between each pair) and the substation
+		[["power_station_coal", 0.75, 1.3], ["power_station_coal_idle", 0.75, 1.3], ["power_station_oil", 0.75, 1.3], ["power_station_oil_idle", 0.75, 1.3],
+			["pylon_span", 0.3, 1.4], ["substation", 0.35, 1.4]],
+		# row 3 (z -6.6): the oil well working (the beam is the rig's) and parked, then the refinery working and idle
+		[["oil_well", 0.55, 1.6], ["oil_well_idle", 0.55, 1.6], ["refinery", 0.75, 1.3], ["refinery_idle", 0.75, 1.3]],
+		# row 4 (z -9.6): the dam running and dry, each with its reservoir behind it
+		[["dam", 1.3, 0.95], ["reservoir_water", 0.0, 0.95], ["dam_dry", 1.3, 0.95], ["reservoir_water", 0.0, 0.95]],
+		# row 5 (z -12.6): five highway pieces laid end to end (the traffic runs on them), a car and a truck standing for scale beside two adults
+		[["highway_seg", 0.25, 1.0, -0.4], ["highway_seg", 0.0, 1.0, -0.2], ["highway_seg", 0.0, 1.0, 0.0], ["highway_seg", 0.0, 1.0, 0.2], ["highway_seg", 0.0, 1.0, 0.4],
+			["mod_car", 0.4, 1.7], ["mod_truck", 0.4, 1.7], ["person_plain", 0.3, 2.4], ["person_plain", 0.3, 2.4]],
+		# row 6 (z 5.6): the skyscraper block with one, two and three towers, the suburb, the assembly hall working and idle
+		[["sky_block_1", 0.6, 1.0], ["sky_block_2", 0.6, 1.0], ["sky_block_3", 0.6, 1.0], ["suburb_block", 0.7, 1.0], ["assembly_hall", 0.8, 1.0], ["assembly_hall_idle", 0.8, 1.0]],
+		# row 7 (z 9.4): the laboratory and the hospital, the studio and the broadcast mast, each working and idle where it has a state
+		[["laboratory", 0.5, 1.0], ["laboratory_idle", 0.5, 1.0], ["hospital", 0.55, 1.0], ["studio", 0.38, 1.0], ["studio_idle", 0.38, 1.0], ["broadcast_mast", 0.22, 1.1], ["broadcast_mast_idle", 0.22, 1.1]],
+		# row 8 (z 13.0): the airfield working and idle, an aircraft standing for scale beside an adult (the flying ones are the rig's, over z 12 from x -2.4 to 2.4)
+		[["airfield", 1.0, 0.9], ["airfield_idle", 1.0, 0.9], ["mod_aircraft", 0.4, 1.7], ["mod_aircraft_parked", 0.4, 1.7], ["person_plain", 0.3, 2.4]],
+		# row 9 (z -15.6): the open pit, the fertilizer works and the cold store, each working and idle
+		[["open_pit", 0.8, 0.9], ["open_pit_idle", 0.8, 0.9], ["fertilizer_works", 0.65, 1.0], ["fertilizer_works_idle", 0.65, 1.0], ["cold_store", 0.6, 1.0], ["cold_store_idle", 0.6, 1.0]],
+		# row 10 (z -18.6): the aluminium works and the arc furnace working and idle, a steel freighter, a tractor, and two researchers and two operators for scale
+		[["aluminium_works", 0.75, 0.9], ["aluminium_works_idle", 0.75, 0.9], ["arc_furnace", 0.65, 1.0], ["arc_furnace_idle", 0.65, 1.0], ["steel_freighter", 0.7, 1.0], ["mod_tractor", 0.3, 1.7],
+			["person_researcher", 0.3, 2.4], ["person_researcher", 0.3, 2.4], ["person_operator", 0.3, 2.4], ["person_operator", 0.3, 2.4]],
+		# row 11 (z -21.6): the reactor working, idle and melted down, and the enrichment works as a rival sees it (working, idle) and as its owner does (working, idle)
+		[["reactor", 1.0, 0.9], ["reactor_idle", 1.0, 0.9], ["reactor_melted", 1.0, 0.9], ["enrichment_works", 0.75, 0.9], ["enrichment_works_idle", 0.75, 0.9], ["enrichment_works_own", 0.75, 0.9], ["enrichment_works_own_idle", 0.75, 0.9]],
+		# row 12 (z -24.6): the radar mast working and idle, a tank and a bomber, three trench pieces laid end to end, the intelligence office working and idle, an emission scrubber
+		[["radar_mast", 0.3, 1.2], ["radar_mast_idle", 0.3, 1.2], ["mod_tank", 0.3, 1.7], ["mod_bomber", 0.4, 1.7], ["trench_seg", 0.3, 1.0, -0.2], ["trench_seg", 0.0, 1.0, 0.0], ["trench_seg", 0.0, 1.0, 0.2],
+			["intelligence_office", 0.5, 1.0], ["intelligence_office_idle", 0.5, 1.0], ["emission_scrubber", 0.3, 1.0]],
+		# row 13 (z -27.6): the three Charter badges, a bloc pennant, a crater, the strike flash, the rocket and the launch trail (the strike itself is the world layer's)
+		[["badge_concord", 0.35, 4.0], ["badge_ascendancy", 0.35, 4.0], ["badge_renown", 0.35, 4.0], ["bloc_pennant", 0.25, 2.2], ["crater", 0.5, 1.4], ["strike_flash", 0.4, 0.8], ["mod_rocket", 0.25, 0.9], ["launch_trail", 0.5, 2.0]],
+		# row 14 (z -31.0): the Orbital Launch Wonder in its four stages
+		[["launch_pad_1", 1.1, 0.95], ["launch_pad_2", 1.1, 0.95], ["launch_pad_3", 1.1, 0.95], ["launch_pad_4", 1.1, 0.95], ["launch_pad_launched", 1.1, 0.95]],
+		# row 15 (z -34.4): the P2 props: a billboard and a cinema (lit and dark), the satellite dish, the aquaculture pens and the two yard props
+		[["mod_billboard", 0.3, 1.2], ["mod_billboard_idle", 0.3, 1.2], ["cinema", 0.45, 1.0], ["cinema_idle", 0.45, 1.0], ["satellite_dish", 0.45, 1.0], ["fish_pens", 0.8, 0.9], ["yard_plywood", 0.5, 1.0], ["yard_plastics", 0.5, 1.0]],
+		# row 16 (z -37.4): the suit and the overall, two of each, and a researcher and an operator for scale (the owner's launch plays over the launched pad at the end of row 14, in the rig)
+		[["person_suit", 0.3, 2.4], ["person_suit", 0.3, 2.4], ["person_overall", 0.3, 2.4], ["person_overall", 0.3, 2.4], ["person_researcher", 0.3, 2.4], ["person_operator", 0.3, 2.4]],
+	]
+	var zs := [2.4, -0.6, -3.6, -6.6, -9.6, -12.6, 5.6, 9.4, 13.0, -15.6, -18.6, -21.6, -24.6, -27.6, -31.0, -34.4, -37.4]
+	var rig_works: Array = []
+	for r in rows.size():
+		var row: Array = rows[r]
+		var total := 0.0
+		for item in row:
+			total += float(item[1])
+		var x := -total * 0.5
+		var z: float = zs[r]
+		var last_x := 0.0
+		for i in row.size():
+			var item: Array = row[i]
+			x += float(item[1]) * 0.5
+			var name: String = item[0]
+			var tint := M7MeshBuilder.lin(M7WorldData.civ_color(i % 4), 0.5)
+			var custom := Color(tint.r, tint.g, tint.b, 0.5)
+			if name.begins_with("person"):
+				custom = Color(float(i % 4) + 0.5 * 0.98, 0.0, 0.0, 0.0)
+			# a small sign floats at roof height, as it will over a building at overview zoom
+			var y := 0.0
+			if name.begins_with("badge_"):
+				y = 0.0345 * float(item[2]) + 0.01
+			elif name.begins_with("mod_sign"):
+				# a plate is centred on its origin, so a sign stands on its own radius; small ones hang at roof height instead
+				y = 0.42 if float(item[2]) < 4.0 else 0.03 * float(item[2]) + 0.01
+			# a piece with a zero width shares the x of the one before it (a reservoir behind its dam, highway pieces end to end)
+			var px := last_x if float(item[1]) == 0.0 else x
+			var pz := z + (float(item[3]) if item.size() > 3 else 0.0)
+			batch.add(name, Transform3D(Basis(Vector3.UP, 0.0).scaled(Vector3.ONE * float(item[2])), Vector3(px, y, pz)), custom, false)
+			# the working works move: smoke, the pumpjack's beam, the flare and the traffic go through the rig
+			var rig_kind := ""
+			match name:
+				"power_station_coal": rig_kind = "power_coal"
+				"power_station_oil": rig_kind = "power_oil"
+				"oil_well": rig_kind = "oil_well"
+				"refinery": rig_kind = "refinery"
+				"assembly_hall": rig_kind = "assembly_hall"
+				"fertilizer_works": rig_kind = "fertilizer_works"
+				"aluminium_works": rig_kind = "aluminium_works"
+				"arc_furnace": rig_kind = "arc_furnace"
+				"broadcast_mast": rig_kind = "broadcast_mast"
+				"reactor": rig_kind = "reactor"
+				"enrichment_works_own": rig_kind = "enrichment_works_own"
+				"radar_mast": rig_kind = "radar"
+				"sky_block_1", "sky_block_2", "sky_block_3", "suburb_block": rig_kind = "glow"   # a lit town's night glow; it shows only under the night look
+			if rig_kind != "":
+				rig_works.append({"kind": rig_kind, "pos": centre + Vector3(px, 0.0, pz), "yaw": 0.0, "scale": float(item[2]), "state": "work", "seed": "%s%d" % [name, r]})
+			if float(item[1]) > 0.0:
+				last_x = x
+			x += float(item[1]) * 0.5
+	batch.build(stage, kit, Callable(builder, "_material_for"))
+	# the traffic: cars and trucks both ways along the five highway pieces (x of that row's first piece, z -13.0 to -12.2)
+	var hx := _gallery_x(rows[5], 0)
+	var tint0 := M7MeshBuilder.lin(M7WorldData.civ_color(0), 0.5)
+	rig_works.append({"kind": "traffic", "pos": centre, "path": [centre + Vector3(hx, 0.0, zs[5] - 0.5), centre + Vector3(hx, 0.0, zs[5] + 0.5)], "state": "work", "cars": 4, "trucks": 2,
+		"tint": Color(tint0.r, tint0.g, tint0.b, 0.5), "seed": "gallery-highway"})
+	# three aircraft shuttling over a route along the airfield row's front (x -2.4 to 2.4, z 11.9), climbing from one end and descending to the other
+	rig_works.append({"kind": "air", "pos": centre, "path": [centre + Vector3(-2.4, 0.0, 11.9), centre + Vector3(2.4, 0.0, 11.9)], "state": "work", "planes": 3,
+		"tint": Color(tint0.r, tint0.g, tint0.b, 0.5), "seed": "gallery-air"})
+	# the launch: the rocket rises from the launched pad (row 14, x 2.75) every 14 s
+	var pad_x := _gallery_x(rows[14], 4)
+	rig_works.append({"kind": "launch", "pos": centre + Vector3(pad_x, 0.0, zs[14]), "yaw": 0.0, "scale": 0.95, "state": "work", "t0": 0.0, "loop": 14.0, "seed": "gallery-launch"})
+	if modern_rig != null:
+		modern_rig.demo = true
+		modern_rig.sync(rig_works)
+	return centre
+
+## The x the gallery gives row item `index` (the same running layout the loop uses; zero-width pieces share their neighbour's x). Used to lay the traffic over the highway pieces.
+static func _gallery_x(row: Array, index: int) -> float:
+	var total := 0.0
+	for item in row:
+		total += float(item[1])
+	var x := -total * 0.5
+	var last_x := 0.0
+	for i in row.size():
+		var item: Array = row[i]
+		x += float(item[1]) * 0.5
+		var px := last_x if float(item[1]) == 0.0 else x
+		if i == index:
+			return px
+		if float(item[1]) > 0.0:
+			last_x = x
+		x += float(item[1]) * 0.5
+	return 0.0
+
+## The climate's tint on the world (docs/MVP/47 §5.6, D6): the shared climate stress, 0 to 100, warms and dirties the distance haze, capped so the map stays readable. The depth fog's colour is the only
+## thing touched (the day and night looks leave it alone); 0 restores the clear day.
+const CLEAR_FOG := Color("#c9dbe2")
+const SMOG_FOG := Color("#c9ab7c")
+func set_climate(stress: float) -> void:
+	if environment == null:
+		return
+	var k := clampf(stress / 100.0, 0.0, 1.0)
+	environment.fog_light_color = CLEAR_FOG.lerp(SMOG_FOG, 0.6 * k)
+
+## Dev aid for scenarios (modern-world, docs/MVP/47 §5): the Modern world layer over a real stretch of map around `centre` (the capital's view): a soft-claim halo over a ring of rival tiles to the north-west,
+## fallout over a poisoned patch to the east that a strike has just hit (it replays every 9 s), Charter badges over the town and over a rival's, a bloc pennant, and the climate at `climate`. Returns `centre`.
+func show_modern_world(centre: Vector3, climate: float) -> Vector3:
+	set_climate(climate)
+	var ground := func(x: float, z: float) -> Vector3:
+		return Vector3(x, maxf(world.height_at(Vector2(x, z)), 0.0), z)
+	# the hex neighbours of a tile: two on its row, four on the rows above and below
+	var ring1 := [Vector2(1.0, 0.0), Vector2(-1.0, 0.0), Vector2(0.5, 0.866), Vector2(-0.5, 0.866), Vector2(0.5, -0.866), Vector2(-0.5, -0.866)]
+	var ring2 := [Vector2(2.0, 0.0), Vector2(-2.0, 0.0), Vector2(1.0, 1.732), Vector2(-1.0, 1.732), Vector2(1.0, -1.732), Vector2(-1.0, -1.732), Vector2(1.5, 0.866), Vector2(-1.5, 0.866), Vector2(1.5, -0.866), Vector2(-1.5, -0.866)]
+	var halo_centre := Vector2(centre.x - 2.5, centre.z - 1.8)
+	var halo: Array = []
+	var tint := M7MeshBuilder.lin(M7WorldData.civ_color(1), 0.5)
+	halo.append({"pos": ground.call(halo_centre.x, halo_centre.y), "tint": Color(tint.r, tint.g, tint.b, 0.5), "strength": 1.0})
+	for off in ring1:
+		halo.append({"pos": ground.call(halo_centre.x + off.x, halo_centre.y + off.y), "tint": Color(tint.r, tint.g, tint.b, 0.5), "strength": 0.8})
+	for off in ring2:
+		halo.append({"pos": ground.call(halo_centre.x + off.x, halo_centre.y + off.y), "tint": Color(tint.r, tint.g, tint.b, 0.5), "strength": 0.35})
+	var hit := Vector2(centre.x + 2.6, centre.z + 1.2)
+	var fallout: Array = [{"pos": ground.call(hit.x, hit.y), "level": 90.0}]
+	for off in ring1:
+		fallout.append({"pos": ground.call(hit.x + off.x, hit.y + off.y), "level": 55.0})
+	for k in ring2.size():
+		if k % 2 == 0:
+			fallout.append({"pos": ground.call(hit.x + ring2[k].x, hit.y + ring2[k].y), "level": 18.0})
+	var tint0 := M7MeshBuilder.lin(M7WorldData.civ_color(0), 0.5)
+	var data := {
+		"halo": halo,
+		"fallout": fallout,
+		"badges": [{"pos": ground.call(centre.x, centre.z), "charter": 1}, {"pos": ground.call(halo_centre.x, halo_centre.y), "charter": 3, "remembered": true}, {"pos": ground.call(hit.x, hit.y), "charter": 2}],
+		"blocs": [{"pos": ground.call(centre.x, centre.z), "tint": Color(tint0.r, tint0.g, tint0.b, 0.5)}],
+		"strikes": [{"from": ground.call(centre.x - 4.2, centre.z + 3.4), "to": ground.call(hit.x, hit.y), "t0": 0.0, "loop": 9.0}],
+	}
+	if world_layer != null:
+		world_layer.demo = true
+		world_layer.camera = camera
+		world_layer.sync(data)
+	return centre
+
+## Dev aid: holds every strike of the world layer at `t` seconds into its run (-1 lets it play), so a capture can photograph the trail (0 to 1.5), the flash (1.5 to 2.4) or the crater (after).
+## Dev aid: the stage centre of the Modern gallery already built (the origin when none), so a scenario can move the camera along it without building it twice.
+func show_modern_gallery_origin() -> Vector3:
+	var stage := world_root.get_node_or_null("ModernGallery") as Node3D
+	return stage.position if stage != null else Vector3.ZERO
+
+func modern_kit_built() -> bool:
+	return kit != null and kit.modern_built
+
+## Dev aid: holds every launch of the Modern rig at `t` seconds into its run (-1 lets it play): 0 to 1.5 the rocket stands, 1.5 to 3 the flame lights, after 3 it climbs.
+func hold_modern_launch(t: float) -> void:
+	if modern_rig != null:
+		modern_rig.launch_clock = t
+
+func hold_modern_strike(t: float) -> void:
+	if world_layer != null:
+		world_layer.fixed_time = t
+
 func show_discovery_gallery() -> Vector3:
 	kit.ensure_discovery()
 	var stage := Node3D.new()
@@ -920,6 +1171,10 @@ func _process(_delta: float) -> void:
 		signal_rig.update(Time.get_ticks_msec() / 1000.0)
 	if discovery_rig != null and discovery_rig.demo:
 		discovery_rig.update(Time.get_ticks_msec() / 1000.0)
+	if modern_rig != null and modern_rig.demo:
+		modern_rig.update(Time.get_ticks_msec() / 1000.0)
+	if world_layer != null and world_layer.demo:
+		world_layer.update(Time.get_ticks_msec() / 1000.0)
 	if lane_overlay != null and lane_overlay.demo:
 		lane_overlay.update(Time.get_ticks_msec() / 1000.0)
 	if colony_overlay != null and colony_overlay.demo:
@@ -1312,6 +1567,8 @@ var dev_night := false
 
 func set_dev_night(on: bool) -> void:
 	dev_night = on
+	if modern_rig != null:
+		modern_rig.set_night(on)   # the Modern city glows show only at night (docs/MVP/47 §5.4)
 	if on:
 		sun.light_color = Color("#7f95d6")
 		sun.light_energy = 0.7

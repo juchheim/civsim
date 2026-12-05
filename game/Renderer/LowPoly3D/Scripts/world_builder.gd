@@ -94,6 +94,8 @@ const RAIL_STEP := 0.2
 const SPAN_STEP := 0.5
 var disc_works: Array = []              # {kind, pos, yaw, scale, state, seed}: Discovery works for the discovery rig (docs/MVP/39 §9)
 var disc_mines: Array = []              # Discovery coal pits for the discovery rig (like disc_works, but rebuilt with the deposits)
+var modern_works: Array = []            # {kind, pos, yaw, scale, state, seed}: moving Modern works, only when frame data supports their state (docs/MVP/47 §7)
+var modern_oil_tiles := {}              # visible deposit tiles already assigned to a rendered Modern well
 var siege_cannons: Array = []           # {p, yaw, target, seed}: each cannon a besieger with gunpowder (WAR-12) trains on a wall, for the war rig (recoil, flash, smoke)
 var siege_engines: Array = []           # {p, yaw, target, seed, k}: each siege engine standing round a besieged town, for the war rig
 var harbor_sites: Array = []            # {p, y}: where each harbor stands
@@ -584,6 +586,11 @@ func _settlement_layout_digest(si: int, s: Dictionary, flagships: Dictionary, en
 			var ind := w.industry_settlement(s)
 			h = h * 31 + int(ind.get("watt", 0)) * 3 + int(ind.get("mills", 0)) * 5 + int(ind.get("converters", 0)) * 7 + int(ind.get("generators", 0)) * 11
 			h = h * 31 + int(ind.get("strike", 0)) * 13 + int(ind.get("lit", 0)) * 17 + int(ind.get("waterworks", 0)) * 19 + int(ind.get("polytechnic", 0)) * 23 + int(ind.get("museum", 0)) * 29
+		if w.modern_active:
+			for wid in ["power_station", "grid_line", "hydroelectric_dam", "oil_well", "refinery", "research_laboratory", "computing_center", "reactor", "highway", "airfield", "broadcast_studio", "enrichment_works", "radar_station"]:
+				h = h * 31 + w.iron_works(s, wid)
+			var modern := w.modern_settlement(s)
+			h = h * 31 + int(modern.get("grid", 0)) * 3
 		h = h * 31 + int(s.get("ironBuildKind", -1)) * 3 + mini(2, int(s.get("ironBuildPermille", 0)) * 3 / 1000)
 		h = h * 31 + int(s.get("faithForeign", 0)) / 150 + int(s.get("faithOur", 0)) / 150 * 7 + int(s.get("faithCiv", -1)) * 11
 		h = h * 31 + int(s.get("provinceSeat", -1)) * 13 + int(s.get("contract", 0)) * 17
@@ -1617,6 +1624,8 @@ func _settlements() -> void:
 	harbor_sites.clear()
 	forge_sites.clear()
 	disc_works.clear()
+	modern_works.clear()
+	modern_oil_tiles.clear()
 	frontier_sites.clear()
 	chimney_smokes.clear()
 	aqueduct_sites.clear()
@@ -2933,7 +2942,7 @@ func _modern_power_lines() -> void:
 		if bool(s.get("capital", false)) and not bool(s.get("remembered", false)):
 			capitals[int(s.get("civ", -1))] = int(s.get("tile", -1))
 	for s in w.settlements:
-		if bool(s.get("remembered", false)) or w.iron_works(s, "grid_line") <= 0:
+		if bool(s.get("remembered", false)) or int(s.get("civ", -1)) != w.viewer_civ or w.iron_works(s, "grid_line") <= 0:
 			continue
 		var civ := int(s.get("civ", -1))
 		var capital_tile := int(capitals.get(civ, -1))
@@ -2944,7 +2953,7 @@ func _modern_power_lines() -> void:
 		var total := M7TrailBuilder._length(line)
 		if total < 3.0:
 			continue
-		kit.ensure_industry()
+		kit.ensure_modern()
 		var grid := w.modern_settlement(s)
 		var tint := Color(0.58, 0.91, 1.0, 0.82 if int(grid.get("grid", 0)) > 0 else 0.44)
 		var d := 1.4
@@ -2958,8 +2967,8 @@ func _modern_power_lines() -> void:
 			var there: Vector2 = next_at[0] + Vector2(-next_direction.y, next_direction.x) * 0.22
 			var span := there - here
 			if w.is_land(w.tile_at(here)) and span.length() > 0.2:
-				var xf := Transform3D(Basis(Vector3.UP, atan2(span.x, span.y)) * Basis.from_scale(Vector3(1.45, 1.45, span.length() / SPAN_STEP)), Vector3(here.x, maxf(w.height_at(here), 0.0) + 0.035, here.y))
-			props.add("tel_span", xf, tint)
+				var xf := Transform3D(Basis(Vector3.UP, atan2(span.x, span.y)) * Basis.from_scale(Vector3(1.0, 1.0, span.length() / SPAN_STEP)), Vector3(here.x, maxf(w.height_at(here), 0.0) + 0.035, here.y))
+				props.add("pylon_span", xf, tint)
 			d += SPAN_STEP
 
 ## Length of a polyline of 3D points.

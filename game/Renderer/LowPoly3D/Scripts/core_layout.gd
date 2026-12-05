@@ -1530,6 +1530,50 @@ func _fief_outer_site(candidates: Array, taken: Dictionary, kind: String, mesh: 
 	_dropped.append(kind)
 	return null
 
+## Place a Modern work on an unclaimed outer hex, keeping it in the town layout's occupancy and inspection records.
+func _modern_outer_site(candidates: Array, taken: Dictionary, kind: String, mesh: String, scale: float, tint: Color) -> Variant:
+	for tile in candidates:
+		if taken.has(tile) or not w.is_land(tile) or w.plot_kind[tile] >= 0 or w.biome[tile] >= M7WorldData.Biome.PEAK:
+			continue
+		var p := w.tile_center(tile)
+		if wb._river_dist(p) < 0.15:
+			p += (_c0 - p).normalized() * 0.2
+		var yaw := atan2((_c0 - p).x, (_c0 - p).y)
+		wb.props.add(mesh, wb._xf(p, w.height_at(p), yaw, scale), tint)
+		var footprint := _foot(mesh)
+		_record({"kind": kind, "mesh": mesh, "quarter": "outer", "slot": "outer", "chain": "modern", "tier": kind,
+			"slot_hex": tile, "x": p.x, "z": p.y, "r": float(footprint[0]) * scale, "outer": true})
+		return [tile, p]
+	_dropped.append(kind)
+	return null
+
+## A well stands on a currently visible, viewer-known oil tile that this settlement owns; hidden deposits never guide its placement.
+func _modern_oil_site(civ: int, town: Vector2, tint: Color) -> Variant:
+	var best := -1
+	var best_dist := INF
+	for tile in w.width * w.height:
+		if wb.modern_oil_tiles.has(tile) or not w.is_land(tile) or tile >= w.owner.size() or int(w.owner[tile]) != civ:
+			continue
+		if tile >= w.visibility.size() or int(w.visibility[tile]) == 0 or tile * 4 >= w.e3_overlay_bytes.size():
+			continue
+		if int(w.e3_overlay_bytes[tile * 4]) != 15: # known Oil deposit + 1 (WorldTypes.DepositKind.Oil)
+			continue
+		var p := w.tile_center(tile)
+		var dist := p.distance_squared_to(town)
+		if dist < best_dist:
+			best = tile
+			best_dist = dist
+	if best < 0:
+		return null
+	var p := w.tile_center(best)
+	var yaw := M7WorldData.hash01(best, 81) * TAU
+	wb.props.add("oil_well_idle", wb._xf(p, w.height_at(p), yaw, 1.0), tint)
+	wb._record_visual_occupancy(p, 0.18)
+	_record({"kind": "oil_well", "mesh": "oil_well_idle", "quarter": "outer", "slot": "resource", "chain": "modern", "tier": "oil_well",
+		"slot_hex": best, "x": p.x, "z": p.y, "r": 0.18, "outer": true})
+	wb.modern_oil_tiles[best] = true
+	return [best, p, yaw]
+
 ## The sewer outfall (docs/MVP/46 §7b): it stands where the town's ground runs down to water, its pipe mouth turned to the river (or, with no river near, down the slope; failing that, away
 ## from the hearth). Takes the free outer tile nearest a river, else the lowest one. Returns [tile, position] like `_fief_outer_site`, or null (and notes it dropped) when no tile is free.
 func _outfall_site(candidates: Array, taken: Dictionary, scale: float, tint: Color) -> Variant:
@@ -1774,6 +1818,10 @@ func _outer(s: Dictionary, si: int, st: Array, decor: Array, aqueduct_at) -> voi
 				var held := w.iron_works(s, iwork)
 				if held <= 0:
 					continue
+				if w.modern_active and iwork == "generator_house" and w.iron_works(s, "power_station") > 0:
+					continue # Modern station takes over the E7 generator-house site (docs/MVP/47 §3)
+				if w.modern_active and iwork == "polytechnic" and w.iron_works(s, "research_laboratory") > 0:
+					continue # the Modern laboratory replaces the polytechnic in the Learning district
 				var alive := bool(iw[4]) and not (on_strike and iwork in ["watt_engine", "puddling_mill", "bessemer_converter", "generator_house"])
 				for rep in mini(held, 2 if iwork == "terrace_block" else 1):
 					var iplaced = _outfall_site(outer_fief_sites, taken, float(iw[3]), tint) if iwork == "sewer_system" else _fief_outer_site(outer_fief_sites, taken, iwork, String(iw[1]) if alive else String(iw[2]), float(iw[3]), tint)
@@ -1790,6 +1838,57 @@ func _outer(s: Dictionary, si: int, st: Array, decor: Array, aqueduct_at) -> voi
 			if ind_anchor != null and int(ind.get("pollution", 0)) >= 8:
 				wb.disc_works.append({"kind": "haze", "pos": Vector3(ind_anchor.x, w.height_at(ind_anchor), ind_anchor.y), "strength": int(ind.get("pollution", 0)),
 					"state": "work", "yaw": 0.0, "scale": 1.0, "seed": "haze%d" % si})
+		if w.modern_active:
+			wb.kit.ensure_modern()
+			for well_index in mini(w.iron_works(s, "oil_well"), 3):
+				var well_site = _modern_oil_site(int(s.get("civ", -1)), _c0, tint)
+				if well_site == null:
+					break
+				var well_pos: Vector2 = well_site[1]
+				wb.modern_works.append({"kind": "oil_well", "pos": Vector3(well_pos.x, w.height_at(well_pos), well_pos.y), "yaw": float(well_site[2]), "scale": 1.0,
+					"state": "idle", "seed": "oil_well%d_%d" % [si, well_index]})
+			for dam_index in mini(w.iron_works(s, "hydroelectric_dam"), 3):
+				var dam_site: Variant = null
+				for river_tile in outer_fief_sites:
+					if taken.has(river_tile) or not w.is_land(int(river_tile)) or w.plot_kind[int(river_tile)] >= 0 or w.biome[int(river_tile)] >= M7WorldData.Biome.PEAK:
+						continue
+					if (w.flags[int(river_tile)] & M7WorldData.FLAG_RIVER) == 0:
+						continue
+					dam_site = int(river_tile)
+					break
+				if dam_site == null:
+					break
+				taken[int(dam_site)] = true
+				var dam_pos := w.tile_center(int(dam_site))
+				var dam_yaw := atan2((_c0 - dam_pos).x, (_c0 - dam_pos).y)
+				wb.props.add("dam_dry", wb._xf(dam_pos, w.height_at(dam_pos), dam_yaw, 0.85), tint)
+				_record({"kind": "hydroelectric_dam", "mesh": "dam_dry", "quarter": "outer", "slot": "river", "chain": "modern", "tier": "dam",
+					"slot_hex": int(dam_site), "x": dam_pos.x, "z": dam_pos.y, "r": 0.38, "outer": true})
+			var modern_defs := [
+				["power_station", "power_station_generic_idle", 1.25, ""],
+				["refinery", "refinery_idle", 1.0, "refinery"],
+				["research_laboratory", "laboratory_idle", 0.9, ""],
+				["reactor", "reactor_idle", 1.0, "reactor"],
+				["airfield", "airfield_idle", 1.0, ""],
+				["broadcast_studio", "studio_idle", 0.8, ""],
+				["enrichment_works", "enrichment_works_idle", 1.0, "enrichment_works_own"],
+				["radar_station", "radar_mast_idle", 0.8, "radar"],
+			]
+			for mw in modern_defs:
+				var modern_id := String(mw[0])
+				var held_modern := w.iron_works(s, modern_id)
+				for modern_index in mini(held_modern, 4):
+					var placed = _modern_outer_site(outer_fief_sites, taken, modern_id, String(mw[1]), float(mw[2]), tint)
+					if placed == null:
+						break
+					taken[int(placed[0])] = true
+					var mp: Vector2 = placed[1]
+					var myaw := atan2((_c0 - mp).x, (_c0 - mp).y)
+					var rig_kind := String(mw[3])
+					if rig_kind != "":
+						# Private operating state is absent from this frame, so visible sites stay idle until a view field can drive them without inference.
+						wb.modern_works.append({"kind": rig_kind, "pos": Vector3(mp.x, w.height_at(mp), mp.y), "yaw": myaw, "scale": float(mw[2]),
+							"state": "idle", "seed": "%s%d_%d" % [modern_id, si, modern_index]})
 		var build_k := int(s.get("ironBuildKind", -1))
 		var build_id := String(w.iron_work_ids[build_k]) if build_k >= 0 and build_k < w.iron_work_ids.size() else ""
 		if w.iron_works(s, "monastery") > 0:

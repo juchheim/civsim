@@ -1177,6 +1177,7 @@ public partial class Game : Node3D
             ["feastLearned"] = LearnedTicks(frame.CivFeastLearned),
             ["dogCivs"] = ToIntArray(frame.CivDogs, frame.CivDogs.Length),
             ["civLooks"] = ToIntArray(frame.CivLooks, frame.CivLooks.Length),
+            ["civCharters"] = ToIntArray(frame.CivCharter, frame.CivCharter.Length),
             ["trailMeta"] = trailMeta,
             ["trailTiles"] = Slice(frame.TrailTiles, frame.TrailTileCount),
             ["sieges"] = sieges,

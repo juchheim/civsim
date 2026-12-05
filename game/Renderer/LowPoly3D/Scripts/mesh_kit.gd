@@ -105,6 +105,30 @@ const INDUSTRY_PASSES := [
 ]
 var industry_built := false
 
+## Modern (E8) art, docs/MVP/47: new meshes only, built on first use (`ensure_modern`) so no earlier chapter, Industry included, pays for them. Later slices add
+## to this list; art_mod_palette.gd builds nothing.
+const MODERN_PASSES := [
+	preload("res://Renderer/LowPoly3D/Scripts/art_mod_power.gd"),
+	preload("res://Renderer/LowPoly3D/Scripts/art_mod_oil.gd"),
+	preload("res://Renderer/LowPoly3D/Scripts/art_mod_land.gd"),
+	preload("res://Renderer/LowPoly3D/Scripts/art_mod_city.gd"),
+	preload("res://Renderer/LowPoly3D/Scripts/art_mod_air.gd"),
+	preload("res://Renderer/LowPoly3D/Scripts/art_mod_works.gd"),
+	preload("res://Renderer/LowPoly3D/Scripts/art_mod_sea.gd"),
+	preload("res://Renderer/LowPoly3D/Scripts/art_mod_war.gd"),
+	preload("res://Renderer/LowPoly3D/Scripts/art_mod_props.gd"),
+	preload("res://Renderer/LowPoly3D/Scripts/art_mod_people.gd"),
+	preload("res://Renderer/LowPoly3D/Scripts/art_mod_marks.gd"),
+]
+var modern_built := false
+
+func ensure_modern() -> void:
+	if modern_built:
+		return
+	modern_built = true
+	for art in MODERN_PASSES:
+		art.build(self)
+
 func ensure_industry() -> void:
 	if industry_built:
 		return
@@ -124,6 +148,8 @@ func get_mesh(name: String) -> ArrayMesh:
 		ensure_discovery()
 	if not meshes.has(name) and not industry_built:
 		ensure_industry()
+	if not meshes.has(name) and not modern_built:
+		ensure_modern()
 	return meshes[name]
 
 func _b(seed: int = 1) -> M7MeshBuilder:

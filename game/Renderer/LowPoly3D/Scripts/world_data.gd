@@ -83,6 +83,7 @@ var signal_civs := PackedInt32Array()    # per civilization: 1 when it keeps sig
 var burn_learned := PackedInt32Array()   # per civilization: tick FIR-05 was learned, tick AGR-04 was learned (-1 = not yet)
 var dog_civs := PackedInt32Array()      # per civilization: 0 no dogs, 1 dogs in the villages, 2 dogs also haul travois
 var civ_looks := PackedInt32Array()     # per civilization: LOOK_* bits (ard plough, fallow, herders, wool, carts, chariots, temple, chief's hall, clothes)
+var civ_charters := PackedInt32Array()  # viewer-known public Modern Charters, zero until contact or choice
 var feast_learned := PackedInt32Array()  # per civilization: tick SOC-05 was learned (-1 = not yet)
 var trail_meta := PackedInt32Array()     # stride 5: level, civ, trade, start, length
 var trail_tiles := PackedInt32Array()    # flat tile list, -1 = unexplored or open water
@@ -398,6 +399,7 @@ func load_frame_data(value: Variant, include_world: bool = false) -> bool:
 	feast_learned = _int_data(d.feastLearned, 1) if d.has("feastLearned") else PackedInt32Array()
 	dog_civs = _int_data(d.dogCivs, 1) if d.has("dogCivs") else PackedInt32Array()
 	civ_looks = _int_data(d.civLooks, 1) if d.has("civLooks") else PackedInt32Array()
+	civ_charters = _int_data(d.civCharters, 1) if d.has("civCharters") else PackedInt32Array()
 	if LOOKS_DEBUG:
 		# --looks-debug: every civilization knows every look, so the visuals can be inspected without researching them
 		civ_looks.resize(8)
