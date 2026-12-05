@@ -2923,9 +2923,7 @@ public sealed partial class LivingEconomyModel
             IronSpec current = IronSpecs[m.IronBuildKind];
             bool workedOut = m.IronBuildProgress >= IronLaborOf(s, current);
             m.IronWait = workedOut && !CanPayIronBuild(s, m, current) ? m.IronWait + 1 : 0;
-            int patience = ModernChain && IsModernBuildStructure(current.Name)
-                ? ModernBuildPatienceSeasons
-                : IronPatienceSeasons;
+            int patience = ModernBuildPatience(current);
             if (m.IronWait >= patience)
             {
                 int other = NextWantedIronKind(s, m, civ, skip: m.IronBuildKind, passShelved: false);
@@ -3061,6 +3059,17 @@ public sealed partial class LivingEconomyModel
     private const int IronPatienceSeasons = 8;
     /// <summary>Modern structures wait longer for civilization-wide electronics, fuel, and construction inputs.</summary>
     private const int ModernBuildPatienceSeasons = 32;
+    /// <summary>Core power, oil, and research infrastructure must not wait a full 32-season cycle behind stranded Modern works.</summary>
+    private const int ModernCoreBuildPatienceSeasons = 12;
+
+    private int ModernBuildPatience(IronSpec spec)
+    {
+        if (!ModernChain || !IsModernBuildStructure(spec.Name)) return IronPatienceSeasons;
+        return spec.Name is "power_station" or "grid_line" or "hydroelectric_dam" or "oil_well" or "refinery" or
+            "research_laboratory" or "computing_center" or "reactor"
+            ? ModernCoreBuildPatienceSeasons
+            : ModernBuildPatienceSeasons;
+    }
 
     /// <summary>The first wanted structure kind in enum order (not <paramref name="skip"/>); kinds shelved fully worked and waiting on materials come last unless <paramref name="passShelved"/>.</summary>
     private int NextWantedIronKind(SettlementState s, MetalState m, int civ, int skip, bool passShelved)

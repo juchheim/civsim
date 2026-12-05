@@ -262,7 +262,28 @@ public sealed partial class LivingEconomyModel
            (OilWellCount(s) > 0 && RefineryCount(s) > 0 && ModernOilDepositInReach(s));
 
     private bool ModernOilWellWanted(SettlementState s)
-        => ModernOilDepositInReach(s) && OilWellCount(s) == 0 && CivWorksCount(s.Civilization, IronStructure.OilWell) < MaxModernOilWells;
+    {
+        if (!ModernOilDepositInReach(s) || OilWellCount(s) != 0) return false;
+        int civilizationWells = CivModernOilWellProjects(s.Civilization);
+        int civilizationRefineries = CivWorksCount(s.Civilization, IronStructure.Refinery);
+        // Finish one well/refinery pair before opening more well sites. Otherwise the per-town plan can
+        // scatter all three wells across the realm while none can refine the crude they pump.
+        return civilizationWells < MaxModernOilWells && civilizationWells <= civilizationRefineries;
+    }
+
+    private int CivModernOilWellProjects(int civ)
+    {
+        int kind = (int)IronStructure.OilWell;
+        int count = CivWorksCount(civ, IronStructure.OilWell);
+        foreach (SettlementState settlement in _settlements)
+        {
+            if (settlement.Civilization != civ || settlement.Metal is not { } metal) continue;
+            bool active = metal.IronBuildKind == kind;
+            bool shelved = metal.IronShelf is { } shelf && (uint)kind < (uint)shelf.Length && shelf[kind] > Fix64.Zero;
+            if (active || shelved) count++;
+        }
+        return count;
+    }
 
     private bool ModernRefineryWanted(SettlementState s)
         => ModernChain && OilWellCount(s) > 0 && RefineryCount(s) == 0 &&
