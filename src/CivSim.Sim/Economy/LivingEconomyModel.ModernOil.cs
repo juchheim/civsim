@@ -292,6 +292,22 @@ public sealed partial class LivingEconomyModel
         return count;
     }
 
+    /// <summary>Counts the one-per-civilization computing center cap across completed, active, and shelved projects.</summary>
+    private int CivModernComputingCenterSlotsInUse(int civ, int excludedSettlement = -1)
+    {
+        const IronStructure structure = IronStructure.ComputingCenter;
+        int kind = (int)structure;
+        int count = CivWorksCount(civ, structure);
+        foreach (SettlementState settlement in _settlements)
+        {
+            if (settlement.Civilization != civ || settlement.Id == excludedSettlement || settlement.Metal is not { } metal) continue;
+            bool active = metal.IronBuildKind == kind;
+            bool shelved = metal.IronShelf is { } shelf && (uint)kind < (uint)shelf.Length && shelf[kind] > Fix64.Zero;
+            if (active || shelved) count++;
+        }
+        return count;
+    }
+
     private bool ModernRefineryWanted(SettlementState s)
         => ModernChain && OilWellCount(s) > 0 && RefineryCount(s) == 0 &&
            CivWorksCount(s.Civilization, IronStructure.Refinery) < MaxModernRefineries;

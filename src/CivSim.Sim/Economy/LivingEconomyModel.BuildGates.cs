@@ -588,7 +588,7 @@ public sealed partial class LivingEconomyModel
                 if (!Done(civ, "MEC-13")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "MEC-13");
                 if (!Done(civ, "INQ-18")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "INQ-18");
                 if (ResearchLaboratoryCount(s) == 0) return Stop(BuildCause.Requires, BuildWhy.NeedsResearchLaboratory);
-                if (CivWorksCount(civ, kind) >= 1) return Stop(BuildCause.Taken, BuildWhy.OnePerCivilization);
+                if (CivModernComputingCenterSlotsInUse(civ, s.Id) >= 1) return Stop(BuildCause.Taken, BuildWhy.OnePerCivilization);
                 if (includeAppetite && ResearcherHeadsAt(s.Id) == 0) return Stop(BuildCause.NotNeeded, BuildWhy.NeedsResearchers);
                 return BuildGate.Pass;
             case IronStructure.NuclearReactor:

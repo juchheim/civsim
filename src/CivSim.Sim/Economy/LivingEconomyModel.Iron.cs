@@ -2859,7 +2859,7 @@ public sealed partial class LivingEconomyModel
             IronStructure.OilWell => ModernChain && IronWorksCount(s, kind) == 0 && CivWorksCount(s.Civilization, kind) < MaxModernOilWells,
             IronStructure.Refinery => ModernChain && OilWellCount(s) > 0 && IronWorksCount(s, kind) == 0 && CivWorksCount(s.Civilization, kind) < MaxModernRefineries,
             IronStructure.ResearchLaboratory => ModernChain && IronWorksCount(s, kind) == 0,
-            IronStructure.ComputingCenter => ModernChain && IronWorksCount(s, kind) == 0 && CivWorksCount(s.Civilization, kind) < 1,
+            IronStructure.ComputingCenter => ModernChain && IronWorksCount(s, kind) == 0 && CivModernComputingCenterSlotsInUse(s.Civilization, s.Id) < 1,
             IronStructure.EnrichmentWorks => ModernChain && s.Civic is { Tier: >= 2 } && CivWorksCount(s.Civilization, kind) < MaxModernEnrichmentWorks && ModernGridConnected(s),
             IronStructure.RadarStation => ModernChain && IronWorksCount(s, kind) == 0,
             IronStructure.NuclearReactor => ModernChain && CapitalOf(s.Civilization) == s.Id && CivWorksCount(s.Civilization, kind) < MaxModernReactors,
@@ -3083,6 +3083,7 @@ public sealed partial class LivingEconomyModel
             int preferred = -1, bestPreference = 0;
             for (int k = 0; k < (int)IronStructure.Count; k++)
             {
+                if (ModernChain && Array.IndexOf(ModernInfrastructureFirst, (IronStructure)k) >= 0) continue;
                 if (k == skip || !IronKindOpen(s, m, civ, k, passShelved)) continue;
                 int preference = CivilizationGuidance.BuildPreference(direction, IronWorkId(k));
                 if (preference <= bestPreference) continue;
@@ -3101,6 +3102,15 @@ public sealed partial class LivingEconomyModel
             int d = (int)first;
             if (d != skip && IronKindOpen(s, m, civ, d, passShelved)) return d;
         }
+        // Modern's shared grid, oil chain, and staffed research hardware must outrank the
+        // long tail of older per-town works. Otherwise a valid computing-center project can
+        // keep yielding its slot while its civilization accumulates unused transistors.
+        if (ModernChain)
+            foreach (IronStructure first in ModernInfrastructureFirst)
+            {
+                int kind = (int)first;
+                if (kind != skip && IronKindOpen(s, m, civ, kind, passShelved)) return kind;
+            }
         for (int k = 0; k < (int)IronStructure.Count; k++)
             if (k != skip && IronKindOpen(s, m, civ, k, passShelved)) return k;
         return -1;
@@ -3120,6 +3130,12 @@ public sealed partial class LivingEconomyModel
     }
 
     private static readonly IronStructure[] DefenseFirst = { IronStructure.Gatehouse, IronStructure.FrontierWall, IronStructure.Crane, IronStructure.Castle, IronStructure.ConcentricCastle, IronStructure.Arsenal };
+    private static readonly IronStructure[] ModernInfrastructureFirst =
+    {
+        IronStructure.PowerStation, IronStructure.GridLine, IronStructure.HydroelectricDam,
+        IronStructure.OilWell, IronStructure.Refinery, IronStructure.ResearchLaboratory,
+        IronStructure.ComputingCenter,
+    };
 
     private bool IronKindOpen(SettlementState s, MetalState m, int civ, int k, bool passShelved)
     {
