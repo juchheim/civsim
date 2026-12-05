@@ -1,5 +1,6 @@
 using System;
 using CivSim.Sim.Numerics;
+using CivSim.Sim.Politics;
 
 namespace CivSim.Sim.Ai;
 
@@ -49,12 +50,42 @@ public sealed partial class Strategist
                         v.Note("Blockade", harbor, o, Fix64.One, $"a galley from settlement {v.Own.CrewedGalleyHomes[0]} stands off the seen harbor at settlement {harbor}");
                 }
             }
-            else if ((p.Allied && dip07 >= 0 && v.OwnDone(dip07) || canFormPacts && p.Relations >= 0) &&
-                     (v.Season + o) % IronLeagueEvery == 0 && act.FormLeague(o))
+            else
+            {
+                if (canFormPacts && _plan == GrandPlan.CoalitionAgainstLeader && o == _planTarget) continue;
+                int pactMinimumRelations = canFormPacts ? ModernPactMinimumRelations(v.Own, p) : 0;
+                bool eligibleLeague = p.Allied && dip07 >= 0 && v.OwnDone(dip07);
+                bool eligiblePact = canFormPacts && p.Relations >= pactMinimumRelations;
+                if (!(eligibleLeague || eligiblePact) || (v.Season + o) % IronLeagueEvery != 0 || !act.FormLeague(o)) continue;
                 v.Note(canFormPacts ? "Collective security" : "League", o, -1, Fix64.One,
-                    canFormPacts ? $"contacted civ {o} at Relations {p.Relations}: invited it to the Modern security bloc" :
-                    $"allied with civ {o} and in a league with it for shared Wonder work");
+                    canFormPacts
+                        ? $"contacted civ {o} at Relations {p.Relations} (minimum {pactMinimumRelations}); " +
+                          (p.Charter == WorldCharter.Concord ? "Concord makes this partner's bloc more attractive" :
+                           _plan == GrandPlan.CoalitionAgainstLeader ? $"support the coalition against civ {_planTarget}" :
+                           "invite it to the Modern security bloc")
+                        : $"allied with civ {o} and in a league with it for shared Wonder work");
+            }
         }
+    }
+
+    /// <summary>
+    /// A Modern pact choice accounts for the known entry price and the public Charter preference. Concord is a more attractive
+    /// partner; Renown's doubled Relations cost requires a stronger tie. The size term is used only when the AI itself is joining
+    /// a known pact, and all inputs are the AI's own exact state or public-after-contact state.
+    /// </summary>
+    internal static int ModernPactMinimumRelations(OwnView own, PairView partner)
+    {
+        int costPerMember = own.Charter switch
+        {
+            WorldCharter.Concord => 0,
+            WorldCharter.Renown => 20,
+            _ => 10,
+        };
+        int joiningCost = own.LeagueSize > 0
+            ? 0
+            : costPerMember * Math.Max(1, partner.CollectiveSecurityPactSize);
+        int concordPreference = partner.Charter == WorldCharter.Concord ? 10 : 0;
+        return joiningCost - concordPreference;
     }
 
     /// <summary>

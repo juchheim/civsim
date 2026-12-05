@@ -31,6 +31,10 @@ public sealed class PairView
     public int Civ;
     public bool Aware, Contacted, AtWar, Allied, InTruce, NonAggressionPact, TinEmbargoed;
     public int Relations, Reputation;
+    /// <summary>Public after contact: the rival's irreversible Modern commitment.</summary>
+    public WorldCharter Charter;
+    /// <summary>Known DIP-16 membership count; zero when the rival is not in a security pact.</summary>
+    public int CollectiveSecurityPactSize;
     public int LastGiftSeason, LastBarterSeason, LastRaidOnThemSeason, LastRaidOnUsSeason;
 }
 
@@ -53,11 +57,15 @@ public sealed class OwnView
     /// <summary>Exact access held by this civilization; own state is not fogged (docs/MVP/14 §3.1).</summary>
     public bool TinAccess, ArsenicAccess;
     public bool FiefChapter;
+    /// <summary>The civilization's exact own Modern Charter, or None before GOV-17.</summary>
+    public WorldCharter Charter;
     public bool RangedWeapon;
     /// <summary>Iron chapter, exact own state: ports with a crewed galley in post (ascending), and the civilization's standing in tribute and leagues.</summary>
     public readonly List<int> CrewedGalleyHomes = new();
     public bool IsSubject, IsOverlord;
     public int LeagueSize;
+    /// <summary>Exact own DIP-16 size, or zero when not in a security pact.</summary>
+    public int CollectiveSecurityPactSize;
     public Fix64 InsightPerYear, Dominion, Legacy;
     public Posture Posture;
     public readonly List<OwnSettlement> Settlements = new();
@@ -84,6 +92,7 @@ internal static class OwnViewBuilder
         view.Season = politics.Season;
         view.Era = research.Era(civ);
         view.FiefChapter = economy.FiefChain;
+        view.Charter = politics.CharterOf(civ);
         view.Posture = politics.PostureOf(civ);
         view.BeaconAllowance = politics.BeaconAllowance(civ);
         view.ReachTiles = politics.ReachOf(civ);
@@ -119,6 +128,7 @@ internal static class OwnViewBuilder
         view.CrewedGalleyHomes.Clear();
         view.IsSubject = view.IsOverlord = false;
         view.LeagueSize = 0;
+        view.CollectiveSecurityPactSize = 0;
         if (economy.IronChain)
         {
             foreach (int settlement in ownSettlementById.Values) if (economy.CrewedGalley(settlement)) view.CrewedGalleyHomes.Add(settlement);
@@ -126,6 +136,8 @@ internal static class OwnViewBuilder
             view.IsOverlord = politics.IsOverlord(civ);
             int league = politics.LeagueOf(civ);
             view.LeagueSize = league < 0 ? 0 : politics.Leagues[league].Members.Count;
+            if (league >= 0 && politics.Leagues[league].CollectiveSecurity)
+                view.CollectiveSecurityPactSize = politics.Leagues[league].Members.Count;
         }
         view.Population = 0;
         view.Adults = 0;
@@ -234,6 +246,10 @@ internal static class OwnViewBuilder
             p.InTruce = d.InTruce(civ, o, view.Season);
             p.NonAggressionPact = politics.HasPact(civ, o);
             p.TinEmbargoed = politics.Embargoes(civ, o, TradeGood.Tin);
+            p.Charter = p.Contacted ? politics.CharterOf(o) : WorldCharter.None;
+            int rivalLeague = p.Contacted ? politics.LeagueOf(o) : -1;
+            p.CollectiveSecurityPactSize = rivalLeague >= 0 && politics.Leagues[rivalLeague].CollectiveSecurity
+                ? politics.Leagues[rivalLeague].Members.Count : 0;
             p.Relations = d.Relations(civ, o);
             p.Reputation = d.Reputation(o);
             p.LastGiftSeason = d.LastGift(civ, o);
