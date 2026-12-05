@@ -20,6 +20,8 @@ public interface IStrategistActions
     bool DeclareWar(int civ);
     bool MakePeace(int civ);
     bool Ally(int civ);
+    /// <summary>Uses an operational own airfield against a fresh, directly observed enemy settlement during war.</summary>
+    bool AirRaid(int targetSettlement, int launchSettlement) => false;
     bool SetPosture(Posture posture);
     /// <summary>Prioritizes a feasible physical settlement defense based on the Strategist's current belief.</summary>
     bool PrioritizePhysicalDefenseBuild(int settlement) => false;
@@ -114,6 +116,7 @@ public sealed class OrdersActions : IStrategistActions
     public bool DeclareWar(int civ) => _orders.DeclareWar(civ);
     public bool MakePeace(int civ) => _orders.MakePeace(civ);
     public bool Ally(int civ) => _orders.Ally(civ);
+    public bool AirRaid(int targetSettlement, int launchSettlement) => _orders.AirRaid(targetSettlement, launchSettlement);
     public bool SetPosture(Posture posture) => _orders.SetPosture(posture);
     public bool PrioritizePhysicalDefenseBuild(int settlement) => _orders.PrioritizePhysicalDefenseBuild(settlement);
     public bool PreparePhysicalDefenseBuild(int settlement) => _orders.PreparePhysicalDefenseBuild(settlement);

@@ -9,7 +9,7 @@ public sealed partial class PoliticsSystem
 {
     private const ulong ModernAirRaidStream = 0x4D4F_444E_4149_5252; // "MODNAIRR"
 
-    private bool OrderModernAirRaid(int civ, int targetSettlement, int launchSettlement)
+    internal bool OrderModernAirRaid(int civ, int targetSettlement, int launchSettlement)
     {
         if (!_research.Rules.IsModern ||
             !Done(civ, _catalog.IndexOf("WAR-15")) || !Done(civ, _catalog.IndexOf("TRN-15")))

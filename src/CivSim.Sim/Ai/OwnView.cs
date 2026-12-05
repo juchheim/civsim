@@ -21,6 +21,8 @@ public sealed class OwnSettlement
     public Defenses Defenses;
     /// <summary>Exact own-state indicator that this settlement already has a queued Palisade, Hillfort, or StoneWalls build.</summary>
     public bool PhysicalDefenseQueued;
+    /// <summary>Exact own-state indicator that a Modern airfield at this settlement has staff and fuel for a raid.</summary>
+    public bool ModernAirRaidReady;
     /// <summary>Exact own Fief siege stores at this settlement; zero outside Fief.</summary>
     public Fix64 CannonStock, PowderStock;
 }
@@ -204,6 +206,7 @@ internal static class OwnViewBuilder
                 FoodStores = m.FoodStores, FoodSecurity = lite.LastFoodSecurity, LateWinterForecast = lite.LateWinterFoodForecast,
                 Cohesion = economy.SettlementCohesion(s), Defenses = m.Defenses,
                 PhysicalDefenseQueued = economy.HasQueuedPhysicalDefenseBuild(s),
+                ModernAirRaidReady = economy.ModernAirfieldCanRaid(civ, s),
                 LastRaidObservedSeason = politics.LastRaidObservedSeasonOf(s),
                 LastRaidObservedAttackers = politics.LastRaidObservedAttackersOf(s),
                 LastRaidObservedByCiv = politics.LastRaidObservedByCivOf(s),

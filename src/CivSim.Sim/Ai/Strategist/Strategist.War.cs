@@ -749,6 +749,53 @@ public sealed partial class Strategist
         }
     }
 
+    /// <summary>
+    /// One Modern air raid per season, selected only from fresh rival sightings during an existing war. The Strategist reads
+    /// the exact readiness of its own airfields and no hidden target state; the order path rechecks reach, war and fuel.
+    /// </summary>
+    private static void DecideModernAirRaid(StrategistView v, IStrategistActions act)
+    {
+        if (!v.ModernChapter || v.Own.Era < 8) return;
+        int war15 = v.Catalog.IndexOf("WAR-15"), trn15 = v.Catalog.IndexOf("TRN-15");
+        if (war15 < 0 || trn15 < 0 || !v.OwnDone(war15) || !v.OwnDone(trn15)) return;
+
+        BeliefSettlement? bestTarget = null;
+        OwnSettlement? bestLaunch = null;
+        int bestPopulation = -1, bestStale = int.MaxValue, bestDistance = int.MaxValue, width = v.Belief.Map.Width;
+        foreach (RivalBelief rival in v.Belief.Rivals)
+        {
+            if (rival.Civ == v.Civ || !v.Own.Others[rival.Civ].AtWar) continue;
+            foreach (BeliefSettlement target in rival.Settlements)
+            {
+                int stale = v.Season - target.LastSeenSeason;
+                if (stale < 0 || stale > StrategistTuning.StaleSeasons || target.PopulationEstimate <= 0) continue;
+                foreach (OwnSettlement launch in v.Own.Settlements)
+                {
+                    if (!launch.ModernAirRaidReady) continue;
+                    int distance = HexGrid.Distance(launch.Tile, target.Tile, width);
+                    if (distance > 25) continue;
+                    if (target.PopulationEstimate > bestPopulation ||
+                        target.PopulationEstimate == bestPopulation && stale < bestStale ||
+                        target.PopulationEstimate == bestPopulation && stale == bestStale && distance < bestDistance ||
+                        target.PopulationEstimate == bestPopulation && stale == bestStale && distance == bestDistance &&
+                        (bestTarget is null || target.Settlement < bestTarget.Settlement ||
+                         target.Settlement == bestTarget.Settlement && launch.Index < bestLaunch!.Index))
+                    {
+                        bestTarget = target;
+                        bestLaunch = launch;
+                        bestPopulation = target.PopulationEstimate;
+                        bestStale = stale;
+                        bestDistance = distance;
+                    }
+                }
+            }
+        }
+
+        if (bestTarget is null || bestLaunch is null || !act.AirRaid(bestTarget.Settlement, bestLaunch.Index)) return;
+        v.Note("AirRaid", bestTarget.Settlement, bestLaunch.Index, Fix64.FromInt(bestPopulation),
+            $"at war; fresh sighting ({bestStale} seasons old), estimated population {bestPopulation}, within range {bestDistance}");
+    }
+
     private static void Launch(StrategistView v, SeasonRead s, IStrategistActions act, RivalMemory m, WarOption option)
     {
         if (!act.Assault(option.Settlement)) return;
