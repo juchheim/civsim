@@ -11,10 +11,12 @@ namespace CivSim.Game;
 public partial class Game
 {
     private PanelContainer? _civCard, _timeCluster, _topRight, _pausedPill, _replayChip;
+    private PanelContainer? _climateGauge;
     private Label? _civNameLabel, _civPeopleLabel, _civSettlementsLabel, _ageLabel, _ageCountLabel, _yearLabel, _seasonLabel, _pausedPillLabel;
+    private Label? _climateGaugeValue, _climateGaugeStatus;
     private UiEmblem? _civEmblem;
     private UiButton? _peopleTopButton;
-    private UiProgressBar? _ageBar;
+    private UiProgressBar? _ageBar, _climateGaugeBar;
     private UiSeasonDial? _seasonDial;
     private UiLogoButton? _pauseLogo;
     private UiSegmented? _speedControl;
@@ -90,6 +92,26 @@ public partial class Game
             if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) { OpenPeoplePanel(); _civCard.AcceptEvent(); }
         };
         _hudRoot!.AddChild(_civCard);
+
+        _climateGauge = UiKit.Panel("HudPanel", "ModernClimateGauge");
+        _climateGauge.Visible = false;
+        _climateGauge.MouseFilter = Control.MouseFilterEnum.Ignore;
+        _climateGauge.TooltipText = "Shared climate stress from worldwide emissions raises drought and flood risk.";
+        var climateColumn = UiKit.Column(UiTokens.Sp1);
+        climateColumn.MouseFilter = Control.MouseFilterEnum.Ignore;
+        var climateHeading = UiKit.Row(UiTokens.Sp1);
+        climateHeading.MouseFilter = Control.MouseFilterEnum.Ignore;
+        climateHeading.AddChild(UiKit.Text("WORLD CLIMATE", "EyebrowTertiary"));
+        climateHeading.AddChild(UiKit.Spacer(expand: true));
+        _climateGaugeValue = UiKit.Text("OFF", "NumStrong");
+        climateHeading.AddChild(_climateGaugeValue);
+        climateColumn.AddChild(climateHeading);
+        _climateGaugeBar = new UiProgressBar(4) { CustomMinimumSize = new Vector2(0, 4) };
+        climateColumn.AddChild(_climateGaugeBar);
+        _climateGaugeStatus = UiKit.Text("Inactive until the first KEY-8", "CaptionTertiary", ellipsis: true);
+        climateColumn.AddChild(_climateGaugeStatus);
+        _climateGauge.AddChild(climateColumn);
+        _hudRoot.AddChild(_climateGauge);
 
         // Time cluster: two wings of equal width either side of the logo, so the logo sits on the screen's centre line.
         // The left wing holds the season dial and the date; the right wing the speed control (and the replay chip).
@@ -184,6 +206,7 @@ public partial class Game
 
         AnchorTo(_pausedPill, 0.5f, 0, 0.5f, 0, 0, m + TopBandHeight + 16, 0, m + TopBandHeight + 52, Control.GrowDirection.Both);
         AnchorTo(_topRight, 1, 0, 1, 0, 0, m, -m, m + TopBandHeight, Control.GrowDirection.Begin);
+        LayoutClimateGauge();
 
         // Wing width: what the longest date ("Year 888" over "16 YEARS LEFT") needs, and never less than the speed side.
         float dateWidth = Math.Max(
@@ -252,6 +275,16 @@ public partial class Game
         UpdatePausedTreatment();
     }
 
+    private void LayoutClimateGauge()
+    {
+        if (_climateGauge is null) return;
+        float m = Margin;
+        float width = _compact ? 190 : 232;
+        float top = m + TopBandHeight + 52 + UiTokens.Sp2;
+        _climateGauge.CustomMinimumSize = new Vector2(width, 68);
+        AnchorTo(_climateGauge, 0.5f, 0, 0.5f, 0, -width / 2, top, width / 2, top + 68);
+    }
+
     /// <summary>Decrees wear a seal; until they unlock, a lock, so the button says "not yet" before it is pressed.</summary>
     /// <remarks>With labels the lock reads "Decrees, locked"; as a lone icon a lock says nothing, so there the seal stays and dims.</remarks>
     private UiGlyph DecreesGlyph => _decreesUnlocked || _topRightIconsOnly ? UiGlyph.Seal : UiGlyph.Lock;
@@ -278,6 +311,7 @@ public partial class Game
     private void RefreshTopBar(MatchFrame frame)
     {
         if (_civNameLabel is null || _session is null) return;
+        RefreshClimateGauge(frame);
         int civ = Math.Clamp(frame.ViewerCiv, 0, Math.Max(0, frame.CivCount - 1));
         _civEmblem!.Civ = civ;
         UiKit.SetText(_civNameLabel, UiText.CivName(civ).ToUpperInvariant());
@@ -348,6 +382,24 @@ public partial class Game
             : "";
         _civCard!.TooltipText = "Click for People & Stores (Y). " + tip + charterTip;
         _civCard.MouseFilter = Control.MouseFilterEnum.Stop;
+    }
+
+    private void RefreshClimateGauge(MatchFrame frame)
+    {
+        if (_climateGauge is null || _climateGaugeValue is null || _climateGaugeStatus is null || _climateGaugeBar is null) return;
+        bool active = frame.Modern.Active && frame.Modern.ClimateActive;
+        int stress = Math.Clamp(frame.Modern.ClimateStressPercent, 0, 100);
+        UpdateClimateGaugeVisibility();
+        UiKit.SetText(_climateGaugeValue, active ? $"{stress}%" : "OFF");
+        UiKit.SetText(_climateGaugeStatus, active ? "Shared drought and flood stress" : "Inactive until the first KEY-8");
+        _climateGaugeBar.Fill = !active ? UiTokens.TextTertiary : stress >= 80 ? UiTokens.Danger : stress >= 50 ? UiTokens.Warning : UiTokens.Accent;
+        _climateGaugeBar.SetValue(active ? stress / 100.0f : 0, false);
+    }
+
+    private void UpdateClimateGaugeVisibility()
+    {
+        if (_climateGauge is null) return;
+        _climateGauge.Visible = _current is not null && _current.Modern.Active && ZoomLevel == 3;
     }
 
     private static string LegacyRankText(MatchFrame frame, int civ)

@@ -327,6 +327,7 @@ public partial class Game
         TickTileCard((float)delta);
         TickSettlementPlates();
         TickCamera((float)delta);
+        UpdateClimateGaugeVisibility();
         TickPulses((float)delta);
         TickSkirmishes((float)delta);
         TickHint((float)delta);
