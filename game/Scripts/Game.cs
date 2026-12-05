@@ -1075,6 +1075,7 @@ public partial class Game : Node3D
         int[] leagues = frame.Iron.Active ? Slice(frame.Iron.LeagueMembers, frame.Iron.LeagueCount) : Array.Empty<int>();
         int[] modernBlocs = ModernBlocMasks(frame);
         int[] modernFallout = ModernFallout(frame);
+        int[] modernReservoir = ModernReservoir(frame);
         int[] modernSoftClaim = ModernSoftClaim(frame);
 #if DEBUG
         {
@@ -1190,6 +1191,7 @@ public partial class Game : Node3D
             ["leagues"] = leagues,
             ["modernBlocs"] = modernBlocs,
             ["modernFallout"] = modernFallout,
+            ["modernReservoir"] = modernReservoir,
             ["modernSoftClaim"] = modernSoftClaim,
             ["terraceTiles"] = terraceTiles,
             ["blockades"] = blockades,
@@ -1261,6 +1263,16 @@ public partial class Game : Node3D
             pairs[i * 2 + 1] = modern.FalloutLevel[i];
         }
         return pairs;
+    }
+
+    /// <summary>Visible Modern reservoir tiles. The simulation frame has already applied fog-of-war filtering.</summary>
+    private static int[] ModernReservoir(MatchFrame frame)
+    {
+        ModernFrame modern = frame.Modern;
+        if (!modern.Active || modern.ReservoirTileCount == 0) return Array.Empty<int>();
+        var tiles = new int[modern.ReservoirTileCount];
+        Array.Copy(modern.ReservoirTile, tiles, modern.ReservoirTileCount);
+        return tiles;
     }
 
     /// <summary>Viewer-filtered soft-claim projections as tile, projector civ, strength-percent triples.</summary>

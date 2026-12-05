@@ -27,6 +27,7 @@ public sealed partial class FrameBuilder
         modern.ClimateActive = false;
         modern.ClimateStressPercent = 0;
         modern.FalloutTileCount = 0;
+        modern.ReservoirTileCount = 0;
         modern.SoftClaimCount = 0;
         modern.AssemblyVotePending = false;
         modern.AssemblyProposerCiv = -1;
@@ -48,9 +49,12 @@ public sealed partial class FrameBuilder
         Array.Clear(modern.SettlementOperatingFlags, 0, settlementRows);
         if (!modern.Active) return;
         modern.EnsureFallout(_tileCount);
+        modern.EnsureReservoir(_tileCount);
         for (int tile = 0; tile < _tileCount; tile++)
         {
             if (target.Visibility[tile] != (byte)TileVisibility.Visible) continue;
+            if (_tiles[tile].IsLand && _economy.ModernReservoirVisibleAt(tile))
+                modern.ReservoirTile[modern.ReservoirTileCount++] = tile;
             int level = _economy.ModernFalloutAt(tile).RoundToInt();
             if (level > 0)
             {

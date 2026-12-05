@@ -115,6 +115,7 @@ func _modern_world_data() -> Dictionary:
 	var badges: Array = []
 	var blocs: Array = []
 	var fallout: Array = []
+	var reservoir: Array = []
 	var halo: Array = []
 	for s in world.settlements:
 		var civ := int(s.get("civ", -1))
@@ -137,6 +138,13 @@ func _modern_world_data() -> Dictionary:
 		var fallout_centre := world.tile_center(fallout_tile)
 		var fallout_pos := Vector3(fallout_centre.x, maxf(world.height_at(fallout_centre), 0.0), fallout_centre.y)
 		fallout.append({"pos": fallout_pos, "level": int(world.modern_fallout[i + 1])})
+	for tile in world.modern_reservoir:
+		var reservoir_tile := int(tile)
+		if reservoir_tile < 0 or reservoir_tile >= world.width * world.height or world.visibility[reservoir_tile] != 2:
+			continue
+		var reservoir_centre := world.tile_center(reservoir_tile)
+		var reservoir_pos := Vector3(reservoir_centre.x, maxf(world.height_at(reservoir_centre), 0.0), reservoir_centre.y)
+		reservoir.append({"pos": reservoir_pos})
 	for i in range(0, world.modern_soft_claim.size(), 3):
 		var halo_tile := int(world.modern_soft_claim[i])
 		var projector := int(world.modern_soft_claim[i + 1])
@@ -150,6 +158,7 @@ func _modern_world_data() -> Dictionary:
 	if not badges.is_empty(): data["badges"] = badges
 	if not blocs.is_empty(): data["blocs"] = blocs
 	if not fallout.is_empty(): data["fallout"] = fallout
+	if not reservoir.is_empty(): data["reservoir"] = reservoir
 	if not halo.is_empty(): data["halo"] = halo
 	return data
 

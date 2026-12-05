@@ -8,7 +8,7 @@
 ##   strikes               the launch trail, flash and crater of a resolved nuclear strike (docs/MVP/47 §5.5, D2), played once per sim strike event from the time it starts
 ## The climate gauge is a HUD control (game/Scripts/Hud/ClimateGauge.cs) and the climate's tint on the world is the view's `set_climate`; this layer only holds what stands on the map.
 ##
-## Live matches feed contact-filtered Charter badges and pact pennants, currently visible fallout, and viewer-filtered soft-claim halos. Strike effects still await frame data; the gallery's world demo
+## Live matches feed contact-filtered Charter badges and pact pennants, currently visible fallout and reservoir tiles, and viewer-filtered soft-claim halos. Strike effects still await frame data; the gallery's world demo
 ## (LowPoly3DView.show_modern_world) feeds a demo list around a town and drives it from the wall clock. Everything is a pure function of the time handed to `update`, so pause, speed and loading all work and nothing is stored.
 ##
 ## Data given to `sync` (a Dictionary, every key optional):
@@ -33,6 +33,7 @@ var parent: Node3D
 var holder: Node3D
 var camera: Camera3D               # the badges turn to face it (the view sets it)
 var halo_node: MultiMeshInstance3D
+var reservoir_node: MultiMeshInstance3D
 var fallout_nodes: Array = []
 var badges: Array = []             # {node, pos}
 var strikes: Array = []            # {trail, flash, crater, from, to, t0, loop}
@@ -51,6 +52,7 @@ func _clear() -> void:
 	holder.name = "ModernWorldLayer"
 	parent.add_child(holder)
 	halo_node = null
+	reservoir_node = null
 	fallout_nodes.clear()
 	badges.clear()
 	strikes.clear()
@@ -88,6 +90,15 @@ func sync(data: Dictionary) -> void:
 	if data.is_empty():
 		return
 	b.kit.ensure_modern()
+	# one shallow-water patch per currently visible flooded land tile; a MultiMesh keeps the map-wide footprint to one draw call
+	var reservoir: Array = data.get("reservoir", [])
+	var reservoir_n := mini(reservoir.size(), 256)
+	if reservoir_n > 0:
+		reservoir_node = _multimesh("reservoir_water", reservoir_n)
+		for i in reservoir_n:
+			var patch: Dictionary = reservoir[i]
+			var p: Vector3 = patch.pos
+			reservoir_node.multimesh.set_instance_transform(i, Transform3D(Basis.IDENTITY, p + Vector3(0.0, 0.006, 0.5)))
 	# the soft-claim halo: one dotted hexagon per rival tile in range; strength shrinks it a little, so a weak pressure is a smaller ring, never a fill
 	var halo: Array = data.get("halo", [])
 	var halo_n := mini(halo.size(), MAX_HALO)

@@ -38,6 +38,9 @@ public sealed class ModernFrame
     public int[] FalloutTile = Array.Empty<int>();
     /// <summary>Fallout level (1–100), aligned with <see cref="FalloutTile"/>.</summary>
     public byte[] FalloutLevel = Array.Empty<byte>();
+    /// <summary>Currently visible land tiles covered by a Modern reservoir; hidden tiles are omitted.</summary>
+    public int ReservoirTileCount;
+    public int[] ReservoirTile = Array.Empty<int>();
     /// <summary>Viewer-visible soft-claim tile projections; each row names one projector and its bounded combined pressure.</summary>
     public int SoftClaimCount;
     public int[] SoftClaimTile = Array.Empty<int>();
@@ -104,6 +107,12 @@ public sealed class ModernFrame
         if (FalloutTile.Length >= count) return;
         FalloutTile = new int[count];
         FalloutLevel = new byte[count];
+    }
+
+    internal void EnsureReservoir(int count)
+    {
+        if (ReservoirTile.Length >= count) return;
+        ReservoirTile = new int[count];
     }
 
     internal void EnsureSoftClaim(int count)

@@ -119,6 +119,10 @@ public sealed partial class LivingEconomyModel
         return false;
     }
 
+    /// <summary>Current visible flood footprint, excluding land occupied by settlement hubs.</summary>
+    internal bool ModernReservoirVisibleAt(int tile)
+        => ModernReservoirTile(tile) && !IsSettlementSite(tile);
+
     private void ApplyModernReservoirFlooding()
     {
         if (!ModernChain) return;
