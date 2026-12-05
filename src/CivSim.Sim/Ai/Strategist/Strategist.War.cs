@@ -37,11 +37,12 @@ public sealed partial class Strategist
             RivalRead read = s.Rivals[o];
             PairView p = v.Own.Others[o];
             RivalMemory m = _memory[o];
-            if (!read.Contacted || p.Allied)
+            if (!read.Contacted || p.Allied || p.CollectiveSecurityPartner)
             {
                 CampaignEvaluationObserverForDiagnostics?.Invoke(new CampaignEvaluationDiagnostic(v.Civ, o, v.Season,
                     -1, -1, -1, -1, 0, 0, Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero, false, false, false,
-                    p.Allied ? "not-evaluated: rival allied" : "not-evaluated: no contact", "globalForce=not-evaluated"));
+                    p.Allied ? "not-evaluated: rival allied" : p.CollectiveSecurityPartner ? "not-evaluated: collective-security partner" : "not-evaluated: no contact",
+                    "globalForce=not-evaluated"));
                 continue;
             }
             WarOption? best = null;
@@ -699,6 +700,7 @@ public sealed partial class Strategist
                 Launch(v, s, act, m, option!);
                 continue;
             }
+            if (p.CollectiveSecurityPartner) continue;
 
             bool wants = _plan == GrandPlan.Conquer && _planTarget == o;
             if (!wants)
@@ -736,6 +738,14 @@ public sealed partial class Strategist
                     m.LastWarNote = v.Season;
                     v.Note("WarRejected", option!.Settlement, o, option.Ratio, $"war would pay ({option.Why}) but Relations {p.Relations} are not hostile and there is no Raid posture");
                 }
+                continue;
+            }
+            int dip12 = v.Catalog.IndexOf("DIP-12");
+            if (v.ModernChapter && v.Own.Charter == WorldCharter.Concord && Done(v, dip12) && !p.AssemblyWarAuthorized)
+            {
+                if (v.Own.PendingAssemblyMotion is null && act.ProposeAssemblyWar(o))
+                    v.Note("AssemblyWar", o, -1, option!.Value,
+                        "Concord offensive war requires a public one-use DIP-12 mandate");
                 continue;
             }
             if (!act.DeclareWar(o)) continue;

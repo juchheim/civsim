@@ -20,6 +20,8 @@ public interface IStrategistActions
     bool DeclareWar(int civ);
     bool MakePeace(int civ);
     bool Ally(int civ);
+    /// <summary>Proposes the one-use public assembly mandate a Concord Charter requires for offensive war.</summary>
+    bool ProposeAssemblyWar(int civ) => false;
     /// <summary>Uses an operational own airfield against a fresh, directly observed enemy settlement during war.</summary>
     bool AirRaid(int targetSettlement, int launchSettlement) => false;
     bool SetPosture(Posture posture);
@@ -116,6 +118,7 @@ public sealed class OrdersActions : IStrategistActions
     public bool DeclareWar(int civ) => _orders.DeclareWar(civ);
     public bool MakePeace(int civ) => _orders.MakePeace(civ);
     public bool Ally(int civ) => _orders.Ally(civ);
+    public bool ProposeAssemblyWar(int civ) => _orders.ProposeAssemblyWar(civ);
     public bool AirRaid(int targetSettlement, int launchSettlement) => _orders.AirRaid(targetSettlement, launchSettlement);
     public bool SetPosture(Posture posture) => _orders.SetPosture(posture);
     public bool PrioritizePhysicalDefenseBuild(int settlement) => _orders.PrioritizePhysicalDefenseBuild(settlement);

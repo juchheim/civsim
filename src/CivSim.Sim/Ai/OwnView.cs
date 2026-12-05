@@ -32,6 +32,7 @@ public sealed class PairView
 {
     public int Civ;
     public bool Aware, Contacted, AtWar, Allied, InTruce, NonAggressionPact, TinEmbargoed;
+    public bool CollectiveSecurityPartner, AssemblyWarAuthorized;
     public int Relations, Reputation;
     /// <summary>Public after contact: the rival's irreversible Modern commitment.</summary>
     public WorldCharter Charter;
@@ -68,6 +69,8 @@ public sealed class OwnView
     public int LeagueSize;
     /// <summary>Exact own DIP-16 size, or zero when not in a security pact.</summary>
     public int CollectiveSecurityPactSize;
+    /// <summary>The current public World Assembly agenda item, when this civilization is a DIP-12 member.</summary>
+    public WorldAssemblyMotion? PendingAssemblyMotion;
     public Fix64 InsightPerYear, Dominion, Legacy;
     public Posture Posture;
     public readonly List<OwnSettlement> Settlements = new();
@@ -131,6 +134,7 @@ internal static class OwnViewBuilder
         view.IsSubject = view.IsOverlord = false;
         view.LeagueSize = 0;
         view.CollectiveSecurityPactSize = 0;
+        view.PendingAssemblyMotion = null;
         if (economy.IronChain)
         {
             foreach (int settlement in ownSettlementById.Values) if (economy.CrewedGalley(settlement)) view.CrewedGalleyHomes.Add(settlement);
@@ -141,6 +145,8 @@ internal static class OwnViewBuilder
             if (league >= 0 && politics.Leagues[league].CollectiveSecurity)
                 view.CollectiveSecurityPactSize = politics.Leagues[league].Members.Count;
         }
+        int dip12 = research.Catalog.IndexOf("DIP-12");
+        if (dip12 >= 0 && research.IsDone(civ, dip12)) view.PendingAssemblyMotion = politics.PendingAssemblyMotion;
         view.Population = 0;
         view.Adults = 0;
         ForecastBronzeStart bronze = view.Bronze;
@@ -253,6 +259,8 @@ internal static class OwnViewBuilder
             int rivalLeague = p.Contacted ? politics.LeagueOf(o) : -1;
             p.CollectiveSecurityPactSize = rivalLeague >= 0 && politics.Leagues[rivalLeague].CollectiveSecurity
                 ? politics.Leagues[rivalLeague].Members.Count : 0;
+            p.CollectiveSecurityPartner = p.Contacted && politics.AreCollectiveSecurityPartners(civ, o);
+            p.AssemblyWarAuthorized = p.Contacted && politics.HasAssemblyWarAuthorization(civ, o);
             p.Relations = d.Relations(civ, o);
             p.Reputation = d.Reputation(o);
             p.LastGiftSeason = d.LastGift(civ, o);
