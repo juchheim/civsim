@@ -559,6 +559,45 @@ public sealed class ResearchCatalog
     /// </summary>
     public bool[]? ClosureOf(int era) => era is >= 0 and < EraCount ? _closure[era] : null;
 
+    /// <summary>
+    /// The still-needed portion of a keystone closure for one civilization. A completed member of a one-of prerequisite
+    /// satisfies the group, so the unused alternatives are not added to the remaining path.
+    /// </summary>
+    public bool[]? RemainingClosure(int era, Func<int, bool> isDone)
+    {
+        ArgumentNullException.ThrowIfNull(isDone);
+        if (era is < 0 or >= EraCount) return null;
+        int key = KeystoneLeaving(era);
+        if (key < 0) return null;
+
+        bool[] preferred = _closure[era];
+        var remaining = new bool[Projects.Count];
+        var visiting = new bool[Projects.Count];
+        void Add(int project)
+        {
+            if (isDone(project) || remaining[project]) return;
+            if (visiting[project]) throw new InvalidOperationException($"Research prerequisite cycle at {Projects[project].Id}.");
+            visiting[project] = true;
+            ProjectDef def = Projects[project];
+            foreach (int required in def.Requires) Add(required);
+            if (def.RequiresAny.Length > 0 && !Array.Exists(def.RequiresAny, alternative => isDone(alternative)))
+            {
+                int best = -1;
+                foreach (int alternative in def.RequiresAny)
+                {
+                    if (best < 0 || preferred[alternative] && !preferred[best] ||
+                        preferred[alternative] == preferred[best] && Projects[alternative].Cost < Projects[best].Cost)
+                        best = alternative;
+                }
+                if (best >= 0) Add(best);
+            }
+            visiting[project] = false;
+            remaining[project] = true;
+        }
+        Add(key);
+        return remaining;
+    }
+
     /// <summary>True for an E8 project required by KEY-10 but not already required by KEY-9.</summary>
     public bool IsModernApexPreparation(int project)
         => (uint)project < (uint)_modernApexPreparation.Length && _modernApexPreparation[project];

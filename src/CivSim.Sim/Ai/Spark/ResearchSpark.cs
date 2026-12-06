@@ -381,7 +381,7 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
     {
         ForecastCatalog fc = _fc!;
         StrategicIntent intent = ctx.Intent;
-        bool[]? closure = fc.Catalog.ClosureOf(_start.Era);
+        bool[]? closure = fc.Catalog.RemainingClosure(_start.Era, p => _start.Done[p]);
         Fix64 defenseBonus = DefenseResearchBonusOverrideForDiagnostics ?? SparkTuning.DefenseBonus;
         // A queued fortification makes defense research more valuable. Keep that planning signal separate from the
         // Strategist's actual conflict reading: a peaceful frontier should still value GOV-02's posture unlock.
@@ -989,7 +989,7 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
         _lateClosureCatchup = false;
         ForecastCatalog fc = _fc!;
         int key = fc.Catalog.KeystoneLeaving(_start.Era);
-        bool[]? closure = fc.Catalog.ClosureOf(_start.Era);
+        bool[]? closure = fc.Catalog.RemainingClosure(_start.Era, p => _start.Done[p]);
         if (key < 0 || closure is null || _start.Done[key]) return;
         if (_spec.Level == Difficulty.Chieftain && _start.Era == ResearchSystem.LastResearchEra)
             foreach (RivalBelief rival in ctx.Belief.Rivals)
@@ -1097,7 +1097,7 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
     {
         ForecastCatalog fc = _fc!;
         if (_lateClosureCatchup && _critical.Contains(p)) return "late KEY-4 catch-up";
-        bool[]? closure = fc.Catalog.ClosureOf(_start.Era);
+        bool[]? closure = fc.Catalog.RemainingClosure(_start.Era, p => _start.Done[p]);
         if (fc.IsKeystone[p] || (closure is not null && closure[p])) return "keystone path";
         if (_lineageCode[p] is "DEF" or "WAR" && _value.Urgent[p] >= SparkTuning.DefenseBonus / 4)
             return "threat: defense first";

@@ -365,6 +365,19 @@ internal static class DiscoveryMatchCommand
             string key9Season = rules.IsModern ? $" KEY-9 s{seasonOf[c, 4]}" : string.Empty;
             Console.WriteLine($"  civ{c} {Archetypes[c]}: KEY-5 s{seasonOf[c, 0]} KEY-6 s{seasonOf[c, 1]} KEY-7 s{seasonOf[c, 2]} KEY-8 s{seasonOf[c, 3]}{key9Season} projects={research.Catalog.Projects.Count(p => research.IsDone(c, p.Index))} era={research.Era(c)} insight/yr={research.InsightPerYear(c)} KEY-6 progress={research.Progress(c, key6)} of {research.EffectiveCost(c, key6)}");
         }
+        if (rules.IsModern)
+        {
+            foreach (int c in Enumerable.Range(0, civs))
+            {
+                bool[]? key9Closure = research.Catalog.RemainingClosure(8, p => research.IsDone(c, p));
+                int e8Done = research.Catalog.Projects.Count(p => p.Era == 8 && !p.IsKeystone && research.IsDone(c, p.Index));
+                string missing = key9Closure is null ? "unavailable" : string.Join(" ", research.Catalog.Projects
+                    .Where(p => key9Closure[p.Index] && !research.IsDone(c, p.Index))
+                    .OrderBy(p => p.Era).ThenBy(p => p.Id, StringComparer.Ordinal)
+                    .Select(p => $"{p.Id}:{research.Progress(c, p.Index).ToDoubleForDisplay():F0}/{research.EffectiveCost(c, p.Index).ToDoubleForDisplay():F0}"));
+                Console.WriteLine($"  modern civ{c}: E8 breadth {e8Done}/{research.Catalog.EraBreadth[8]}, missing KEY-9 closure [{missing}]");
+            }
+        }
         var kinds = Structures.Select(name => Array.FindIndex(Enumerable.Range(0, LivingEconomyModel.IronWorkKindCount).ToArray(), k => LivingEconomyModel.IronWorkId(k) == name)).ToArray();
         var totals = new int[Structures.Length];
         var perCiv = new int[civs, Structures.Length];
