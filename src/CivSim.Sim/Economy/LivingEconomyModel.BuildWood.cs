@@ -149,6 +149,7 @@ public sealed partial class LivingEconomyModel
     {
         if (!ModernChain) return Fix64.Zero;
         RefreshModernTransistorTarget(civ);
+        RefreshModernAluminiumTarget(civ);
         if (!IronSharingEnabled) return Fix64.Zero;
         EnsureModernGlassBuildTargetCapacity();
         _modernGlassBuildTargetSettlement[civ] = -1;
@@ -191,6 +192,7 @@ public sealed partial class LivingEconomyModel
         moved += Transfer(IndustrySlot(IndustryGood.Cement), IndustryGoodId(IndustryGood.Cement));
         moved += Transfer(ModernSlot(ModernGood.Alloy), ModernGoodId(ModernGood.Alloy));
         moved += Transfer(ModernSlot(ModernGood.Transistor), ModernGoodId(ModernGood.Transistor));
+        moved += Transfer(ModernSlot(ModernGood.Aluminium), ModernGoodId(ModernGood.Aluminium));
         moved += ShareModernTransistorInputs(civ);
 
         var glassTarget = ModernBuildMaterialPriority(civ, MetalSlot(MetalGood.Glass));

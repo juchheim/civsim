@@ -25,6 +25,8 @@ public sealed partial class LivingEconomyModel
     private int[] _modernTransistorReceiverSettlement = Array.Empty<int>();
     private int[] _modernTransistorProducerSettlement = Array.Empty<int>();
     private int[] _modernTransistorTargetSeason = Array.Empty<int>();
+    private int[] _modernAluminiumProducerSettlement = Array.Empty<int>();
+    private int[] _modernAluminiumTargetSeason = Array.Empty<int>();
 
     // Append only: v57 added plastics/silicon/consumer goods; v59 bauxite/aluminium/alloy; v60 transistors; v62 warheads.
     private enum ModernGood : byte { Crude, Fuel, Plastic, Sand, Silicon, ConsumerGoods, Bauxite, Aluminium, Alloy, Transistor, Warhead, Count }
@@ -170,6 +172,79 @@ public sealed partial class LivingEconomyModel
             ? Fix64.Max(Fix64.Zero,
                 ModernComputingTransistorNeed(IronSpecs[(int)IronStructure.ComputingCenter]) - ModernCivilizationTransistorStock(civ))
             : Fix64.Zero;
+
+    private void EnsureModernAluminiumTargetCapacity()
+    {
+        if (_modernAluminiumProducerSettlement.Length == CivilizationCount) return;
+        _modernAluminiumProducerSettlement = new int[CivilizationCount];
+        _modernAluminiumTargetSeason = new int[CivilizationCount];
+        Array.Fill(_modernAluminiumProducerSettlement, -1);
+        Array.Fill(_modernAluminiumTargetSeason, -1);
+    }
+
+    /// <summary>
+    /// Selects a powered factory with local bauxite to make the aluminium needed by the civilization's highest-priority
+    /// Modern construction. The finished aluminium is pooled through the existing construction-material router.
+    /// </summary>
+    private void RefreshModernAluminiumTarget(int civ)
+    {
+        EnsureModernAluminiumTargetCapacity();
+        int season = checked((int)_seasonsCompleted);
+        if ((uint)civ >= (uint)CivilizationCount || _modernAluminiumTargetSeason[civ] == season) return;
+        _modernAluminiumTargetSeason[civ] = season;
+        _modernAluminiumProducerSettlement[civ] = -1;
+        if (!ModernChain || !Done(civ, "MET-16")) return;
+
+        var target = ModernBuildMaterialPriority(civ, ModernSlot(ModernGood.Aluminium));
+        if (target is not { } selected) return;
+        SettlementState receiver = selected.Settlement;
+        Fix64 need = Fix64.Max(Fix64.Zero,
+            ModernBuildMaterialNeed(receiver, selected.Spec, ModernSlot(ModernGood.Aluminium)) - ModernCivilizationAluminiumStock(civ));
+        if (need <= Fix64.Zero) return;
+
+        SettlementState? best = null;
+        Fix64 bestCoverage = Fix64.Zero;
+        int bestPopulation = 0;
+        foreach (SettlementState candidate in _settlements)
+        {
+            if (candidate.Civilization != civ || IsFreeFolk(candidate) || Population(candidate.Id) == 0 ||
+                FactoryCount(candidate) == 0 || !ModernBauxiteDepositInReach(candidate)) continue;
+            Fix64 coverage = FactoryCoverage(candidate);
+            if (coverage <= Fix64.Zero) continue;
+            int population = Population(candidate.Id);
+            if (candidate.Id == receiver.Id)
+            {
+                best = candidate;
+                break;
+            }
+            if (best is null || coverage > bestCoverage ||
+                (coverage == bestCoverage && (population > bestPopulation ||
+                    (population == bestPopulation && candidate.Id < best.Id))))
+            {
+                best = candidate;
+                bestCoverage = coverage;
+                bestPopulation = population;
+            }
+        }
+        if (best is not null) _modernAluminiumProducerSettlement[civ] = best.Id;
+    }
+
+    private Fix64 ModernCivilizationAluminiumStock(int civ)
+    {
+        Fix64 stock = Fix64.Zero;
+        foreach (SettlementState settlement in _settlements)
+            if (settlement.Civilization == civ && !IsFreeFolk(settlement)) stock += ModernStock(settlement, ModernGood.Aluminium);
+        return stock;
+    }
+
+    private Fix64 ModernAluminiumNeedRemaining(int civ)
+    {
+        var target = ModernBuildMaterialPriority(civ, ModernSlot(ModernGood.Aluminium));
+        if (!ModernChain || target is not { } selected) return Fix64.Zero;
+        return Fix64.Max(Fix64.Zero,
+            ModernBuildMaterialNeed(selected.Settlement, selected.Spec, ModernSlot(ModernGood.Aluminium)) -
+            ModernCivilizationAluminiumStock(civ));
+    }
 
     private bool ModernSilicaStoneInReach(SettlementState s)
     {
@@ -405,6 +480,7 @@ public sealed partial class LivingEconomyModel
         if (!ModernChain) return;
         int civ = s.Civilization;
         RefreshModernTransistorTarget(civ);
+        RefreshModernAluminiumTarget(civ);
         Fix64 buffer = Fix64.FromInt(Math.Max(1, (Population(s.Id) + 19) / 20));
         if (Done(civ, "CHM-13"))
         {
@@ -454,6 +530,15 @@ public sealed partial class LivingEconomyModel
                 Fix64 siliconNeed = remaining * Fix64.Parse("0.025");
                 plan.Terminal[siliconSlot] = Fix64.Max(plan.Terminal[siliconSlot],
                     ModernStock(s, ModernGood.Silicon) + siliconNeed);
+            }
+        }
+        if ((uint)civ < (uint)_modernAluminiumProducerSettlement.Length && _modernAluminiumProducerSettlement[civ] == s.Id)
+        {
+            Fix64 remaining = ModernAluminiumNeedRemaining(civ);
+            if (remaining > Fix64.Zero)
+            {
+                int slot = ModernSlot(ModernGood.Aluminium);
+                plan.Terminal[slot] = Fix64.Max(plan.Terminal[slot], ModernStock(s, ModernGood.Aluminium) + remaining);
             }
         }
     }
