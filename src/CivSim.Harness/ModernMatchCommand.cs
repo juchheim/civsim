@@ -33,7 +33,7 @@ internal static class ModernMatchCommand
 
     private const string Header = "seed,civ,tick,season,era,key8,key9,apexPreparationDone,apexPreparationTotal,e8ProjectsDone,insightPerYear,settlements,population," +
         "towns80Plus,smelterTowns,smelters,seasonsSinceKey8,researcherHeads,researcherPosts,staffedResearcherPosts,labs,computingCenters,computingCenterStaffed,operatorHeads,factories,poweredFactories,transistorProducer,activeModernBuilds,computingCenterSites," +
-        "oilWells,refineries,powerStations,hydroDams,reactors,gridLines,launchSites,orbitalLaunches,intelligenceServices,intelligenceServiceStaffed,intelligenceOddsFactor,way13EffectiveCost,oilReach,gridCoverage,climateActive,climateStress,climateAnnualEmissions,droughtChancePermille,floodChancePermille,charter,charterBenefitsVoided,collectiveSecurityPact,pactMembers,softClaimedSettlements,maxSoftClaimPressure,assemblyMotionKind,assemblyProposer,assemblyTarget,assemblyMeetingSeason,legacy,crudeLitres,fuelLitres,crudePumpedThisSeason,fuelRefinedThisSeason,motorFuelUsedThisSeason," +
+        "oilWells,refineries,powerStations,hydroDams,reactors,gridLines,launchSites,orbitalLaunches,intelligenceServices,intelligenceServiceStaffed,intelligenceOddsFactor,way13EffectiveCost,oilReach,gridCoverage,climateActive,climateStress,climateAnnualEmissions,droughtChancePermille,floodChancePermille,droughtRegionsThisYear,floodedRiverSystemsThisYear,charter,charterBenefitsVoided,collectiveSecurityPact,pactMembers,softClaimedSettlements,maxSoftClaimPressure,assemblyMotionKind,assemblyProposer,assemblyTarget,assemblyMeetingSeason,legacy,crudeLitres,fuelLitres,crudePumpedThisSeason,fuelRefinedThisSeason,motorFuelUsedThisSeason," +
         "siliconStock,transistorStock,siliconGrownThisSeason,transistorsMadeThisSeason,glassStock,steelStock,blockStock,aluminiumStock,bauxiteStock,bauxiteMinedThisSeason,aluminiumSmeltedThisSeason,alloyStock,alloyMadeThisSeason,shareReach," +
         "modernMaterialTransfers,modernMaterialStores,modernMaterialRoutes,glassInputSites,e8Granted," +
         "populationWindowSeasons,births,fertileWomanYears,birthsPerFertileWomanYear,childPersonYears,adultPersonYears,elderPersonYears," +
@@ -120,6 +120,8 @@ internal static class ModernMatchCommand
         var granted = new bool[research.CivCount];
         var key8Season = new int[research.CivCount];
         Array.Fill(key8Season, -1);
+        int climateCountsYear = -1;
+        (int DroughtRegions, int FloodedRiverSystems) climateCounts = default;
         long horizon = checked((long)minutes * TicksPerMinute);
         while (runner.Tick < horizon)
         {
@@ -144,7 +146,13 @@ internal static class ModernMatchCommand
                 populationWindow.CompleteSeason(match.Economy, populationBefore);
             if ((seasonSamples && runner.Tick % TicksPerSeason == 0) || runner.Tick % (TicksPerSeason * 4) == 0 || runner.Tick == horizon)
             {
-                Capture(seed, runner.Tick, match, key8, key9, granted, key8Season, ledgerOnly, populationWindow, report);
+                int year = checked((int)(runner.Tick / TicksPerSeason / 4));
+                if (!ledgerOnly && climateCountsYear != year)
+                {
+                    climateCounts = match.Economy.ModernClimateEventCountsForYear(year);
+                    climateCountsYear = year;
+                }
+                Capture(seed, runner.Tick, match, key8, key9, granted, key8Season, ledgerOnly, populationWindow, climateCounts, report);
                 if (!ledgerOnly && runner.Tick % TicksPerSeason == 0) populationWindow.Reset();
             }
 
@@ -155,7 +163,7 @@ internal static class ModernMatchCommand
     }
 
     private static void Capture(ulong seed, long tick, MatchModel match, int key8, int key9, bool[] granted, int[] key8Season,
-        bool ledgerOnly, ModernPopulationWindow populationWindow, StringBuilder report)
+        bool ledgerOnly, ModernPopulationWindow populationWindow, (int DroughtRegions, int FloodedRiverSystems) climateCounts, StringBuilder report)
     {
         LivingEconomyModel economy = match.Economy;
         ResearchSystem research = match.Research;
@@ -376,6 +384,8 @@ internal static class ModernMatchCommand
                 .Append(Display(economy.ModernClimateAnnualEmissions)).Append(',')
                 .Append(economy.ModernClimateDroughtChancePermille.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(economy.ModernClimateFloodChancePermille.ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(climateCounts.DroughtRegions.ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(climateCounts.FloodedRiverSystems.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(match.Politics.CharterOf(civ).ToString()).Append(',')
                 .Append(match.Politics.CharterBenefitsVoided(civ) ? "true" : "false").Append(',')
                 .Append(match.Politics.InCollectiveSecurityPact(civ) ? "true" : "false").Append(',')

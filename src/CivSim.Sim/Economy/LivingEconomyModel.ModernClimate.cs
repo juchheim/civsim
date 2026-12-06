@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using CivSim.Sim.Core;
 using CivSim.Sim.Numerics;
+using CivSim.Sim.World;
 
 namespace CivSim.Sim.Economy;
 
@@ -27,6 +28,45 @@ public sealed partial class LivingEconomyModel
     internal Fix64 ModernClimateAnnualEmissions => ModernChain ? _modernClimateAnnualEmissions : Fix64.Zero;
     internal int ModernClimateDroughtChancePermille => ModernClimateChancePermille(8);
     internal int ModernClimateFloodChancePermille => ModernClimateChancePermille(5);
+
+    /// <summary>Counts seeded drought regions and flooded river systems for a year without changing simulation state.</summary>
+    internal (int DroughtRegions, int FloodedRiverSystems) ModernClimateEventCountsForYear(int year)
+    {
+        if (!ModernChain || year < 0) return (0, 0);
+
+        int regionColumns = (_world.Width + NaturalRegionSize - 1) / NaturalRegionSize;
+        int regionRows = (_world.Height + NaturalRegionSize - 1) / NaturalRegionSize;
+        var checkedDroughtRegions = new bool[regionColumns * regionRows];
+        int droughtCount = 0;
+        for (int tile = 0; tile < _world.TileCount; tile++)
+        {
+            ClimateBand climate = (ClimateBand)_world.Tile(tile).ClimateId;
+            if (climate is not (ClimateBand.Warm or ClimateBand.Arid)) continue;
+            HexGrid.Coordinates(tile, _world.Width, out int x, out int y);
+            int regionIndex = (y / NaturalRegionSize) * regionColumns + x / NaturalRegionSize;
+            if (checkedDroughtRegions[regionIndex]) continue;
+            checkedDroughtRegions[regionIndex] = true;
+            if (IsDrought(tile, year)) droughtCount++;
+        }
+
+        int maxRiverComponent = -1;
+        for (int tile = 0; tile < _riverComponentByTile.Length; tile++)
+            maxRiverComponent = Math.Max(maxRiverComponent, _riverComponentByTile[tile]);
+        if (maxRiverComponent < 0) return (droughtCount, 0);
+
+        var floodedRiverSystems = new bool[maxRiverComponent + 1];
+        int floodCount = 0;
+        for (int tile = 0; tile < _riverComponentByTile.Length; tile++)
+        {
+            int component = _riverComponentByTile[tile];
+            if (component < 0 || floodedRiverSystems[component] || !_world.Tile(tile).River) continue;
+            if (!IsSpringFlood(tile, year)) continue;
+            floodedRiverSystems[component] = true;
+            floodCount++;
+        }
+
+        return (droughtCount, floodCount);
+    }
 
     private bool ModernClimateStarted
     {
