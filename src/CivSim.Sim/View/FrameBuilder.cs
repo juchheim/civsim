@@ -1396,7 +1396,7 @@ public sealed partial class FrameBuilder
             target.CivAggressor[c] = (byte)(pol.NuclearAggressorOf(c) ? 1 : 0);
             target.CivNuclearTreatyReady[c] = (byte)(intelKnown && dip13 >= 0 && war16 >= 0 && research.IsDone(c, dip13) && research.IsDone(c, war16) ? 1 : 0);
             target.CivArmsControlPartner[c] = intelKnown ? pol.ArmsControlPartnerOf(c) : -1;
-            bool contacted = dip.Contacted(_viewer, c);
+            bool contacted = !_omniscient && dip.Contacted(_viewer, c);
             bool warheadsKnown = _omniscient || c == _viewer || pol.ArmsControlPartnerOf(_viewer) == c || modernIntelligence && contacted;
             target.CivNuclearWarheadsKnown[c] = (byte)(warheadsKnown ? 1 : 0);
             target.CivNuclearWarheads[c] = warheadsKnown ? pol.NuclearWarheadCount(c).Raw : 0;
