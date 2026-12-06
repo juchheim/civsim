@@ -31,10 +31,10 @@ internal static class ModernMatchCommand
         { "power_station", "grid_line", "hydroelectric_dam", "oil_well", "refinery", "research_laboratory", "computing_center", "reactor", "highway", "airfield", "broadcast_studio", "enrichment_works", "radar_station" };
 
     private const string Header = "seed,civ,tick,season,era,key8,key9,apexPreparationDone,apexPreparationTotal,e8ProjectsDone,insightPerYear,settlements,population," +
-        "towns80Plus,smelterTowns,smelters,seasonsSinceKey8,researcherHeads,researcherPosts,staffedResearcherPosts,labs,computingCenters,computingCenterStaffed,operatorHeads,factories,poweredFactories,transistorProducer,activeModernBuilds," +
+        "towns80Plus,smelterTowns,smelters,seasonsSinceKey8,researcherHeads,researcherPosts,staffedResearcherPosts,labs,computingCenters,computingCenterStaffed,operatorHeads,factories,poweredFactories,transistorProducer,activeModernBuilds,computingCenterSites," +
         "oilWells,refineries,powerStations,hydroDams,reactors,gridLines,oilReach,gridCoverage,crudeLitres,fuelLitres,crudePumpedThisSeason,fuelRefinedThisSeason,motorFuelUsedThisSeason," +
         "siliconStock,transistorStock,siliconGrownThisSeason,transistorsMadeThisSeason,glassStock,steelStock,blockStock,shareReach," +
-        "modernMaterialTransfers,modernMaterialStores,modernMaterialRoutes,e8Granted," +
+        "modernMaterialTransfers,modernMaterialStores,modernMaterialRoutes,glassInputSites,e8Granted," +
         "populationWindowSeasons,births,fertileWomanYears,birthsPerFertileWomanYear,childPersonYears,adultPersonYears,elderPersonYears," +
         "childNaturalDeaths,adultNaturalDeaths,elderNaturalDeaths,childNaturalDeathsPerPersonYear,adultNaturalDeathsPerPersonYear,elderNaturalDeathsPerPersonYear," +
         "deathsEndemic,deathsEpidemic,deathsStarvation,deathsExposure,deathsInjury,deathsPredators,deathsViolence,deathsSenescence,deathsNuclearStrike," +
@@ -201,6 +201,8 @@ internal static class ModernMatchCommand
             var laborLedger = new Fix64[LivingEconomyModel.LaborLineCount];
             var actionLedger = new Fix64[LivingEconomyModel.ActionLedgerLineCount];
             var activeModernBuilds = new List<string>();
+            var computingCenterSites = new List<string>();
+            var glassInputSites = new List<string>();
             var modernMaterialStores = new List<string>();
             for (int i = 0; i < economy.SettlementCount; i++)
             {
@@ -239,6 +241,9 @@ internal static class ModernMatchCommand
                 int localSmelters = economy.FixtureSettlementSmelterCount(i);
                 smelters += localSmelters;
                 if (localSmelters > 0) smelterTowns++;
+                if (localSmelters > 0)
+                    glassInputSites.Add($"{settlement.Id}:{localSmelters}:{Display(economy.FiefStockPublic(i, "G-STONE"))}:" +
+                        $"{Display(economy.FiefStockPublic(i, "G-LIME"))}:{Display(economy.FiefStockPublic(i, "G-CHAR"))}");
                 labs += economy.FixtureIronStructureCount(i, "research_laboratory");
                 computingCenters += economy.FixtureIronStructureCount(i, "computing_center");
                 oilWells += economy.FixtureIronStructureCount(i, "oil_well");
@@ -278,6 +283,15 @@ internal static class ModernMatchCommand
                         activeModernBuilds.Add($"{settlement.Id}:{buildId}:{buildPermille}:{shortages}");
                     }
                 }
+                BuildItem? computingCenter = economy.BuildOutlookFor(i).Items.FirstOrDefault(item =>
+                    item.Track == BuildTrack.Iron && item.Id == "computing_center");
+                if (computingCenter is not null)
+                {
+                    string needs = string.Join(";", computingCenter.Needs.Select(need =>
+                        $"{LivingEconomyModel.StoreSlotId(need.Slot)}:{Display(need.Have)}/{Display(need.Need)}"));
+                    computingCenterSites.Add($"{settlement.Id}:{computingCenter.Status}:{computingCenter.Gate.Cause}/{computingCenter.Gate.Why}:" +
+                        $"{Display(computingCenter.Progress)}/{Display(computingCenter.Labor)}:{needs}");
+                }
             }
             Fix64 gridCoverage = population > 0 ? weightedGrid / Fix64.FromInt(population) : Fix64.Zero;
             int researcherHeads = economy.ResearcherHeads(civ);
@@ -293,7 +307,7 @@ internal static class ModernMatchCommand
             }
             int shareReach = economy.SettlementCount > 0 ? economy.FixtureSharing(civ, 0, 0).Reach : -1;
             string materialRoutes = string.Join("|", new[] { "G-BLOCK", "G-ASHLAR", "G-GLASS", "G-COPPER", "G-STEEL", "G-CEMENT", "G-ALLOY", "G-TRANSISTOR" }
-                .Select(good => economy.ModernBuildMaterialRouteFor(civ, good)));
+                .Select(good => economy.ModernBuildMaterialRouteFor(civ, good))) + "|glassProducer:" + economy.ModernBuildGlassRouteFor(civ);
             report.Append(seed.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(civ.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(tick.ToString(CultureInfo.InvariantCulture)).Append(',')
@@ -322,6 +336,7 @@ internal static class ModernMatchCommand
                 .Append(poweredFactories.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(economy.ModernTransistorProducerFor(civ).ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append('"').Append(string.Join("|", activeModernBuilds).Replace("\"", "\"\"")).Append('"').Append(',')
+                .Append('"').Append(string.Join("|", computingCenterSites).Replace("\"", "\"\"")).Append('"').Append(',')
                 .Append(oilWells.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(refineries.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(powerStations.ToString(CultureInfo.InvariantCulture)).Append(',')
@@ -346,6 +361,7 @@ internal static class ModernMatchCommand
                 .Append('"').Append(string.Join("|", modernMaterialTransfers).Replace("\"", "\"\"")).Append('"').Append(',')
                 .Append('"').Append(string.Join("|", modernMaterialStores).Replace("\"", "\"\"")).Append('"').Append(',')
                 .Append('"').Append(materialRoutes.Replace("\"", "\"\"")).Append('"').Append(',')
+                .Append('"').Append(string.Join("|", glassInputSites).Replace("\"", "\"\"")).Append('"').Append(',')
                 .Append(granted[civ] ? "true" : "false").Append(',')
                 .Append(populationWindow.Seasons.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(populationWindow.Births(civ).ToString(CultureInfo.InvariantCulture)).Append(',')

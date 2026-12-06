@@ -103,8 +103,9 @@ public sealed partial class LivingEconomyModel
         if (!ModernChain || !Done(civ, "MEC-13") || !Done(civ, "INQ-18") ||
             CivWorksCount(civ, IronStructure.ComputingCenter) > 0) return;
 
-        SettlementState? receiver = ModernBuildMaterialPriority(civ, ModernSlot(ModernGood.Transistor));
-        if (receiver is null) return;
+        var target = ModernBuildMaterialPriority(civ, ModernSlot(ModernGood.Transistor));
+        if (target is not { } selected) return;
+        SettlementState receiver = selected.Settlement;
         _modernTransistorReceiverSettlement[civ] = receiver.Id;
 
         SettlementState? best = null, bestWithSilica = null;
@@ -172,7 +173,24 @@ public sealed partial class LivingEconomyModel
 
     private bool ModernSilicaStoneInReach(SettlementState s)
     {
-        // Silica follows the existing eight-tile quarry reach rather than the three-tile hand-gather radius.
+        // Silicon feedstock follows the existing eight-tile quarry reach rather than the three-tile hand-gather radius.
+        foreach (int tile in ReachTiles(s.SiteTile, 8))
+            if (!IsRivalTile(s.Civilization, tile) && _stoneStock[tile] > Fix64.Zero) return true;
+        return false;
+    }
+
+    private Fix64 ModernGlassStoneNeed(SettlementState s)
+    {
+        int civ = s.Civilization;
+        if (!ModernChain || (uint)civ >= (uint)_modernGlassBuildProducerSettlement.Length ||
+            _modernGlassBuildProducerSettlement[civ] != s.Id || _modernGlassBuildTargetNeed[civ] <= Fix64.Zero) return Fix64.Zero;
+        Fix64 glassNeed = _modernGlassBuildTargetNeed[civ];
+        Fix64 limeNeed = Fix64.Max(Fix64.Zero, glassNeed / 5 - Stock(s, MetalSlot(MetalGood.Lime)));
+        return glassNeed / 2 + limeNeed;
+    }
+
+    private bool ModernGlassStoneInReach(SettlementState s)
+    {
         foreach (int tile in ReachTiles(s.SiteTile, 8))
             if (!IsRivalTile(s.Civilization, tile) && _stoneStock[tile] > Fix64.Zero) return true;
         return false;
@@ -306,7 +324,7 @@ public sealed partial class LivingEconomyModel
         return count;
     }
 
-    /// <summary>Counts the one-per-civilization computing center cap across completed, active, and shelved projects.</summary>
+    /// <summary>Counts completed centers, active feasible projects, and shelved projects that still have a local researcher to resume.</summary>
     private int CivModernComputingCenterSlotsInUse(int civ, int excludedSettlement = -1)
     {
         const IronStructure structure = IronStructure.ComputingCenter;
@@ -317,7 +335,9 @@ public sealed partial class LivingEconomyModel
             if (settlement.Civilization != civ || settlement.Id == excludedSettlement || settlement.Metal is not { } metal) continue;
             bool active = metal.IronBuildKind == kind;
             bool shelved = metal.IronShelf is { } shelf && (uint)kind < (uint)shelf.Length && shelf[kind] > Fix64.Zero;
-            if (active || shelved) count++;
+            if (!(active || shelved)) continue;
+            if (!ModernComputingCenterSiteGate(settlement).Open) continue;
+            if (active || ResearcherHeadsAt(settlement.Id) > 0) count++;
         }
         return count;
     }

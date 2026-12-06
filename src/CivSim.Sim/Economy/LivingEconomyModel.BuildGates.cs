@@ -582,12 +582,7 @@ public sealed partial class LivingEconomyModel
                 return Done(civ, "LRN-12") ? BuildGate.Pass : Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "LRN-12");
             case IronStructure.ComputingCenter:
                 if (!ModernChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
-                if (!(gate = Built()).Open) return gate;
-                if (!(gate = Town()).Open) return gate;
-                if (!(gate = Size(80)).Open) return gate;
-                if (!Done(civ, "MEC-13")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "MEC-13");
-                if (!Done(civ, "INQ-18")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "INQ-18");
-                if (ResearchLaboratoryCount(s) == 0) return Stop(BuildCause.Requires, BuildWhy.NeedsResearchLaboratory);
+                if (!(gate = ModernComputingCenterSiteGate(s)).Open) return gate;
                 if (CivModernComputingCenterSlotsInUse(civ, s.Id) >= 1) return Stop(BuildCause.Taken, BuildWhy.OnePerCivilization);
                 if (includeAppetite && ResearcherHeadsAt(s.Id) == 0) return Stop(BuildCause.NotNeeded, BuildWhy.NeedsResearchers);
                 return BuildGate.Pass;
@@ -796,6 +791,19 @@ public sealed partial class LivingEconomyModel
             default:
                 return Built();
         }
+    }
+
+    /// <summary>Hard local prerequisites for a computing center, excluding the civilization-wide slot and researcher appetite.</summary>
+    private BuildGate ModernComputingCenterSiteGate(SettlementState s)
+    {
+        int civ = s.Civilization;
+        if (IronWorksCount(s, IronStructure.ComputingCenter) > 0) return Stop(BuildCause.Cap, BuildWhy.AlreadyBuilt);
+        if (s.Civic is not { Tier: >= 1 }) return Stop(BuildCause.Size, BuildWhy.NeedsTown);
+        if (Population(s.Id) < 80) return Stop(BuildCause.Size, BuildWhy.NeedsPopulation, 80);
+        if (!Done(civ, "MEC-13")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "MEC-13");
+        if (!Done(civ, "INQ-18")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "INQ-18");
+        if (ResearchLaboratoryCount(s) == 0) return Stop(BuildCause.Requires, BuildWhy.NeedsResearchLaboratory);
+        return BuildGate.Pass;
     }
 
     /// <summary>Another town has reserved the civilization's single Arsenal while construction is underway.</summary>

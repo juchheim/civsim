@@ -2859,7 +2859,7 @@ public sealed partial class LivingEconomyModel
             IronStructure.OilWell => ModernChain && IronWorksCount(s, kind) == 0 && CivWorksCount(s.Civilization, kind) < MaxModernOilWells,
             IronStructure.Refinery => ModernChain && OilWellCount(s) > 0 && IronWorksCount(s, kind) == 0 && CivWorksCount(s.Civilization, kind) < MaxModernRefineries,
             IronStructure.ResearchLaboratory => ModernChain && IronWorksCount(s, kind) == 0,
-            IronStructure.ComputingCenter => ModernChain && IronWorksCount(s, kind) == 0 && CivModernComputingCenterSlotsInUse(s.Civilization, s.Id) < 1,
+            IronStructure.ComputingCenter => ModernChain && ModernComputingCenterSiteGate(s).Open && CivModernComputingCenterSlotsInUse(s.Civilization, s.Id) < 1,
             IronStructure.EnrichmentWorks => ModernChain && s.Civic is { Tier: >= 2 } && CivWorksCount(s.Civilization, kind) < MaxModernEnrichmentWorks && ModernGridConnected(s),
             IronStructure.RadarStation => ModernChain && IronWorksCount(s, kind) == 0,
             IronStructure.NuclearReactor => ModernChain && CapitalOf(s.Civilization) == s.Id && CivWorksCount(s.Civilization, kind) < MaxModernReactors,
@@ -3027,6 +3027,7 @@ public sealed partial class LivingEconomyModel
             IronStructure structure = (IronStructure)kind;
             if (!IsModernBuildStructure(spec.Name) || progress < IronLaborOf(s, spec) ||
                 !IronBuildFeasible(s, structure) ||
+                (structure == IronStructure.ComputingCenter && !IronBuildWanted(s, structure)) ||
                 BuildFocusSkips(s, BuildTrack.Iron, kind) || !CanPayIronBuild(s, metal, spec)) continue;
             int priority = ModernBuildMaterialPriorityRank(spec.Name);
             if (priority < bestPriority || (priority == bestPriority && (best < 0 || kind < best)))
@@ -3102,9 +3103,9 @@ public sealed partial class LivingEconomyModel
             int d = (int)first;
             if (d != skip && IronKindOpen(s, m, civ, d, passShelved)) return d;
         }
-        // Modern's shared grid, oil chain, and staffed research hardware must outrank the
-        // long tail of older per-town works. Otherwise a valid computing-center project can
-        // keep yielding its slot while its civilization accumulates unused transistors.
+        // Modern's shared grid, first oil site, and one staffed computing center must outrank
+        // refinery expansion and the long tail of older per-town works. Otherwise a valid
+        // center can stay shelved while its civilization accumulates unused transistors.
         if (ModernChain)
             foreach (IronStructure first in ModernInfrastructureFirst)
             {
@@ -3133,7 +3134,7 @@ public sealed partial class LivingEconomyModel
     private static readonly IronStructure[] ModernInfrastructureFirst =
     {
         IronStructure.PowerStation, IronStructure.GridLine, IronStructure.HydroelectricDam,
-        IronStructure.OilWell, IronStructure.Refinery, IronStructure.ComputingCenter,
+        IronStructure.OilWell, IronStructure.ComputingCenter, IronStructure.Refinery,
         IronStructure.ResearchLaboratory,
     };
 

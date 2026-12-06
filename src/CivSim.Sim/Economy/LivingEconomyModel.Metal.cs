@@ -1770,6 +1770,8 @@ public sealed partial class LivingEconomyModel
         if (ModernBauxiteDepositInReach(s)) potential[ModernSlot(ModernGood.Bauxite)] = Plenty;
         if (ModernChain && Done(civ, "CER-14") && ModernTransistorInputsWanted(s) && ModernSilicaStoneInReach(s))
             potential[(int)Good.Stone] = Plenty;
+        if (ModernChain && ModernGlassStoneNeed(s) > Fix64.Zero && ModernGlassStoneInReach(s))
+            potential[(int)Good.Stone] = Plenty;
         if (blockedOres is not null)
             for (int slot = 0; slot < PlanSlots; slot++)
                 if (blockedOres[slot]) potential[slot] = Stock(s, slot);

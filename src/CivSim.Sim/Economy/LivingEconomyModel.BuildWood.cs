@@ -158,16 +158,17 @@ public sealed partial class LivingEconomyModel
 
         Fix64 Transfer(int slot, string goodId)
         {
-            SettlementState? receiver = ModernBuildMaterialPriority(civ, slot);
-            if (receiver is null) return Fix64.Zero;
-            Fix64 required = ModernBuildMaterialNeed(receiver, slot);
+            var target = ModernBuildMaterialPriority(civ, slot);
+            if (target is not { } selected) return Fix64.Zero;
+            SettlementState receiver = selected.Settlement;
+            Fix64 required = ModernBuildMaterialNeed(receiver, selected.Spec, slot);
             Fix64 need = Fix64.Max(Fix64.Zero, required - Stock(receiver, slot));
             if (need <= Fix64.Zero) return Fix64.Zero;
             Fix64 given = Fix64.Zero;
             for (int d = 0; d < _settlements.Count && need > Fix64.Zero; d++)
             {
                 SettlementState donor = _settlements[d];
-                if (donor.Id == receiver.Id || donor.Civilization != civ || IsFreeFolk(donor) || donor.Metal is null) continue;
+                if (donor.Id == receiver.Id || donor.Civilization != civ || IsFreeFolk(donor)) continue;
                 Fix64 surplus = Stock(donor, slot);
                 if (slot == MetalSlot(MetalGood.Copper))
                     surplus = Fix64.Max(Fix64.Zero, surplus - ModernBuildMaterialReserve(donor, slot));
@@ -192,15 +193,16 @@ public sealed partial class LivingEconomyModel
         moved += Transfer(ModernSlot(ModernGood.Transistor), ModernGoodId(ModernGood.Transistor));
         moved += ShareModernTransistorInputs(civ);
 
-        SettlementState? glassReceiver = ModernBuildMaterialPriority(civ, MetalSlot(MetalGood.Glass));
-        if (glassReceiver is not null)
+        var glassTarget = ModernBuildMaterialPriority(civ, MetalSlot(MetalGood.Glass));
+        if (glassTarget is { } selectedGlass)
         {
+            SettlementState glassReceiver = selectedGlass.Settlement;
             int glassSlot = MetalSlot(MetalGood.Glass);
-            Fix64 glassNeed = Fix64.Max(Fix64.Zero, ModernBuildMaterialNeed(glassReceiver, glassSlot) - Stock(glassReceiver, glassSlot));
+            Fix64 glassNeed = Fix64.Max(Fix64.Zero, ModernBuildMaterialNeed(glassReceiver, selectedGlass.Spec, glassSlot) - Stock(glassReceiver, glassSlot));
             if (glassNeed > Fix64.Zero)
             {
                 _modernGlassBuildTargetSettlement[civ] = glassReceiver.Id;
-                _modernGlassBuildProducerSettlement[civ] = ModernBuildGlassProducer(civ, glassReceiver);
+                _modernGlassBuildProducerSettlement[civ] = ModernBuildGlassProducer(civ, glassReceiver, glassNeed);
                 _modernGlassBuildTargetNeed[civ] = glassNeed;
             }
         }
@@ -253,29 +255,50 @@ public sealed partial class LivingEconomyModel
         _modernGlassBuildTargetNeed = new Fix64[_completedProjects.Length];
     }
 
-    private int ModernBuildGlassProducer(int civ, SettlementState receiver)
+    private int ModernBuildGlassProducer(int civ, SettlementState receiver, Fix64 glassNeed)
     {
-        if (receiver.Metal is { Smelters: > 0 }) return receiver.Id;
+        bool HasGlassFeed(SettlementState candidate)
+        {
+            Fix64 stoneNeed = glassNeed / 2;
+            Fix64 limeNeed = glassNeed / 5;
+            bool stoneAvailable = Stock(candidate, (int)Good.Stone) >= stoneNeed || ModernGlassStoneInReach(candidate);
+            bool limeAvailable = Stock(candidate, MetalSlot(MetalGood.Lime)) >= limeNeed ||
+                (stoneAvailable && Done(civ, "CHM-03") && candidate.Structures[(int)Structure.Kiln] > 0);
+            return stoneAvailable && limeAvailable;
+        }
+
+        if (receiver.Metal is { Smelters: > 0 } && HasGlassFeed(receiver)) return receiver.Id;
         int best = -1, bestSmelters = 0, bestPopulation = 0;
+        int fallback = -1, fallbackSmelters = 0, fallbackPopulation = 0;
         foreach (SettlementState candidate in _settlements)
         {
             if (candidate.Id == receiver.Id || candidate.Civilization != civ || IsFreeFolk(candidate) ||
                 Population(candidate.Id) == 0 || candidate.Metal is not { Smelters: > 0 } metal) continue;
             int population = Population(candidate.Id);
-            if (metal.Smelters > bestSmelters ||
-                (metal.Smelters == bestSmelters && (population > bestPopulation || (population == bestPopulation && (best < 0 || candidate.Id < best)))))
+            bool better(int current, int currentSmelters, int currentPopulation)
+                => metal.Smelters > currentSmelters ||
+                   (metal.Smelters == currentSmelters && (population > currentPopulation ||
+                    (population == currentPopulation && (current < 0 || candidate.Id < current))));
+            if (better(fallback, fallbackSmelters, fallbackPopulation))
+            {
+                fallback = candidate.Id;
+                fallbackSmelters = metal.Smelters;
+                fallbackPopulation = population;
+            }
+            if (!HasGlassFeed(candidate)) continue;
+            if (better(best, bestSmelters, bestPopulation))
             {
                 best = candidate.Id;
                 bestSmelters = metal.Smelters;
                 bestPopulation = population;
             }
         }
-        return best;
+        return best >= 0 ? best : receiver.Metal is { Smelters: > 0 } ? receiver.Id : fallback;
     }
 
-    private SettlementState? ModernBuildMaterialPriority(int civ, int slot)
+    private (SettlementState Settlement, IronSpec Spec)? ModernBuildMaterialPriority(int civ, int slot)
     {
-        SettlementState? best = null;
+        (SettlementState Settlement, IronSpec Spec)? best = null;
         int bestPriority = int.MaxValue;
         Fix64 bestCompleteness = Fix64.FromInt(-1), bestProgress = Fix64.FromInt(-1);
         bool bestIsActive = false;
@@ -285,6 +308,7 @@ public sealed partial class LivingEconomyModel
             IronSpec spec = IronSpecs[kind];
             if (!IsModernBuildStructure(spec.Name)) return;
             if (!isActive && !IronBuildFeasible(candidate, (IronStructure)kind)) return;
+            if (!isActive && kind == (int)IronStructure.ComputingCenter && !IronBuildWanted(candidate, IronStructure.ComputingCenter)) return;
             if (isActive && CanPayIronBuild(candidate, metal, spec)) return;
             if (!isActive && progress < IronLaborOf(candidate, spec)) return;
 
@@ -320,9 +344,9 @@ public sealed partial class LivingEconomyModel
                 (priority == bestPriority && (completeness > bestCompleteness ||
                  (completeness == bestCompleteness && (isActive && !bestIsActive ||
                   (isActive == bestIsActive && (progressFraction > bestProgress ||
-                   (progressFraction == bestProgress && candidate.Id < best.Id))))))))
+                   (progressFraction == bestProgress && candidate.Id < best.Value.Settlement.Id))))))))
             {
-                best = candidate;
+                best = (candidate, spec);
                 bestPriority = priority;
                 bestCompleteness = completeness;
                 bestProgress = progressFraction;
@@ -362,25 +386,20 @@ public sealed partial class LivingEconomyModel
         plan.Terminal[slot] = Fix64.Max(plan.Terminal[slot], Stock(producer, slot) + need);
     }
 
-    private Fix64 ModernBuildMaterialNeed(SettlementState s, int slot)
-    {
-        if (s.Metal is not { IronBuildKind: >= 0 } metal) return Fix64.Zero;
-        return ModernBuildMaterialNeed(s, IronSpecs[metal.IronBuildKind], slot);
-    }
-
     internal string ModernBuildMaterialRouteFor(int civ, string goodId)
     {
         int slot = SlotOf(goodId);
-        SettlementState? receiver = ModernBuildMaterialPriority(civ, slot);
-        if (slot == NoSlot || receiver is null) return $"{goodId}:none";
-        Fix64 required = ModernBuildMaterialNeed(receiver, slot);
+        var target = ModernBuildMaterialPriority(civ, slot);
+        if (slot == NoSlot || target is not { } selected) return $"{goodId}:none";
+        SettlementState receiver = selected.Settlement;
+        Fix64 required = ModernBuildMaterialNeed(receiver, selected.Spec, slot);
         if (required <= Fix64.Zero) return $"{goodId}:none";
         Fix64 available = Fix64.Zero;
         var donors = new List<string>();
         for (int i = 0; i < _settlements.Count; i++)
         {
             SettlementState donor = _settlements[i];
-            if (donor.Id == receiver.Id || donor.Civilization != civ || IsFreeFolk(donor) || donor.Metal is null) continue;
+            if (donor.Id == receiver.Id || donor.Civilization != civ || IsFreeFolk(donor)) continue;
             Fix64 stock = Stock(donor, slot);
             if (stock <= Epsilon) continue;
             available += stock;
@@ -388,6 +407,16 @@ public sealed partial class LivingEconomyModel
         }
         return $"{goodId}:{receiver.Id}:{Stock(receiver, slot).ToDoubleForDisplay():F2}/{required.ToDoubleForDisplay():F2}:" +
             $"donors={available.ToDoubleForDisplay():F2}[{string.Join(',', donors)}]";
+    }
+
+    internal string ModernBuildGlassRouteFor(int civ)
+    {
+        if (!ModernChain || (uint)civ >= (uint)_completedProjects.Length) return "none";
+        EnsureModernGlassBuildTargetCapacity();
+        int receiver = _modernGlassBuildTargetSettlement[civ];
+        int producer = _modernGlassBuildProducerSettlement[civ];
+        Fix64 need = _modernGlassBuildTargetNeed[civ];
+        return receiver < 0 ? "none" : $"{receiver}>{producer}:{need.ToDoubleForDisplay():F2}";
     }
 
     private static bool IsModernBuildStructure(string name)
@@ -400,8 +429,8 @@ public sealed partial class LivingEconomyModel
         "hydroelectric_dam" or "power_station" or "reactor" => 0,
         "grid_line" => 1,
         "oil_well" => 2,
-        "refinery" => 3,
-        "computing_center" => 4,
+        "computing_center" => 3,
+        "refinery" => 4,
         "research_laboratory" => 5,
         _ => 10,
     };

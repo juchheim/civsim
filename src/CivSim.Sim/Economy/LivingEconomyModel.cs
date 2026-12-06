@@ -2133,9 +2133,10 @@ public sealed partial class LivingEconomyModel : ISimModel
             constructionWoodShortfall: constructionWoodShortfall);
         if (!HasResourceInRange(settlement, _woodStock)) woodShortWork = Fix64.Zero;
         bool otherGatherDemand = HasGatherableMaterialDemand(settlement);
-        Fix64 silicaStoneNeed = ModernSilicaStoneNeed(settlement, metalPlan);
-        bool silicaGatherDemand = silicaStoneNeed > Fix64.Zero && ModernSilicaStoneInReach(settlement);
-        bool gatherDemand = otherGatherDemand || silicaGatherDemand;
+        Fix64 modernStoneNeed = ModernSilicaStoneNeed(settlement, metalPlan) + ModernGlassStoneNeed(settlement);
+        bool modernStoneGatherDemand = modernStoneNeed > Fix64.Zero &&
+            (ModernSilicaStoneInReach(settlement) || ModernGlassStoneInReach(settlement));
+        bool gatherDemand = otherGatherDemand || modernStoneGatherDemand;
         bool militaryAssemblyDemand = metalPlan is not null && metalPlan.MilitaryAssemblyNeed > Fix64.Zero &&
             settlement.FoodSecurity >= Fix64.FromRatio(8, 10);
         bool craftToolDemand = HasCraftableToolDemand(settlement) || militaryAssemblyDemand;
@@ -2453,7 +2454,7 @@ public sealed partial class LivingEconomyModel : ISimModel
         RecordAction(settlement, ActionChop, chopWork, chopApplied, choppedWood, choppedWood, choppedWood);
         if (gatherWork > Fix64.Zero)
         {
-            Fix64 gatherUsed = GatherMaterials(settlement, gatherWork, SkillWeightedWork(actionWork, SkillFamily.Gather), silicaStoneNeed,
+            Fix64 gatherUsed = GatherMaterials(settlement, gatherWork, SkillWeightedWork(actionWork, SkillFamily.Gather), modernStoneNeed,
                 otherGatherDemand);
             ScaleSkillWork(actionWork, SkillFamily.Gather, gatherWork, gatherUsed);
             // If the requested raw inputs were fulfilled or unavailable, give the unused share to the craft bucket.
@@ -3355,7 +3356,7 @@ public sealed partial class LivingEconomyModel : ISimModel
     }
 
     private Fix64 GatherMaterials(SettlementState settlement, Fix64 work, Fix64 productiveWork,
-        Fix64 modernSilicaStoneNeed, bool otherGatherDemand)
+        Fix64 modernStoneNeed, bool otherGatherDemand)
     {
         int civ = settlement.Civilization;
         Fix64 remaining = work;
@@ -3435,8 +3436,8 @@ public sealed partial class LivingEconomyModel : ISimModel
         if (remaining > Fix64.Zero)
         {
             Fix64 stoneNeed = Fix64.Max(Fix64.Zero, Fix64.FromInt(20) - settlement.Stores[(int)Good.Stone]);
-            if (!otherGatherDemand && modernSilicaStoneNeed > Fix64.Zero)
-                stoneNeed = Fix64.Min(stoneNeed, modernSilicaStoneNeed);
+            if (!otherGatherDemand && modernStoneNeed > Fix64.Zero)
+                stoneNeed = Fix64.Min(stoneNeed, modernStoneNeed);
             if (stoneNeed > Fix64.Zero && HasResourceInRange(settlement, _stoneStock))
             {
                 Fix64 rate = GatherRate(settlement, Fix64.One, remaining);
@@ -3451,23 +3452,23 @@ public sealed partial class LivingEconomyModel : ISimModel
                 }
             }
         }
-        if (remaining > Fix64.Zero && modernSilicaStoneNeed > Fix64.Zero)
+        if (remaining > Fix64.Zero && modernStoneNeed > Fix64.Zero)
         {
             Fix64 gatheredLocally = Fix64.Max(Fix64.Zero, settlement.Stores[(int)Good.Stone] - stoneAtGatherStart);
-            Fix64 silicaNeed = Fix64.Min(
+            Fix64 quarryNeed = Fix64.Min(
                 Fix64.Max(Fix64.Zero, Fix64.FromInt(20) - settlement.Stores[(int)Good.Stone]),
-                Fix64.Max(Fix64.Zero, modernSilicaStoneNeed - gatheredLocally));
-            if (silicaNeed > Fix64.Zero)
+                Fix64.Max(Fix64.Zero, modernStoneNeed - gatheredLocally));
+            if (quarryNeed > Fix64.Zero)
             {
                 Fix64 availableStone = Fix64.Zero;
                 foreach (int tile in ReachTiles(settlement.SiteTile, 8))
                 {
                     if (IsRivalTile(civ, tile)) continue;
                     availableStone += _stoneStock[tile];
-                    if (availableStone >= silicaNeed) { availableStone = silicaNeed; break; }
+                    if (availableStone >= quarryNeed) { availableStone = quarryNeed; break; }
                 }
                 Fix64 rate = GatherRate(settlement, Fix64.One, remaining);
-                Fix64 stoneWork = Fix64.Min(remaining, Fix64.Min(availableStone, silicaNeed) /
+                Fix64 stoneWork = Fix64.Min(remaining, Fix64.Min(availableStone, quarryNeed) /
                     Fix64.Max(rate, Fix64.FromRatio(1, 100)));
                 Fix64 productive = remaining <= Fix64.Zero ? Fix64.Zero : remainingProductive * stoneWork / remaining;
                 Fix64 toGather = stoneWork * rate;
