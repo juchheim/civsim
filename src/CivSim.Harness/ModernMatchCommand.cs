@@ -9,6 +9,7 @@ using CivSim.Sim.Content;
 using CivSim.Sim.Core;
 using CivSim.Sim.Economy;
 using CivSim.Sim.Numerics;
+using CivSim.Sim.Politics;
 using CivSim.Sim.Research;
 using CivSim.Sim.World;
 using CivSim.Sim.View;
@@ -32,7 +33,7 @@ internal static class ModernMatchCommand
 
     private const string Header = "seed,civ,tick,season,era,key8,key9,apexPreparationDone,apexPreparationTotal,e8ProjectsDone,insightPerYear,settlements,population," +
         "towns80Plus,smelterTowns,smelters,seasonsSinceKey8,researcherHeads,researcherPosts,staffedResearcherPosts,labs,computingCenters,computingCenterStaffed,operatorHeads,factories,poweredFactories,transistorProducer,activeModernBuilds,computingCenterSites," +
-        "oilWells,refineries,powerStations,hydroDams,reactors,gridLines,launchSites,orbitalLaunches,intelligenceServices,intelligenceServiceStaffed,intelligenceOddsFactor,way13EffectiveCost,oilReach,gridCoverage,climateActive,climateStress,climateAnnualEmissions,droughtChancePermille,floodChancePermille,crudeLitres,fuelLitres,crudePumpedThisSeason,fuelRefinedThisSeason,motorFuelUsedThisSeason," +
+        "oilWells,refineries,powerStations,hydroDams,reactors,gridLines,launchSites,orbitalLaunches,intelligenceServices,intelligenceServiceStaffed,intelligenceOddsFactor,way13EffectiveCost,oilReach,gridCoverage,climateActive,climateStress,climateAnnualEmissions,droughtChancePermille,floodChancePermille,charter,charterBenefitsVoided,collectiveSecurityPact,pactMembers,softClaimedSettlements,maxSoftClaimPressure,assemblyMotionKind,assemblyProposer,assemblyTarget,assemblyMeetingSeason,legacy,crudeLitres,fuelLitres,crudePumpedThisSeason,fuelRefinedThisSeason,motorFuelUsedThisSeason," +
         "siliconStock,transistorStock,siliconGrownThisSeason,transistorsMadeThisSeason,glassStock,steelStock,blockStock,aluminiumStock,bauxiteStock,bauxiteMinedThisSeason,aluminiumSmeltedThisSeason,alloyStock,alloyMadeThisSeason,shareReach," +
         "modernMaterialTransfers,modernMaterialStores,modernMaterialRoutes,glassInputSites,e8Granted," +
         "populationWindowSeasons,births,fertileWomanYears,birthsPerFertileWomanYear,childPersonYears,adultPersonYears,elderPersonYears," +
@@ -186,6 +187,7 @@ internal static class ModernMatchCommand
                 continue;
             }
             int settlements = 0, population = 0, towns80Plus = 0, smelterTowns = 0, smelters = 0, labs = 0, computingCenters = 0;
+            int softClaimedSettlements = 0, maxSoftClaimPressure = 0;
             int oilWells = 0, refineries = 0, powerStations = 0, hydroDams = 0, reactors = 0, gridLines = 0;
             int launchSites = 0, orbitalLaunches = 0, intelligenceServices = 0;
             int operatorHeads = 0, factories = 0, poweredFactories = 0;
@@ -212,6 +214,9 @@ internal static class ModernMatchCommand
                 if (settlement.Civilization != civ) continue;
                 settlements++;
                 population += settlement.Population;
+                int softClaimPressure = economy.ModernSoftClaimPressureAtTile(civ, settlement.SiteTile);
+                if (softClaimPressure > 0) softClaimedSettlements++;
+                maxSoftClaimPressure = Math.Max(maxSoftClaimPressure, softClaimPressure);
                 foodStoresTotal += settlement.FoodStores;
                 foodStorageCapacityTotal += economy.FoodStorageCapacity(i);
                 populationWeightedFoodSecurity += Fix64.FromInt(settlement.Population) * settlement.LastFoodSecurity;
@@ -315,6 +320,12 @@ internal static class ModernMatchCommand
                 modernMaterialTransfers.Add($"{transfer.FromSettlement}>{transfer.ToSettlement}:{transfer.GoodId}:{Display(transfer.Quantity)}");
             }
             int shareReach = economy.SettlementCount > 0 ? economy.FixtureSharing(civ, 0, 0).Reach : -1;
+            int league = match.Politics.LeagueOf(civ);
+            int pactMembers = league >= 0 && match.Politics.InCollectiveSecurityPact(civ)
+                ? match.Politics.Leagues[league].Members.Count
+                : 0;
+            WorldAssemblyMotion? pendingAssembly = match.Politics.PendingAssemblyMotion;
+            Standing standing = Scoring.Of(match, civ);
             string materialRoutes = string.Join("|", new[] { "G-BLOCK", "G-ASHLAR", "G-GLASS", "G-COPPER", "G-STEEL", "G-CEMENT", "G-ALLOY", "G-TRANSISTOR", "G-ALUMINIUM" }
                 .Select(good => economy.ModernBuildMaterialRouteFor(civ, good))) + "|glassProducer:" + economy.ModernBuildGlassRouteFor(civ);
             report.Append(seed.ToString(CultureInfo.InvariantCulture)).Append(',')
@@ -365,6 +376,17 @@ internal static class ModernMatchCommand
                 .Append(Display(economy.ModernClimateAnnualEmissions)).Append(',')
                 .Append(economy.ModernClimateDroughtChancePermille.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(economy.ModernClimateFloodChancePermille.ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(match.Politics.CharterOf(civ).ToString()).Append(',')
+                .Append(match.Politics.CharterBenefitsVoided(civ) ? "true" : "false").Append(',')
+                .Append(match.Politics.InCollectiveSecurityPact(civ) ? "true" : "false").Append(',')
+                .Append(pactMembers.ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(softClaimedSettlements.ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(maxSoftClaimPressure.ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(pendingAssembly is { } motion ? motion.Kind.ToString() : "None").Append(',')
+                .Append(pendingAssembly is { } proposer ? proposer.Proposer.ToString(CultureInfo.InvariantCulture) : "-1").Append(',')
+                .Append(pendingAssembly is { } target ? target.Target.ToString(CultureInfo.InvariantCulture) : "-1").Append(',')
+                .Append(pendingAssembly is { } meeting ? meeting.MeetingSeason.ToString(CultureInfo.InvariantCulture) : "-1").Append(',')
+                .Append(Display(standing.Legacy)).Append(',')
                 .Append(crude.ToDoubleForDisplay().ToString("F2", CultureInfo.InvariantCulture)).Append(',')
                 .Append(fuel.ToDoubleForDisplay().ToString("F2", CultureInfo.InvariantCulture)).Append(',')
                 .Append(Display(flow.CrudePumped)).Append(',')
