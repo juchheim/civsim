@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using CivSim.Sim.Core;
 using CivSim.Sim.Numerics;
 using CivSim.Sim.World;
@@ -8,6 +9,9 @@ namespace CivSim.Sim.Economy;
 /// <summary>Modern consumer demand, food logistics and the effects of powered planning (docs/MVP/42 §§5.2–5.4).</summary>
 public sealed partial class LivingEconomyModel
 {
+    private const int ModernBauxiteSurveyReach = 80;
+    private int[] _modernBauxiteDepositTiles = Array.Empty<int>();
+    private bool _modernBauxiteDepositTilesLoaded;
     private static readonly Fix64 ModernFoodConsumerGoodsPerPerson = Fix64.FromRatio(1, 100);
     private static readonly Fix64 ModernConsumerGoodsCohesion = Fix64.FromInt(3);
 
@@ -58,13 +62,28 @@ public sealed partial class LivingEconomyModel
     private Fix64 ModernLogisticsFuelFactor(int civ)
         => ModernChain && ModernComputingCenterStaffed(civ) ? Fix64.FromRatio(3, 4) : Fix64.One;
 
+    /// <summary>
+    /// Modern strategic prospecting reaches the same 80-hex radius used by the E8 geography audit. Deposits remain finite,
+    /// and rival-held land remains unavailable; the extraction work is charged to the producing settlement as for local mines.
+    /// </summary>
     private bool ModernBauxiteDepositInReach(SettlementState s)
     {
         if (!ModernChain || !Done(s.Civilization, "MET-16")) return false;
-        foreach (int tile in ReachTiles(s.SiteTile, MiningReach(s.Civilization, s.SiteTile)))
-            if (_world.Deposit(tile).Kind == DepositKind.Bauxite && DepositWorkable(s.Civilization, tile) &&
-                IsOwnTile(s.Civilization, tile) && !IsRivalTile(s.Civilization, tile)) return true;
+        foreach (int tile in ModernBauxiteDeposits())
+            if (HexGrid.Distance(s.SiteTile, tile, _world.Width) <= ModernBauxiteSurveyReach &&
+                DepositWorkable(s.Civilization, tile) && !IsRivalTile(s.Civilization, tile)) return true;
         return false;
+    }
+
+    private ReadOnlySpan<int> ModernBauxiteDeposits()
+    {
+        if (_modernBauxiteDepositTilesLoaded) return _modernBauxiteDepositTiles;
+        var deposits = new List<int>();
+        for (int tile = 0; tile < _world.TileCount; tile++)
+            if (_world.Deposit(tile).Kind == DepositKind.Bauxite) deposits.Add(tile);
+        _modernBauxiteDepositTiles = deposits.ToArray();
+        _modernBauxiteDepositTilesLoaded = true;
+        return _modernBauxiteDepositTiles;
     }
 
     private int BestModernBauxiteDeposit(SettlementState s, out Fix64 rate)
@@ -72,10 +91,10 @@ public sealed partial class LivingEconomyModel
         rate = Fix64.Zero;
         int best = -1;
         if (!ModernBauxiteDepositInReach(s)) return best;
-        foreach (int tile in ReachTiles(s.SiteTile, MiningReach(s.Civilization, s.SiteTile)))
+        foreach (int tile in ModernBauxiteDeposits())
         {
-            if (_world.Deposit(tile).Kind != DepositKind.Bauxite || !DepositWorkable(s.Civilization, tile) ||
-                !IsOwnTile(s.Civilization, tile) || IsRivalTile(s.Civilization, tile)) continue;
+            if (HexGrid.Distance(s.SiteTile, tile, _world.Width) > ModernBauxiteSurveyReach ||
+                !DepositWorkable(s.Civilization, tile) || IsRivalTile(s.Civilization, tile)) continue;
             Fix64 candidate = MineRate(s.Civilization, tile, HasMineHead(s, tile), out _);
             if (candidate > rate) { best = tile; rate = candidate; }
         }
@@ -91,6 +110,7 @@ public sealed partial class LivingEconomyModel
         MarkModernOpenPitScar(s.Civilization, tile);
         EmitModernMinePollution(s, tile, dug);
         AddStock(s, ModernSlot(ModernGood.Bauxite), dug);
+        RecordModernFlow(s.Civilization, ModernFlowKind.BauxiteMined, dug);
         return dug;
     }
 

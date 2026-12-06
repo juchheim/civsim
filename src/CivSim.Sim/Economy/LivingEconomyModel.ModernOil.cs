@@ -13,7 +13,10 @@ internal readonly record struct ModernEconomyFlowSnapshot(
     Fix64 FuelRefined,
     Fix64 MotorFuelUsed,
     Fix64 SiliconGrown,
-    Fix64 TransistorsMade);
+    Fix64 TransistorsMade,
+    Fix64 BauxiteMined,
+    Fix64 AluminiumSmelted,
+    Fix64 AlloyMade);
 
 /// <summary>The Modern oil and refined-fuel chain (docs/MVP/42 §5.2, WP-E8-6). State is isolated to Modern saves.</summary>
 public sealed partial class LivingEconomyModel
@@ -58,7 +61,7 @@ public sealed partial class LivingEconomyModel
     private static readonly Fix64 ModernOilWellYield = Fix64.FromInt(5);
     private ModernEconomyFlowSnapshot[] _modernSeasonFlows = Array.Empty<ModernEconomyFlowSnapshot>();
 
-    private enum ModernFlowKind : byte { CrudePumped, FuelRefined, MotorFuelUsed, SiliconGrown, TransistorsMade }
+    private enum ModernFlowKind : byte { CrudePumped, FuelRefined, MotorFuelUsed, SiliconGrown, TransistorsMade, BauxiteMined, AluminiumSmelted, AlloyMade }
 
     private void ResetModernSeasonFlows()
     {
@@ -79,6 +82,9 @@ public sealed partial class LivingEconomyModel
             ModernFlowKind.MotorFuelUsed => flow with { MotorFuelUsed = flow.MotorFuelUsed + amount },
             ModernFlowKind.SiliconGrown => flow with { SiliconGrown = flow.SiliconGrown + amount },
             ModernFlowKind.TransistorsMade => flow with { TransistorsMade = flow.TransistorsMade + amount },
+            ModernFlowKind.BauxiteMined => flow with { BauxiteMined = flow.BauxiteMined + amount },
+            ModernFlowKind.AluminiumSmelted => flow with { AluminiumSmelted = flow.AluminiumSmelted + amount },
+            ModernFlowKind.AlloyMade => flow with { AlloyMade = flow.AlloyMade + amount },
             _ => flow,
         };
     }
@@ -268,7 +274,7 @@ public sealed partial class LivingEconomyModel
         var alloy = ModernBuildMaterialPriority(civ, ModernSlot(ModernGood.Alloy));
         if (direct is null) return alloy is { } onlyAlloy ? (onlyAlloy.Settlement, onlyAlloy.Spec, true) : null;
         if (alloy is null) return (direct.Value.Settlement, direct.Value.Spec, false);
-        return ModernBuildMaterialPriorityRank(direct.Value.Spec.Name) <= ModernBuildMaterialPriorityRank(alloy.Value.Spec.Name)
+        return ModernBuildMaterialPriorityRank(civ, direct.Value.Spec.Name) <= ModernBuildMaterialPriorityRank(civ, alloy.Value.Spec.Name)
             ? (direct.Value.Settlement, direct.Value.Spec, false)
             : (alloy.Value.Settlement, alloy.Value.Spec, true);
     }

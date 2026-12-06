@@ -319,7 +319,7 @@ public sealed partial class LivingEconomyModel
         InitializeFood();
     }
 
-    /// <summary>Finite mapped reserves for deposits; Modern oil uses the 6,000-litre basin scale alongside Discovery coal.</summary>
+    /// <summary>Finite mapped reserves for deposits; Modern oil and bauxite use a 6,000-unit basin scale.</summary>
     private static Fix64 OreLitres(WorldDeposit d, bool includeFiefResources = false, bool includeDiscoveryResources = false, bool includeModernResources = false)
     {
         Fix64 mapped = d.Kind switch
@@ -337,6 +337,8 @@ public sealed partial class LivingEconomyModel
         DepositKind.Coal when includeDiscoveryResources => Fix64.FromInt(6000),
         // Modern oil fields are finite, using the same basin-scale reserve as coal until WP-E8-6 fits a world deposit quantity.
         DepositKind.Oil when includeModernResources => Fix64.FromInt(6000),
+        // Modern bauxite already has guaranteed map placement; retain a finite 6,000-unit reserve per deposit tier.
+        DepositKind.Bauxite when includeModernResources => Fix64.FromInt(6000) * Fix64.FromInt(d.Tier),
         _ => Fix64.Zero,
         };
         bool strategicFiefMineral = d.Kind is DepositKind.Tin or DepositKind.CopperOre or DepositKind.ArsenicalCopper or
@@ -344,6 +346,17 @@ public sealed partial class LivingEconomyModel
         // Fief's long horizon was exhausting the same metal deposits needed by several weapon tiers.
         // Expand reserves on existing deposits only; do not add or relocate nodes.
         return includeFiefResources && strategicFiefMineral ? mapped * Fix64.FromInt(3) : mapped;
+    }
+
+    /// <summary>Modern snapshots before v65 stored bauxite deposits without a reserve; initialize those existing nodes on restore.</summary>
+    private void MigrateModernBauxiteReserves()
+    {
+        for (int tile = 0; tile < _world.TileCount; tile++)
+        {
+            WorldDeposit deposit = _world.Deposit(tile);
+            if (deposit.Kind == DepositKind.Bauxite && _ore[tile] <= Fix64.Zero)
+                _ore[tile] = OreLitres(deposit, FiefChain, DiscoveryChain, includeModernResources: true);
+        }
     }
 
     private void RefreshBronzeActive()

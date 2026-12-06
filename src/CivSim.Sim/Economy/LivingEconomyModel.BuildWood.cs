@@ -368,7 +368,7 @@ public sealed partial class LivingEconomyModel
             Fix64 progressFraction = IronLaborOf(candidate, spec) > Fix64.Zero
                 ? progress / IronLaborOf(candidate, spec)
                 : Fix64.Zero;
-            int priority = ModernBuildMaterialPriorityRank(spec.Name);
+            int priority = ModernBuildMaterialPriorityRank(civ, spec.Name);
             if (best is null || priority < bestPriority ||
                 (priority == bestPriority && (completeness > bestCompleteness ||
                  (completeness == bestCompleteness && (isActive && !bestIsActive ||
@@ -453,13 +453,13 @@ public sealed partial class LivingEconomyModel
             "research_laboratory" or "computing_center" or "reactor" or "highway" or "airfield" or
             "broadcast_studio" or "enrichment_works" or "launch_site" or "orbital_launch" or "intelligence_service";
 
-    private static int ModernBuildMaterialPriorityRank(string name) => name switch
+    private int ModernBuildMaterialPriorityRank(int civ, string name) => name switch
     {
         "hydroelectric_dam" or "power_station" or "reactor" => 0,
         "grid_line" => 1,
         "oil_well" => 2,
-        "computing_center" => 3,
-        "refinery" => 4,
+        "refinery" => CivWorksCount(civ, IronStructure.Refinery) == 0 ? 3 : 6,
+        "computing_center" => 4,
         "research_laboratory" => 5,
         "launch_site" or "orbital_launch" => 6,
         "intelligence_service" => 7,

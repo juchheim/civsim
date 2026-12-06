@@ -33,7 +33,7 @@ internal static class ModernMatchCommand
     private const string Header = "seed,civ,tick,season,era,key8,key9,apexPreparationDone,apexPreparationTotal,e8ProjectsDone,insightPerYear,settlements,population," +
         "towns80Plus,smelterTowns,smelters,seasonsSinceKey8,researcherHeads,researcherPosts,staffedResearcherPosts,labs,computingCenters,computingCenterStaffed,operatorHeads,factories,poweredFactories,transistorProducer,activeModernBuilds,computingCenterSites," +
         "oilWells,refineries,powerStations,hydroDams,reactors,gridLines,launchSites,orbitalLaunches,intelligenceServices,intelligenceServiceStaffed,intelligenceOddsFactor,way13EffectiveCost,oilReach,gridCoverage,crudeLitres,fuelLitres,crudePumpedThisSeason,fuelRefinedThisSeason,motorFuelUsedThisSeason," +
-        "siliconStock,transistorStock,siliconGrownThisSeason,transistorsMadeThisSeason,glassStock,steelStock,blockStock,aluminiumStock,shareReach," +
+        "siliconStock,transistorStock,siliconGrownThisSeason,transistorsMadeThisSeason,glassStock,steelStock,blockStock,aluminiumStock,bauxiteStock,bauxiteMinedThisSeason,aluminiumSmeltedThisSeason,alloyStock,alloyMadeThisSeason,shareReach," +
         "modernMaterialTransfers,modernMaterialStores,modernMaterialRoutes,glassInputSites,e8Granted," +
         "populationWindowSeasons,births,fertileWomanYears,birthsPerFertileWomanYear,childPersonYears,adultPersonYears,elderPersonYears," +
         "childNaturalDeaths,adultNaturalDeaths,elderNaturalDeaths,childNaturalDeathsPerPersonYear,adultNaturalDeathsPerPersonYear,elderNaturalDeathsPerPersonYear," +
@@ -190,7 +190,7 @@ internal static class ModernMatchCommand
             int launchSites = 0, orbitalLaunches = 0, intelligenceServices = 0;
             int operatorHeads = 0, factories = 0, poweredFactories = 0;
             Fix64 weightedGrid = Fix64.Zero, crude = Fix64.Zero, fuel = Fix64.Zero, silicon = Fix64.Zero, transistors = Fix64.Zero;
-            Fix64 glass = Fix64.Zero, steel = Fix64.Zero, blocks = Fix64.Zero, aluminium = Fix64.Zero;
+            Fix64 glass = Fix64.Zero, steel = Fix64.Zero, blocks = Fix64.Zero, aluminium = Fix64.Zero, bauxite = Fix64.Zero, alloy = Fix64.Zero;
             Fix64 foodCapTotal = Fix64.Zero, housingCapTotal = Fix64.Zero, groupCapTotal = Fix64.Zero, effectivePopCapTotal = Fix64.Zero;
             Fix64 foodStoresTotal = Fix64.Zero, foodStorageCapacityTotal = Fix64.Zero;
             Fix64 populationWeightedFoodSecurity = Fix64.Zero, populationWeightedLateWinterSecurity = Fix64.Zero;
@@ -270,6 +270,8 @@ internal static class ModernMatchCommand
                 steel += economy.FiefStockPublic(i, "G-STEEL");
                 blocks += economy.FiefStockPublic(i, "G-BLOCK");
                 aluminium += economy.FiefStockPublic(i, "G-ALUMINIUM");
+                bauxite += economy.FiefStockPublic(i, "G-BAUXITE");
+                alloy += economy.FiefStockPublic(i, "G-ALLOY");
                 Fix64 localGlass = economy.FiefStockPublic(i, "G-GLASS");
                 Fix64 localSteel = economy.FiefStockPublic(i, "G-STEEL");
                 Fix64 localCopper = economy.FiefStockPublic(i, "G-COPPER");
@@ -371,6 +373,11 @@ internal static class ModernMatchCommand
                 .Append(Display(steel)).Append(',')
                 .Append(Display(blocks)).Append(',')
                 .Append(Display(aluminium)).Append(',')
+                .Append(Display(bauxite)).Append(',')
+                .Append(Display(flow.BauxiteMined)).Append(',')
+                .Append(Display(flow.AluminiumSmelted)).Append(',')
+                .Append(Display(alloy)).Append(',')
+                .Append(Display(flow.AlloyMade)).Append(',')
                 .Append(shareReach.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append('"').Append(string.Join("|", modernMaterialTransfers).Replace("\"", "\"\"")).Append('"').Append(',')
                 .Append('"').Append(string.Join("|", modernMaterialStores).Replace("\"", "\"\"")).Append('"').Append(',')

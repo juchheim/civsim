@@ -2754,6 +2754,8 @@ public sealed partial class LivingEconomyModel
             if (recipe.Def.Id == "refine_crude") RecordModernFlow(s.Civilization, ModernFlowKind.FuelRefined, outputMade);
             else if (recipe.Def.Id == "grow_silicon") RecordModernFlow(s.Civilization, ModernFlowKind.SiliconGrown, outputMade);
             else if (recipe.Def.Id == "fabricate_transistor") RecordModernFlow(s.Civilization, ModernFlowKind.TransistorsMade, outputMade);
+            else if (recipe.Def.Id == "smelt_aluminium") RecordModernFlow(s.Civilization, ModernFlowKind.AluminiumSmelted, outputMade);
+            else if (recipe.Def.Id == "make_alloy_steel") RecordModernFlow(s.Civilization, ModernFlowKind.AlloyMade, outputMade);
             else if (recipe.Def.Id == "polymerize_plastic") EmitModernPetrochemicalPollution(s, batches);
         }
         if (IndustryChain && recipe.Def.Id == "distil_coal") AddStock(s, DiscoverySlot(DiscoveryGood.Coke), batches * DistilledCokePerBatch); // the second output (a recipe makes one slot): FIR-13's coke

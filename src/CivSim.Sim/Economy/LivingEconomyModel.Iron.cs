@@ -1430,6 +1430,8 @@ public sealed partial class LivingEconomyModel
             ? (int)IronStructure.RadarStation
         : ModernChain && FiefSnapshotVersionForRestore == ModernPreLaunchSnapshotVersion
             ? (int)IronStructure.LaunchSite
+        : ModernChain && FiefSnapshotVersionForRestore == ModernPreBauxiteReserveSnapshotVersion
+            ? (int)IronStructure.Count
         : ModernChain && FiefSnapshotVersionForRestore >= ModernTransportSnapshotVersion && FiefSnapshotVersionForRestore < ModernSnapshotVersion
             ? (int)IronStructure.BroadcastStudio
         : IndustryChain ? ModernChain ? (int)IronStructure.Count : (int)IronStructure.PowerStation : DiscoveryChain ? (int)IronStructure.WattEngine : FiefChain ? (int)IronStructure.AtmosphericEngine : IronStructuresBeforeFief;
@@ -3030,6 +3032,7 @@ public sealed partial class LivingEconomyModel
 
     private int FundedWorkedModernBuild(SettlementState s, MetalState metal, Fix64[] shelf)
     {
+        int civ = s.Civilization;
         int best = -1, bestPriority = int.MaxValue;
         int count = Math.Min(shelf.Length, IronSpecs.Length);
         for (int kind = 0; kind < count; kind++)
@@ -3042,7 +3045,7 @@ public sealed partial class LivingEconomyModel
                 !IronBuildFeasible(s, structure) ||
                 (structure == IronStructure.ComputingCenter && !IronBuildWanted(s, structure)) ||
                 BuildFocusSkips(s, BuildTrack.Iron, kind) || !CanPayIronBuild(s, metal, spec)) continue;
-            int priority = ModernBuildMaterialPriorityRank(spec.Name);
+            int priority = ModernBuildMaterialPriorityRank(civ, spec.Name);
             if (priority < bestPriority || (priority == bestPriority && (best < 0 || kind < best)))
             {
                 best = kind;
@@ -3116,9 +3119,14 @@ public sealed partial class LivingEconomyModel
             int d = (int)first;
             if (d != skip && IronKindOpen(s, m, civ, d, passShelved)) return d;
         }
-        // Modern's shared grid, first oil site, and one staffed computing center must outrank
-        // refinery expansion and the long tail of older per-town works. Otherwise a valid
-        // center can stay shelved while its civilization accumulates unused transistors.
+        // Complete the first oil-well/refinery pair before research construction, so a civilization can move
+        // its own crude within the M-T2 window. The first staffed computing center follows that pair; later
+        // refinery expansion yields to it and the shared grid instead of stranding its transistor stock.
+        if (ModernChain && CivWorksCount(civ, IronStructure.Refinery) == 0)
+        {
+            int firstRefinery = (int)IronStructure.Refinery;
+            if (firstRefinery != skip && IronKindOpen(s, m, civ, firstRefinery, passShelved)) return firstRefinery;
+        }
         if (ModernChain)
             foreach (IronStructure first in ModernInfrastructureFirst)
             {
