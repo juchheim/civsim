@@ -32,7 +32,7 @@ internal static class ModernMatchCommand
 
     private const string Header = "seed,civ,tick,season,era,key8,key9,apexPreparationDone,apexPreparationTotal,e8ProjectsDone,insightPerYear,settlements,population," +
         "towns80Plus,smelterTowns,smelters,seasonsSinceKey8,researcherHeads,researcherPosts,staffedResearcherPosts,labs,computingCenters,computingCenterStaffed,operatorHeads,factories,poweredFactories,transistorProducer,activeModernBuilds,computingCenterSites," +
-        "oilWells,refineries,powerStations,hydroDams,reactors,gridLines,launchSites,orbitalLaunches,intelligenceServices,intelligenceServiceStaffed,intelligenceOddsFactor,way13EffectiveCost,oilReach,gridCoverage,crudeLitres,fuelLitres,crudePumpedThisSeason,fuelRefinedThisSeason,motorFuelUsedThisSeason," +
+        "oilWells,refineries,powerStations,hydroDams,reactors,gridLines,launchSites,orbitalLaunches,intelligenceServices,intelligenceServiceStaffed,intelligenceOddsFactor,way13EffectiveCost,oilReach,gridCoverage,climateActive,climateStress,climateAnnualEmissions,droughtChancePermille,floodChancePermille,crudeLitres,fuelLitres,crudePumpedThisSeason,fuelRefinedThisSeason,motorFuelUsedThisSeason," +
         "siliconStock,transistorStock,siliconGrownThisSeason,transistorsMadeThisSeason,glassStock,steelStock,blockStock,aluminiumStock,bauxiteStock,bauxiteMinedThisSeason,aluminiumSmeltedThisSeason,alloyStock,alloyMadeThisSeason,shareReach," +
         "modernMaterialTransfers,modernMaterialStores,modernMaterialRoutes,glassInputSites,e8Granted," +
         "populationWindowSeasons,births,fertileWomanYears,birthsPerFertileWomanYear,childPersonYears,adultPersonYears,elderPersonYears," +
@@ -360,6 +360,11 @@ internal static class ModernMatchCommand
                 .Append(way13 >= 0 ? Display(research.EffectiveCost(civ, way13)) : "0").Append(',')
                 .Append('"').Append(oilReach.Replace("\"", "\"\"")).Append('"').Append(',')
                 .Append(gridCoverage.ToDoubleForDisplay().ToString("F4", CultureInfo.InvariantCulture)).Append(',')
+                .Append(economy.ModernClimateActive ? "true" : "false").Append(',')
+                .Append(Display(economy.ModernClimateStress)).Append(',')
+                .Append(Display(economy.ModernClimateAnnualEmissions)).Append(',')
+                .Append(economy.ModernClimateDroughtChancePermille.ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(economy.ModernClimateFloodChancePermille.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(crude.ToDoubleForDisplay().ToString("F2", CultureInfo.InvariantCulture)).Append(',')
                 .Append(fuel.ToDoubleForDisplay().ToString("F2", CultureInfo.InvariantCulture)).Append(',')
                 .Append(Display(flow.CrudePumped)).Append(',')

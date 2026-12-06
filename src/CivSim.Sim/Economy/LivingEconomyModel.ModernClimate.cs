@@ -24,6 +24,9 @@ public sealed partial class LivingEconomyModel
 
     internal Fix64 ModernClimateStress => ModernClimateStarted ? _modernClimateStress : Fix64.Zero;
     internal bool ModernClimateActive => ModernClimateStarted;
+    internal Fix64 ModernClimateAnnualEmissions => ModernChain ? _modernClimateAnnualEmissions : Fix64.Zero;
+    internal int ModernClimateDroughtChancePermille => ModernClimateChancePermille(8);
+    internal int ModernClimateFloodChancePermille => ModernClimateChancePermille(5);
 
     private bool ModernClimateStarted
     {
