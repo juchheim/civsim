@@ -3161,7 +3161,8 @@ public sealed partial class LivingEconomyModel
             if (firstRefinery != skip && IronKindOpen(s, m, civ, firstRefinery, passShelved)) return firstRefinery;
         }
         if (ModernChain && CivWorksCount(civ, IronStructure.OilWell) > 0 &&
-            CivWorksCount(civ, IronStructure.Refinery) > 0 && CivModernComputingCenterSlotsInUse(civ) == 0)
+            CivWorksCount(civ, IronStructure.Refinery) > 0 && CivModernComputingCenterSlotsInUse(civ) == 0 &&
+            (ModernTransistorNeedRemaining(civ) <= Fix64.Zero || ModernPoweredSilicaProducerAvailable(civ)))
         {
             int firstComputingCenter = (int)IronStructure.ComputingCenter;
             if (firstComputingCenter != skip && IronKindOpen(s, m, civ, firstComputingCenter, passShelved)) return firstComputingCenter;

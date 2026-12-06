@@ -336,6 +336,19 @@ public sealed partial class LivingEconomyModel
         return false;
     }
 
+    private bool ModernPoweredSilicaProducerAvailable(int civ)
+    {
+        if (!ModernChain || !Done(civ, "CER-14") || !Done(civ, "INQ-18")) return false;
+        foreach (SettlementState candidate in _settlements)
+        {
+            if (candidate.Civilization != civ || IsFreeFolk(candidate) || Population(candidate.Id) == 0 ||
+                FactoryCount(candidate) == 0 || FactoryCoverage(candidate) <= Fix64.Zero) continue;
+            if (ModernStock(candidate, ModernGood.Silicon) > Fix64.Zero ||
+                Stock(candidate, (int)Good.Stone) > Fix64.Zero || ModernSilicaStoneInReach(candidate)) return true;
+        }
+        return false;
+    }
+
     private Fix64 ModernGlassStoneNeed(SettlementState s)
     {
         int civ = s.Civilization;

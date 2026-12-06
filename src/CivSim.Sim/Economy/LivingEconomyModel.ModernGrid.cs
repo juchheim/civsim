@@ -574,7 +574,7 @@ public sealed partial class LivingEconomyModel
         if (stations == 0 && dams == 0 && reactors == 0) return true;
         if (stations >= MaxModernPowerStations) return false;
         SettlementState source = _settlements[capital];
-        if (Stock(source, DiscoverySlot(DiscoveryGood.Coal)) <= Fix64.Zero) return false;
+        if (!ModernPowerFuelSupplyExists(civ)) return false;
         foreach (SettlementState town in _settlements)
         {
             if (town.Civilization != civ || town.Id == capital || !IsMember(town, civ) || GridLineCount(town) > 0 || Population(town.Id) == 0) continue;
@@ -583,6 +583,22 @@ public sealed partial class LivingEconomyModel
         }
         Fix64 output = ModernGridProjectedCapacity(civ);
         return ModernGridDemandAtSource(civ) > output * Fix64.FromRatio(9, 10);
+    }
+
+    private bool ModernPowerFuelSupplyExists(int civ)
+    {
+        int capital = CapitalOf(civ);
+        if (capital < 0) return false;
+        SettlementState source = _settlements[capital];
+        if (Stock(source, DiscoverySlot(DiscoveryGood.Coal)) > Fix64.Zero || CoalObtainable(source)) return true;
+
+        foreach (SettlementState town in _settlements)
+            if (town.Civilization == civ && !IsFreeFolk(town) && ModernStock(town, ModernGood.Fuel) > Fix64.Zero)
+                return true;
+
+        // A station can be built before its first fuel transfer: once it exists, ShareModernStationFuel
+        // carries refined fuel from the refinery town to the capital for grid dispatch.
+        return CivWorksCount(civ, IronStructure.OilWell) > 0 && CivWorksCount(civ, IronStructure.Refinery) > 0;
     }
 
     private bool ModernHydroDamWanted(int civ)
@@ -615,11 +631,20 @@ public sealed partial class LivingEconomyModel
     {
         int capital = CapitalOf(civ);
         if (capital < 0) return Fix64.Zero;
-        Fix64 coal = ModernStationPowerUnits * Fix64.FromInt(PowerStationCount(_settlements[capital]));
-        if (Done(civ, "NRG-17")) coal *= ModernEmissionControlOutput;
-        Fix64 hydro = ModernHydroDamPowerUnits * Fix64.FromInt(CivWorksCount(civ, IronStructure.HydroelectricDam));
-        Fix64 reactor = ModernReactorPowerUnits * Fix64.FromInt(CivWorksCount(civ, IronStructure.NuclearReactor));
-        return coal + hydro + reactor;
+        // Compare only sources able to contribute through the current grid; an unstaffed or isolated work cannot block a needed source.
+        int staffedCapitalStations = Math.Min(PowerStationCount(_settlements[capital]), OperatorsHeld(_settlements[capital]));
+        Fix64 fossil = ModernPowerFuelSupplyExists(civ)
+            ? ModernStationPowerUnits * Fix64.FromInt(staffedCapitalStations)
+            : Fix64.Zero;
+        Fix64 hydro = Fix64.Zero, reactor = Fix64.Zero;
+        foreach (SettlementState source in _settlements)
+        {
+            if (source.Civilization != civ || !ModernGridConnected(source)) continue;
+            hydro += ModernHydroDamPowerUnits * Fix64.FromInt(StaffedHydroDamCount(source));
+            reactor += ModernReactorPowerUnits * Fix64.FromInt(StaffedNuclearReactorCount(source));
+        }
+        Fix64 output = fossil + hydro + reactor;
+        return Done(civ, "NRG-17") ? output * ModernEmissionControlOutput : output;
     }
 
     private Fix64 ModernGridDemandAtSource(int civ)
