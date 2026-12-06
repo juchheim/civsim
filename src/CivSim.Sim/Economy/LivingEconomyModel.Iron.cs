@@ -2925,6 +2925,34 @@ public sealed partial class LivingEconomyModel
                 m.IronWait = 0;
             }
         }
+        // Reserve the first well and its refinery as soon as an eligible town can take the project. Waiting
+        // for an older active build to complete made some civilizations miss the 24-season oil window.
+        if (!focused && ModernChain)
+        {
+            int priority = -1;
+            if (CivModernStructureSlotsInUse(civ, IronStructure.OilWell) == 0)
+            {
+                int oilWell = (int)IronStructure.OilWell;
+                if (IronKindOpen(s, m, civ, oilWell, passShelved: false)) priority = oilWell;
+            }
+            else if (CivModernStructureSlotsInUse(civ, IronStructure.Refinery) == 0)
+            {
+                int refinery = (int)IronStructure.Refinery;
+                if (IronKindOpen(s, m, civ, refinery, passShelved: false)) priority = refinery;
+            }
+            else if (CivWorksCount(civ, IronStructure.OilWell) > 0 &&
+                     CivWorksCount(civ, IronStructure.Refinery) > 0 &&
+                     CivModernComputingCenterSlotsInUse(civ) == 0)
+            {
+                int computingCenter = (int)IronStructure.ComputingCenter;
+                if (IronKindOpen(s, m, civ, computingCenter, passShelved: false)) priority = computingCenter;
+            }
+            if (priority >= 0 && priority != m.IronBuildKind)
+            {
+                SwitchIronBuild(s, m, priority);
+                m.IronWait = 0;
+            }
+        }
         // A fully worked Modern project may be shelved after waiting for inputs. Once pooled materials make it payable,
         // finish it before starting another project; otherwise the civilization-wide material route can strand it forever.
         if (!focused && m.IronShelf is { } modernShelf)
@@ -3119,13 +3147,24 @@ public sealed partial class LivingEconomyModel
             int d = (int)first;
             if (d != skip && IronKindOpen(s, m, civ, d, passShelved)) return d;
         }
-        // Complete the first oil-well/refinery pair before research construction, so a civilization can move
-        // its own crude within the M-T2 window. The first staffed computing center follows that pair; later
-        // refinery expansion yields to it and the shared grid instead of stranding its transistor stock.
+        // Start the first oil well before opening broad grid and dam work, so a civilization can drill within
+        // the M-T2 window. Complete its refinery before research construction; the first computing center
+        // follows that pair, and later refinery expansion yields to it and the shared grid.
+        if (ModernChain && CivWorksCount(civ, IronStructure.OilWell) == 0)
+        {
+            int firstOilWell = (int)IronStructure.OilWell;
+            if (firstOilWell != skip && IronKindOpen(s, m, civ, firstOilWell, passShelved)) return firstOilWell;
+        }
         if (ModernChain && CivWorksCount(civ, IronStructure.Refinery) == 0)
         {
             int firstRefinery = (int)IronStructure.Refinery;
             if (firstRefinery != skip && IronKindOpen(s, m, civ, firstRefinery, passShelved)) return firstRefinery;
+        }
+        if (ModernChain && CivWorksCount(civ, IronStructure.OilWell) > 0 &&
+            CivWorksCount(civ, IronStructure.Refinery) > 0 && CivModernComputingCenterSlotsInUse(civ) == 0)
+        {
+            int firstComputingCenter = (int)IronStructure.ComputingCenter;
+            if (firstComputingCenter != skip && IronKindOpen(s, m, civ, firstComputingCenter, passShelved)) return firstComputingCenter;
         }
         if (ModernChain)
             foreach (IronStructure first in ModernInfrastructureFirst)

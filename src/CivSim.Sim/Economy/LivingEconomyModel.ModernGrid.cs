@@ -261,6 +261,29 @@ public sealed partial class LivingEconomyModel
         return false;
     }
 
+    /// <summary>Per-site center researcher staffing, adult availability, and operator demand for the Modern harness.</summary>
+    internal string ModernComputingCenterStaffingDiagnostic(int civ)
+    {
+        if (!ModernChain || (uint)civ >= (uint)CivilizationCount) return "inactive";
+        var sites = new List<string>();
+        foreach (SettlementState s in _settlements)
+        {
+            int centers = IronWorksCount(s, IronStructure.ComputingCenter);
+            if (s.Civilization != civ || centers == 0) continue;
+            int adults = 0, availableAdults = 0;
+            foreach (FigureState figure in Residents(s.Id))
+            {
+                if (figure.Age is < 14 or >= 60 || figure.Camp >= 0) continue;
+                adults++;
+                if (figure.Role == Role.None) availableAdults++;
+            }
+            sites.Add($"{s.Id}:pop={Population(s.Id)}:live={CohesionLive(s)}:seceded={s.Civic?.Seceded ?? false}:freefolk={IsFreeFolk(s)}:" +
+                      $"researchers={ResearcherHeadsAt(s.Id)}/{ResearchLaboratoryCount(s)}:" +
+                      $"adults={adults}:unassignedAdults={availableAdults}:operators={OperatorsHeld(s)}/{ModernOperatorsWanted(s)}");
+        }
+        return sites.Count == 0 ? "none" : string.Join("|", sites);
+    }
+
     private bool GridLineCut(SettlementState s)
     {
         int capital = CapitalOf(s.Civilization);

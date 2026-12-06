@@ -455,11 +455,11 @@ public sealed partial class LivingEconomyModel
 
     private int ModernBuildMaterialPriorityRank(int civ, string name) => name switch
     {
-        "hydroelectric_dam" or "power_station" or "reactor" => 0,
-        "grid_line" => 1,
-        "oil_well" => 2,
-        "refinery" => CivWorksCount(civ, IronStructure.Refinery) == 0 ? 3 : 6,
-        "computing_center" => 4,
+        "oil_well" => CivWorksCount(civ, IronStructure.OilWell) == 0 ? 0 : 6,
+        "refinery" => CivWorksCount(civ, IronStructure.Refinery) == 0 ? 1 : 6,
+        "computing_center" => CivWorksCount(civ, IronStructure.ComputingCenter) == 0 ? 2 : 6,
+        "hydroelectric_dam" or "power_station" or "reactor" => 3,
+        "grid_line" => 4,
         "research_laboratory" => 5,
         "launch_site" or "orbital_launch" => 6,
         "intelligence_service" => 7,

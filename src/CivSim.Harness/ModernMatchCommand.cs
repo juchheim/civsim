@@ -20,7 +20,8 @@ namespace CivSim.Harness;
 /// Plays a bounded Modern-mode match and reports the live economy and electronics state once a year.
 /// <c>--grant-e8</c> is a diagnostic convenience: each civilization receives its regular E8 rows after its own KEY-8,
 /// while KEY-9 stays draft and hidden from ordinary research selection. This mode cannot measure KEY-9 pacing. It does not
-/// change the content pack or world generation.
+/// change the content pack or world generation. A grant-E8 trace runs to its requested horizon after a declared match end,
+/// so its live-economy windows are not censored by an early victory.
 /// </summary>
 internal static class ModernMatchCommand
 {
@@ -32,7 +33,7 @@ internal static class ModernMatchCommand
         { "power_station", "grid_line", "hydroelectric_dam", "oil_well", "refinery", "research_laboratory", "computing_center", "reactor", "highway", "airfield", "broadcast_studio", "enrichment_works", "radar_station", "launch_site", "orbital_launch", "intelligence_service" };
 
     private const string Header = "seed,civ,tick,season,era,key8,key9,apexPreparationDone,apexPreparationTotal,e8ProjectsDone,insightPerYear,settlements,population," +
-        "towns80Plus,smelterTowns,smelters,seasonsSinceKey8,researcherHeads,researcherPosts,staffedResearcherPosts,labs,computingCenters,computingCenterStaffed,operatorHeads,factories,poweredFactories,transistorProducer,activeModernBuilds,computingCenterSites," +
+        "towns80Plus,smelterTowns,smelters,seasonsSinceKey8,researcherHeads,researcherPosts,staffedResearcherPosts,labs,computingCenters,computingCenterStaffed,computingCenterStaffing,operatorHeads,factories,poweredFactories,transistorProducer,activeModernBuilds,computingCenterSites," +
         "oilWells,refineries,powerStations,hydroDams,reactors,gridLines,launchSites,orbitalLaunches,intelligenceServices,intelligenceServiceStaffed,intelligenceOddsFactor,way13EffectiveCost,oilReach,gridCoverage,climateActive,climateStress,climateAnnualEmissions,droughtChancePermille,floodChancePermille,droughtRegionsThisYear,floodedRiverSystemsThisYear,charter,charterBenefitsVoided,collectiveSecurityPact,pactMembers,softClaimedSettlements,maxSoftClaimPressure,assemblyMotionKind,assemblyProposer,assemblyTarget,assemblyMeetingSeason,legacy,crudeLitres,fuelLitres,crudePumpedThisSeason,fuelRefinedThisSeason,motorFuelUsedThisSeason," +
         "siliconStock,transistorStock,siliconGrownThisSeason,transistorsMadeThisSeason,glassStock,steelStock,blockStock,aluminiumStock,bauxiteStock,bauxiteMinedThisSeason,aluminiumSmeltedThisSeason,alloyStock,alloyMadeThisSeason,shareReach," +
         "modernMaterialTransfers,modernMaterialStores,modernMaterialRoutes,glassInputSites,e8Granted," +
@@ -157,7 +158,7 @@ internal static class ModernMatchCommand
             }
 
             MatchEnd end = match.EndOfMatch(humanSeat: 0);
-            if (end.IsOver(runner.Tick)) break;
+            if (!grantE8 && end.IsOver(runner.Tick)) break;
         }
         if (metalDebugPath is not null) File.WriteAllText(metalDebugPath, metalDebug!.ToString());
     }
@@ -359,6 +360,7 @@ internal static class ModernMatchCommand
                 .Append(labs.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(computingCenters.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(economy.ModernComputingCenterStaffed(civ) ? "true" : "false").Append(',')
+                .Append('"').Append(economy.ModernComputingCenterStaffingDiagnostic(civ).Replace("\"", "\"\"")).Append('"').Append(',')
                 .Append(operatorHeads.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(factories.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(poweredFactories.ToString(CultureInfo.InvariantCulture)).Append(',')

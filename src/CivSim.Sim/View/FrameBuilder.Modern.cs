@@ -77,7 +77,7 @@ public sealed partial class FrameBuilder
             }
 
             int targetCiv = target.Owner[tile];
-            if ((uint)targetCiv >= (uint)target.CivCount) continue;
+            if (targetCiv < 0 || targetCiv >= target.CivCount) continue;
             uint projectors = _economy.ModernSoftClaimProjectorsAtTile(targetCiv, tile);
             if (projectors == 0) continue;
             int pressure = Math.Min(15, System.Numerics.BitOperations.PopCount(projectors) * 5);
@@ -101,7 +101,7 @@ public sealed partial class FrameBuilder
             }
         }
         ResearchSystem research = match.Research;
-        modern.IntelligenceStaffed = match.Economy.HasStaffedModernIntelligenceService(_viewer);
+        modern.IntelligenceStaffed = _viewer >= 0 && match.Economy.HasStaffedModernIntelligenceService(_viewer);
         int skyscraperProject = research.Catalog.IndexOf("BLD-15");
         for (int row = 0; row < settlementRows; row++)
         {
