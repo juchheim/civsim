@@ -218,12 +218,12 @@ internal static class DiscoveryMatchCommand
         ResearchSystem research = match.Research;
         int civs = Archetypes.Length;
         int key5 = research.Catalog.IndexOf("KEY-5"), key6 = research.Catalog.IndexOf("KEY-6"), key7 = research.Catalog.IndexOf("KEY-7");
+        int key8 = research.Catalog.IndexOf("KEY-8"), key9 = research.Catalog.IndexOf("KEY-9");
         var grantedE5 = new bool[civs];
         var grantedE6 = new bool[civs];
-        var seasonOf = new int[civs, 4];
-        for (int c = 0; c < civs; c++) for (int k = 0; k < 4; k++) seasonOf[c, k] = -1;
-        int key8 = research.Catalog.IndexOf("KEY-8");
-        int[] keys = { key5, key6, key7, key8 };
+        int[] keys = rules.IsModern ? new[] { key5, key6, key7, key8, key9 } : new[] { key5, key6, key7, key8 };
+        var seasonOf = new int[civs, keys.Length];
+        for (int c = 0; c < civs; c++) for (int k = 0; k < keys.Length; k++) seasonOf[c, k] = -1;
         long limit = minutes * 600L;
         var e7 = new E7SampleStats(civs);
         var clock = System.Diagnostics.Stopwatch.StartNew();
@@ -339,7 +339,7 @@ internal static class DiscoveryMatchCommand
                 Console.WriteLine($"  trace s{season} civ{_traceCiv}: figures={figs} grown={grown} towns={towns} freefolk={free} people={people} food={food.ToDoubleForDisplay():F0} done={research.DoneCount(_traceCiv)} era={research.Era(_traceCiv)} insight/yr={research.InsightPerYear(_traceCiv).ToDoubleForDisplay():F1}{cohesion}");
             }
             for (int c = 0; c < civs; c++)
-                for (int k = 0; k < 4; k++)
+                for (int k = 0; k < keys.Length; k++)
                     if (seasonOf[c, k] < 0 && keys[k] >= 0 && research.IsDone(c, keys[k])) seasonOf[c, k] = season;
             end = match.EndOfMatch();
         }
@@ -361,7 +361,10 @@ internal static class DiscoveryMatchCommand
         }
         Console.WriteLine($"seed={seed} ticks={runner.Tick} over={end.IsOver(runner.Tick)} reason={end.Reason} winner={end.Civ} final={match.ComputeChecksum():x16}");
         for (int c = 0; c < civs; c++)
-            Console.WriteLine($"  civ{c} {Archetypes[c]}: KEY-5 s{seasonOf[c, 0]} KEY-6 s{seasonOf[c, 1]} KEY-7 s{seasonOf[c, 2]} KEY-8 s{seasonOf[c, 3]} projects={research.Catalog.Projects.Count(p => research.IsDone(c, p.Index))} era={research.Era(c)} insight/yr={research.InsightPerYear(c)} KEY-6 progress={research.Progress(c, key6)} of {research.EffectiveCost(c, key6)}");
+        {
+            string key9Season = rules.IsModern ? $" KEY-9 s{seasonOf[c, 4]}" : string.Empty;
+            Console.WriteLine($"  civ{c} {Archetypes[c]}: KEY-5 s{seasonOf[c, 0]} KEY-6 s{seasonOf[c, 1]} KEY-7 s{seasonOf[c, 2]} KEY-8 s{seasonOf[c, 3]}{key9Season} projects={research.Catalog.Projects.Count(p => research.IsDone(c, p.Index))} era={research.Era(c)} insight/yr={research.InsightPerYear(c)} KEY-6 progress={research.Progress(c, key6)} of {research.EffectiveCost(c, key6)}");
+        }
         var kinds = Structures.Select(name => Array.FindIndex(Enumerable.Range(0, LivingEconomyModel.IronWorkKindCount).ToArray(), k => LivingEconomyModel.IronWorkId(k) == name)).ToArray();
         var totals = new int[Structures.Length];
         var perCiv = new int[civs, Structures.Length];

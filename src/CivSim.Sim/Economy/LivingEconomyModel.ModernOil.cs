@@ -71,6 +71,34 @@ public sealed partial class LivingEconomyModel
         else Array.Clear(_modernSeasonFlows);
     }
 
+    /// <summary>
+    /// Clears derived seasonal production plans after a snapshot restore or clone. These caches are intentionally not
+    /// snapshot state; keeping a plan from the destination's previous timeline could route E8 materials using stale
+    /// ownership, construction, or stock data.
+    /// </summary>
+    private void InvalidateModernEconomyPlanCaches()
+    {
+        if (!ModernChain) return;
+
+        EnsureModernTransistorTargetCapacity();
+        Array.Fill(_modernTransistorReceiverSettlement, -1);
+        Array.Fill(_modernTransistorProducerSettlement, -1);
+        Array.Fill(_modernTransistorTargetSeason, -1);
+
+        EnsureModernAluminiumTargetCapacity();
+        Array.Fill(_modernAluminiumProducerSettlement, -1);
+        Array.Fill(_modernAluminiumTargetSeason, -1);
+        Array.Fill(_modernAluminiumReceiverSettlement, -1);
+        Array.Fill(_modernAluminiumTargetStructure, -1);
+        Array.Clear(_modernAluminiumTargetIsAlloy);
+
+        EnsureModernGlassBuildTargetCapacity();
+        Array.Fill(_modernGlassBuildTargetSettlement, -1);
+        Array.Fill(_modernGlassBuildProducerSettlement, -1);
+        Array.Clear(_modernGlassBuildTargetNeed);
+        ResetModernSeasonFlows();
+    }
+
     private void RecordModernFlow(int civ, ModernFlowKind kind, Fix64 amount)
     {
         if (!ModernChain || amount <= Fix64.Zero || (uint)civ >= (uint)_modernSeasonFlows.Length) return;

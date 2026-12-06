@@ -7655,6 +7655,7 @@ public sealed partial class LivingEconomyModel : ISimModel
         ValidateSnapshotState();
         ValidateBronze();
         if (ModernChain && version < ModernSnapshotVersion) FiefSnapshotVersionForRestore = ModernSnapshotVersion;
+        InvalidateModernEconomyPlanCaches();
     }
 
     private void ValidateSnapshotState()
@@ -7902,6 +7903,7 @@ public sealed partial class LivingEconomyModel : ISimModel
         CopyBronzeFrom(source);
         CopyDecreesFrom(source);
         CopyBuildFocusFrom(source);
+        InvalidateModernEconomyPlanCaches();
     }
 
     private static FigureState CloneFigure(FigureState source) => new()

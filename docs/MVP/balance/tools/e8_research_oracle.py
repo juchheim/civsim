@@ -2,8 +2,8 @@
 """E8 catalog closure and research-pacing oracle (docs/MVP/42 §3.2, §7; WP-E8-1).
 
 Reads the current catalog, registry type multipliers and explicit cost overrides. It reports the KEY-9 closure, cheapest breadth-22 path,
-late-project doubling and diplomacy/backfill cost. Pacing is arithmetic from e8_anchors.KEY8_INSIGHT_PER_MINUTE; that input is clearly marked
-as an estimate until an integrated E7 live fit supplies KEY-8 Insight and growth measurements.
+late-project doubling and diplomacy/backfill cost. Pacing is arithmetic from e8_anchors.KEY8_INSIGHT_PER_MINUTE; that input is a preliminary
+single-seed KEY-8 observation, while E8 growth remains a scenario range. It is not a held-out pacing fit.
 """
 from __future__ import annotations
 
