@@ -178,6 +178,6 @@ projects:
     status: draft
     requires: [INQ-17, MET-17]
     effects:
-      - {kind: rule, text: "Wonder built at a launch site: Wonder Legacy, one-time reveal of the contacted world, and the builder's WAY-13 satellite cost −20%."}
+      - {kind: rule, text: "Build a launch site and the Orbital Launch Wonder: Wonder Legacy, one-time reveal of the world map without creating diplomatic contact, and a 20% reduction to the builder's WAY-13 satellite-constellation cost."}
     flavor: "The horizon is no longer the edge of the map."
     moment: "A rocket lifts from a launch site as crowds watch from the plain."

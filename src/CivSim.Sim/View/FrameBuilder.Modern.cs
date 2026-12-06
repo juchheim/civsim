@@ -22,6 +22,7 @@ public sealed partial class FrameBuilder
     {
         ModernFrame modern = target.Modern;
         modern.Active = match.Research.Rules.IsModern;
+        modern.IntelligenceStaffed = false;
         modern.Charter = 0;
         modern.CharterBenefitsVoided = false;
         modern.NuclearAggressor = false;
@@ -100,6 +101,7 @@ public sealed partial class FrameBuilder
             }
         }
         ResearchSystem research = match.Research;
+        modern.IntelligenceStaffed = match.Economy.HasStaffedModernIntelligenceService(_viewer);
         int skyscraperProject = research.Catalog.IndexOf("BLD-15");
         for (int row = 0; row < settlementRows; row++)
         {

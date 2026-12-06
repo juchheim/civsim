@@ -15,6 +15,8 @@ public sealed class ModernFrame
     public const byte SkylineLitGrid = 1 << 6;
 
     public bool Active;
+    /// <summary>Whether the viewer has a staffed WAR-19 service; its private intelligence readouts are then populated in MatchFrame.</summary>
+    public bool IntelligenceStaffed;
     /// <summary>The viewer's public Modern Charter, or 0 before the GOV-17 choice.</summary>
     public byte Charter;
     /// <summary>True when the viewer's nuclear first use voided its Concord benefits.</summary>

@@ -562,6 +562,15 @@ public sealed partial class PoliticsSystem
         if (seen != 0) _research.AddSeen(civ, seen);
     }
 
+    /// <summary>WAY-15: reveal the world map to its builder without creating diplomatic contact.</summary>
+    internal void RevealModernWorld(int civ)
+    {
+        if (!_research.Rules.IsModern || (uint)civ >= (uint)_research.CivCount) return;
+        var tiles = new List<int>(_tileArray.Length);
+        for (int tile = 0; tile < _tileArray.Length; tile++) tiles.Add(tile);
+        CommitReveal(civ, tiles);
+    }
+
     // ---- Open a mine -----------------------------------------------------------------------------------
 
     /// <summary>Why <c>Open a mine</c> on <paramref name="tile"/> would be refused, or 0: a known deposit, not rival- or Free-Folk-owned, within mining reach.</summary>

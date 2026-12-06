@@ -331,6 +331,7 @@ public sealed partial class LivingEconomyModel
             Include(Fix64.FromInt(spec.Glass), Stock(candidate, MetalSlot(MetalGood.Glass)));
             Include(Fix64.FromInt(spec.Copper) + ModernGridCopperNeed(candidate, spec), Stock(candidate, MetalSlot(MetalGood.Copper)));
             Include(Fix64.FromInt(spec.Steel) + ModernGridSteelNeed(candidate, spec), Stock(candidate, IronSlot(IronGood.Steel)));
+            Include(Fix64.FromInt(spec.Aluminium), Stock(candidate, ModernSlot(ModernGood.Aluminium)));
             Include(ModernHighwayCementNeed(candidate, spec), Stock(candidate, IndustrySlot(IndustryGood.Cement)));
             Include(ModernReactorAlloyNeed(spec) + ModernEnrichmentAlloyNeed(spec), Stock(candidate, ModernSlot(ModernGood.Alloy)));
             Include(ModernComputingTransistorNeed(spec), Stock(candidate, ModernSlot(ModernGood.Transistor)));
@@ -422,7 +423,7 @@ public sealed partial class LivingEconomyModel
     private static bool IsModernBuildStructure(string name)
         => name is "power_station" or "grid_line" or "hydroelectric_dam" or "oil_well" or "refinery" or
             "research_laboratory" or "computing_center" or "reactor" or "highway" or "airfield" or
-            "broadcast_studio" or "enrichment_works";
+            "broadcast_studio" or "enrichment_works" or "launch_site" or "orbital_launch" or "intelligence_service";
 
     private static int ModernBuildMaterialPriorityRank(string name) => name switch
     {
@@ -432,6 +433,8 @@ public sealed partial class LivingEconomyModel
         "computing_center" => 3,
         "refinery" => 4,
         "research_laboratory" => 5,
+        "launch_site" or "orbital_launch" => 6,
+        "intelligence_service" => 7,
         _ => 10,
     };
 
@@ -495,6 +498,7 @@ public sealed partial class LivingEconomyModel
         if (slot == MetalSlot(MetalGood.Glass)) return Fix64.FromInt(spec.Glass);
         if (slot == MetalSlot(MetalGood.Copper)) return Fix64.FromInt(spec.Copper) + ModernGridCopperNeed(s, spec);
         if (slot == IronSlot(IronGood.Steel)) return Fix64.FromInt(spec.Steel) + ModernGridSteelNeed(s, spec);
+        if (slot == ModernSlot(ModernGood.Aluminium)) return Fix64.FromInt(spec.Aluminium);
         if (slot == IndustrySlot(IndustryGood.Cement)) return ModernHighwayCementNeed(s, spec);
         if (slot == ModernSlot(ModernGood.Alloy)) return ModernReactorAlloyNeed(spec) + ModernEnrichmentAlloyNeed(spec);
         if (slot == ModernSlot(ModernGood.Transistor)) return ModernComputingTransistorNeed(spec);

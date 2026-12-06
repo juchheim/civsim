@@ -45,6 +45,7 @@ public sealed partial class LivingEconomyModel
     internal const ushort ModernWorkLaboratory = 1 << 8;
     internal const ushort ModernWorkEnrichment = 1 << 9;
     internal const ushort ModernWorkRadar = 1 << 10;
+    internal const ushort ModernWorkIntelligence = 1 << 11;
     private const int MaxModernPowerStations = 4;
     private const int MaxModernHydroDams = 3;
     private const int MaxModernReactors = 1;
@@ -72,6 +73,7 @@ public sealed partial class LivingEconomyModel
     private int AirfieldCount(SettlementState s) => ModernChain ? IronWorksCount(s, IronStructure.Airfield) : 0;
     private int RadarStationCount(SettlementState s) => ModernChain ? IronWorksCount(s, IronStructure.RadarStation) : 0;
     private int BroadcastStudioCount(SettlementState s) => ModernChain ? IronWorksCount(s, IronStructure.BroadcastStudio) : 0;
+    private int IntelligenceServiceCount(SettlementState s) => ModernChain ? IronWorksCount(s, IronStructure.IntelligenceService) : 0;
 
     internal bool ModernRadarCoversTile(int civ, int tile)
     {
@@ -155,9 +157,9 @@ public sealed partial class LivingEconomyModel
     }
 
     private int ModernOperatorsWanted(SettlementState s)
-        => ModernChain && Done(s.Civilization, "NRG-09")
+        => ModernChain && (Done(s.Civilization, "NRG-09") || Done(s.Civilization, "WAR-19"))
             ? PowerStationCount(s) + HydroDamCount(s) + NuclearReactorCount(s) + OilWellCount(s) + RefineryCount(s) + AirfieldCount(s) + BroadcastStudioCount(s) +
-              EnrichmentWorksCount(s) * ModernEnrichmentOperators
+              EnrichmentWorksCount(s) * ModernEnrichmentOperators + IntelligenceServiceCount(s)
             : 0;
 
     private int ModernBroadcastRange(int civ)
@@ -415,6 +417,7 @@ public sealed partial class LivingEconomyModel
         if (BroadcastStudioCount(s) > 0 && StaffedBroadcastStudioCount(s) > 0) flags |= ModernWorkStudio;
         if (ResearchLaboratoryCount(s) > 0 && ResearcherHeadsAt(s.Id) > 0) flags |= ModernWorkLaboratory;
         if (EnrichmentWorksCount(s) > 0 && ModernEnrichmentWorksStaffed(s) && s.ModernGridCoverage > Fix64.Zero) flags |= ModernWorkEnrichment;
+        if (IntelligenceServiceCount(s) > 0 && ModernIntelligenceServiceStaffedAt(s)) flags |= ModernWorkIntelligence;
         return flags;
     }
 

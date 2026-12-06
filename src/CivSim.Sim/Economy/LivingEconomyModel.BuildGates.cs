@@ -72,6 +72,7 @@ public enum BuildWhy : byte
     // Modern research (appended).
     NeedsResearchLaboratory, NeedsResearchers, HighwayNotNeeded, AirfieldNotNeeded,
     SoftClaimNotNeeded,
+    NeedsLaunchSite,
 }
 
 /// <summary>The first rule that stops a structure, with its number (people needed, tiles, routes) and the project that would lift it.</summary>
@@ -647,6 +648,27 @@ public sealed partial class LivingEconomyModel
                 if (!(gate = Size(80)).Open) return gate;
                 if (!Done(civ, "ART-12")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "ART-12");
                 if (includeAppetite && !ModernBroadcastStudioWanted(s)) return Stop(BuildCause.NotNeeded, BuildWhy.SoftClaimNotNeeded);
+                return BuildGate.Pass;
+            case IronStructure.LaunchSite:
+                if (!ModernChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
+                if (!(gate = Built()).Open) return gate;
+                if (s.Civic is not { Tier: >= 2 }) return Stop(BuildCause.Size, BuildWhy.NeedsCity);
+                if (!Done(civ, "WAY-15")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "WAY-15");
+                if (CivModernStructureSlotsInUse(civ, kind, s.Id) >= 1) return Stop(BuildCause.Taken, BuildWhy.OnePerCivilization);
+                return BuildGate.Pass;
+            case IronStructure.OrbitalLaunchWonder:
+                if (!ModernChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
+                if (!(gate = Built()).Open) return gate;
+                if (s.Civic is not { Tier: >= 2 }) return Stop(BuildCause.Size, BuildWhy.NeedsCity);
+                if (WonderOwnerCiv(kind) >= 0) return Stop(BuildCause.Taken, BuildWhy.WonderHeldElsewhere);
+                if (IronWorksCount(s, IronStructure.LaunchSite) == 0) return Stop(BuildCause.Requires, BuildWhy.NeedsLaunchSite);
+                return WonderWanted(s, kind) ? BuildGate.Pass : Stop(BuildCause.Taken, BuildWhy.NotLargestTown);
+            case IronStructure.IntelligenceService:
+                if (!ModernChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
+                if (!(gate = Built()).Open) return gate;
+                if (s.Civic is not { Tier: >= 2 }) return Stop(BuildCause.Size, BuildWhy.NeedsCity);
+                if (!Done(civ, "WAR-19")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "WAR-19");
+                if (CivModernStructureSlotsInUse(civ, kind, s.Id) >= 1) return Stop(BuildCause.Taken, BuildWhy.OnePerCivilization);
                 return BuildGate.Pass;
             case IronStructure.PuddlingMill:
                 // MET-14 (docs/MVP/41 §5.1): an Industry-only mill in a Town with a forge, coal and a power source, wanted where iron is smelted or held.

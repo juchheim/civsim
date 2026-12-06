@@ -1428,9 +1428,11 @@ public sealed partial class LivingEconomyModel
             ? (int)IronStructure.Highway
         : ModernChain && FiefSnapshotVersionForRestore == 62
             ? (int)IronStructure.RadarStation
+        : ModernChain && FiefSnapshotVersionForRestore == ModernPreLaunchSnapshotVersion
+            ? (int)IronStructure.LaunchSite
         : ModernChain && FiefSnapshotVersionForRestore >= ModernTransportSnapshotVersion && FiefSnapshotVersionForRestore < ModernSnapshotVersion
             ? (int)IronStructure.BroadcastStudio
-        : IndustryChain ? (int)IronStructure.Count : DiscoveryChain ? (int)IronStructure.WattEngine : FiefChain ? (int)IronStructure.AtmosphericEngine : IronStructuresBeforeFief;
+        : IndustryChain ? ModernChain ? (int)IronStructure.Count : (int)IronStructure.PowerStation : DiscoveryChain ? (int)IronStructure.WattEngine : FiefChain ? (int)IronStructure.AtmosphericEngine : IronStructuresBeforeFief;
 
     private static void HashLaterIronKinds(ref StateHasher hash, int[]? works, int kindCount)
     {
@@ -1847,12 +1849,12 @@ public sealed partial class LivingEconomyModel
 
     // ---- Wonders and leagues (LRN-06, SEA-08, BLD-11, DIP-07) -------------------------------------------
 
-    private static bool IsWonder(IronStructure kind) => kind is IronStructure.GreatLibrary or IronStructure.GreatLighthouse or IronStructure.GreatDome or IronStructure.GothicCathedral or IronStructure.RenaissancePalace or IronStructure.GreatExhibitionHall;
+    private static bool IsWonder(IronStructure kind) => kind is IronStructure.GreatLibrary or IronStructure.GreatLighthouse or IronStructure.GreatDome or IronStructure.GothicCathedral or IronStructure.RenaissancePalace or IronStructure.GreatExhibitionHall or IronStructure.OrbitalLaunchWonder;
 
     /// <summary>The research project a Wonder completes, which earns its Legacy.</summary>
     private static string WonderProject(IronStructure kind) => kind switch
     {
-        IronStructure.GreatLibrary => "LRN-06", IronStructure.GreatLighthouse => "SEA-08", IronStructure.GothicCathedral => "BLD-12", IronStructure.RenaissancePalace => "BLD-13", IronStructure.GreatExhibitionHall => "BLD-17", _ => "BLD-11",
+        IronStructure.GreatLibrary => "LRN-06", IronStructure.GreatLighthouse => "SEA-08", IronStructure.GothicCathedral => "BLD-12", IronStructure.RenaissancePalace => "BLD-13", IronStructure.GreatExhibitionHall => "BLD-17", IronStructure.OrbitalLaunchWonder => "WAY-15", _ => "BLD-11",
     };
 
     /// <summary>The civilization that holds a Wonder, or -1: there is one of each in the world, and it belongs to whoever holds the town it stands in.</summary>
@@ -1881,7 +1883,9 @@ public sealed partial class LivingEconomyModel
         SettlementState? best = null;
         foreach (SettlementState o in _settlements)
         {
-            if (o.Civilization != s.Civilization || o.Civic is not { Tier: >= 1 } || harbor && IronWorksCount(o, IronStructure.Harbor) == 0) continue;
+            bool launchSite = kind == IronStructure.OrbitalLaunchWonder;
+            if (o.Civilization != s.Civilization || o.Civic is not { Tier: >= 1 } || harbor && IronWorksCount(o, IronStructure.Harbor) == 0 ||
+                launchSite && (o.Civic is not { Tier: >= 2 } || IronWorksCount(o, IronStructure.LaunchSite) == 0)) continue;
             if (best is null || Population(o.Id) > Population(best.Id)) best = o;
         }
         return best?.Id == s.Id;
@@ -2005,6 +2009,7 @@ public sealed partial class LivingEconomyModel
         Check("plate glass", RealmPlateGlass(s.Civilization), Fix64.FromInt(spec.PlateGlass));
         Check("copper", m.Goods[(int)MetalGood.Copper], Fix64.FromInt(spec.Copper) + ModernGridCopperNeed(s, spec));
         Check("steel", IronStock(s, IronGood.Steel), Fix64.FromInt(spec.Steel) + ModernGridSteelNeed(s, spec));
+        Check("aluminium", ModernStock(s, ModernGood.Aluminium), Fix64.FromInt(spec.Aluminium));
         Check("cement", Stock(s, IndustrySlot(IndustryGood.Cement)), ModernHighwayCementNeed(s, spec));
         Check("alloy", ModernStock(s, ModernGood.Alloy), Fix64.Max(ModernReactorAlloyNeed(spec), ModernEnrichmentAlloyNeed(spec)));
         Check("transistors", ModernStock(s, ModernGood.Transistor), ModernComputingTransistorNeed(spec));
@@ -2652,13 +2657,15 @@ public sealed partial class LivingEconomyModel
         BroadcastStudio,
         // Nuclear arsenal foundations (docs/MVP/43 §6.5.1; E8 only).
         EnrichmentWorks, RadarStation,
+        // E8 launch and intelligence systems; append-only for snapshots and hashes.
+        LaunchSite, OrbitalLaunchWonder, IntelligenceService,
         Count
     }
 
     /// <summary>What a structure needs: its unlocking project, labor in work-seasons, and materials paid at completion (docs/MVP/26 §3.2; all provisional).</summary>
     private readonly record struct IronSpec(string Name, string Unlock, int Labor, int Block, int Ashlar, int Wood, int Bloom,
         bool Large = false, bool Stone = false, bool Infrastructure = false, int Wheel = 0, int Plank = 0, int Glass = 0, int PlateGlass = 0,
-        int Copper = 0, int Steel = 0, int Alloy = 0);
+        int Copper = 0, int Steel = 0, int Alloy = 0, int Aluminium = 0);
 
     // Large: a treadwheel crane halves the labor (MEC-06). Stone: STN-12 shortens stone work. Infrastructure: surveying (NUM-07) shortens fields, roads and aqueducts.
     private static readonly IronSpec[] IronSpecs =
@@ -2786,6 +2793,10 @@ public sealed partial class LivingEconomyModel
         new("enrichment_works", "WAR-16", 160, 0, 0, 0, 0, Large: true, Stone: true, Alloy: 20),
         // DEF-13 radar protects nearby settlements from bomber interception checks (docs/MVP/42 §5.8a).
         new("radar_station", "DEF-13", 55, 20, 0, 0, 0, Stone: true, Copper: 4, Steel: 10),
+        // WAY-15's two-step orbital project and WAR-19 intelligence service (docs/MVP/42 §5.8).
+        new("launch_site", "WAY-15", 70, 24, 0, 0, 0, Stone: true, Steel: 12, Aluminium: 8),
+        new("orbital_launch", "WAY-15", 180, 40, 0, 0, 0, Large: true, Stone: true, Glass: 8, Steel: 20, Aluminium: 20),
+        new("intelligence_service", "WAR-19", 45, 14, 0, 0, 0, Stone: true, Glass: 4, Copper: 4, Steel: 4),
     };
 
     /// <summary>
@@ -2861,6 +2872,8 @@ public sealed partial class LivingEconomyModel
             IronStructure.ResearchLaboratory => ModernChain && IronWorksCount(s, kind) == 0,
             IronStructure.ComputingCenter => ModernChain && ModernComputingCenterSiteGate(s).Open && CivModernComputingCenterSlotsInUse(s.Civilization, s.Id) < 1,
             IronStructure.EnrichmentWorks => ModernChain && s.Civic is { Tier: >= 2 } && CivWorksCount(s.Civilization, kind) < MaxModernEnrichmentWorks && ModernGridConnected(s),
+            IronStructure.LaunchSite or IronStructure.IntelligenceService => ModernChain && s.Civic is { Tier: >= 2 } && IronWorksCount(s, kind) == 0 && CivWorksCount(s.Civilization, kind) < 1,
+            IronStructure.OrbitalLaunchWonder => ModernChain && IronWorksCount(s, kind) == 0 && IronWorksCount(s, IronStructure.LaunchSite) > 0 && WonderOwnerCiv(kind) < 0,
             IronStructure.RadarStation => ModernChain && IronWorksCount(s, kind) == 0,
             IronStructure.NuclearReactor => ModernChain && CapitalOf(s.Civilization) == s.Id && CivWorksCount(s.Civilization, kind) < MaxModernReactors,
             IronStructure.Highway or IronStructure.Airfield or IronStructure.BroadcastStudio => ModernChain && IronWorksCount(s, kind) == 0,
@@ -3166,6 +3179,7 @@ public sealed partial class LivingEconomyModel
            ModernStock(s, ModernGood.Alloy) >= ModernReactorAlloyNeed(spec) &&
            ModernStock(s, ModernGood.Alloy) >= ModernEnrichmentAlloyNeed(spec) &&
            ModernStock(s, ModernGood.Transistor) >= ModernComputingTransistorNeed(spec) &&
+           ModernStock(s, ModernGood.Aluminium) >= Fix64.FromInt(spec.Aluminium) &&
            (spec.PlateGlass == 0 || RealmPlateGlass(s.Civilization) >= Fix64.FromInt(spec.PlateGlass));
 
     /// <summary>Work-seasons per litre of stone dressed from a block into ashlar (the E3 recipe: 0.5 with a T8+ kit).</summary>
@@ -3277,6 +3291,7 @@ public sealed partial class LivingEconomyModel
             ModernStock(s, ModernGood.Alloy) < ModernReactorAlloyNeed(spec) ||
             ModernStock(s, ModernGood.Alloy) < ModernEnrichmentAlloyNeed(spec) ||
             ModernStock(s, ModernGood.Transistor) < ModernComputingTransistorNeed(spec) ||
+            ModernStock(s, ModernGood.Aluminium) < Fix64.FromInt(spec.Aluminium) ||
             spec.PlateGlass > 0 && RealmPlateGlass(s.Civilization) < Fix64.FromInt(spec.PlateGlass)) return false;
         if (m.IronBuildKind == (int)IronStructure.Terrace && NextTerraceTile(s) < 0) return false;
         if (m.IronBuildKind == (int)IronStructure.FrontierWall && NextFrontierFacing(s) < 0) return false;
@@ -3294,6 +3309,7 @@ public sealed partial class LivingEconomyModel
         AddStock(s, ModernSlot(ModernGood.Alloy), -ModernReactorAlloyNeed(spec));
         AddStock(s, ModernSlot(ModernGood.Alloy), -ModernEnrichmentAlloyNeed(spec));
         AddStock(s, ModernSlot(ModernGood.Transistor), -ModernComputingTransistorNeed(spec));
+        AddStock(s, ModernSlot(ModernGood.Aluminium), -Fix64.FromInt(spec.Aluminium));
         if (spec.PlateGlass > 0) PayRealmPlateGlass(s, spec.PlateGlass);
         return true;
     }

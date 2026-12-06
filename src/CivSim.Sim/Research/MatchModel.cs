@@ -107,6 +107,7 @@ public sealed class MatchModel : ISimModel
         research.EmbassyOracle = politics.ResidentEmbassy; // DIP-09
         research.ModernCharterResearchCostFactor = politics.CharterResearchCostFactor;
         research.ModernCharterThrivingFactor = politics.CharterThrivingFactor;
+        research.ModernSatelliteResearchCostFactor = civ => economy.HoldsWonder(civ, "orbital_launch") ? Fix64.FromRatio(4, 5) : Fix64.One;
         economy.ModernSoftClaimCharterRangeFactor = politics.CharterSoftClaimRangeFactor;
         economy.ModernWarheadUpkeepFactor = politics.ModernWarheadUpkeepFactor;
         economy.ConquestProspectProbe = politics.ConquestProspect; // the Arsenal's planner appetite (docs/MVP/37)
@@ -167,7 +168,11 @@ public sealed class MatchModel : ISimModel
             // A Wonder the economy finished this season earns its Legacy (docs/MVP/22 §3.3).
             _wonders.Clear();
             Economy.DrainWondersBuilt(_wonders);
-            foreach ((int civ, string project) in _wonders) Research.AwardWonderBuilt(civ, Research.Catalog.IndexOf(project));
+            foreach ((int civ, string project) in _wonders)
+            {
+                if (project == "WAY-15") Politics.RevealModernWorld(civ);
+                Research.AwardWonderBuilt(civ, Research.Catalog.IndexOf(project));
+            }
             Research.OnSeasonEnd(tick);
             Politics.OnSeasonEnd(tick);
             Dominion?.OnSeasonEnd(Politics.Territory, (int)(tick / ResearchSystem.SeasonTicks));

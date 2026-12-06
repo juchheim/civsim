@@ -423,6 +423,9 @@ public sealed class MatchFrame
     /// growth of each good in its stores since the match began ([civ × <see cref="StoreSlots"/> + slot], raw Q32.32).
     /// </summary>
     public int[] CivIntelPopulation = Array.Empty<int>(), CivIntelSettlements = Array.Empty<int>(), CivIntelProjectsDone = Array.Empty<int>();
+    /// <summary>WAR-19 readout: KEY-9 progress (permille) and current Apex uplink count; zeroed unless this viewer has valid intelligence. Uplinks are E9 state and remain zero in E8.</summary>
+    public ushort[] CivIntelNextKeystonePermille = Array.Empty<ushort>();
+    public byte[] CivIntelApexUplinkCount = Array.Empty<byte>();
     public long[] CivIntelInsightPerYear = Array.Empty<long>(), CivGoodsGained = Array.Empty<long>();
     /// <summary>
     /// Private (zero unless <see cref="CivViewFlags.Detailed"/>): Mandate in hand, its cap and the seasons until the next point
@@ -665,6 +668,7 @@ public sealed class MatchFrame
         CivPosture = new byte[n]; CivRelations = new short[n]; CivWeaponTier = new byte[n]; CivPopulation = new int[n];
         CivSettlements = new int[n]; CivProjectsDone = new int[n]; CivInsightPerYear = new long[n];
         CivIntelPopulation = new int[n]; CivIntelSettlements = new int[n]; CivIntelProjectsDone = new int[n];
+        CivIntelNextKeystonePermille = new ushort[n]; CivIntelApexUplinkCount = new byte[n];
         CivIntelInsightPerYear = new long[n]; CivGoodsGained = new long[n * StoreSlots];
         CivMandate = new byte[n]; CivMandateCap = new byte[n]; CivMandateNext = new byte[n];
         CivEmbargoByViewer = new byte[n]; CivEmbargoOnViewer = new byte[n];

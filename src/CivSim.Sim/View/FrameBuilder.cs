@@ -1371,6 +1371,8 @@ public sealed partial class FrameBuilder
         target.EnsureCivs(_civs);
         target.CivCount = _civs;
         int dip13 = _catalog.IndexOf("DIP-13"), war16 = _catalog.IndexOf("WAR-16");
+        int key9 = _catalog.IndexOf("KEY-9");
+        bool modernIntelligence = _omniscient || match.Research.Rules.IsModern && match.Economy.HasStaffedModernIntelligenceService(_viewer);
         for (int c = 0; c < _civs; c++)
         {
             bool self = _omniscient || c == _viewer;
@@ -1394,9 +1396,20 @@ public sealed partial class FrameBuilder
             target.CivAggressor[c] = (byte)(pol.NuclearAggressorOf(c) ? 1 : 0);
             target.CivNuclearTreatyReady[c] = (byte)(intelKnown && dip13 >= 0 && war16 >= 0 && research.IsDone(c, dip13) && research.IsDone(c, war16) ? 1 : 0);
             target.CivArmsControlPartner[c] = intelKnown ? pol.ArmsControlPartnerOf(c) : -1;
-            bool warheadsKnown = _omniscient || c == _viewer || pol.ArmsControlPartnerOf(_viewer) == c;
+            bool contacted = dip.Contacted(_viewer, c);
+            bool warheadsKnown = _omniscient || c == _viewer || pol.ArmsControlPartnerOf(_viewer) == c || modernIntelligence && contacted;
             target.CivNuclearWarheadsKnown[c] = (byte)(warheadsKnown ? 1 : 0);
             target.CivNuclearWarheads[c] = warheadsKnown ? pol.NuclearWarheadCount(c).Raw : 0;
+            target.CivIntelNextKeystonePermille[c] = 0;
+            target.CivIntelApexUplinkCount[c] = 0;
+            bool privateProgressKnown = match.Research.Rules.IsModern && (self || modernIntelligence && contacted);
+            if (privateProgressKnown && key9 >= 0)
+            {
+                Fix64 key9Cost = research.EffectiveCost(c, key9);
+                target.CivIntelNextKeystonePermille[c] = (ushort)(research.IsDone(c, key9) ? 1000 :
+                    key9Cost > Fix64.Zero ? Math.Clamp((research.Progress(c, key9) * 1000 / key9Cost).FloorToInt(), 0, 1000) : 0);
+                // E8 has no uplink runtime yet; this field is populated when E9 adds the structure state.
+            }
             int era = research.Era(c);
             target.CivEra[c] = (byte)era;
             target.CivBreadthDone[c] = (short)research.DoneInEra(c, era);

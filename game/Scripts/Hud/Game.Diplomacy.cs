@@ -611,12 +611,16 @@ public partial class Game
         if (frame.CivAggressor[target] != 0) charter += " Marked nuclear Aggressor; its Legacy is penalized.";
         int armsPartner = (uint)target < (uint)frame.CivArmsControlPartner.Length ? frame.CivArmsControlPartner[target] : -1;
         if (armsPartner >= 0)
-        {
             charter += $" Under arms control with {UiText.CivName(armsPartner)}.";
-            if (frame.CivNuclearWarheadsKnown[target] != 0)
-                charter += $" Verified arsenal: {FormatFixed(frame.CivNuclearWarheads[target])} warheads.";
-        }
         else if (frame.CivNuclearTreatyReady[target] != 0) charter += " Has completed arms-control research.";
+        if (frame.CivNuclearWarheadsKnown[target] != 0)
+            charter += $" Verified arsenal: {FormatFixed(frame.CivNuclearWarheads[target])} warheads.";
+        if (frame.Modern.Active && frame.Modern.IntelligenceStaffed && contacted)
+        {
+            int permille = (uint)target < (uint)frame.CivIntelNextKeystonePermille.Length ? frame.CivIntelNextKeystonePermille[target] : 0;
+            int uplinks = (uint)target < (uint)frame.CivIntelApexUplinkCount.Length ? frame.CivIntelApexUplinkCount[target] : 0;
+            charter += $" Intelligence report: KEY-9 {permille / 10.0:F1}% complete; Apex uplinks {uplinks}/5.";
+        }
         UiKit.SetText(_diploMeta!, settlements + charter);
         UiKit.SetText(_diploStanding!, StandingText(contacted, atWar, allied, truce, relations));
         string ai = "";

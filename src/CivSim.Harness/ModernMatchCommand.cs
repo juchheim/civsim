@@ -28,12 +28,12 @@ internal static class ModernMatchCommand
     private static readonly EconomyArchetype[] Archetypes =
         { EconomyArchetype.Builder, EconomyArchetype.Grower, EconomyArchetype.Warlord, EconomyArchetype.Sage };
     private static readonly string[] ModernBuildKinds =
-        { "power_station", "grid_line", "hydroelectric_dam", "oil_well", "refinery", "research_laboratory", "computing_center", "reactor", "highway", "airfield", "broadcast_studio", "enrichment_works", "radar_station" };
+        { "power_station", "grid_line", "hydroelectric_dam", "oil_well", "refinery", "research_laboratory", "computing_center", "reactor", "highway", "airfield", "broadcast_studio", "enrichment_works", "radar_station", "launch_site", "orbital_launch", "intelligence_service" };
 
     private const string Header = "seed,civ,tick,season,era,key8,key9,apexPreparationDone,apexPreparationTotal,e8ProjectsDone,insightPerYear,settlements,population," +
         "towns80Plus,smelterTowns,smelters,seasonsSinceKey8,researcherHeads,researcherPosts,staffedResearcherPosts,labs,computingCenters,computingCenterStaffed,operatorHeads,factories,poweredFactories,transistorProducer,activeModernBuilds,computingCenterSites," +
-        "oilWells,refineries,powerStations,hydroDams,reactors,gridLines,oilReach,gridCoverage,crudeLitres,fuelLitres,crudePumpedThisSeason,fuelRefinedThisSeason,motorFuelUsedThisSeason," +
-        "siliconStock,transistorStock,siliconGrownThisSeason,transistorsMadeThisSeason,glassStock,steelStock,blockStock,shareReach," +
+        "oilWells,refineries,powerStations,hydroDams,reactors,gridLines,launchSites,orbitalLaunches,intelligenceServices,intelligenceServiceStaffed,intelligenceOddsFactor,way13EffectiveCost,oilReach,gridCoverage,crudeLitres,fuelLitres,crudePumpedThisSeason,fuelRefinedThisSeason,motorFuelUsedThisSeason," +
+        "siliconStock,transistorStock,siliconGrownThisSeason,transistorsMadeThisSeason,glassStock,steelStock,blockStock,aluminiumStock,shareReach," +
         "modernMaterialTransfers,modernMaterialStores,modernMaterialRoutes,glassInputSites,e8Granted," +
         "populationWindowSeasons,births,fertileWomanYears,birthsPerFertileWomanYear,childPersonYears,adultPersonYears,elderPersonYears," +
         "childNaturalDeaths,adultNaturalDeaths,elderNaturalDeaths,childNaturalDeathsPerPersonYear,adultNaturalDeathsPerPersonYear,elderNaturalDeathsPerPersonYear," +
@@ -159,6 +159,7 @@ internal static class ModernMatchCommand
         LivingEconomyModel economy = match.Economy;
         ResearchSystem research = match.Research;
         int season = checked((int)(tick / TicksPerSeason));
+        int way13 = research.Catalog.IndexOf("WAY-13");
         for (int civ = 0; civ < research.CivCount; civ++)
         {
             if (ledgerOnly)
@@ -186,9 +187,10 @@ internal static class ModernMatchCommand
             }
             int settlements = 0, population = 0, towns80Plus = 0, smelterTowns = 0, smelters = 0, labs = 0, computingCenters = 0;
             int oilWells = 0, refineries = 0, powerStations = 0, hydroDams = 0, reactors = 0, gridLines = 0;
+            int launchSites = 0, orbitalLaunches = 0, intelligenceServices = 0;
             int operatorHeads = 0, factories = 0, poweredFactories = 0;
             Fix64 weightedGrid = Fix64.Zero, crude = Fix64.Zero, fuel = Fix64.Zero, silicon = Fix64.Zero, transistors = Fix64.Zero;
-            Fix64 glass = Fix64.Zero, steel = Fix64.Zero, blocks = Fix64.Zero;
+            Fix64 glass = Fix64.Zero, steel = Fix64.Zero, blocks = Fix64.Zero, aluminium = Fix64.Zero;
             Fix64 foodCapTotal = Fix64.Zero, housingCapTotal = Fix64.Zero, groupCapTotal = Fix64.Zero, effectivePopCapTotal = Fix64.Zero;
             Fix64 foodStoresTotal = Fix64.Zero, foodStorageCapacityTotal = Fix64.Zero;
             Fix64 populationWeightedFoodSecurity = Fix64.Zero, populationWeightedLateWinterSecurity = Fix64.Zero;
@@ -252,6 +254,9 @@ internal static class ModernMatchCommand
                 hydroDams += economy.FixtureIronStructureCount(i, "hydroelectric_dam");
                 reactors += economy.FixtureIronStructureCount(i, "reactor");
                 gridLines += economy.FixtureIronStructureCount(i, "grid_line");
+                launchSites += economy.FixtureIronStructureCount(i, "launch_site");
+                orbitalLaunches += economy.FixtureIronStructureCount(i, "orbital_launch");
+                intelligenceServices += economy.FixtureIronStructureCount(i, "intelligence_service");
                 operatorHeads += economy.FixtureRoleCount(i, "operator");
                 factories += economy.FixtureIronStructureCount(i, "factory");
                 if (economy.FixtureFactoryCoverage(i) > Fix64.Zero) poweredFactories++;
@@ -264,15 +269,17 @@ internal static class ModernMatchCommand
                 glass += economy.FiefStockPublic(i, "G-GLASS");
                 steel += economy.FiefStockPublic(i, "G-STEEL");
                 blocks += economy.FiefStockPublic(i, "G-BLOCK");
+                aluminium += economy.FiefStockPublic(i, "G-ALUMINIUM");
                 Fix64 localGlass = economy.FiefStockPublic(i, "G-GLASS");
                 Fix64 localSteel = economy.FiefStockPublic(i, "G-STEEL");
                 Fix64 localCopper = economy.FiefStockPublic(i, "G-COPPER");
                 Fix64 localCement = economy.FiefStockPublic(i, "G-CEMENT");
                 Fix64 localAlloy = economy.FiefStockPublic(i, "G-ALLOY");
                 Fix64 localTransistor = economy.FiefStockPublic(i, "G-TRANSISTOR");
+                Fix64 localAluminium = economy.FiefStockPublic(i, "G-ALUMINIUM");
                 if (localGlass > Fix64.Zero || localSteel > Fix64.Zero || localCopper > Fix64.Zero || localCement > Fix64.Zero ||
-                    localAlloy > Fix64.Zero || localTransistor > Fix64.Zero)
-                    modernMaterialStores.Add($"{settlement.Id}:g{Display(localGlass)}:s{Display(localSteel)}:c{Display(localCopper)}:m{Display(localCement)}:a{Display(localAlloy)}:t{Display(localTransistor)}");
+                    localAlloy > Fix64.Zero || localTransistor > Fix64.Zero || localAluminium > Fix64.Zero)
+                    modernMaterialStores.Add($"{settlement.Id}:g{Display(localGlass)}:s{Display(localSteel)}:c{Display(localCopper)}:m{Display(localCement)}:a{Display(localAlloy)}:t{Display(localTransistor)}:al{Display(localAluminium)}");
                 (int buildKind, int buildPermille) = economy.IronBuildAt(i);
                 if (buildKind >= 0)
                 {
@@ -302,11 +309,11 @@ internal static class ModernMatchCommand
             foreach (SettlementSupplyTransfer transfer in economy.SupplyTransfers)
             {
                 SettlementView destination = economy.Settlement(transfer.ToSettlement);
-                if (destination.Civilization != civ || transfer.GoodId is not ("G-BLOCK" or "G-ASHLAR" or "G-GLASS" or "G-COPPER" or "G-STEEL" or "G-CEMENT" or "G-ALLOY" or "G-TRANSISTOR")) continue;
+                if (destination.Civilization != civ || transfer.GoodId is not ("G-BLOCK" or "G-ASHLAR" or "G-GLASS" or "G-COPPER" or "G-STEEL" or "G-CEMENT" or "G-ALLOY" or "G-TRANSISTOR" or "G-ALUMINIUM")) continue;
                 modernMaterialTransfers.Add($"{transfer.FromSettlement}>{transfer.ToSettlement}:{transfer.GoodId}:{Display(transfer.Quantity)}");
             }
             int shareReach = economy.SettlementCount > 0 ? economy.FixtureSharing(civ, 0, 0).Reach : -1;
-            string materialRoutes = string.Join("|", new[] { "G-BLOCK", "G-ASHLAR", "G-GLASS", "G-COPPER", "G-STEEL", "G-CEMENT", "G-ALLOY", "G-TRANSISTOR" }
+            string materialRoutes = string.Join("|", new[] { "G-BLOCK", "G-ASHLAR", "G-GLASS", "G-COPPER", "G-STEEL", "G-CEMENT", "G-ALLOY", "G-TRANSISTOR", "G-ALUMINIUM" }
                 .Select(good => economy.ModernBuildMaterialRouteFor(civ, good))) + "|glassProducer:" + economy.ModernBuildGlassRouteFor(civ);
             report.Append(seed.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(civ.ToString(CultureInfo.InvariantCulture)).Append(',')
@@ -343,6 +350,12 @@ internal static class ModernMatchCommand
                 .Append(hydroDams.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(reactors.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(gridLines.ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(launchSites.ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(orbitalLaunches.ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(intelligenceServices.ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(economy.HasStaffedModernIntelligenceService(civ) ? "true" : "false").Append(',')
+                .Append(economy.ModernSabotageOddsFactor(civ).ToDoubleForDisplay().ToString("F2", CultureInfo.InvariantCulture)).Append(',')
+                .Append(way13 >= 0 ? Display(research.EffectiveCost(civ, way13)) : "0").Append(',')
                 .Append('"').Append(oilReach.Replace("\"", "\"\"")).Append('"').Append(',')
                 .Append(gridCoverage.ToDoubleForDisplay().ToString("F4", CultureInfo.InvariantCulture)).Append(',')
                 .Append(crude.ToDoubleForDisplay().ToString("F2", CultureInfo.InvariantCulture)).Append(',')
@@ -357,6 +370,7 @@ internal static class ModernMatchCommand
                 .Append(Display(glass)).Append(',')
                 .Append(Display(steel)).Append(',')
                 .Append(Display(blocks)).Append(',')
+                .Append(Display(aluminium)).Append(',')
                 .Append(shareReach.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append('"').Append(string.Join("|", modernMaterialTransfers).Replace("\"", "\"\"")).Append('"').Append(',')
                 .Append('"').Append(string.Join("|", modernMaterialStores).Replace("\"", "\"\"")).Append('"').Append(',')
