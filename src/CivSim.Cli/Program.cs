@@ -13,6 +13,8 @@ namespace CivSim.Cli;
 /// civsim validate   [--content DIR] [--strict] [--quiet]   run the checks; exit 1 on errors (or warnings with --strict)
 /// civsim build-pack [--content DIR] [--out FILE] [--check-golden F | --write-golden F]
 ///                                                          validate, compile, write the pack, print its hash
+/// civsim build-pack-e8-scratch [--content DIR] [--out FILE]
+///                                                          compile an all-numeric E8 research sweep copy, allowing only E8 promotion-only validation differences
 /// civsim stats      [--content DIR]                        counts by theme, era, lineage, type and status; hubs
 /// civsim paths      [--content DIR]                        critical path and free picks per keystone
 /// civsim gates      [--content DIR]                        which [Seen] gates block keystones, and their guarantees
@@ -33,6 +35,7 @@ public static class Program
             {
                 "validate" => Validate(rest),
                 "build-pack" => BuildPack(rest),
+                "build-pack-e8-scratch" => BuildE8ScratchPack(rest),
                 "stats" => Stats(rest),
                 "paths" => Paths(rest),
                 "gates" => Gates(rest),
@@ -132,6 +135,63 @@ public static class Program
             }
             Console.WriteLine("content pack check passed");
         }
+        return 0;
+    }
+
+    /// <summary>
+    /// Compiles a temporary research-sweep copy with E8 promoted, while retaining every validator check except the
+    /// intentional E8 draft-only status/presentation requirements and the draft base-cost pin. This does not change
+    /// normal <c>build-pack</c> validation or promote live content.
+    /// </summary>
+    private static int BuildE8ScratchPack(List<string> args)
+    {
+        (ContentSet set, Report report) = Load(args);
+        Project[] modern = set.Projects.Where(p => p.Era == 8).ToArray();
+        if (modern.Length != 66 || modern.Count(p => p.IsKeystone && p.Id == "KEY-9") != 1 ||
+            modern.Any(p => p.Status != "numeric"))
+        {
+            Console.Error.WriteLine("build-pack-e8-scratch requires exactly 66 numeric E8 projects including KEY-9 in a scratch copy.");
+            return 2;
+        }
+
+        ContentValue? modernEra = set.Reg("eras").Find("8");
+        if (modernEra?.GetInt("base_cost") is not > 0 || modernEra.GetInt("breadth") != 22)
+        {
+            Console.Error.WriteLine("build-pack-e8-scratch requires a positive Modern base_cost and the approved breadth 22.");
+            return 2;
+        }
+
+        var modernLocations = modern.Select(p => $"{p.File}:{p.Line}").ToHashSet(StringComparer.Ordinal);
+        Validator.Run(set, report);
+        bool IsExpectedScratchDifference(Issue issue)
+        {
+            if (issue.Severity != Severity.Error) return false;
+            if (modernLocations.Contains(issue.Location))
+            {
+                if (issue.Code == "V14" && issue.Message.Contains("has no practice", StringComparison.Ordinal)) return true;
+                if (issue.Code == "V17" && issue.Message.Contains("has no flavor line", StringComparison.Ordinal)) return true;
+                if (issue.Code == "V25" && (issue.Message.Contains("stay draft until E8 is promoted as a whole", StringComparison.Ordinal) ||
+                    issue.Message == "KEY-9 must remain the draft keystone leaving Modern for Information")) return true;
+            }
+            return issue.Code == "V25" && issue.Location == "registries/eras.yaml" &&
+                issue.Message == "Modern era inputs must be base_cost 400000 and breadth 22";
+        }
+
+        Issue[] unexpectedErrors = report.Issues
+            .Where(issue => issue.Severity == Severity.Error && !IsExpectedScratchDifference(issue))
+            .ToArray();
+        if (unexpectedErrors.Length > 0)
+        {
+            foreach (Issue issue in unexpectedErrors) Console.Error.WriteLine(issue);
+            Console.Error.WriteLine($"scratch pack rejected: {unexpectedErrors.Length} unexpected validation error(s)");
+            return 1;
+        }
+
+        ContentPack pack = ContentPack.FromTree(PackBuilder.Compile(set));
+        string outPath = Option(args, "--out") ?? Path.Combine(Directory.GetCurrentDirectory(), "modern-e8-scratch.pack");
+        File.WriteAllBytes(outPath, pack.Bytes);
+        Console.WriteLine($"wrote scratch E8 pack {outPath} ({pack.Bytes.Length:N0} bytes)");
+        Console.WriteLine($"hash {pack.HashHex}");
         return 0;
     }
 

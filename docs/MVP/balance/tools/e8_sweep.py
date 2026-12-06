@@ -101,30 +101,43 @@ def main() -> int:
     pack = scratch / "modern-e8.pack"
     subprocess.run(
         ["dotnet", "run", "--project", str(ROOT / "src/CivSim.Cli"), "-c", "Release", "--no-build", "--",
-         "build-pack", "--content", str(content_root), "--out", str(pack)],
+         "build-pack-e8-scratch", "--content", str(content_root), "--out", str(pack)],
         check=True, env=env, cwd=ROOT, stdout=subprocess.DEVNULL,
     )
-    result = subprocess.run(
-        ["dotnet", "run", "--project", str(ROOT / "src/CivSim.Harness"), "-c", "Release", "--no-build", "--",
-         "discovery-match", "--pack", str(pack), "--mode", "modern", "--minutes", str(args.minutes),
-         "--seed", str(args.first_seed), "--seeds", str(args.seeds)],
-        check=True, env=env, cwd=ROOT, capture_output=True, text=True,
-    )
-    (scratch / "out.txt").write_text(result.stdout, encoding="utf-8")
-
-    current_seed: int | None = None
+    all_output: list[str] = []
     rows: list[tuple[int, int, str, int, int, float | None]] = []
-    for line in result.stdout.splitlines():
-        seed_match = re.match(r"^seed=(\d+)\s", line)
-        if seed_match:
-            current_seed = int(seed_match.group(1))
-            continue
-        row_match = re.match(r"\s+civ(\d+) (\w+): .*?KEY-8 s(-?\d+) KEY-9 s(-?\d+)", line)
-        if row_match and current_seed is not None:
-            civ, archetype, key8, key9 = row_match.groups()
-            key8_season, key9_season = int(key8), int(key9)
-            elapsed = (key9_season - key8_season) / 4.0 if key8_season >= 0 and key9_season >= 0 else None
-            rows.append((current_seed, int(civ), archetype, key8_season, key9_season, elapsed))
+    for seed in range(args.first_seed, args.first_seed + args.seeds):
+        result = subprocess.run(
+            ["dotnet", "run", "--project", str(ROOT / "src/CivSim.Harness"), "-c", "Release", "--no-build", "--",
+             "discovery-match", "--pack", str(pack), "--mode", "modern", "--minutes", str(args.minutes),
+             "--seed", str(seed), "--seeds", "1"],
+            check=False, env=env, cwd=ROOT, capture_output=True, text=True,
+        )
+        seed_output = scratch / f"seed-{seed}.out.txt"
+        seed_output.write_text(result.stdout, encoding="utf-8")
+        if result.stderr:
+            (scratch / f"seed-{seed}.err.txt").write_text(result.stderr, encoding="utf-8")
+        if result.returncode != 0:
+            print(f"seed {seed} failed with exit code {result.returncode}; stdout and stderr saved beside the scratch pack", flush=True)
+            if result.stderr:
+                print(result.stderr, flush=True)
+            return result.returncode
+        all_output.append(result.stdout)
+        (scratch / "out.txt").write_text("".join(all_output), encoding="utf-8")
+
+        current_seed = seed
+        for line in result.stdout.splitlines():
+            seed_match = re.match(r"^seed=(\d+)\s", line)
+            if seed_match:
+                current_seed = int(seed_match.group(1))
+                continue
+            row_match = re.match(r"\s+civ(\d+) (\w+): .*?KEY-8 s(-?\d+) KEY-9 s(-?\d+)", line)
+            if row_match:
+                civ, archetype, key8, key9 = row_match.groups()
+                key8_season, key9_season = int(key8), int(key9)
+                elapsed = (key9_season - key8_season) / 4.0 if key8_season >= 0 and key9_season >= 0 else None
+                rows.append((current_seed, int(civ), archetype, key8_season, key9_season, elapsed))
+        print(f"completed seed {seed} ({seed - args.first_seed + 1}/{args.seeds}); {len(rows)} seat rows recorded", flush=True)
 
     print(f"E8 scratch sweep: base {args.base:,} (live input {old_base:,}), seeds {args.first_seed}–{args.first_seed + args.seeds - 1}, horizon {args.minutes} min")
     print(f"scratch pack: {pack}")
