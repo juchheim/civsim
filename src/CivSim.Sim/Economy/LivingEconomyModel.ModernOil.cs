@@ -27,6 +27,9 @@ public sealed partial class LivingEconomyModel
     private int[] _modernTransistorTargetSeason = Array.Empty<int>();
     private int[] _modernAluminiumProducerSettlement = Array.Empty<int>();
     private int[] _modernAluminiumTargetSeason = Array.Empty<int>();
+    private int[] _modernAluminiumReceiverSettlement = Array.Empty<int>();
+    private int[] _modernAluminiumTargetStructure = Array.Empty<int>();
+    private bool[] _modernAluminiumTargetIsAlloy = Array.Empty<bool>();
 
     // Append only: v57 added plastics/silicon/consumer goods; v59 bauxite/aluminium/alloy; v60 transistors; v62 warheads.
     private enum ModernGood : byte { Crude, Fuel, Plastic, Sand, Silicon, ConsumerGoods, Bauxite, Aluminium, Alloy, Transistor, Warhead, Count }
@@ -178,8 +181,13 @@ public sealed partial class LivingEconomyModel
         if (_modernAluminiumProducerSettlement.Length == CivilizationCount) return;
         _modernAluminiumProducerSettlement = new int[CivilizationCount];
         _modernAluminiumTargetSeason = new int[CivilizationCount];
+        _modernAluminiumReceiverSettlement = new int[CivilizationCount];
+        _modernAluminiumTargetStructure = new int[CivilizationCount];
+        _modernAluminiumTargetIsAlloy = new bool[CivilizationCount];
         Array.Fill(_modernAluminiumProducerSettlement, -1);
         Array.Fill(_modernAluminiumTargetSeason, -1);
+        Array.Fill(_modernAluminiumReceiverSettlement, -1);
+        Array.Fill(_modernAluminiumTargetStructure, -1);
     }
 
     /// <summary>
@@ -193,14 +201,23 @@ public sealed partial class LivingEconomyModel
         if ((uint)civ >= (uint)CivilizationCount || _modernAluminiumTargetSeason[civ] == season) return;
         _modernAluminiumTargetSeason[civ] = season;
         _modernAluminiumProducerSettlement[civ] = -1;
+        _modernAluminiumReceiverSettlement[civ] = -1;
+        _modernAluminiumTargetStructure[civ] = -1;
+        _modernAluminiumTargetIsAlloy[civ] = false;
         if (!ModernChain || !Done(civ, "MET-16")) return;
 
-        var target = ModernBuildMaterialPriority(civ, ModernSlot(ModernGood.Aluminium));
+        var target = ModernAluminiumConstructionTarget(civ);
         if (target is not { } selected) return;
         SettlementState receiver = selected.Settlement;
-        Fix64 need = Fix64.Max(Fix64.Zero,
-            ModernBuildMaterialNeed(receiver, selected.Spec, ModernSlot(ModernGood.Aluminium)) - ModernCivilizationAluminiumStock(civ));
-        if (need <= Fix64.Zero) return;
+        int structure = -1;
+        for (int i = 0; i < IronSpecs.Length; i++)
+            if (IronSpecs[i].Name == selected.Spec.Name) { structure = i; break; }
+        if (structure < 0) return;
+        _modernAluminiumReceiverSettlement[civ] = receiver.Id;
+        _modernAluminiumTargetStructure[civ] = structure;
+        _modernAluminiumTargetIsAlloy[civ] = selected.IsAlloy;
+        Fix64 need = ModernAluminiumNeedRemaining(civ);
+        if (need <= Fix64.Zero) return; // Keep the receiver so existing civilization stock can still be routed there.
 
         SettlementState? best = null;
         Fix64 bestCoverage = Fix64.Zero;
@@ -237,13 +254,44 @@ public sealed partial class LivingEconomyModel
         return stock;
     }
 
+    private Fix64 ModernCivilizationAlloyStock(int civ)
+    {
+        Fix64 stock = Fix64.Zero;
+        foreach (SettlementState settlement in _settlements)
+            if (settlement.Civilization == civ && !IsFreeFolk(settlement)) stock += ModernStock(settlement, ModernGood.Alloy);
+        return stock;
+    }
+
+    private (SettlementState Settlement, IronSpec Spec, bool IsAlloy)? ModernAluminiumConstructionTarget(int civ)
+    {
+        var direct = ModernBuildMaterialPriority(civ, ModernSlot(ModernGood.Aluminium));
+        var alloy = ModernBuildMaterialPriority(civ, ModernSlot(ModernGood.Alloy));
+        if (direct is null) return alloy is { } onlyAlloy ? (onlyAlloy.Settlement, onlyAlloy.Spec, true) : null;
+        if (alloy is null) return (direct.Value.Settlement, direct.Value.Spec, false);
+        return ModernBuildMaterialPriorityRank(direct.Value.Spec.Name) <= ModernBuildMaterialPriorityRank(alloy.Value.Spec.Name)
+            ? (direct.Value.Settlement, direct.Value.Spec, false)
+            : (alloy.Value.Settlement, alloy.Value.Spec, true);
+    }
+
+    private Fix64 ModernAluminiumTargetDemand(int civ)
+    {
+        if ((uint)civ >= (uint)_modernAluminiumReceiverSettlement.Length) return Fix64.Zero;
+        int settlementId = _modernAluminiumReceiverSettlement[civ];
+        int structure = _modernAluminiumTargetStructure[civ];
+        if (settlementId < 0 || (uint)structure >= (uint)IronSpecs.Length) return Fix64.Zero;
+        SettlementState receiver = _settlements[settlementId];
+        IronSpec spec = IronSpecs[structure];
+        if (!_modernAluminiumTargetIsAlloy[civ])
+            return ModernBuildMaterialNeed(receiver, spec, ModernSlot(ModernGood.Aluminium));
+        Fix64 alloyDeficit = Fix64.Max(Fix64.Zero,
+            ModernBuildMaterialNeed(receiver, spec, ModernSlot(ModernGood.Alloy)) - ModernCivilizationAlloyStock(civ));
+        return alloyDeficit * Fix64.Parse("0.2");
+    }
+
     private Fix64 ModernAluminiumNeedRemaining(int civ)
     {
-        var target = ModernBuildMaterialPriority(civ, ModernSlot(ModernGood.Aluminium));
-        if (!ModernChain || target is not { } selected) return Fix64.Zero;
-        return Fix64.Max(Fix64.Zero,
-            ModernBuildMaterialNeed(selected.Settlement, selected.Spec, ModernSlot(ModernGood.Aluminium)) -
-            ModernCivilizationAluminiumStock(civ));
+        if (!ModernChain) return Fix64.Zero;
+        return Fix64.Max(Fix64.Zero, ModernAluminiumTargetDemand(civ) - ModernCivilizationAluminiumStock(civ));
     }
 
     private bool ModernSilicaStoneInReach(SettlementState s)

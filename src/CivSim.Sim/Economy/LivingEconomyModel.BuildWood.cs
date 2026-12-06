@@ -192,8 +192,8 @@ public sealed partial class LivingEconomyModel
         moved += Transfer(IndustrySlot(IndustryGood.Cement), IndustryGoodId(IndustryGood.Cement));
         moved += Transfer(ModernSlot(ModernGood.Alloy), ModernGoodId(ModernGood.Alloy));
         moved += Transfer(ModernSlot(ModernGood.Transistor), ModernGoodId(ModernGood.Transistor));
-        moved += Transfer(ModernSlot(ModernGood.Aluminium), ModernGoodId(ModernGood.Aluminium));
         moved += ShareModernTransistorInputs(civ);
+        moved += ShareModernAluminiumTarget(civ);
 
         var glassTarget = ModernBuildMaterialPriority(civ, MetalSlot(MetalGood.Glass));
         if (glassTarget is { } selectedGlass)
@@ -244,6 +244,32 @@ public sealed partial class LivingEconomyModel
 
         TransferInput(ModernSlot(ModernGood.Silicon), Fix64.Parse("0.025"), ModernGoodId(ModernGood.Silicon));
         TransferInput(MetalSlot(MetalGood.Copper), Fix64.Parse("0.05"), MetalGoodId(MetalGood.Copper));
+        return moved;
+    }
+
+    private Fix64 ShareModernAluminiumTarget(int civ)
+    {
+        if (!ModernChain || (uint)civ >= (uint)_modernAluminiumReceiverSettlement.Length) return Fix64.Zero;
+        int receiverId = _modernAluminiumTargetIsAlloy[civ]
+            ? _modernAluminiumProducerSettlement[civ]
+            : _modernAluminiumReceiverSettlement[civ];
+        if (receiverId < 0) return Fix64.Zero;
+        SettlementState receiver = _settlements[receiverId];
+        int slot = ModernSlot(ModernGood.Aluminium);
+        Fix64 need = Fix64.Max(Fix64.Zero, ModernAluminiumTargetDemand(civ) - ModernStock(receiver, ModernGood.Aluminium));
+        Fix64 moved = Fix64.Zero;
+        for (int d = 0; d < _settlements.Count && need > Fix64.Zero; d++)
+        {
+            SettlementState donor = _settlements[d];
+            if (donor.Id == receiverId || donor.Civilization != civ || IsFreeFolk(donor)) continue;
+            Fix64 take = Fix64.Min(need, ModernStock(donor, ModernGood.Aluminium));
+            if (take <= Fix64.Zero) continue;
+            AddStock(donor, slot, -take);
+            AddStock(receiver, slot, take);
+            RecordSupplyTransfer(donor.Id, receiverId, ModernGoodId(ModernGood.Aluminium), take);
+            need -= take;
+            moved += take;
+        }
         return moved;
     }
 
