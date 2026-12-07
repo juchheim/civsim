@@ -1035,6 +1035,8 @@ public sealed partial class LivingEconomyModel
         // Where iron can be coke-smelted the bloomery gives way to it (docs/MVP/38 §5.1); everywhere else the Fief bloomery and furnace run as before.
         if (DiscoveryChain && r.Def.Id == "bloomery" && CokeSmeltingActive(s)) return false;
         if (ModernChain && (r.Def.Id is "grow_silicon" or "smelt_aluminium") && s.ModernGridCoverage <= Fix64.Zero) return false;
+        if (ModernChain && r.Def.Id == "electric_arc_steel" && !ModernArcFurnaceRunning(s)) return false;
+        if (ModernChain && ModernArcFurnaceRunning(s) && (r.Def.Id is "carburize_steel" or "bessemer_steel")) return false;
         if (r.Def.Structures.Length == 0) return true;
         MetalState? m = s.Metal;
         foreach (string id in r.Def.Structures)
@@ -1047,6 +1049,7 @@ public sealed partial class LivingEconomyModel
             if ((id == "puddling_mill" || id == "bessemer_converter") && IndustryWorksRunning(s, id)) return true;
             if (id == "gasworks" && GasworksCount(s) > 0) return true;
             if (id == "refinery" && ModernRefineryRunning(s)) return true;
+            if (id == "electric_arc_furnace" && ModernArcFurnaceRunning(s)) return true;
             if (id == "arsenal" && HasArsenal(s)) return true; // the powder mill is retired (docs/MVP/37): a legacy one no longer runs recipes
             if (id == "monastery" && MonasteryStaffed(s)) return true;
             if (id == "print_shop" && FiefChain && IronWorksCount(s, IronStructure.PrintShop) > 0 && RoleHeads(s.Id).Scribes > 0) return true;
@@ -1065,6 +1068,7 @@ public sealed partial class LivingEconomyModel
             q *= FiefMilitaryIntermediateYield(r.Def.Id);
         if (DiscoveryChain) q *= AlkaliOutputFactor(s, r);
         if (ModernChain && (r.Def.Id is "grow_silicon" or "smelt_aluminium")) q *= s.ModernGridCoverage;
+        if (ModernChain && r.Def.Id == "electric_arc_steel") q *= s.ModernGridCoverage;
         return FurnaceActive(s, r) ? q * FurnaceOutputFactor(s) : q;
     }
 

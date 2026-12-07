@@ -47,6 +47,7 @@ public sealed partial class LivingEconomyModel
     internal const ushort ModernWorkEnrichment = 1 << 9;
     internal const ushort ModernWorkRadar = 1 << 10;
     internal const ushort ModernWorkIntelligence = 1 << 11;
+    internal const ushort ModernWorkArcFurnace = 1 << 12;
     private const int MaxModernPowerStations = 4;
     private const int MaxModernHydroDams = 3;
     private const int MaxModernReactors = 1;
@@ -160,7 +161,7 @@ public sealed partial class LivingEconomyModel
     private int ModernOperatorsWanted(SettlementState s)
         => ModernChain && (Done(s.Civilization, "NRG-09") || Done(s.Civilization, "WAR-19"))
             ? PowerStationCount(s) + HydroDamCount(s) + NuclearReactorCount(s) + OilWellCount(s) + RefineryCount(s) + AirfieldCount(s) + BroadcastStudioCount(s) +
-              EnrichmentWorksCount(s) * ModernEnrichmentOperators + IntelligenceServiceCount(s)
+              EnrichmentWorksCount(s) * ModernEnrichmentOperators + IntelligenceServiceCount(s) + ModernArcFurnaceCount(s)
             : 0;
 
     private int ModernBroadcastRange(int civ)
@@ -454,6 +455,7 @@ public sealed partial class LivingEconomyModel
         if (ResearchLaboratoryCount(s) > 0 && ResearcherHeadsAt(s.Id) > 0) flags |= ModernWorkLaboratory;
         if (EnrichmentWorksCount(s) > 0 && ModernEnrichmentWorksStaffed(s) && s.ModernGridCoverage > Fix64.Zero) flags |= ModernWorkEnrichment;
         if (IntelligenceServiceCount(s) > 0 && ModernIntelligenceServiceStaffedAt(s)) flags |= ModernWorkIntelligence;
+        if (ModernArcFurnaceCount(s) > 0 && ModernArcFurnaceRunning(s)) flags |= ModernWorkArcFurnace;
         return flags;
     }
 

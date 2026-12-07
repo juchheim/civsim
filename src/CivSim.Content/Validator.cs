@@ -700,13 +700,13 @@ public static class Validator
                 report.Error("V25", "catalog", $"{id}: approved E8 endgame project must exist in era 8 with type {type}");
         }
 
-        foreach (string id in new[] { "G-CRUDE", "G-FUEL", "G-ALUMINIUM", "G-ALLOY", "G-PLASTIC", "G-SILICON", "G-WARHEAD", "G-FERT" })
+        foreach (string id in new[] { "G-CRUDE", "G-FUEL", "G-ALUMINIUM", "G-ALLOY", "G-PLASTIC", "G-SILICON", "G-WARHEAD", "G-FERT", "G-SCRAP" })
             if (set.Reg("goods").Find(id) is null)
                 report.Error("V25", set.Reg("goods").File, $"Modern economy requires goods registry entry {id}");
         foreach (string id in new[]
         {
             "enrichment_works", "power_station", "grid_line", "hydroelectric_dam", "reactor", "oil_well", "refinery",
-            "highway", "airfield", "studio", "research_laboratory", "launch_site", "radar_station", "aquaculture_farm"
+            "highway", "airfield", "studio", "research_laboratory", "launch_site", "radar_station", "aquaculture_farm", "electric_arc_furnace"
         })
             if (set.Reg("structures").Find(id) is null)
                 report.Error("V25", set.Reg("structures").File, $"Modern systems require structure registry entry {id}");

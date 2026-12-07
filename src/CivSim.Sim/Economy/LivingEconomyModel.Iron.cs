@@ -1414,6 +1414,8 @@ public sealed partial class LivingEconomyModel
 
     private int SnapshotIronStructureCount => ModernChain && FiefSnapshotVersionForRestore == ModernSnapshotVersion
         ? (int)IronStructure.Count
+        : ModernChain && FiefSnapshotVersionForRestore == ModernPreArcFurnaceSnapshotVersion
+            ? (int)IronStructure.ElectricArcFurnace
         : ModernChain && FiefSnapshotVersionForRestore == ModernPreAquacultureSnapshotVersion
             ? (int)IronStructure.AquacultureFarm
         : ModernChain && FiefSnapshotVersionForRestore == ModernGridSnapshotVersion
@@ -2667,6 +2669,8 @@ public sealed partial class LivingEconomyModel
         LaunchSite, OrbitalLaunchWonder, IntelligenceService,
         // Aquaculture (HNT-14): Modern fish farm, independent of wild fish stocks.
         AquacultureFarm,
+        // Scrap recycling and electric steelmaking (FIR-14).
+        ElectricArcFurnace,
         Count
     }
 
@@ -2807,6 +2811,8 @@ public sealed partial class LivingEconomyModel
         new("intelligence_service", "WAR-19", 45, 14, 0, 0, 0, Stone: true, Glass: 4, Copper: 4, Steel: 4),
         // HNT-14 fish farm: provisional block, timber and steel costs; it produces independently of tile stocks.
         new("aquaculture_farm", "HNT-14", 30, 8, 0, 4, 0, Stone: true, Steel: 2),
+        // FIR-14 arc furnace: provisional grid-connected scrap recycler.
+        new("electric_arc_furnace", "FIR-14", 70, 20, 0, 0, 0, Stone: true, Copper: 4, Steel: 8),
     };
 
     /// <summary>
@@ -2887,6 +2893,7 @@ public sealed partial class LivingEconomyModel
             IronStructure.RadarStation => ModernChain && IronWorksCount(s, kind) == 0,
             IronStructure.NuclearReactor => ModernChain && CapitalOf(s.Civilization) == s.Id && CivWorksCount(s.Civilization, kind) < MaxModernReactors,
             IronStructure.AquacultureFarm => ModernChain && IronWorksCount(s, kind) == 0,
+            IronStructure.ElectricArcFurnace => ModernChain && IronWorksCount(s, kind) == 0,
             IronStructure.Highway or IronStructure.Airfield or IronStructure.BroadcastStudio => ModernChain && IronWorksCount(s, kind) == 0,
             IronStructure.Terrace => NextTerraceTile(s) >= 0,
             IronStructure.WindlassWell => IronWorksCount(s, kind) < 2,

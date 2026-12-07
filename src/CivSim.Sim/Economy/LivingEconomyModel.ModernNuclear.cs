@@ -32,7 +32,7 @@ public sealed partial class LivingEconomyModel
         if (!ModernChain) return Fix64.Zero;
         Fix64 works = ModernEnrichmentWorksStaffed(s) ? ModernEnrichmentPowerDemand : Fix64.Zero;
         Fix64 upkeep = ModernWarheadUpkeepFactor?.Invoke(s.Civilization) ?? Fix64.One;
-        return works + ModernStock(s, ModernGood.Warhead) * ModernWarheadPowerUpkeep * upkeep;
+        return works + ModernStock(s, ModernGood.Warhead) * ModernWarheadPowerUpkeep * upkeep + ModernArcFurnaceGridDemand(s);
     }
 
     private Fix64 ModernEnrichmentAlloyNeed(IronSpec spec)

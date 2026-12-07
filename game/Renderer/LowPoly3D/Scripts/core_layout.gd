@@ -1876,6 +1876,7 @@ func _outer(s: Dictionary, si: int, st: Array, decor: Array, aqueduct_at) -> voi
 					"slot_hex": int(dam_site), "x": dam_pos.x, "z": dam_pos.y, "r": 0.38, "outer": true})
 			var modern_defs := [
 				["power_station", "power_station_coal", "power_station_generic_idle", 1.25, "power_coal", M7WorldData.MODERN_WORK_POWER_STATION],
+				["electric_arc_furnace", "arc_furnace", "arc_furnace_idle", 0.95, "arc_furnace", M7WorldData.MODERN_WORK_ARC_FURNACE],
 				["refinery", "refinery", "refinery_idle", 1.0, "refinery", M7WorldData.MODERN_WORK_REFINERY],
 				["research_laboratory", "laboratory", "laboratory_idle", 0.9, "", M7WorldData.MODERN_WORK_LABORATORY],
 				["reactor", "reactor", "reactor_idle", 1.0, "reactor", M7WorldData.MODERN_WORK_REACTOR],

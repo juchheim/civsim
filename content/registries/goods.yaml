@@ -167,3 +167,4 @@ goods:
   - {id: G-SAND, name: Silica sand, category: material, first_from: [CER-14], durability: durable, load: 0.5, barter: 1, introduced_era: 8}
   - {id: G-CONSUMER, name: Consumer goods, category: processed, first_from: [MEC-12], durability: durable, load: 0.5, barter: 8, introduced_era: 8}
   - {id: G-WARHEAD, name: Nuclear warhead, category: arms, first_from: [WAR-16], durability: durable, load: 1, barter: 0, introduced_era: 8}
+  - {id: G-SCRAP, name: Reclaimable steel scrap, category: metal, first_from: [FIR-14], durability: durable, load: 1, barter: 2, introduced_era: 8}

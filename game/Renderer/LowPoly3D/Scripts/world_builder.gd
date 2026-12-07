@@ -587,7 +587,7 @@ func _settlement_layout_digest(si: int, s: Dictionary, flagships: Dictionary, en
 			h = h * 31 + int(ind.get("watt", 0)) * 3 + int(ind.get("mills", 0)) * 5 + int(ind.get("converters", 0)) * 7 + int(ind.get("generators", 0)) * 11
 			h = h * 31 + int(ind.get("strike", 0)) * 13 + int(ind.get("lit", 0)) * 17 + int(ind.get("waterworks", 0)) * 19 + int(ind.get("polytechnic", 0)) * 23 + int(ind.get("museum", 0)) * 29
 		if w.modern_active:
-			for wid in ["power_station", "grid_line", "hydroelectric_dam", "oil_well", "refinery", "research_laboratory", "computing_center", "reactor", "highway", "airfield", "broadcast_studio", "enrichment_works", "radar_station", "aquaculture_farm"]:
+			for wid in ["power_station", "grid_line", "hydroelectric_dam", "oil_well", "refinery", "research_laboratory", "computing_center", "reactor", "highway", "airfield", "broadcast_studio", "enrichment_works", "radar_station", "aquaculture_farm", "electric_arc_furnace"]:
 				h = h * 31 + w.iron_works(s, wid)
 			var modern := w.modern_settlement(s)
 			h = h * 31 + int(modern.get("grid", 0)) * 3 + int(modern.get("operations", 0)) * 5 + int(modern.get("skyline", 0)) * 7

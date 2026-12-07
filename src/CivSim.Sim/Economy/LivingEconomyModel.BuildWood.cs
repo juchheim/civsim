@@ -458,13 +458,14 @@ public sealed partial class LivingEconomyModel
     private static bool IsModernBuildStructure(string name)
         => name is "power_station" or "grid_line" or "hydroelectric_dam" or "oil_well" or "refinery" or
             "research_laboratory" or "computing_center" or "reactor" or "highway" or "airfield" or
-            "broadcast_studio" or "enrichment_works" or "launch_site" or "orbital_launch" or "intelligence_service" or "aquaculture_farm";
+            "broadcast_studio" or "enrichment_works" or "launch_site" or "orbital_launch" or "intelligence_service" or "aquaculture_farm" or "electric_arc_furnace";
 
     private int ModernBuildMaterialPriorityRank(int civ, string name) => name switch
     {
         "oil_well" => CivWorksCount(civ, IronStructure.OilWell) == 0 ? 0 : 7,
         "refinery" => CivWorksCount(civ, IronStructure.Refinery) == 0 ? 1 : 7,
         "power_station" => CivWorksCount(civ, IronStructure.PowerStation) == 0 ? 2 : 4,
+        "electric_arc_furnace" => CivWorksCount(civ, IronStructure.ElectricArcFurnace) == 0 ? 3 : 7,
         "computing_center" => CivWorksCount(civ, IronStructure.ComputingCenter) == 0 ? 3 : 7,
         "hydroelectric_dam" or "reactor" => 4,
         "grid_line" => 5,
