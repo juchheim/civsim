@@ -490,7 +490,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         bool favored = charter switch
         {
             WorldCharter.Concord => prefix is "DIP" or "TRD",
-            WorldCharter.Ascendancy => prefix is "WAR" or "DEF" or "MEC" or "NRG" or "MET" or "MIN" or "TRN" or "CHM",
+            WorldCharter.Ascendancy => prefix is "WAR" or "DEF" or "MEC" or "NRG" or "MET" or "MIN" or "TRN" or "CHM" or "FIR" or "WOD" or "FIB",
             WorldCharter.Renown => prefix is "ART" or "COM" or "LRN" or "INQ",
             _ => false,
         };
@@ -825,7 +825,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         return charter switch
         {
             WorldCharter.Concord => prefix is "DIP" or "TRD",
-            WorldCharter.Ascendancy => prefix is "WAR" or "DEF" or "MEC" or "NRG" or "MET" or "MIN" or "TRN" or "CHM",
+            WorldCharter.Ascendancy => prefix is "WAR" or "DEF" or "MEC" or "NRG" or "MET" or "MIN" or "TRN" or "CHM" or "FIR" or "WOD" or "FIB",
             WorldCharter.Renown => prefix is "ART" or "COM" or "LRN" or "INQ",
             _ => false,
         };
