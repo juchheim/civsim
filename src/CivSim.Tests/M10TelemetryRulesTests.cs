@@ -131,7 +131,7 @@ public sealed class M10TelemetryRulesTests
     {
         var starvation = new EconomyDeathEvent(1, 0, 0, 20, false, 0, EconomyDeathCause.Starvation,
             Fix64.One, Fix64.Zero, Fix64.Zero, Fix64.FromRatio(2, 10), Fix64.Zero, Fix64.Zero,
-            Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero);
+            Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero);
         var otherCause = starvation with { Cause = EconomyDeathCause.Endemic };
 
         Assert.False(M10TelemetryRules.IsAvoidableStarvationDeath(starvation, shortfallAttributed: false, sufficientFood: true));
@@ -145,7 +145,7 @@ public sealed class M10TelemetryRulesTests
     {
         var death = new EconomyDeathEvent(1, 0, 0, 20, false, 0, EconomyDeathCause.Starvation,
             Fix64.FromInt(1), Fix64.FromRatio(1, 10), Fix64.FromRatio(1, 10), Fix64.FromRatio(5, 10),
-            Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.FromRatio(2, 10));
+            Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.FromRatio(2, 10), Fix64.Zero);
 
         Assert.False(LivingEconomyModel.IsWinterShortfallCauseDraw(death, Fix64.FromRatio(49, 100)));
         Assert.True(LivingEconomyModel.IsWinterShortfallCauseDraw(death, Fix64.FromRatio(50, 100)));
