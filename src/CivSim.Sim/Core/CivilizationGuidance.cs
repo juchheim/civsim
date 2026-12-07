@@ -134,12 +134,20 @@ public sealed class CivilizationGuidance
         foreach (CivilizationDirection direction in _directions) writer.Write((byte)direction);
     }
 
-    internal void ReadOptionalTrailer(BinaryReader reader)
+    internal void ReadOptionalTrailer(BinaryReader reader, uint? followingTrailerMagic = null)
     {
         Array.Clear(_directions);
         Stream stream = reader.BaseStream;
-        if (!stream.CanSeek || stream.Position >= stream.Length) return;
-        if (reader.ReadUInt32() != TrailerMagic || reader.ReadInt32() != TrailerVersion || reader.ReadInt32() != _directions.Length)
+        if (!stream.CanSeek || stream.Length - stream.Position < 4) return;
+        long start = stream.Position;
+        uint magic = reader.ReadUInt32();
+        if (magic != TrailerMagic)
+        {
+            stream.Position = start;
+            if (followingTrailerMagic == magic) return;
+            throw new InvalidDataException("The snapshot has an unsupported civilization direction trailer.");
+        }
+        if (reader.ReadInt32() != TrailerVersion || reader.ReadInt32() != _directions.Length)
             throw new InvalidDataException("The snapshot has an unsupported civilization direction trailer.");
         var restored = new CivilizationDirection[_directions.Length];
         for (int civ = 0; civ < restored.Length; civ++)

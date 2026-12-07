@@ -229,7 +229,7 @@ public sealed class MatchModel : ISimModel
         }
         Legends.ReadOptionalTrailer(reader);
         Dominion?.ReadTrailer(reader);
-        Guidance.ReadOptionalTrailer(reader);
+        Guidance.ReadOptionalTrailer(reader, Rules.IsModern ? PoliticsSystem.ModernCharterSnapshotMagic : null);
         Politics.ReadWorldCharterSnapshot(reader);
     }
 }

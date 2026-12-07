@@ -248,7 +248,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     private static readonly ulong ForecastStream = Hash64.OfString("politics.forecast");
     private static readonly ulong AssaultStream = Hash64.OfString("politics.assault");
     private static readonly ulong CaptureStream = Hash64.OfString("politics.capture");
-    private const uint ModernCharterSnapshotMagic = 0x52544843; // "CHTR"
+    internal const uint ModernCharterSnapshotMagic = 0x52544843; // "CHTR"
     private const int ModernCharterSnapshotVersion = 11;
     private static readonly Fix64 ModernTankFigureStrength = Fix64.FromInt(9);
 
