@@ -34,6 +34,7 @@ internal readonly record struct ModernPowerLedgerSnapshot(
 /// </summary>
 public sealed partial class LivingEconomyModel
 {
+    private const int ModernAirSurveyRadius = 12;
     internal const ushort ModernWorkPowerStation = 1 << 0;
     internal const ushort ModernWorkPowerStationOil = 1 << 1;
     internal const ushort ModernWorkHydroDam = 1 << 2;
@@ -377,6 +378,12 @@ public sealed partial class LivingEconomyModel
     internal bool ModernAirfieldOperationalAtSettlement(int civ, int settlementIndex)
         => (uint)settlementIndex < (uint)_settlements.Count && _settlements[settlementIndex].Civilization == civ &&
            ModernAirfieldOperational(_settlements[settlementIndex]);
+
+    internal int ModernAirSurveyRadiusFor(int civ)
+        => ModernChain && (uint)civ < (uint)CivilizationCount && Done(civ, "WAY-12") ? ModernAirSurveyRadius : 0;
+
+    internal bool ModernAirfieldSurveyOperationalAtSettlement(int civ, int settlementIndex)
+        => ModernAirSurveyRadiusFor(civ) > 0 && ModernAirfieldOperationalAtSettlement(civ, settlementIndex);
 
     private void ConsumeModernTransportFuel()
     {

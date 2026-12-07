@@ -60,6 +60,7 @@ public sealed class BeliefBuilder : IBeliefBuilder
     /// <summary>The telescope's extra sight at each own settlement (INQ-07), parallel to <see cref="_own"/>; all zero outside a Discovery match.</summary>
     private readonly List<int> _ownTowerSight = new();
     private bool[] _seenNow = Array.Empty<bool>(), _visited = Array.Empty<bool>();
+    private bool[] _modernAirSurvey = Array.Empty<bool>();
     private int[] _stamp = Array.Empty<int>();
     private int _stampValue;
     private int[] _claims = Array.Empty<int>(), _warriorsNow = Array.Empty<int>(), _firsts = Array.Empty<int>();
@@ -102,6 +103,7 @@ public sealed class BeliefBuilder : IBeliefBuilder
             _visited = new bool[size];
         }
         if (_stamp.Length != tiles) _stamp = new int[tiles];
+        if (_modernAirSurvey.Length != tiles) _modernAirSurvey = new bool[tiles];
         if (_claims.Length != civs)
         {
             _claims = new int[civs]; _warriorsNow = new int[civs]; _firsts = new int[civs];
@@ -152,6 +154,17 @@ public sealed class BeliefBuilder : IBeliefBuilder
         _stampValue = _stampValue == int.MaxValue ? 1 : _stampValue + 1;
         Array.Clear(_claims);
         for (int i = 0; i < _own.Count; i++) SeeDisk(belief.Map, pol.Territory, pol.SettlementTileOf(_own[i]), routine + _ownTowerSight[i], season, countClaims: true);
+        Array.Clear(_modernAirSurvey);
+        int airSurveyRadius = eco.ModernAirSurveyRadiusFor(civ);
+        if (airSurveyRadius > 0)
+            for (int i = 0; i < _own.Count; i++)
+            {
+                int settlement = _own[i];
+                if (!eco.ModernAirfieldSurveyOperationalAtSettlement(civ, settlement)) continue;
+                int center = pol.SettlementTileOf(settlement);
+                SeeDisk(belief.Map, pol.Territory, center, airSurveyRadius, season, countClaims: false);
+                MarkModernAirSurveyDisk(center, airSurveyRadius, width, belief.Map.Height);
+            }
         ExploreWithScouts(belief, pol);
         UpdateKnownDeposits(belief.Civ, belief.Map, world.Generated, pol, res, season);
         if (world.Economy.FiefChain)
@@ -207,10 +220,11 @@ public sealed class BeliefBuilder : IBeliefBuilder
                 int owner = pol.SettlementCivOf(s);
                 if (owner == civ && !pol.IsFreeFolk(s)) { Forget(belief, s, keep: -1); continue; }
                 int d = NearestOwn(pol, pol.SettlementTileOf(s), width);
+                bool aeriallySeen = _modernAirSurvey[pol.SettlementTileOf(s)];
                 bool free = pol.IsFreeFolk(s);
                 bool aware = !free && (owner >= 0 && owner < civs) && belief.Rivals[owner].Aware;
                 int scoutSeenSeason = pol.ScoutMapOwnerSeen(civ, pol.SettlementTileOf(s)).Season;
-                bool inSight = _visited[s] || d <= routine || scoutSeenSeason >= season;
+                bool inSight = _visited[s] || d <= routine || scoutSeenSeason >= season || aeriallySeen;
                 if (free || pol.SettlementPopulationOf(s) <= 0)
                 {
                     if (inSight) Forget(belief, s, keep: -1); // seen empty or gone over to the Free Folk
@@ -310,18 +324,20 @@ public sealed class BeliefBuilder : IBeliefBuilder
         foreach (Expedition e in pol.Expeditions)
         {
             if (e.Civ == civ || e.Civ < 0 || e.Civ >= civs || !dip.Aware(civ, e.Civ)) continue;
+            int partyTile = pol.PartyTile(e);
+            bool movementSeen = (uint)partyTile < (uint)_modernAirSurvey.Length && _modernAirSurvey[partyTile];
             if (rivals && e.Kind == ExpeditionKind.Caravan)
             {
-                int tile = pol.PartyTile(e);
                 Fix64 barterValue = e.Good == TradeGood.Food ? Fix64.One : eco.GoodBarterValue(DecreeArgs.GoodId(e.Good));
-                RecordVisibleCaravan(belief.Rivals[e.Civ], e, tile, season, pol.KnowsTile(civ, tile), barterValue);
+                RecordVisibleCaravan(belief.Rivals[e.Civ], e, partyTile, season,
+                    pol.KnowsTile(civ, partyTile) || movementSeen, barterValue);
             }
             bool originSeen = (e.FromSettlement >= 0 && e.FromSettlement < total) && _seenNow[e.FromSettlement];
             bool targetOwn = (e.ToSettlement >= 0 && e.ToSettlement < total) && pol.SettlementCivOf(e.ToSettlement) == civ && !pol.IsFreeFolk(e.ToSettlement);
             if (targetOwn)
             {
                 int remaining = (e.ArriveSeason - season) * PoliticsSystem.TilesPerSeason;
-                if (originSeen || remaining <= routine)
+                if (originSeen || movementSeen || remaining <= routine)
                 {
                     if (e.Kind == ExpeditionKind.Raid)
                         pol.RecordRaidWarning(e, civ, e.ToSettlement, season);
@@ -332,7 +348,7 @@ public sealed class BeliefBuilder : IBeliefBuilder
                     });
                 }
             }
-            else if (rivals && originSeen && e.Kind is ExpeditionKind.Raid or ExpeditionKind.Assault)
+            else if (rivals && (originSeen || movementSeen) && (e.Kind is ExpeditionKind.Raid or ExpeditionKind.Assault))
                 belief.Rivals[e.Civ].PartiesAwaySeen += e.Members.Count;
         }
 
@@ -569,6 +585,17 @@ public sealed class BeliefBuilder : IBeliefBuilder
                 map.MarkExplored(tile);
                 map.RecordOwner(tile, owner, season);
                 if (countClaims && (owner >= 0 && owner < _claims.Length)) _claims[owner]++;
+            }
+    }
+
+    private void MarkModernAirSurveyDisk(int center, int radius, int width, int height)
+    {
+        int x = center % width, y = center / width;
+        for (int ny = Math.Max(0, y - radius); ny <= Math.Min(height - 1, y + radius); ny++)
+            for (int nx = Math.Max(0, x - radius - 1); nx <= Math.Min(width - 1, x + radius + 1); nx++)
+            {
+                int tile = ny * width + nx;
+                if (HexGrid.Distance(center, tile, width) <= radius) _modernAirSurvey[tile] = true;
             }
     }
 

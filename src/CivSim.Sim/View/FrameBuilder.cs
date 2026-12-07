@@ -584,6 +584,11 @@ public sealed partial class FrameBuilder
         int routine = BeliefRules.RoutineSight(pol.ReachOf(_viewer));
         for (int s = 0; s < _settlementCount; s++)
             if (IsOwn(s) && _sPop[s] > 0) MarkDisk(_sTile[s], routine + eco.TowerSight(s));
+        int airSurveyRadius = eco.ModernAirSurveyRadiusFor(_viewer);
+        if (airSurveyRadius > 0)
+            for (int s = 0; s < _settlementCount; s++)
+                if (IsOwn(s) && _sPop[s] > 0 && eco.ModernAirfieldSurveyOperationalAtSettlement(_viewer, s))
+                    MarkDisk(_sTile[s], airSurveyRadius);
         for (int i = 0; i < pol.CampCount; i++)
         {
             var camp = pol.Camp(i);
