@@ -716,7 +716,9 @@ public sealed partial class Strategist
             }
             if (p.CollectiveSecurityPartner) continue;
 
-            bool wants = _plan == GrandPlan.Conquer && _planTarget == o;
+            bool coalitionWarWindow = v.ModernChapter && _plan == GrandPlan.CoalitionAgainstLeader && _planTarget == o &&
+                v.Profile.Opponent == OpponentModel.FullCoalition && v.Belief.Rivals[o].PartiesAwaySeen > 0;
+            bool wants = (_plan == GrandPlan.Conquer && _planTarget == o) || coalitionWarWindow;
             if (!wants)
             {
                 // Hostile neighbours get their war considered and the refusal explained (14 §11).
