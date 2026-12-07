@@ -60,7 +60,7 @@ public sealed partial class Strategist
                 v.Note(canFormPacts ? "Collective security" : "League", o, -1, Fix64.One,
                     canFormPacts
                         ? $"contacted civ {o} at Relations {p.Relations} (minimum {pactMinimumRelations}); " +
-                          (p.Charter == WorldCharter.Concord ? "Concord makes this partner's bloc more attractive" :
+                          (ActiveCharter(p.Charter, p.NuclearAggressor) == WorldCharter.Concord ? "active Concord makes this partner's bloc more attractive" :
                            _plan == GrandPlan.CoalitionAgainstLeader ? $"support the coalition against civ {_planTarget}" :
                            "invite it to the Modern security bloc")
                         : $"allied with civ {o} and in a league with it for shared Wonder work");
@@ -69,13 +69,13 @@ public sealed partial class Strategist
     }
 
     /// <summary>
-    /// A Modern pact choice accounts for the known entry price and the public Charter preference. Concord is a more attractive
+    /// A Modern pact choice accounts for the known entry price and active public Charter preference. Active Concord is a more attractive
     /// partner; Renown's doubled Relations cost requires a stronger tie. The size term is used only when the AI itself is joining
     /// a known pact, and all inputs are the AI's own exact state or public-after-contact state.
     /// </summary>
     internal static int ModernPactMinimumRelations(OwnView own, PairView partner)
     {
-        int costPerMember = own.Charter switch
+        int costPerMember = ActiveCharter(own.Charter, own.ModernNuclearFirstUseStrikes > 0) switch
         {
             WorldCharter.Concord => 0,
             WorldCharter.Renown => 20,
@@ -84,9 +84,13 @@ public sealed partial class Strategist
         int joiningCost = own.LeagueSize > 0
             ? 0
             : costPerMember * Math.Max(1, partner.CollectiveSecurityPactSize);
-        int concordPreference = partner.Charter == WorldCharter.Concord ? 10 : 0;
+        int concordPreference = ActiveCharter(partner.Charter, partner.NuclearAggressor) == WorldCharter.Concord ? 10 : 0;
         return joiningCost - concordPreference;
     }
+
+    /// <summary>Concord's public Charter identity remains, but its pact benefits end after nuclear first use (docs/MVP/42 §8.4, §5.8a).</summary>
+    private static WorldCharter ActiveCharter(WorldCharter charter, bool nuclearAggressor)
+        => charter == WorldCharter.Concord && nuclearAggressor ? WorldCharter.None : charter;
 
     /// <summary>
     /// The believed settlement of a rival nearest to a home port, for a rival whose harbors have been seen (the flag is per rival, so the order is tried on the nearest
