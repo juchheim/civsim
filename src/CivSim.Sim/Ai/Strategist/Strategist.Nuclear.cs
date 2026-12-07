@@ -124,8 +124,8 @@ public sealed partial class Strategist
         foreach (OwnSettlement settlement in v.Own.Settlements)
             if (largest is null || settlement.Population > largest.Population) largest = settlement;
         if (largest is null) return Fix64.Zero;
-        // The count is hidden; estimate one deliverable warhead per eight seasons after the public test. An arms-
-        // control treaty reveals the exact stock, while a known strike is direct evidence of delivery capability.
+        // The count is hidden; estimate one deliverable warhead per eight seasons after the public test. A staffed
+        // intelligence service or arms-control treaty reveals the exact stock; a strike proves delivery capability.
         Fix64 believedWarheads = pair.NuclearWarheadsKnown
             ? pair.NuclearWarheads
             : Fix64.FromInt(Math.Max(1, seasonsSinceTest / 8));
