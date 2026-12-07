@@ -522,6 +522,16 @@ public sealed partial class LivingEconomyModel
         }
     }
 
+    internal void FixtureSetOperatorRoles(int settlementIndex, int count)
+    {
+        int remaining = Math.Max(0, count);
+        foreach (FigureState f in Residents(_settlements[settlementIndex].Id))
+        {
+            if (f.Age >= 14 && remaining > 0) { f.Role = Role.Operator; remaining--; }
+            else if (f.Role == Role.Operator) f.Role = Role.None;
+        }
+    }
+
     internal Fix64 FixtureProfessionalArmsWant(int settlementIndex, string goodId)
     {
         SettlementState settlement = _settlements[settlementIndex];
