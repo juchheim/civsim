@@ -62,6 +62,11 @@ public sealed partial class LivingEconomyModel
     private Fix64 ModernLogisticsFuelFactor(int civ)
         => ModernChain && ModernComputingCenterStaffed(civ) ? Fix64.FromRatio(3, 4) : Fix64.One;
 
+    /// <summary>FIB-14's synthetic cloth source is active only at a powered, staffed factory with polymer or its crude feedstock.</summary>
+    private bool ModernSyntheticClothFeedstockAvailable(SettlementState s)
+        => ModernChain && Done(s.Civilization, "FIB-14") && FactoryCoverage(s) > Fix64.Zero &&
+            (ModernStock(s, ModernGood.Plastic) > Fix64.Zero || ModernStock(s, ModernGood.Crude) > Fix64.Zero);
+
     /// <summary>
     /// Modern strategic prospecting reaches the same 80-hex radius used by the E8 geography audit. Deposits remain finite,
     /// and rival-held land remains unavailable; the extraction work is charged to the producing settlement as for local mines.

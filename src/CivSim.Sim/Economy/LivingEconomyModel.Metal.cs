@@ -1028,6 +1028,10 @@ public sealed partial class LivingEconomyModel
     private bool RecipeAvailable(SettlementState s, CompiledRecipe r)
     {
         if (!r.Enabled || !AnyDone(s.Civilization, r.Def.UnlockedBy)) return false;
+        // FIB-14 replaces the natural fiber source for Modern cloth only while an operational factory has plastic or crude
+        // available. Otherwise the existing wool/plant-fiber recipe remains the live producer.
+        if (ModernChain && r.Def.Id == "weave_cloth" && ModernSyntheticClothFeedstockAvailable(s)) return false;
+        if (ModernChain && r.Def.Id == "synthetic_cloth" && !ModernSyntheticClothFeedstockAvailable(s)) return false;
         // Where iron can be coke-smelted the bloomery gives way to it (docs/MVP/38 §5.1); everywhere else the Fief bloomery and furnace run as before.
         if (DiscoveryChain && r.Def.Id == "bloomery" && CokeSmeltingActive(s)) return false;
         if (ModernChain && (r.Def.Id is "grow_silicon" or "smelt_aluminium") && s.ModernGridCoverage <= Fix64.Zero) return false;
