@@ -158,6 +158,8 @@ Ids take the next free numbers after doc 41's (GOV-16 is taken there). All era 8
 
 - **Post-cap electronics verification (2026-12-07):** rerunning the same pack and seeds after the civilization-wide transistor cap produced 7,040 rows through season 880 (CSV SHA-256 `4a129e7ab6f66ca41775f5e94d5c896bd9ffad9f79675fce82dc4f2d530f69e1`). All eight seats built and staffed one computing center, produced exactly four transistors apiece, and finished with all centers staffed. The same run had all eight drill oil by +2–4 seasons after KEY-8, pump crude by +3–5, refine fuel by +5–8, and use motor fuel by +6–9. First-24-season food security averaged 0.976–1.000 across seats, with late-winter security 0.987–1.000. This verifies the transistor surplus fix and strengthens the live oil/economy trace for those seeds; broader multi-seed balance and dedicated staffing gates remain open. CSV: `/tmp/civsim-e8-electronics-postcap-20261207-n2.csv`.
 
+- **M-T4 fertility-transition unit case (2026-12-07):** `ModernDemographicTransitionTests.Fertility_transition_waits_for_key8` passes. The economy-side fertility multiplier is 1.0 before KEY-8 and 0.715 after it (the era factor ×1.3 and transition ×0.55); this checks activation timing only. Research-paced birth, lifespan, hazard and population-cap attribution remain open.
+
 ## 4. What E7 leaves for E8 to build on
 
 | E8 project | Builds on (E7, planned) | What to watch |
