@@ -343,18 +343,25 @@ internal static class DiscoveryMatchCommand
             for (int c = 0; c < civs; c++)
                 for (int k = 0; k < keys.Length; k++)
                     if (seasonOf[c, k] < 0 && keys[k] >= 0 && research.IsDone(c, keys[k]))
-                    {
                         seasonOf[c, k] = season;
-                        if (rules.IsModern && keys[k] == key9)
-                        {
-                            int readiness = 0;
-                            foreach (ProjectDef project in research.Catalog.Projects)
-                                if (research.Catalog.IsModernApexPreparation(project.Index) && research.IsDone(c, project.Index))
-                                    readiness++;
-                            apexPreparationAtKey9[c] = readiness;
-                        }
-                    }
             end = match.EndOfMatch();
+        }
+        if (rules.IsModern)
+        {
+            var completedApexPreparation = new int[civs];
+            var capturedApexReadiness = new bool[civs];
+            foreach (ResearchEvent researchEvent in research.Events)
+            {
+                if (researchEvent.Kind != ResearchEventKind.Completed || researchEvent.Civ >= civs) continue;
+                int civ = researchEvent.Civ;
+                if (researchEvent.Project == key9)
+                {
+                    apexPreparationAtKey9[civ] = completedApexPreparation[civ];
+                    capturedApexReadiness[civ] = true;
+                }
+                else if (!capturedApexReadiness[civ] && research.Catalog.IsModernApexPreparation(researchEvent.Project))
+                    completedApexPreparation[civ]++;
+            }
         }
         if (_traceCiv >= 0)
             foreach (PoliticsEvent e in match.Politics.Events)
