@@ -52,7 +52,7 @@ var zig_rig: M7ZigguratRig
 var war_rig: M7WarRig
 var discovery_rig: M7DiscoveryRig
 var world_layer: M7ModernWorldLayer    # Modern world layer: Charter badges, soft-claim, fallout, bloc pennants and strike effects are wired to viewer-filtered frame data (docs/MVP/47 §5)
-var modern_rig: M7ModernRig            # Modern works that move: station smoke, pumpjacks, the refinery flare and highway traffic (docs/MVP/47 §7); empty until the frame has the data
+var modern_rig: M7ModernRig            # Modern operating works and routes: smoke, pumpjacks, aircraft, traffic, radar, masts, city glow and the owner's launch (docs/MVP/47 §7)
 var golden_hour := false
 var camera_focus := Vector3.ZERO
 var camera_distance := 40.0

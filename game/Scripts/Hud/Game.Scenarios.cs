@@ -1314,20 +1314,27 @@ public partial class Game
                 Step(() => _visualRenderer!.Call("hold_modern_launch", -1.0f), 0.1f);
                 break;
             case "modern-charter":
-                // the Charter Moment (docs/MVP/47 §5.7, GOV-17), using the live HUD modal; no Charter is chosen by this presentation scenario
+                // the Charter Moment (docs/MVP/47 §5.7, GOV-17): three Charters side by side with what each makes easier, costs, how others see it and what it does to the bomb; the Council's pick (--council=N, default 1)
+                // is marked on its card. Shot as the Moment opens, then after the Ascendancy card is chosen, to show the map again.
                 Step(() => { FrameCapital(true); }, 1.5f);
                 Step(() =>
                 {
-                    if (_charterModal is { } modal) OpenModal(modal);
+                    int pick = ArgumentValue("--council=") is { } cv && int.TryParse(cv, out int cvi) ? cvi : 1;
+                    ShowCharterMoment(pick, c => GD.Print($"CHARTER chosen {c}"));
                 }, 1.6f);
                 Shot("charter-moment");
-                Step(() => { if (_charterModal is { Open: true } modal) CloseModal(modal); }, 1.0f);
+                Step(() => ChooseCharter(2), 1.0f);
                 Shot("charter-after");
                 break;
             case "modern-gauge":
-                // photograph the live Modern climate gauge at the current frame value; run in a Modern match after KEY-8
-                Step(() => { FrameCapital(true); ZoomTo(9.0f); }, 2.0f);
-                Shot("gauge-live");
+                // the climate gauge at three readings with the map's haze following it (docs/MVP/47 §5.6)
+                Step(() => { FrameCapital(true); ZoomTo(9.0f); SetClimateGauge(true, 8.0f); }, 2.0f);
+                Shot("gauge-low");
+                Step(() => SetClimateGauge(true, 55.0f), 1.2f);
+                Shot("gauge-mid");
+                Step(() => SetClimateGauge(true, 92.0f), 1.2f);
+                Shot("gauge-high");
+                Step(() => SetClimateGauge(false, 0.0f), 0.4f);
                 break;
             case "modern-world":
                 // the Modern world layer over the capital's map (docs/MVP/47 §5, LowPoly3DView.show_modern_world): the soft-claim halo over a ring of rival tiles to the north-west, fallout and a replaying strike

@@ -29,6 +29,8 @@ public sealed class ModernFrame
     public long NuclearWarheadCountRaw;
     /// <summary>True while the viewer has GOV-17 and has not yet made the once-per-match Charter choice.</summary>
     public bool CharterPending;
+    /// <summary>The Charter the Council would select from the viewer's current Leaning if the player leaves the choice open.</summary>
+    public byte CharterRecommendation;
     /// <summary>Viewer's Modern standing order to answer nuclear strikes automatically.</summary>
     public bool NuclearRetaliation;
     /// <summary>Completed E8 rows on the documented KEY-10 preparation list; populated only for the viewer.</summary>

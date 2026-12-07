@@ -768,7 +768,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         }
     }
 
-    private WorldCharter CouncilWorldCharter(int civ)
+    internal WorldCharter CouncilWorldCharter(int civ)
     {
         int craft = _research.Leaning(civ, 0);
         int kin = _research.Leaning(civ, 1);

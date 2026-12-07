@@ -29,6 +29,7 @@ public sealed partial class FrameBuilder
         modern.ArmsControlPartnerCiv = -1;
         modern.NuclearWarheadCountRaw = 0;
         modern.CharterPending = false;
+        modern.CharterRecommendation = 0;
         modern.NuclearRetaliation = false;
         modern.ApexPreparationDone = 0;
         modern.ApexPreparationTotal = 0;
@@ -157,6 +158,8 @@ public sealed partial class FrameBuilder
         }
         int gov17 = research.Catalog.IndexOf("GOV-17");
         modern.CharterPending = modern.Charter == 0 && gov17 >= 0 && research.IsDone(_viewer, gov17);
+        if (modern.CharterPending)
+            modern.CharterRecommendation = (byte)match.Politics.CouncilWorldCharter(_viewer);
         modern.ClimateActive = _economy.ModernClimateActive;
         modern.ClimateStressPercent = (_economy.ModernClimateStress * Fix64.FromInt(100)).RoundToInt();
         Fix64 population = Fix64.Zero, coveredPopulation = Fix64.Zero;

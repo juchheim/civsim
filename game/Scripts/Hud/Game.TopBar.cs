@@ -11,12 +11,11 @@ namespace CivSim.Game;
 public partial class Game
 {
     private PanelContainer? _civCard, _timeCluster, _topRight, _pausedPill, _replayChip;
-    private PanelContainer? _climateGauge;
+    private UiClimateGauge? _climateGauge;
     private Label? _civNameLabel, _civPeopleLabel, _civSettlementsLabel, _ageLabel, _ageCountLabel, _yearLabel, _seasonLabel, _pausedPillLabel;
-    private Label? _climateGaugeValue, _climateGaugeStatus;
     private UiEmblem? _civEmblem;
     private UiButton? _peopleTopButton;
-    private UiProgressBar? _ageBar, _climateGaugeBar;
+    private UiProgressBar? _ageBar;
     private UiSeasonDial? _seasonDial;
     private UiLogoButton? _pauseLogo;
     private UiSegmented? _speedControl;
@@ -93,24 +92,7 @@ public partial class Game
         };
         _hudRoot!.AddChild(_civCard);
 
-        _climateGauge = UiKit.Panel("HudPanel", "ModernClimateGauge");
-        _climateGauge.Visible = false;
-        _climateGauge.MouseFilter = Control.MouseFilterEnum.Ignore;
-        _climateGauge.TooltipText = "Shared climate stress from worldwide emissions raises drought and flood risk.";
-        var climateColumn = UiKit.Column(UiTokens.Sp1);
-        climateColumn.MouseFilter = Control.MouseFilterEnum.Ignore;
-        var climateHeading = UiKit.Row(UiTokens.Sp1);
-        climateHeading.MouseFilter = Control.MouseFilterEnum.Ignore;
-        climateHeading.AddChild(UiKit.Text("WORLD CLIMATE", "EyebrowTertiary"));
-        climateHeading.AddChild(UiKit.Spacer(expand: true));
-        _climateGaugeValue = UiKit.Text("OFF", "NumStrong");
-        climateHeading.AddChild(_climateGaugeValue);
-        climateColumn.AddChild(climateHeading);
-        _climateGaugeBar = new UiProgressBar(4) { CustomMinimumSize = new Vector2(0, 4) };
-        climateColumn.AddChild(_climateGaugeBar);
-        _climateGaugeStatus = UiKit.Text("Inactive until the first KEY-8", "CaptionTertiary", ellipsis: true);
-        climateColumn.AddChild(_climateGaugeStatus);
-        _climateGauge.AddChild(climateColumn);
+        _climateGauge = new UiClimateGauge { Name = "ModernClimateGauge", Visible = false };
         _hudRoot.AddChild(_climateGauge);
 
         // Time cluster: two wings of equal width either side of the logo, so the logo sits on the screen's centre line.
@@ -278,11 +260,9 @@ public partial class Game
     private void LayoutClimateGauge()
     {
         if (_climateGauge is null) return;
-        float m = Margin;
-        float width = _compact ? 190 : 232;
-        float top = m + TopBandHeight + 52 + UiTokens.Sp2;
-        _climateGauge.CustomMinimumSize = new Vector2(width, 68);
-        AnchorTo(_climateGauge, 0.5f, 0, 0.5f, 0, -width / 2, top, width / 2, top + 68);
+        float top = Margin + TopBandHeight + UiTokens.Sp3;
+        _climateGauge.CustomMinimumSize = new Vector2(34, 190);
+        AnchorTo(_climateGauge, 1, 0, 1, 0, -58, top, -20, top + 190);
     }
 
     /// <summary>Decrees wear a seal; until they unlock, a lock, so the button says "not yet" before it is pressed.</summary>
@@ -386,14 +366,24 @@ public partial class Game
 
     private void RefreshClimateGauge(MatchFrame frame)
     {
-        if (_climateGauge is null || _climateGaugeValue is null || _climateGaugeStatus is null || _climateGaugeBar is null) return;
+        if (_climateGauge is null) return;
         bool active = frame.Modern.Active && frame.Modern.ClimateActive;
-        int stress = Math.Clamp(frame.Modern.ClimateStressPercent, 0, 100);
+        _climateGauge.Active = active;
+        _climateGauge.Value = Math.Clamp(frame.Modern.ClimateStressPercent, 0, 100);
+        _climateGauge.TooltipText = active
+            ? $"Shared climate stress: {_climateGauge.Value:0}%. Emissions from every civilization feed this value; drought and flood odds rise gradually with it."
+            : "Shared climate effects are inactive until the first civilization reaches KEY-8.";
         UpdateClimateGaugeVisibility();
-        UiKit.SetText(_climateGaugeValue, active ? $"{stress}%" : "OFF");
-        UiKit.SetText(_climateGaugeStatus, active ? "Shared drought and flood stress" : "Inactive until the first KEY-8");
-        _climateGaugeBar.Fill = !active ? UiTokens.TextTertiary : stress >= 80 ? UiTokens.Danger : stress >= 50 ? UiTokens.Warning : UiTokens.Accent;
-        _climateGaugeBar.SetValue(active ? stress / 100.0f : 0, false);
+    }
+
+    /// <summary>Developer presentation hook for the Modern climate-gauge gallery.</summary>
+    private void SetClimateGauge(bool active, float value)
+    {
+        if (_climateGauge is null) return;
+        _climateGauge.Active = active;
+        _climateGauge.Value = value;
+        _climateGauge.Visible = true;
+        _visualRenderer?.Call("set_climate", active ? _climateGauge.Value : 0.0f);
     }
 
     private void UpdateClimateGaugeVisibility()

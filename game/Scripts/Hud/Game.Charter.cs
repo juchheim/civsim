@@ -1,3 +1,4 @@
+using System;
 using CivSim.Game.Ui;
 using CivSim.Sim.Politics;
 using CivSim.Sim.View;
@@ -5,43 +6,88 @@ using Godot;
 
 namespace CivSim.Game;
 
-/// <summary>The Modern GOV-17 public, irreversible World Charter choice.</summary>
+/// <summary>The Modern GOV-17 public, irreversible World Charter choice (docs/MVP/42 §8.4 and 47 §5.7).</summary>
 public partial class Game
 {
+    private sealed record CharterCard(int Id, string Name, string Tagline, string Easier, string Price, string Rivals, string Nuclear);
+
+    private static readonly CharterCard[] CharterCards =
+    {
+        new(1, "Concord", "Blocs and law",
+            "Diplomacy and trade projects cost 15% less. Pacts cost no Relations to form, and your assembly votes count double.",
+            "A conquest war needs an assembly majority. War related Cohesion losses are doubled.",
+            "Other peoples are more willing to join your blocs.",
+            "First use voids this Charter and dissolves your pacts; your partners keep their Concord umbrella."),
+        new(2, "Ascendancy", "Power and deterrence",
+            "War, defense and industrial projects cost 15% less. Levies drill 20% better.",
+            "Relations with each non ally drift down by 1 a year. You cannot win an assembly vote against Concord.",
+            "Coalitions against your civilization form sooner.",
+            "Rivals price your retaliation threat 50% higher; your first use Legacy penalty is 25% lower."),
+        new(3, "Renown", "Culture and science",
+            "Art, communication, learning and inquiry projects cost 15% less. Soft claim reaches 50% farther and Thriving Legacy counts 10% more.",
+            "You have no deterrence bonus; pacts cost double to join.",
+            "You seem harmless until you lead; then your broadcast soft claim can provoke Relations loss.",
+            "First use costs double and removes your soft claim."),
+    };
+
+    private VBoxContainer? _charterCards;
+    private Action<int>? _charterChosen;
     private bool _charterChoiceQueued;
 
     private void BuildCharterMoment()
     {
-        _charterModal = MakeModal("world-charter", 1020, 560, "The World Charter",
-            "Your civilization will make one public, irreversible commitment. Each Charter lowers research costs in its favored fields.",
+        _charterModal = MakeModal("world-charter", 1280, 740, "Choose your Charter",
+            "Make one public, irreversible commitment. The Charter changes your research costs, diplomatic rules and nuclear price.",
             () => false);
-
-        var cards = new GridContainer { Columns = 3, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ExpandFill };
-        cards.AddThemeConstantOverride("h_separation", UiTokens.Sp3);
-        cards.AddThemeConstantOverride("v_separation", UiTokens.Sp3);
-        AddCharterCard(cards, WorldCharter.Concord, "Concord", "Diplomacy and trade projects cost 15% less Insight.");
-        AddCharterCard(cards, WorldCharter.Ascendancy, "Ascendancy", "War, defense and industrial projects cost 15% less Insight.");
-        AddCharterCard(cards, WorldCharter.Renown, "Renown", "Art, communication, learning and inquiry projects cost 15% less Insight.");
-        _charterModal.Body.AddChild(cards);
-        _charterModal.Actions.AddChild(UiKit.Text("If no choice is made within one season, the Council chooses from your civilization's Leaning.", "Caption", wrap: true));
+        _charterCards = UiKit.Column(UiTokens.Sp3);
+        _charterModal.Body.AddChild(_charterCards);
+        PopulateCharterCards(0, ChooseWorldCharter);
+        _charterModal.Actions.AddChild(UiKit.Text("If you do not choose within one season, the Council chooses from your civilization's Leaning.", "CaptionTertiary", wrap: true));
     }
 
-    private void AddCharterCard(GridContainer cards, WorldCharter charter, string title, string description)
+    private void PopulateCharterCards(int councilPick, Action<int> chosen)
     {
-        var panel = UiKit.Panel("CardPanel");
-        panel.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        panel.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
-        var content = UiKit.Column(UiTokens.Sp3);
-        content.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
-        content.AddChild(UiKit.Text(title, "Title", wrap: true));
-        content.AddChild(UiKit.Text(description, "BodySecondary", wrap: true));
-        var spacer = new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
-        content.AddChild(spacer);
-        UiButton choose = UiKit.Primary($"Choose {title}", () => ChooseWorldCharter(charter), "This public choice cannot be changed.", UiGlyph.None, 42);
-        choose.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        content.AddChild(choose);
-        panel.AddChild(content);
-        cards.AddChild(panel);
+        if (_charterCards is null) return;
+        _charterChosen = chosen;
+        foreach (Node child in _charterCards.GetChildren()) child.QueueFree();
+
+        var row = UiKit.Row(UiTokens.Sp3);
+        row.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
+        foreach (CharterCard charter in CharterCards)
+        {
+            var panel = UiKit.Panel("CardPanel");
+            panel.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            panel.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
+            var content = UiKit.Column(UiTokens.Sp2);
+            content.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
+            panel.AddChild(UiKit.Margin(content, UiTokens.Sp3, UiTokens.Sp3, UiTokens.Sp3, UiTokens.Sp3));
+
+            var heading = UiKit.Row(UiTokens.Sp2);
+            heading.AddChild(new UiCharterEmblem(charter.Id, 68f));
+            var name = UiKit.Column(UiTokens.Sp1);
+            name.AddChild(UiKit.Text(charter.Name, "Title", wrap: true));
+            name.AddChild(UiKit.Text(charter.Tagline, "BodySecondary", wrap: true));
+            if (charter.Id == councilPick) name.AddChild(UiKit.Chip("Your Council's pick"));
+            heading.AddChild(name);
+            content.AddChild(heading);
+            content.AddChild(UiKit.Divider());
+            AddCharterSection(content, "MAKES EASIER", charter.Easier);
+            AddCharterSection(content, "WHAT IT COSTS", charter.Price);
+            AddCharterSection(content, "HOW OTHERS SEE IT", charter.Rivals);
+            AddCharterSection(content, "THE BOMB", charter.Nuclear);
+            content.AddChild(UiKit.Spacer(expand: true));
+            int pick = charter.Id;
+            content.AddChild(UiKit.Primary($"Choose {charter.Name}", () => ChooseCharter(pick), null,
+                UiGlyph.None, UiTokens.ControlM, charter.Id == councilPick));
+            row.AddChild(panel);
+        }
+        _charterCards.AddChild(row);
+    }
+
+    private static void AddCharterSection(VBoxContainer content, string heading, string body)
+    {
+        content.AddChild(UiKit.Text(heading, "EyebrowTertiary"));
+        content.AddChild(UiKit.Text(body, "Body", wrap: true));
     }
 
     private void TryShowCharterMoment(MatchFrame frame)
@@ -56,13 +102,29 @@ public partial class Game
         if (_charterChoiceQueued || _charterModal.Open || _ui.AnyModal || _researchWebVisible ||
             frame.ViewerCiv < 0 || _session?.CanIssueCommands != true)
             return;
+
+        PopulateCharterCards(frame.Modern.CharterRecommendation, ChooseWorldCharter);
         OpenModal(_charterModal);
     }
 
-    private void ChooseWorldCharter(WorldCharter charter)
+    private void ShowCharterMoment(int councilPick, Action<int>? chosen)
     {
-        if (_session is null || _current is null || _current.ViewerCiv < 0 || !_session.CanIssueCommands) return;
-        QueueCommand(PlayerCommands.ChooseWorldCharter(_session.Tick, _current.ViewerCiv, charter));
+        if (_charterModal is null) return;
+        PopulateCharterCards(councilPick, chosen ?? (_ => { }));
+        OpenModal(_charterModal);
+    }
+
+    private void ChooseCharter(int charter)
+    {
+        if (_charterModal is not null) CloseModal(_charterModal);
+        _charterChosen?.Invoke(charter);
+    }
+
+    private void ChooseWorldCharter(int charter)
+    {
+        if (_session is null || _current is null || _current.ViewerCiv < 0 || !_session.CanIssueCommands ||
+            charter is < (int)WorldCharter.Concord or > (int)WorldCharter.Renown) return;
+        QueueCommand(PlayerCommands.ChooseWorldCharter(_session.Tick, _current.ViewerCiv, (WorldCharter)charter));
         _charterChoiceQueued = true;
         if (_charterModal is { Open: true } modal) CloseModal(modal);
     }

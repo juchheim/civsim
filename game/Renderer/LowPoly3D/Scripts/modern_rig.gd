@@ -1,9 +1,8 @@
 ## What moves in the Modern age's works: smoke over the power stations and the refinery's heater, the pumpjack's rocking beam, the refinery flare's flicker, and the cars and
 ## trucks that stream along a highway, docs/MVP/47 §4.1, §4.2, §5.2 and §7.
 ##
-## The still pieces are the meshes of art_mod_power.gd, art_mod_oil.gd and art_mod_land.gd, laid out with the town; this rig only adds what moves, as the Discovery rig does (and as
-## `industry_rig` was planned in docs/MVP/46). It is given a list of works, each {kind, pos, yaw, scale, state, seed} (kind: power_coal, power_oil, oil_well, refinery; state: work or idle) and,
-## for a highway, {kind: traffic, path: [Vector3], state, cars, trucks, tint, seed}. It animates only the works whose state is `work`: an idle works stands still and gives no smoke, flame or
+## The still pieces are the meshes of the Modern art modules, laid out with the town; this rig adds their moving parts (smoke, pumpjacks, air traffic, city glow, mast pulses, radar sweep and rocket launch).
+## It is given a list of works, each {kind, pos, yaw, scale, state, seed} (state: work or idle), highway routes with vehicle counts, and operational air routes. It animates only the works whose state is `work`: an idle works stands still and gives no smoke, flame or
 ## traffic (docs/MVP/47 rule 2). Everything is a pure function of the time handed to `update`, so pause, speed and loading all work and nothing is stored.
 ##
 ## ModernFrame supplies the viewer-owned operational highway and airfield links in a live match; the Modern gallery feeds it a demo list (LowPoly3DView.show_modern_gallery) and drives it

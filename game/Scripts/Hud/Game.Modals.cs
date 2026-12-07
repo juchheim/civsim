@@ -127,8 +127,8 @@ public partial class Game
         BuildNewMatch();
         BuildEndScreen(seed);
         BuildEraReport();
-        BuildGameMenu();
         BuildCharterMoment();
+        BuildGameMenu();
         if (!_introDismissed && (!IsDevelopmentPresentationRun() || forceIntro)) ShowIntroModal(false);
     }
 
