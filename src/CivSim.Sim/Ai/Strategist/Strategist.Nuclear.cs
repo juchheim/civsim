@@ -115,17 +115,36 @@ public sealed partial class Strategist
     private static Fix64 ExpectedNuclearReplyLoss(StrategistView v, PairView pair, RivalBelief rival,
         int war15, int trn15, int inq17, Fix64 lifeLegacy)
     {
-        if (pair.NuclearTestSeason < 0 || v.Season - pair.NuclearTestSeason < 8) return Fix64.Zero;
-        bool canDeliver = Believed(rival, inq17) || Believed(rival, war15) && Believed(rival, trn15);
+        int seasonsSinceTest = pair.NuclearTestSeason >= 0 ? v.Season - pair.NuclearTestSeason : pair.NuclearHasStruck ? 0 : -1;
+        if (seasonsSinceTest < 0 || seasonsSinceTest < 8 && !pair.NuclearHasStruck && !pair.NuclearWarheadsKnown) return Fix64.Zero;
+        bool canDeliver = pair.NuclearHasStruck || Believed(rival, inq17) || Believed(rival, war15) && Believed(rival, trn15);
         if (!canDeliver) return Fix64.Zero;
 
         OwnSettlement? largest = null;
         foreach (OwnSettlement settlement in v.Own.Settlements)
             if (largest is null || settlement.Population > largest.Population) largest = settlement;
         if (largest is null) return Fix64.Zero;
-        // At most one AI reply is queued per attacker/defender pair in a season. The hidden arsenal is therefore
-        // conservatively treated as one deliverable warhead once the public test is eight seasons old.
-        return Fix64.FromRatio(6, 10) * Fix64.FromInt(largest.Population) * lifeLegacy;
+        // The count is hidden; estimate one deliverable warhead per eight seasons after the public test. An arms-
+        // control treaty reveals the exact stock, while a known strike is direct evidence of delivery capability.
+        Fix64 believedWarheads = pair.NuclearWarheadsKnown
+            ? pair.NuclearWarheads
+            : Fix64.FromInt(Math.Max(1, seasonsSinceTest / 8));
+        if (believedWarheads <= Fix64.Zero) return Fix64.Zero;
+        return Fix64.FromRatio(6, 10) * Fix64.FromInt(largest.Population) * lifeLegacy * believedWarheads;
+    }
+
+    private static Fix64 ExpectedConventionalWarReplyCost(StrategistView v, SeasonRead s, RivalMemory memory,
+        PairView pair, RivalBelief rival, int war15, int trn15, int inq17)
+    {
+        Fix64 replyLoss = ExpectedNuclearReplyLoss(v, pair, rival, war15, trn15, inq17, s.LifeLegacy);
+        if (replyLoss <= Fix64.Zero) return Fix64.Zero;
+
+        Fix64 answerChance = pair.NuclearHasStruck ? Fix64.One
+            : memory.WarCaptures > 0 ? Fix64.FromRatio(8, 10)
+            : Fix64.FromRatio(3, 10);
+        // Ascendancy's declared first-use doctrine raises rivals' retaliation estimate by half.
+        if (pair.Charter == WorldCharter.Ascendancy) answerChance = Fix64.Min(Fix64.One, answerChance * Fix64.FromRatio(3, 2));
+        return replyLoss * answerChance;
     }
 
     private static BeliefSettlement? FreshSettlement(RivalBelief rival, int settlement, int season)

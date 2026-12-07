@@ -38,8 +38,13 @@ public sealed class PairView
     public bool CollectiveSecurityPartner, AssemblyWarAuthorized;
     /// <summary>Public standings marker for nuclear first use.</summary>
     public bool NuclearAggressor;
+    /// <summary>Public record that the rival has launched a nuclear strike.</summary>
+    public bool NuclearHasStruck;
     /// <summary>Public season of the rival's WAR-16 nuclear test, or -1 before the test is known.</summary>
     public int NuclearTestSeason = -1;
+    /// <summary>Exact warhead stock is known to this civilization through an active arms-control treaty.</summary>
+    public bool NuclearWarheadsKnown;
+    public Fix64 NuclearWarheads;
     public int Relations, Reputation;
     /// <summary>Public after contact: the rival's irreversible Modern commitment.</summary>
     public WorldCharter Charter;
@@ -282,6 +287,9 @@ internal static class OwnViewBuilder
             p.CollectiveSecurityPartner = p.Contacted && politics.AreCollectiveSecurityPartners(civ, o);
             p.AssemblyWarAuthorized = p.Contacted && politics.HasAssemblyWarAuthorization(civ, o);
             p.NuclearAggressor = politics.NuclearAggressorOf(o);
+            p.NuclearHasStruck = p.Contacted && politics.NuclearHasStruckOf(o);
+            p.NuclearWarheadsKnown = p.Contacted && politics.ArmsControlPartnerOf(o) == civ;
+            p.NuclearWarheads = p.NuclearWarheadsKnown ? politics.NuclearWarheadCount(o) : Fix64.Zero;
             int war16 = research.Catalog.IndexOf("WAR-16");
             p.NuclearTestSeason = p.Contacted && war16 >= 0 && research.IsDone(o, war16)
                 ? (int)(research.CompletedTick(o, war16) / ResearchSystem.SeasonTicks) : -1;

@@ -437,6 +437,8 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     public bool NuclearRetaliationOf(int civ) => (uint)civ < (uint)_modernNuclearRetaliationOrder.Length && _modernNuclearRetaliationOrder[civ];
     /// <summary>Whether the civilization has publicly been marked a nuclear aggressor.</summary>
     public bool NuclearAggressorOf(int civ) => (uint)civ < (uint)_modernNuclearFirstUseStrikes.Length && _modernNuclearFirstUseStrikes[civ] > 0;
+    /// <summary>Whether a civilization has launched any nuclear strike.</summary>
+    public bool NuclearHasStruckOf(int civ) => (uint)civ < (uint)_modernNuclearHasStruck.Length && _modernNuclearHasStruck[civ];
     /// <summary>The civilization's exact count of nuclear first-use strikes (the count is public through the Aggressor record).</summary>
     public int NuclearFirstUseStrikeCount(int civ) => (uint)civ < (uint)_modernNuclearFirstUseStrikes.Length
         ? _modernNuclearFirstUseStrikes[civ] : 0;

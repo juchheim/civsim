@@ -375,7 +375,7 @@ public sealed partial class Strategist
         // a substantial margin over the investment threshold. The resulting value is a conservative planning proxy,
         // not a claim about the target's stores or a predicted capitulation season.
         if (stoneWalls)
-            return EvaluateInvestment(v, s, read, site, origin, option, force, width, landPerSettlement);
+            return EvaluateInvestment(v, s, read, m, site, origin, option, force, width, landPerSettlement);
 
         // Nearby settlements do not join the initial assault defense; their relief forces fight during occupation below.
         // Projected at arrival: the rival's believed growth over the march (14 §6.2).
@@ -431,7 +431,12 @@ public sealed partial class Strategist
         Fix64 popFactor = Fix64.Clamp(Fix64.FromRatio(Math.Max(1, site.Population), ownAvgPop), Fix64.Half, Fix64.FromInt(2));
         Fix64 gain = option.CaptureChance * landPerSettlement * popFactor * s.HorizonYears;
         Fix64 lifeCost = option.Deaths + option.Wounded * StrategistTuning.WoundedLifeShare;
-        Fix64 cost = lifeCost * s.LifeLegacy + (v.Own.Others[read.Civ].AtWar ? Fix64.Zero : StrategistTuning.WarReputationLegacy);
+        PairView pair = v.Own.Others[read.Civ];
+        RivalBelief rival = v.Belief.Rivals[read.Civ];
+        Fix64 nuclearReplyCost = ExpectedConventionalWarReplyCost(v, s, m, pair, rival,
+            v.Catalog.IndexOf("WAR-15"), v.Catalog.IndexOf("TRN-15"), v.Catalog.IndexOf("INQ-17"));
+        Fix64 cost = lifeCost * s.LifeLegacy + nuclearReplyCost +
+                     (pair.AtWar ? Fix64.Zero : StrategistTuning.WarReputationLegacy);
         if (v.Own.Others[read.Civ].InTruce) cost += StrategistTuning.TruceBreakLegacy;
         Fix64 closeness = Fix64.Max(Fix64.Half, Fix64.One - Fix64.FromRatio(option.Travel, 50));
         option.Value = (gain - cost) * closeness;
@@ -444,7 +449,7 @@ public sealed partial class Strategist
         option.Feasible = option.Ratio >= option.Required && option.CaptureChance >= StrategistTuning.MinCaptureChance &&
                           option.Value > Fix64.Zero && !hungryWinter;
         option.Why = $"ratio {F2(option.Ratio)} (need {F2(option.Required)}{(option.Palisade ? ", palisade" : "")}), capture {F2(option.CaptureChance)}, " +
-                     $"value {F1(option.Value)} Legacy (gain {F1(gain)}, cost {F1(cost)}, expected deaths {F2(option.Deaths)}, wounded {F2(option.Wounded)}){(hungryWinter ? ", winter food short" : "")}";
+                     $"value {F1(option.Value)} Legacy (gain {F1(gain)}, cost {F1(cost)}, expected deaths {F2(option.Deaths)}, wounded {F2(option.Wounded)}, nuclear reply {F1(nuclearReplyCost)}){(hungryWinter ? ", winter food short" : "")}";
         return option;
     }
 
@@ -475,7 +480,7 @@ public sealed partial class Strategist
         return false;
     }
 
-    private WarOption EvaluateInvestment(StrategistView v, SeasonRead s, RivalRead read, Site site, OwnSettlement origin,
+    private WarOption EvaluateInvestment(StrategistView v, SeasonRead s, RivalRead read, RivalMemory memory, Site site, OwnSettlement origin,
         WarOption option, Fix64 force, int width, Fix64 landPerSettlement)
     {
         int seasons = Math.Max(1, (option.Travel + PoliticsSystem.TilesPerSeason - 1) / PoliticsSystem.TilesPerSeason);
@@ -504,7 +509,11 @@ public sealed partial class Strategist
         bool favorable = site.Distress || powderReady;
         option.CaptureChance = Fix64.Zero; // deliberately unknown until target-store beliefs exist
         Fix64 conditionalGain = landPerSettlement * s.HorizonYears;
-        Fix64 cost = v.Own.Others[read.Civ].AtWar ? Fix64.Zero : StrategistTuning.WarReputationLegacy;
+        PairView pair = v.Own.Others[read.Civ];
+        RivalBelief rival = v.Belief.Rivals[read.Civ];
+        Fix64 nuclearReplyCost = ExpectedConventionalWarReplyCost(v, s, memory, pair, rival,
+            v.Catalog.IndexOf("WAR-15"), v.Catalog.IndexOf("TRN-15"), v.Catalog.IndexOf("INQ-17"));
+        Fix64 cost = nuclearReplyCost + (pair.AtWar ? Fix64.Zero : StrategistTuning.WarReputationLegacy);
         if (v.Own.Others[read.Civ].InTruce) cost += StrategistTuning.TruceBreakLegacy;
         option.Value = favorable ? conditionalGain - cost : Fix64.Zero;
         option.TacticallyViable = option.Ratio >= option.Required && supplied && favorable && !weakReliefMargin && !hungryWinter && option.Value > Fix64.Zero;
@@ -513,7 +522,9 @@ public sealed partial class Strategist
                      $"{(supplied ? "supplied" : "no known supply path within 8 tiles")}, " +
                      $"{(site.Distress ? "target distress seen" : powderReady ? "own cannon and powder stock support a breach" : "no distress or siege-stock evidence; target stores unknown")}" +
                      (weakReliefMargin ? $", relief strength {F1(relief)} threatens the host" : "") +
-                     (hungryWinter ? ", winter food short" : "") + "; stores are unobserved, so capitulation timing is unknown";
+                     (hungryWinter ? ", winter food short" : "") +
+                     (nuclearReplyCost > Fix64.Zero ? $", nuclear reply costs {F1(nuclearReplyCost)} Legacy" : "") +
+                     "; stores are unobserved, so capitulation timing is unknown";
         return option;
     }
 
