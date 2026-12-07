@@ -44,7 +44,9 @@ internal static class ModernMatchCommand
         "foodStoresTotal,foodStorageCapacityTotal,populationWeightedFoodSecurity,populationWeightedLateWinterSecurity,foodSecurityBelow100Settlements,foodSecurityBelow80Settlements," +
         "foodGatheredThisSeason,foodEatenThisSeason,foodSpoiledThisSeason,foodLostToCapThisSeason,foodNeedThisSeason,foodWorkThisSeason,farmWorkThisSeason,farmFoodThisSeason";
     private const string LedgerHeader = "seed,civ,tick,season,loadDemand,sourceDemand,availableCapacity,hydroOutput,reactorOutput,fossilOutput," +
-        "deliveredPower,lineLoss,fuelUsed,conservationError,coverage,connectedSettlements,connectedLines,cutLines";
+        "deliveredPower,lineLoss,fuelUsed,conservationError,coverage,connectedSettlements,connectedLines,cutLines," +
+        "loadDemandRaw,sourceDemandRaw,availableCapacityRaw,hydroOutputRaw,reactorOutputRaw,fossilOutputRaw," +
+        "deliveredPowerRaw,lineLossRaw,fuelUsedRaw,conservationErrorRaw,coverageRaw";
 
     public static int Run(string[] args) => Run(args, ledgerOnly: false);
 
@@ -192,7 +194,18 @@ internal static class ModernMatchCommand
                     .Append(ledger.Coverage.ToDoubleForDisplay().ToString("F4", CultureInfo.InvariantCulture)).Append(',')
                     .Append(ledger.ConnectedSettlements.ToString(CultureInfo.InvariantCulture)).Append(',')
                     .Append(ledger.ConnectedLines.ToString(CultureInfo.InvariantCulture)).Append(',')
-                    .Append(ledger.CutLines.ToString(CultureInfo.InvariantCulture)).Append('\n');
+                    .Append(ledger.CutLines.ToString(CultureInfo.InvariantCulture)).Append(',')
+                    .Append(ledger.LoadDemand.Raw.ToString(CultureInfo.InvariantCulture)).Append(',')
+                    .Append(ledger.SourceDemand.Raw.ToString(CultureInfo.InvariantCulture)).Append(',')
+                    .Append(ledger.AvailableCapacity.Raw.ToString(CultureInfo.InvariantCulture)).Append(',')
+                    .Append(ledger.HydroOutput.Raw.ToString(CultureInfo.InvariantCulture)).Append(',')
+                    .Append(ledger.ReactorOutput.Raw.ToString(CultureInfo.InvariantCulture)).Append(',')
+                    .Append(ledger.FossilOutput.Raw.ToString(CultureInfo.InvariantCulture)).Append(',')
+                    .Append(ledger.DeliveredPower.Raw.ToString(CultureInfo.InvariantCulture)).Append(',')
+                    .Append(ledger.LineLoss.Raw.ToString(CultureInfo.InvariantCulture)).Append(',')
+                    .Append(ledger.FuelUsed.Raw.ToString(CultureInfo.InvariantCulture)).Append(',')
+                    .Append(ledger.ConservationError.Raw.ToString(CultureInfo.InvariantCulture)).Append(',')
+                    .Append(ledger.Coverage.Raw.ToString(CultureInfo.InvariantCulture)).Append('\n');
                 continue;
             }
             int settlements = 0, population = 0, towns80Plus = 0, smelterTowns = 0, smelters = 0, labs = 0, computingCenters = 0;
