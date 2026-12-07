@@ -2692,7 +2692,13 @@ public sealed partial class LivingEconomyModel
         {
             Fix64 outputPerBatch = OutputQuantity(s, recipe);
             if (outputPerBatch > Fix64.Zero)
-                batches = Fix64.Min(batches, ModernTransistorNeedRemaining(s.Civilization) / outputPerBatch);
+            {
+                // A target can move between factory sites as the build queue changes; share one
+                // civilization-wide seasonal output budget across every recipe pass.
+                Fix64 remaining = ModernTransistorNeedRemaining(s.Civilization) -
+                    ModernEconomyFlowFor(s.Civilization).TransistorsMade;
+                batches = Fix64.Min(batches, Fix64.Max(Fix64.Zero, remaining) / outputPerBatch);
+            }
         }
         if (batches <= Fix64.Zero) return Fix64.Zero;
         RecordIT6Recipe(s, recipe, batches);
