@@ -365,8 +365,12 @@ public sealed partial class FrameBuilder
                     break;
                 case PoliticsEventKind.Seceded:
                     // only a colony's independence is told here (Discovery, TER-11); an ordinary secession keeps its Bronze behavior
-                    if (!match.Economy.IsBreakawayColony(p.A, p.Civ)) continue;
+                    if (!match.Economy.IsBreakawayColony(p.A, p.Civ) || match.Politics.IsModernAutonomousColonyAlly(p.Civ, p.A)) continue;
                     e.Kind = ViewEventKind.ColonyIndependent; e.Text = ChronicleKey.ColonyIndependent; e.Tier = ViewEventTier.Milestone;
+                    e.Settlement = p.A; e.Tile = TileOf(p.A);
+                    break;
+                case PoliticsEventKind.AutonomousColonyAllyFormed:
+                    e.Kind = ViewEventKind.AutonomousColonyAllyFormed; e.Text = ChronicleKey.AutonomousColonyAllyFormed; e.Tier = ViewEventTier.Milestone;
                     e.Settlement = p.A; e.Tile = TileOf(p.A);
                     break;
                 case PoliticsEventKind.IndustryStrike:

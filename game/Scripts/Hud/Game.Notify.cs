@@ -1256,6 +1256,12 @@ public partial class Game
                 AddChronicle(item, "A colony across the sea broke away and now stands free.", ChronicleClass.Danger, true);
                 ShowAlert("A colony broke away", ToastKind.Warning, "Strained too long and far from home, a colony across the sea declared itself free.", key: "colony-independent");
                 break;
+            case ViewEventKind.AutonomousColonyAllyFormed:
+                AddChronicle(item, "A former colony became an autonomous ally, remaining outside your civilization.", ChronicleClass.People, true);
+                ShowAlert("A former colony became an ally", ToastKind.Milestone,
+                    "It keeps its self-rule and land. The partnership gives it friendly trade relations without adding its territory or people to your Legacy.",
+                    item.Tile, key: $"autonomous-colony-ally-{item.Settlement}");
+                break;
             case ViewEventKind.StrikeBegan:
                 {
                     // Industry (docs/MVP/41 §9): an idle factory with the hands gathered outside. The toast says in a line what caused it and what to do; the Chronicle keeps the cause.

@@ -128,6 +128,8 @@ public enum PoliticsEventKind : byte
     NuclearAccident,
     /// <summary>A conventional air raid hit a settlement. Other = opposing civilization, A = settlement, B = people killed, Tile = target.</summary>
     AirRaidResolved,
+    /// <summary>A former overseas colony became a TER-14 autonomous ally. Other = -1, A = settlement, B = population.</summary>
+    AutonomousColonyAllyFormed,
 }
 
 /// <summary>Diagnostic-only mining-camp claim-radius alternatives for frontier projection.</summary>
@@ -247,7 +249,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     private static readonly ulong AssaultStream = Hash64.OfString("politics.assault");
     private static readonly ulong CaptureStream = Hash64.OfString("politics.capture");
     private const uint ModernCharterSnapshotMagic = 0x52544843; // "CHTR"
-    private const int ModernCharterSnapshotVersion = 10;
+    private const int ModernCharterSnapshotVersion = 11;
     private static readonly Fix64 ModernTankFigureStrength = Fix64.FromInt(9);
 
     /// <summary>Tiles a party covers in a season on foot.</summary>
@@ -318,7 +320,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         public readonly int Way01, Way02, Way03, Trn02, Ter02, Trd01, Trd02, Dip01, Dip03, Com01, Com02, Com04,
             Def01, Def02, Def03, Hus01, War01, War02, War03, War04, War05, War06, War12, Def04, Def05,
             Hnt02, Hnt03, Hnt05, Hnt06, Gov02, Gov03, Art05, Bel01, Sea04, Fod07, Def06, Def07, Def08, Def09, War09, War11, Trd06, Trd07, Way06, Hus09, Sea07, Sea09, Dip06, Dip07, Dip12, Dip13, Dip16, Gov08, Gov09, Def10, War13, Gov12,
-            Def12, War15;
+            Def12, War15, Ter14;
 
         public P(ResearchCatalog c)
         {
@@ -336,6 +338,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
             Dip12 = c.IndexOf("DIP-12"); Dip13 = c.IndexOf("DIP-13"); Dip16 = c.IndexOf("DIP-16");
             Def06 = c.IndexOf("DEF-06"); Def07 = c.IndexOf("DEF-07"); Def08 = c.IndexOf("DEF-08"); Def09 = c.IndexOf("DEF-09"); Def10 = c.IndexOf("DEF-10"); War13 = c.IndexOf("WAR-13"); Gov12 = c.IndexOf("GOV-12"); War09 = c.IndexOf("WAR-09"); War11 = c.IndexOf("WAR-11");
             Def12 = c.IndexOf("DEF-12"); War15 = c.IndexOf("WAR-15");
+            Ter14 = c.IndexOf("TER-14");
         }
     }
 
@@ -951,6 +954,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         RefreshSettlements();
         AdvanceFiefLeadership();
         TakeSecessions();
+        RefreshModernAutonomousColonyAllies();
         SpawnTinFolk();
         PlaceCamps();
         UpdateTerritory();
@@ -2692,6 +2696,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
             HashModernNuclearUseState(ref h);
             HashModernArmsControlState(ref h);
             HashModernNuclearCohesionEffects(ref h);
+            HashModernAutonomousColonyAllies(ref h);
         }
     }
 
@@ -2710,6 +2715,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         WriteModernNuclearUseSnapshot(w);
         WriteModernArmsControlSnapshot(w);
         WriteModernNuclearCohesionSnapshot(w);
+        WriteModernAutonomousColonyAlliesSnapshot(w);
     }
 
     /// <summary>Restores the Modern-only charter tail; absent tails are older E8 saves and mean no charter chosen yet.</summary>
@@ -2727,6 +2733,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         Array.Clear(_modernNuclearPendingEmbargo);
         Array.Fill(_modernArmsControlPartner, -1);
         _modernNuclearCohesionEffects.Clear();
+        _modernAutonomousColonyAllies.Clear();
         if (!_research.Rules.IsModern || !r.BaseStream.CanSeek || r.BaseStream.Position >= r.BaseStream.Length) return;
         if (r.ReadUInt32() != ModernCharterSnapshotMagic)
             throw new InvalidDataException("The snapshot has an unsupported Modern Charter state.");
@@ -2752,6 +2759,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         if (version >= 8) ReadModernNuclearUseSnapshot(r);
         if (version >= 9) ReadModernArmsControlSnapshot(r);
         if (version >= 10) ReadModernNuclearCohesionSnapshot(r);
+        if (version >= 11) ReadModernAutonomousColonyAlliesSnapshot(r);
     }
 
     public void WriteSnapshot(BinaryWriter w)
