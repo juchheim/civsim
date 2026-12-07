@@ -28,6 +28,9 @@ public sealed partial class LivingEconomyModel
     private int[] _modernTransistorReceiverSettlement = Array.Empty<int>();
     private int[] _modernTransistorProducerSettlement = Array.Empty<int>();
     private int[] _modernTransistorTargetSeason = Array.Empty<int>();
+    private int[] _modernBuildBlockReceiverSettlement = Array.Empty<int>();
+    private int[] _modernBuildBlockProducerSettlement = Array.Empty<int>();
+    private int[] _modernBuildBlockTargetSeason = Array.Empty<int>();
     private int[] _modernAluminiumProducerSettlement = Array.Empty<int>();
     private int[] _modernAluminiumTargetSeason = Array.Empty<int>();
     private int[] _modernAluminiumReceiverSettlement = Array.Empty<int>();
@@ -84,6 +87,11 @@ public sealed partial class LivingEconomyModel
         Array.Fill(_modernTransistorReceiverSettlement, -1);
         Array.Fill(_modernTransistorProducerSettlement, -1);
         Array.Fill(_modernTransistorTargetSeason, -1);
+
+        EnsureModernBuildBlockTargetCapacity();
+        Array.Fill(_modernBuildBlockReceiverSettlement, -1);
+        Array.Fill(_modernBuildBlockProducerSettlement, -1);
+        Array.Fill(_modernBuildBlockTargetSeason, -1);
 
         EnsureModernAluminiumTargetCapacity();
         Array.Fill(_modernAluminiumProducerSettlement, -1);
@@ -147,9 +155,18 @@ public sealed partial class LivingEconomyModel
         SettlementState receiver = selected.Settlement;
         _modernTransistorReceiverSettlement[civ] = receiver.Id;
 
-        SettlementState? best = null, bestWithSilica = null;
-        Fix64 bestCoverage = Fix64.Zero, bestSilicaCoverage = Fix64.Zero;
-        int bestPopulation = 0, bestSilicaPopulation = 0;
+        bool sharedStoneStock = false;
+        foreach (SettlementState settlement in _settlements)
+            if (settlement.Civilization == civ && !IsFreeFolk(settlement) &&
+                Stock(settlement, (int)Good.Stone) > Fix64.Zero)
+            {
+                sharedStoneStock = true;
+                break;
+            }
+
+        SettlementState? bestWithSilica = null;
+        Fix64 bestSilicaCoverage = Fix64.Zero;
+        int bestSilicaPopulation = 0;
         foreach (SettlementState candidate in _settlements)
         {
             if (candidate.Civilization != civ || IsFreeFolk(candidate) || Population(candidate.Id) == 0 ||
@@ -157,8 +174,8 @@ public sealed partial class LivingEconomyModel
             Fix64 coverage = FactoryCoverage(candidate);
             if (coverage <= Fix64.Zero) continue;
             int population = Population(candidate.Id);
-            bool hasSilicaFeedstock = Stock(candidate, (int)Good.Stone) >= Fix64.FromInt(8) ||
-                ModernSilicaStoneInReach(candidate);
+            bool hasSilicaFeedstock = Stock(candidate, (int)Good.Stone) > Fix64.Zero ||
+                ModernSilicaStoneInReach(candidate) || sharedStoneStock;
             if (hasSilicaFeedstock && (bestWithSilica is null || coverage > bestSilicaCoverage ||
                 (coverage == bestSilicaCoverage && (population > bestSilicaPopulation ||
                     (population == bestSilicaPopulation && candidate.Id < bestWithSilica.Id)))))
@@ -167,16 +184,10 @@ public sealed partial class LivingEconomyModel
                 bestSilicaCoverage = coverage;
                 bestSilicaPopulation = population;
             }
-            if (candidate.Id == receiver.Id && hasSilicaFeedstock) { best = candidate; break; }
-            if (best is null || coverage > bestCoverage ||
-                (coverage == bestCoverage && (population > bestPopulation || (population == bestPopulation && candidate.Id < best.Id))))
-            {
-                best = candidate;
-                bestCoverage = coverage;
-                bestPopulation = population;
-            }
         }
-        SettlementState? producer = bestWithSilica ?? best;
+        // Prefer a powered factory with nearby silica, but allow the civilization to route stored stone to it.
+        // A factory with neither reachable stone nor any shared stone stock cannot grow silicon.
+        SettlementState? producer = bestWithSilica;
         if (producer is not null) _modernTransistorProducerSettlement[civ] = producer.Id;
     }
 
@@ -209,6 +220,81 @@ public sealed partial class LivingEconomyModel
             ? Fix64.Max(Fix64.Zero,
                 ModernComputingTransistorNeed(IronSpecs[(int)IronStructure.ComputingCenter]) - ModernCivilizationTransistorStock(civ))
             : Fix64.Zero;
+
+    private void EnsureModernBuildBlockTargetCapacity()
+    {
+        if (_modernBuildBlockReceiverSettlement.Length == CivilizationCount) return;
+        _modernBuildBlockReceiverSettlement = new int[CivilizationCount];
+        _modernBuildBlockProducerSettlement = new int[CivilizationCount];
+        _modernBuildBlockTargetSeason = new int[CivilizationCount];
+        Array.Fill(_modernBuildBlockReceiverSettlement, -1);
+        Array.Fill(_modernBuildBlockProducerSettlement, -1);
+        Array.Fill(_modernBuildBlockTargetSeason, -1);
+    }
+
+    private Fix64 ModernQuarryStoneInReach(SettlementState s)
+    {
+        Fix64 available = Fix64.Zero;
+        foreach (int tile in ReachTiles(s.SiteTile, 8))
+            if (!IsRivalTile(s.Civilization, tile)) available += _stoneStock[tile];
+        return available;
+    }
+
+    private void RefreshModernBuildBlockTarget(int civ)
+    {
+        EnsureModernBuildBlockTargetCapacity();
+        if ((uint)civ >= (uint)CivilizationCount) return;
+        int season = checked((int)_seasonsCompleted);
+        if (_modernBuildBlockTargetSeason[civ] == season) return;
+        _modernBuildBlockTargetSeason[civ] = season;
+        _modernBuildBlockReceiverSettlement[civ] = -1;
+        _modernBuildBlockProducerSettlement[civ] = -1;
+        if (!ModernChain || !Done(civ, "MIN-03")) return;
+
+        int blockSlot = MetalSlot(MetalGood.Block);
+        var target = ModernBuildMaterialPriority(civ, blockSlot);
+        if (target is not { } selected || selected.Spec.Name != "computing_center") return;
+        SettlementState receiver = selected.Settlement;
+        Fix64 need = Fix64.Max(Fix64.Zero,
+            ModernBuildMaterialNeed(receiver, selected.Spec, blockSlot) - Stock(receiver, blockSlot));
+        if (need <= Fix64.Zero) return;
+
+        SettlementState? producer = null;
+        Fix64 bestStone = Fix64.Zero;
+        Fix64 receiverStone = ModernQuarryStoneInReach(receiver);
+        if (receiver.Metal is not null && receiverStone > Fix64.Zero)
+        {
+            producer = receiver;
+        }
+        else
+        {
+            foreach (SettlementState candidate in _settlements)
+            {
+                if (candidate.Civilization != civ || candidate.Metal is null || IsFreeFolk(candidate) || Population(candidate.Id) == 0) continue;
+                Fix64 stone = ModernQuarryStoneInReach(candidate);
+                if (stone <= bestStone) continue;
+                producer = candidate;
+                bestStone = stone;
+            }
+        }
+        if (producer is null) return;
+        _modernBuildBlockReceiverSettlement[civ] = receiver.Id;
+        _modernBuildBlockProducerSettlement[civ] = producer.Id;
+    }
+
+    private int ModernBuildBlockProducerFor(int civ)
+    {
+        if (!ModernChain || (uint)civ >= (uint)CivilizationCount) return -1;
+        RefreshModernBuildBlockTarget(civ);
+        return _modernBuildBlockProducerSettlement[civ];
+    }
+
+    private int ModernBuildBlockReceiverFor(int civ)
+    {
+        if (!ModernChain || (uint)civ >= (uint)CivilizationCount) return -1;
+        RefreshModernBuildBlockTarget(civ);
+        return _modernBuildBlockReceiverSettlement[civ];
+    }
 
     private void EnsureModernAluminiumTargetCapacity()
     {
@@ -336,6 +422,14 @@ public sealed partial class LivingEconomyModel
         return false;
     }
 
+    private Fix64 ModernSilicaStoneAvailable(SettlementState s)
+    {
+        Fix64 available = Stock(s, (int)Good.Stone);
+        foreach (int tile in ReachTiles(s.SiteTile, 8))
+            if (!IsRivalTile(s.Civilization, tile)) available += _stoneStock[tile];
+        return available;
+    }
+
     private bool ModernPoweredSilicaProducerAvailable(int civ)
     {
         if (!ModernChain || !Done(civ, "CER-14") || !Done(civ, "INQ-18")) return false;
@@ -460,8 +554,7 @@ public sealed partial class LivingEconomyModel
         => ModernChain && Done(s.Civilization, "MIN-13") && RefineryCount(s) > 0 && ModernRefineryOperators(s) > 0;
 
     private bool ModernPowerFuelObtainable(SettlementState s)
-        => CoalObtainable(s) || ModernStock(s, ModernGood.Fuel) > Fix64.Zero ||
-           (OilWellCount(s) > 0 && RefineryCount(s) > 0 && ModernOilDepositInReach(s));
+        => ModernPowerFuelSupplyExists(s.Civilization);
 
     private bool ModernOilWellWanted(SettlementState s)
     {
@@ -576,6 +669,16 @@ public sealed partial class LivingEconomyModel
         int civ = s.Civilization;
         RefreshModernTransistorTarget(civ);
         RefreshModernAluminiumTarget(civ);
+        int blockSlot = MetalSlot(MetalGood.Block);
+        int blockReceiver = ModernBuildBlockReceiverFor(civ);
+        if (blockReceiver >= 0 && ModernBuildBlockProducerFor(civ) == s.Id)
+        {
+            SettlementState receiver = _settlements[blockReceiver];
+            IronSpec centerSpec = IronSpecs[(int)IronStructure.ComputingCenter];
+            Fix64 blockNeed = Fix64.Max(Fix64.Zero,
+                ModernBuildMaterialNeed(receiver, centerSpec, blockSlot) - Stock(receiver, blockSlot));
+            plan.Terminal[blockSlot] = Fix64.Max(plan.Terminal[blockSlot], Stock(s, blockSlot) + blockNeed);
+        }
         Fix64 buffer = Fix64.FromInt(Math.Max(1, (Population(s.Id) + 19) / 20));
         if (Done(civ, "CHM-13"))
         {

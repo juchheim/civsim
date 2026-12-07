@@ -142,8 +142,8 @@ public sealed partial class LivingEconomyModel
     }
 
     /// <summary>
-    /// Modern towns pool advanced materials toward the closest-to-funded active E8 build that needs each good across the civilization. Modern construction
-    /// may reassign stock from any unfinished work; material remains in the civilization and can be gathered again for a shelved project.
+    /// Modern towns pool advanced materials toward the closest-to-funded active E8 build that needs each good across the civilization. A town keeps the largest
+    /// per-good reserve required by its active or worked, shelved Modern projects; any surplus can be reassigned within the civilization.
     /// </summary>
     private Fix64 ShareModernBuildMaterials(int civ)
     {
@@ -165,14 +165,17 @@ public sealed partial class LivingEconomyModel
             Fix64 required = ModernBuildMaterialNeed(receiver, selected.Spec, slot);
             Fix64 need = Fix64.Max(Fix64.Zero, required - Stock(receiver, slot));
             if (need <= Fix64.Zero) return Fix64.Zero;
+            int targetPriority = ModernBuildMaterialPriorityRank(civ, selected.Spec.Name);
             Fix64 given = Fix64.Zero;
             for (int d = 0; d < _settlements.Count && need > Fix64.Zero; d++)
             {
                 SettlementState donor = _settlements[d];
                 if (donor.Id == receiver.Id || donor.Civilization != civ || IsFreeFolk(donor)) continue;
                 Fix64 surplus = Stock(donor, slot);
-                if (slot == MetalSlot(MetalGood.Copper))
-                    surplus = Fix64.Max(Fix64.Zero, surplus - ModernBuildMaterialReserve(donor, slot));
+                // A higher-priority civilization build may draw from stock held for lower-priority local projects;
+                // those projects can gather their inputs again after the first oil, power, and computing chain is built.
+                surplus = Fix64.Max(Fix64.Zero, surplus - ModernBuildMaterialReserve(
+                    donor, slot, targetPriority, includeTargetedCenterBlocks: false));
                 if (surplus <= Fix64.Zero) continue;
                 Fix64 take = Fix64.Min(need, surplus);
                 AddStock(donor, slot, -take);
@@ -232,6 +235,8 @@ public sealed partial class LivingEconomyModel
                 Fix64 surplus = Stock(donor, slot);
                 if (slot == MetalSlot(MetalGood.Copper))
                     surplus = Fix64.Max(Fix64.Zero, surplus - ModernBuildMaterialReserve(donor, slot));
+                else if (slot == (int)Good.Stone)
+                    surplus = Fix64.Max(Fix64.Zero, surplus - Fix64.One);
                 Fix64 take = Fix64.Min(deficit, surplus);
                 if (take <= Fix64.Zero) continue;
                 AddStock(donor, slot, -take);
@@ -242,6 +247,8 @@ public sealed partial class LivingEconomyModel
             }
         }
 
+        // At 0.025 silicon per transistor, two stone per sand and 0.5 silicon per sand require 0.1 stone per transistor.
+        TransferInput((int)Good.Stone, Fix64.Parse("0.1"), StoreSlotId((int)Good.Stone));
         TransferInput(ModernSlot(ModernGood.Silicon), Fix64.Parse("0.025"), ModernGoodId(ModernGood.Silicon));
         TransferInput(MetalSlot(MetalGood.Copper), Fix64.Parse("0.05"), MetalGoodId(MetalGood.Copper));
         return moved;
@@ -337,7 +344,7 @@ public sealed partial class LivingEconomyModel
             if (!IsModernBuildStructure(spec.Name)) return;
             if (!isActive && !IronBuildFeasible(candidate, (IronStructure)kind)) return;
             if (!isActive && kind == (int)IronStructure.ComputingCenter && !IronBuildWanted(candidate, IronStructure.ComputingCenter)) return;
-            if (isActive && CanPayIronBuild(candidate, metal, spec)) return;
+            if (isActive && CanPayIronBuild(candidate, metal, spec, kind)) return;
             if (!isActive && progress < IronLaborOf(candidate, spec)) return;
 
             Fix64 requiredForSlot = ModernBuildMaterialNeed(candidate, spec, slot);
@@ -455,25 +462,28 @@ public sealed partial class LivingEconomyModel
 
     private int ModernBuildMaterialPriorityRank(int civ, string name) => name switch
     {
-        "oil_well" => CivWorksCount(civ, IronStructure.OilWell) == 0 ? 0 : 6,
-        "refinery" => CivWorksCount(civ, IronStructure.Refinery) == 0 ? 1 : 6,
-        "computing_center" => CivWorksCount(civ, IronStructure.ComputingCenter) == 0 ? 2 : 6,
-        "hydroelectric_dam" or "power_station" or "reactor" => 3,
-        "grid_line" => 4,
-        "research_laboratory" => 5,
-        "launch_site" or "orbital_launch" => 6,
-        "intelligence_service" => 7,
+        "oil_well" => CivWorksCount(civ, IronStructure.OilWell) == 0 ? 0 : 7,
+        "refinery" => CivWorksCount(civ, IronStructure.Refinery) == 0 ? 1 : 7,
+        "power_station" => CivWorksCount(civ, IronStructure.PowerStation) == 0 ? 2 : 4,
+        "computing_center" => CivWorksCount(civ, IronStructure.ComputingCenter) == 0 ? 3 : 7,
+        "hydroelectric_dam" or "reactor" => 4,
+        "grid_line" => 5,
+        "research_laboratory" => 6,
+        "launch_site" or "orbital_launch" => 7,
+        "intelligence_service" => 8,
         _ => 10,
     };
 
     /// <summary>Construction inputs held at a site for its active or worked, shelved Modern projects.</summary>
-    private Fix64 ModernBuildMaterialReserve(SettlementState s, int slot)
+    private Fix64 ModernBuildMaterialReserve(SettlementState s, int slot, int belowPriority = int.MaxValue,
+        bool includeTargetedCenterBlocks = true)
     {
         if (!ModernChain || s.Metal is not { } metal) return Fix64.Zero;
         Fix64 reserve = Fix64.Zero;
         void Include(int kind)
         {
             if ((uint)kind >= (uint)IronSpecs.Length || !IsModernBuildStructure(IronSpecs[kind].Name)) return;
+            if (ModernBuildMaterialPriorityRank(s.Civilization, IronSpecs[kind].Name) >= belowPriority) return;
             reserve = Fix64.Max(reserve, ModernBuildMaterialNeed(s, IronSpecs[kind], slot));
         }
 
@@ -499,16 +509,29 @@ public sealed partial class LivingEconomyModel
                 reserve = Fix64.Max(reserve, remaining * Fix64.Parse("0.05"));
             }
         }
+        if (includeTargetedCenterBlocks && slot == MetalSlot(MetalGood.Block))
+        {
+            RefreshModernBuildBlockTarget(s.Civilization);
+            int receiver = _modernBuildBlockReceiverSettlement[s.Civilization];
+            if (receiver >= 0 && receiver != s.Id && _modernBuildBlockProducerSettlement[s.Civilization] == s.Id)
+            {
+                IronSpec center = IronSpecs[(int)IronStructure.ComputingCenter];
+                Fix64 need = Fix64.Max(Fix64.Zero,
+                    ModernBuildMaterialNeed(_settlements[receiver], center, slot) - Stock(_settlements[receiver], slot));
+                reserve = Fix64.Max(reserve, need);
+            }
+        }
         return reserve;
     }
 
-    private Fix64 ModernBuildMaterialReserveExcluding(SettlementState s, int slot, int excludedKind)
+    private Fix64 ModernBuildMaterialReserveExcluding(SettlementState s, int slot, int excludedKind, int belowPriority = int.MaxValue)
     {
         if (!ModernChain || s.Metal is not { } metal) return Fix64.Zero;
         Fix64 reserve = Fix64.Zero;
         void Include(int kind)
         {
             if (kind == excludedKind || (uint)kind >= (uint)IronSpecs.Length || !IsModernBuildStructure(IronSpecs[kind].Name)) return;
+            if (ModernBuildMaterialPriorityRank(s.Civilization, IronSpecs[kind].Name) >= belowPriority) return;
             reserve = Fix64.Max(reserve, ModernBuildMaterialNeed(s, IronSpecs[kind], slot));
         }
 

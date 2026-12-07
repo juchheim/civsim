@@ -575,6 +575,9 @@ public sealed partial class LivingEconomyModel
         if (stations >= MaxModernPowerStations) return false;
         SettlementState source = _settlements[capital];
         if (!ModernPowerFuelSupplyExists(civ)) return false;
+        // Do not require every town to have a line before allowing the first usable source. An isolated dam
+        // cannot supply the network, and waiting for all lines before building a fueled capital station can strand it.
+        if (ModernGridProjectedCapacity(civ) <= Fix64.Zero) return stations == 0;
         foreach (SettlementState town in _settlements)
         {
             if (town.Civilization != civ || town.Id == capital || !IsMember(town, civ) || GridLineCount(town) > 0 || Population(town.Id) == 0) continue;
@@ -591,14 +594,18 @@ public sealed partial class LivingEconomyModel
         if (capital < 0) return false;
         SettlementState source = _settlements[capital];
         if (Stock(source, DiscoverySlot(DiscoveryGood.Coal)) > Fix64.Zero || CoalObtainable(source)) return true;
+        if (ModernStock(source, ModernGood.Fuel) > Fix64.Zero) return true;
 
         foreach (SettlementState town in _settlements)
             if (town.Civilization == civ && !IsFreeFolk(town) && ModernStock(town, ModernGood.Fuel) > Fix64.Zero)
                 return true;
 
-        // A station can be built before its first fuel transfer: once it exists, ShareModernStationFuel
+        // A station can be built before its first fuel transfer; after it exists, ShareModernStationFuel
         // carries refined fuel from the refinery town to the capital for grid dispatch.
-        return CivWorksCount(civ, IronStructure.OilWell) > 0 && CivWorksCount(civ, IronStructure.Refinery) > 0;
+        foreach (SettlementState town in _settlements)
+            if (town.Civilization == civ && OilWellCount(town) > 0 && RefineryCount(town) > 0 && ModernOilDepositInReach(town))
+                return true;
+        return false;
     }
 
     private bool ModernHydroDamWanted(int civ)
@@ -639,7 +646,8 @@ public sealed partial class LivingEconomyModel
         Fix64 hydro = Fix64.Zero, reactor = Fix64.Zero;
         foreach (SettlementState source in _settlements)
         {
-            if (source.Civilization != civ || !ModernGridConnected(source)) continue;
+            if (source.Civilization != civ || (HydroDamCount(source) == 0 && NuclearReactorCount(source) == 0) ||
+                !ModernGridConnected(source)) continue;
             hydro += ModernHydroDamPowerUnits * Fix64.FromInt(StaffedHydroDamCount(source));
             reactor += ModernReactorPowerUnits * Fix64.FromInt(StaffedNuclearReactorCount(source));
         }

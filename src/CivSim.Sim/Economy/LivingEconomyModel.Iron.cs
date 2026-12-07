@@ -2942,6 +2942,16 @@ public sealed partial class LivingEconomyModel
             }
             else if (CivWorksCount(civ, IronStructure.OilWell) > 0 &&
                      CivWorksCount(civ, IronStructure.Refinery) > 0 &&
+                     CivWorksCount(civ, IronStructure.PowerStation) == 0 &&
+                     ModernGridProjectedCapacity(civ) <= Fix64.Zero)
+            {
+                // A staffed, grid-usable source must exist before the electronics chain can scale. Do not let
+                // unrelated late Modern projects occupy the capital's only build slot while the network is dark.
+                int powerStation = (int)IronStructure.PowerStation;
+                if (IronKindOpen(s, m, civ, powerStation, passShelved: false)) priority = powerStation;
+            }
+            else if (CivWorksCount(civ, IronStructure.OilWell) > 0 &&
+                     CivWorksCount(civ, IronStructure.Refinery) > 0 &&
                      CivModernComputingCenterSlotsInUse(civ) == 0)
             {
                 int computingCenter = (int)IronStructure.ComputingCenter;
@@ -2983,7 +2993,7 @@ public sealed partial class LivingEconomyModel
             // Taking the slot is what funds the windmill: only the current build gets its stone work, timber and wheel planned. A windmill that was fully worked and then
             // shelved for want of materials does not retake the slot until they are in store, so a town without stone cannot hold its queue hostage.
             bool shelvedWorked = m.IronShelf is { } shelf && shelf[millKind] > Fix64.Zero && shelf[millKind] >= IronLaborOf(s, millSpec);
-            if (!shelvedWorked || CanPayIronBuild(s, m, millSpec)) SwitchIronBuild(s, m, millKind);
+            if (!shelvedWorked || CanPayIronBuild(s, m, millSpec, millKind)) SwitchIronBuild(s, m, millKind);
             else
             {
                 if (millSpec.Block > 0)
@@ -3072,7 +3082,7 @@ public sealed partial class LivingEconomyModel
             if (!IsModernBuildStructure(spec.Name) || progress < IronLaborOf(s, spec) ||
                 !IronBuildFeasible(s, structure) ||
                 (structure == IronStructure.ComputingCenter && !IronBuildWanted(s, structure)) ||
-                BuildFocusSkips(s, BuildTrack.Iron, kind) || !CanPayIronBuild(s, metal, spec)) continue;
+                BuildFocusSkips(s, BuildTrack.Iron, kind) || !CanPayIronBuild(s, metal, spec, kind)) continue;
             int priority = ModernBuildMaterialPriorityRank(civ, spec.Name);
             if (priority < bestPriority || (priority == bestPriority && (best < 0 || kind < best)))
             {
@@ -3216,19 +3226,33 @@ public sealed partial class LivingEconomyModel
     }
 
     /// <summary>Whether the structure's materials are all in store now (the test <see cref="TryPayIronBuild"/> applies, without paying).</summary>
-    private bool CanPayIronBuild(SettlementState s, MetalState m, IronSpec spec)
-        => m.Goods[(int)MetalGood.Block] >= Fix64.FromInt(spec.Block) && m.Goods[(int)MetalGood.Ashlar] >= Fix64.FromInt(spec.Ashlar) &&
-           m.Goods[(int)MetalGood.Iron] >= Fix64.FromInt(spec.Bloom) && s.Stores[(int)Good.Wood] >= Fix64.FromInt(spec.Wood) &&
-           m.Goods[(int)MetalGood.Wheel] >= Fix64.FromInt(spec.Wheel) && IronStock(s, IronGood.Plank) >= Fix64.FromInt(spec.Plank) &&
-           m.Goods[(int)MetalGood.Glass] >= Fix64.FromInt(spec.Glass) &&
-           m.Goods[(int)MetalGood.Copper] >= Fix64.FromInt(spec.Copper) + ModernGridCopperNeed(s, spec) &&
-           IronStock(s, IronGood.Steel) >= Fix64.FromInt(spec.Steel) + ModernGridSteelNeed(s, spec) &&
-           Stock(s, IndustrySlot(IndustryGood.Cement)) >= ModernHighwayCementNeed(s, spec) &&
-           ModernStock(s, ModernGood.Alloy) >= ModernReactorAlloyNeed(spec) &&
-           ModernStock(s, ModernGood.Alloy) >= ModernEnrichmentAlloyNeed(spec) &&
-           ModernStock(s, ModernGood.Transistor) >= ModernComputingTransistorNeed(spec) &&
-           ModernStock(s, ModernGood.Aluminium) >= Fix64.FromInt(spec.Aluminium) &&
-           (spec.PlateGlass == 0 || RealmPlateGlass(s.Civilization) >= Fix64.FromInt(spec.PlateGlass));
+    private bool CanPayIronBuild(SettlementState s, MetalState m, IronSpec spec, int kind = -1)
+    {
+        int buildKind = kind >= 0 ? kind : m.IronBuildKind;
+        bool reserveModernMaterials = ModernChain && (uint)buildKind < (uint)IronSpecs.Length &&
+            IsModernBuildStructure(IronSpecs[buildKind].Name);
+        int buildPriority = reserveModernMaterials ? ModernBuildMaterialPriorityRank(s.Civilization, IronSpecs[buildKind].Name) : int.MaxValue;
+        Fix64 Available(int slot, Fix64 stock)
+            => reserveModernMaterials
+                ? Fix64.Max(Fix64.Zero, stock - ModernBuildMaterialReserveExcluding(s, slot, buildKind, buildPriority))
+                : stock;
+
+        return Available(MetalSlot(MetalGood.Block), m.Goods[(int)MetalGood.Block]) >= Fix64.FromInt(spec.Block) &&
+               Available(MetalSlot(MetalGood.Ashlar), m.Goods[(int)MetalGood.Ashlar]) >= Fix64.FromInt(spec.Ashlar) &&
+               Available(MetalSlot(MetalGood.Iron), m.Goods[(int)MetalGood.Iron]) >= Fix64.FromInt(spec.Bloom) &&
+               Available((int)Good.Wood, s.Stores[(int)Good.Wood]) >= Fix64.FromInt(spec.Wood) &&
+               Available(MetalSlot(MetalGood.Wheel), m.Goods[(int)MetalGood.Wheel]) >= Fix64.FromInt(spec.Wheel) &&
+               Available(IronSlot(IronGood.Plank), IronStock(s, IronGood.Plank)) >= Fix64.FromInt(spec.Plank) &&
+               Available(MetalSlot(MetalGood.Glass), m.Goods[(int)MetalGood.Glass]) >= Fix64.FromInt(spec.Glass) &&
+               Available(MetalSlot(MetalGood.Copper), m.Goods[(int)MetalGood.Copper]) >= Fix64.FromInt(spec.Copper) + ModernGridCopperNeed(s, spec) &&
+               Available(IronSlot(IronGood.Steel), IronStock(s, IronGood.Steel)) >= Fix64.FromInt(spec.Steel) + ModernGridSteelNeed(s, spec) &&
+               Available(IndustrySlot(IndustryGood.Cement), Stock(s, IndustrySlot(IndustryGood.Cement))) >= ModernHighwayCementNeed(s, spec) &&
+               Available(ModernSlot(ModernGood.Alloy), ModernStock(s, ModernGood.Alloy)) >= ModernReactorAlloyNeed(spec) &&
+               Available(ModernSlot(ModernGood.Alloy), ModernStock(s, ModernGood.Alloy)) >= ModernEnrichmentAlloyNeed(spec) &&
+               Available(ModernSlot(ModernGood.Transistor), ModernStock(s, ModernGood.Transistor)) >= ModernComputingTransistorNeed(spec) &&
+               Available(ModernSlot(ModernGood.Aluminium), ModernStock(s, ModernGood.Aluminium)) >= Fix64.FromInt(spec.Aluminium) &&
+               (spec.PlateGlass == 0 || RealmPlateGlass(s.Civilization) >= Fix64.FromInt(spec.PlateGlass));
+    }
 
     /// <summary>Work-seasons per litre of stone dressed from a block into ashlar (the E3 recipe: 0.5 with a T8+ kit).</summary>
     private static readonly Fix64 DressLabor = Fix64.Half;
@@ -3329,18 +3353,7 @@ public sealed partial class LivingEconomyModel
 
     private bool TryPayIronBuild(SettlementState s, MetalState m, IronSpec spec)
     {
-        if (m.Goods[(int)MetalGood.Block] < Fix64.FromInt(spec.Block) || m.Goods[(int)MetalGood.Ashlar] < Fix64.FromInt(spec.Ashlar) ||
-            m.Goods[(int)MetalGood.Iron] < Fix64.FromInt(spec.Bloom) || s.Stores[(int)Good.Wood] < Fix64.FromInt(spec.Wood) ||
-            m.Goods[(int)MetalGood.Wheel] < Fix64.FromInt(spec.Wheel) || IronStock(s, IronGood.Plank) < Fix64.FromInt(spec.Plank) ||
-            m.Goods[(int)MetalGood.Glass] < Fix64.FromInt(spec.Glass) ||
-            m.Goods[(int)MetalGood.Copper] < Fix64.FromInt(spec.Copper) + ModernGridCopperNeed(s, spec) ||
-            IronStock(s, IronGood.Steel) < Fix64.FromInt(spec.Steel) + ModernGridSteelNeed(s, spec) ||
-            Stock(s, IndustrySlot(IndustryGood.Cement)) < ModernHighwayCementNeed(s, spec) ||
-            ModernStock(s, ModernGood.Alloy) < ModernReactorAlloyNeed(spec) ||
-            ModernStock(s, ModernGood.Alloy) < ModernEnrichmentAlloyNeed(spec) ||
-            ModernStock(s, ModernGood.Transistor) < ModernComputingTransistorNeed(spec) ||
-            ModernStock(s, ModernGood.Aluminium) < Fix64.FromInt(spec.Aluminium) ||
-            spec.PlateGlass > 0 && RealmPlateGlass(s.Civilization) < Fix64.FromInt(spec.PlateGlass)) return false;
+        if (!CanPayIronBuild(s, m, spec, m.IronBuildKind)) return false;
         if (m.IronBuildKind == (int)IronStructure.Terrace && NextTerraceTile(s) < 0) return false;
         if (m.IronBuildKind == (int)IronStructure.FrontierWall && NextFrontierFacing(s) < 0) return false;
         if (IsWonder((IronStructure)m.IronBuildKind) && WonderOwnerCiv((IronStructure)m.IronBuildKind) >= 0) return false; // someone else finished it first: there is one of each

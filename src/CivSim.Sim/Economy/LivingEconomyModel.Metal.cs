@@ -2411,10 +2411,14 @@ public sealed partial class LivingEconomyModel
                 if (ironPlan.Length > 0) ironPlan.Append(' ');
                 ironPlan.Append(recipe.Def.Id).Append('=').Append(plan.Batches[r].ToDoubleForDisplay().ToString("F2", System.Globalization.CultureInfo.InvariantCulture));
             }
+            RefreshModernTransistorTarget(civ);
+            string modernTransistorState = ModernChain
+                ? $" modernElectronics(receiver={_modernTransistorReceiverSettlement[civ]},producer={_modernTransistorProducerSettlement[civ]},wanted={ModernTransistorInputsWanted(s)},feedstone={ModernSilicaStoneInReach(s)},grid={s.ModernGridCoverage.ToDoubleForDisplay():F4},factory={FactoryCoverage(s).ToDoubleForDisplay():F4},remaining={ModernTransistorNeedRemaining(civ).ToDoubleForDisplay():F2},silicon={ModernStock(s, ModernGood.Silicon).ToDoubleForDisplay():F2},stone={Stock(s, (int)Good.Stone).ToDoubleForDisplay():F2},siliconWant={plan.Want[ModernSlot(ModernGood.Silicon)].ToDoubleForDisplay():F2})"
+                : string.Empty;
             MetalDebug!.AppendLine($"s{s.Id} civ{civ} season{season} foodSec {F(s.FoodSecurity)} craftLeft {craftLeft.ToDoubleForDisplay():F2} assemblyNeed {F(plan.MilitaryAssemblyNeed)} assemblyReserved {F(plan.MilitaryAssemblyReserved)} toolsBefore {F(plan.CraftWorkBeforeTools)} toolsAfter {F(plan.CraftWorkAfterTools)} metalPool {metalPool.ToDoubleForDisplay():F2} rangeStone {rangeStone.ToDoubleForDisplay():F1} block {m.Goods[(int)MetalGood.Block].ToDoubleForDisplay():F1} ashlar {m.Goods[(int)MetalGood.Ashlar].ToDoubleForDisplay():F1} dressPlan {dressPlan.ToDoubleForDisplay():F2} " +
                 $"work={plan.TotalWork.ToDoubleForDisplay():F2} pushCap={plan.PushCap.ToDoubleForDisplay():F2} kitCapMargin={plan.IronKitCapMarginApplied} chainPrimary={plan.PrimaryChain.ToDoubleForDisplay():F2}x{plan.PrimaryScale.ToDoubleForDisplay():F2} chainSecondary={plan.SecondaryChain.ToDoubleForDisplay():F2}x{plan.SecondaryScale.ToDoubleForDisplay():F2} assigned(mine/char/smelt)={plan.MineAssigned.ToDoubleForDisplay():F2}/{plan.CharcoalAssigned.ToDoubleForDisplay():F2}/{plan.SmeltAssigned.ToDoubleForDisplay():F2} " +
                 $"rawStock cuOre={F(m.Goods[(int)MetalGood.CopperOre])} asOre={F(m.Goods[(int)MetalGood.ArsenicalOre])} tinOre={F(m.Goods[(int)MetalGood.TinOre])} feOre={F(m.Goods[(int)MetalGood.IronOre])} charcoal={F(m.Goods[(int)MetalGood.Charcoal])} " +
-                $"ironStock ore={m.Goods[(int)MetalGood.IronOre].ToDoubleForDisplay():F2} iron={m.Goods[(int)MetalGood.Iron].ToDoubleForDisplay():F2} charcoal={m.Goods[(int)MetalGood.Charcoal].ToDoubleForDisplay():F2} wrought={IronStock(s, IronGood.Wrought).ToDoubleForDisplay():F2} steel={IronStock(s, IronGood.Steel).ToDoubleForDisplay():F2} T11={IronStock(s, IronGood.Kit11).ToDoubleForDisplay():F2} T12={IronStock(s, IronGood.Kit12).ToDoubleForDisplay():F2}; ironPlan {ironPlan}");
+                $"ironStock ore={m.Goods[(int)MetalGood.IronOre].ToDoubleForDisplay():F2} iron={m.Goods[(int)MetalGood.Iron].ToDoubleForDisplay():F2} charcoal={m.Goods[(int)MetalGood.Charcoal].ToDoubleForDisplay():F2} wrought={IronStock(s, IronGood.Wrought).ToDoubleForDisplay():F2} steel={IronStock(s, IronGood.Steel).ToDoubleForDisplay():F2} T11={IronStock(s, IronGood.Kit11).ToDoubleForDisplay():F2} T12={IronStock(s, IronGood.Kit12).ToDoubleForDisplay():F2}; ironPlan {ironPlan}{modernTransistorState}");
         }
         Fix64 earlyIronKit12Made = Fix64.Zero;
         bool earlyIronKit12Attempted = false;
@@ -2428,12 +2432,16 @@ public sealed partial class LivingEconomyModel
                 if (Array.IndexOf(candidate.InputSlots[input], blockSlot) >= 0)
                     plannedBlockInput += plan.Batches[r] * InputQuantity(s, candidate, input);
         }
-        if (plannedBlockInput > Fix64.Zero)
+        bool modernCenterBlocksWanted = ModernChain && ModernBuildBlockProducerFor(civ) == s.Id &&
+            plan.Want[blockSlot] > m.Goods[(int)MetalGood.Block];
+        if (plannedBlockInput > Fix64.Zero || modernCenterBlocksWanted)
         {
             // The fixed-point planner may not retain an Iron recipe's block input in the shared terminal vector.
-            // Preserve the actual planned recipe demand so an engine can quarry blocks without any Ashlar order.
-            plan.Want[blockSlot] = Fix64.Max(plan.Want[blockSlot], m.Goods[(int)MetalGood.Block] + plannedBlockInput);
-            QuarryBlocks(s, m, plan, ref craftLeft);
+            // Preserve actual recipe demand, and let a prioritized Modern computing-center request quarry blocks at
+            // the best civ-owned stone site even when no Ashlar recipe independently asks for them.
+            if (plannedBlockInput > Fix64.Zero)
+                plan.Want[blockSlot] = Fix64.Max(plan.Want[blockSlot], m.Goods[(int)MetalGood.Block] + plannedBlockInput);
+            QuarryBlocks(s, m, plan, ref craftLeft, modernCenterBlocksWanted);
         }
         var deferredFinishing = new Fix64[_compiledRecipes.Length];
         for (int executionIndex = 0; executionIndex < _metalRecipeExecutionOrder.Length; executionIndex++)
@@ -2663,7 +2671,12 @@ public sealed partial class LivingEconomyModel
         for (int i = 0; i < recipe.InputSlots.Length; i++)
         {
             Fix64 have = Fix64.Zero;
-            foreach (int slot in recipe.InputSlots[i]) have += AvailableStockForRecipe(s, recipe, slot);
+            foreach (int slot in recipe.InputSlots[i])
+            {
+                have += AvailableStockForRecipe(s, recipe, slot);
+                if (ModernChain && recipe.Def.Id == "crush_silica" && slot == (int)Good.Stone)
+                    have += ModernSilicaStoneAvailable(s) - Stock(s, (int)Good.Stone);
+            }
             Fix64 q = InputQuantity(s, recipe, i);
             if (q > Fix64.Zero) batches = Fix64.Min(batches, have / q);
         }
@@ -2730,6 +2743,11 @@ public sealed partial class LivingEconomyModel
                 Fix64 take = Fix64.Min(need, AvailableStockForRecipe(s, recipe, slot));
                 AddStock(s, slot, -take);
                 need -= take;
+                if (need > Fix64.Zero && ModernChain && recipe.Def.Id == "crush_silica" && slot == (int)Good.Stone)
+                {
+                    Fix64 quarried = TakeReachStone(s, need);
+                    need -= quarried;
+                }
                 if (need <= Fix64.Zero) break;
             }
         }
@@ -2948,7 +2966,7 @@ public sealed partial class LivingEconomyModel
     /// Quarried blocks for dressing (MIN-03: 2 L a work-season, docs/MVP/10 §5.4; KEY-3 books them as their own good), from
     /// the stone of the range at the quarry rate of the best kit in the settlement (×1.1 copper, ×1.3 bronze).
     /// </summary>
-    private void QuarryBlocks(SettlementState s, MetalState m, MetalPlan plan, ref Fix64 craftPool)
+    private void QuarryBlocks(SettlementState s, MetalState m, MetalPlan plan, ref Fix64 craftPool, bool modernBuildReach = false)
     {
         if (!Done(s.Civilization, "MIN-03")) return;
         Fix64 net = plan.Want[MetalSlot(MetalGood.Block)] - m.Goods[(int)MetalGood.Block];
@@ -2956,6 +2974,7 @@ public sealed partial class LivingEconomyModel
         Fix64 rate = QuarryRate(s);
         Fix64 want = Fix64.Min(net, craftPool * rate);
         Fix64 got = TakeRangeStone(s, want);
+        if (modernBuildReach && got < want) got += TakeReachStone(s, want - got);
         if (BlastingOutput(s) > Fix64.One) PayBlastingPowder(s, got);
         m.Goods[(int)MetalGood.Block] += got;
         craftPool -= got / rate;
