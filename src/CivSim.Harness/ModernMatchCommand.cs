@@ -325,7 +325,7 @@ internal static class ModernMatchCommand
             foreach (SettlementSupplyTransfer transfer in economy.SupplyTransfers)
             {
                 SettlementView destination = economy.Settlement(transfer.ToSettlement);
-                if (destination.Civilization != civ || transfer.GoodId is not ("G-BLOCK" or "G-ASHLAR" or "G-GLASS" or "G-COPPER" or "G-STEEL" or "G-CEMENT" or "G-ALLOY" or "G-TRANSISTOR" or "G-ALUMINIUM")) continue;
+                if (destination.Civilization != civ || transfer.GoodId is not ("G-STONE" or "G-BLOCK" or "G-ASHLAR" or "G-GLASS" or "G-COPPER" or "G-STEEL" or "G-CEMENT" or "G-ALLOY" or "G-TRANSISTOR" or "G-ALUMINIUM")) continue;
                 modernMaterialTransfers.Add($"{transfer.FromSettlement}>{transfer.ToSettlement}:{transfer.GoodId}:{Display(transfer.Quantity)}");
             }
             int shareReach = economy.SettlementCount > 0 ? economy.FixtureSharing(civ, 0, 0).Reach : -1;

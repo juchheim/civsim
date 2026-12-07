@@ -156,12 +156,12 @@ public sealed partial class LivingEconomyModel
         SettlementState receiver = selected.Settlement;
         _modernTransistorReceiverSettlement[civ] = receiver.Id;
 
-        bool sharedStoneStock = false;
+        bool sharedSilicaFeedstock = false;
         foreach (SettlementState settlement in _settlements)
             if (settlement.Civilization == civ && !IsFreeFolk(settlement) &&
-                Stock(settlement, (int)Good.Stone) > Fix64.Zero)
+                (Stock(settlement, (int)Good.Stone) > Fix64.Zero || ModernSilicaStoneInReach(settlement)))
             {
-                sharedStoneStock = true;
+                sharedSilicaFeedstock = true;
                 break;
             }
 
@@ -188,7 +188,7 @@ public sealed partial class LivingEconomyModel
                 bestLocalSilicaCoverage = coverage;
                 bestLocalSilicaPopulation = population;
             }
-            else if (sharedStoneStock && (bestWithSharedStone is null || coverage > bestSharedStoneCoverage ||
+            else if (sharedSilicaFeedstock && (bestWithSharedStone is null || coverage > bestSharedStoneCoverage ||
                 (coverage == bestSharedStoneCoverage && (population > bestSharedStonePopulation ||
                     (population == bestSharedStonePopulation && candidate.Id < bestWithSharedStone.Id)))))
             {
@@ -197,9 +197,8 @@ public sealed partial class LivingEconomyModel
                 bestSharedStonePopulation = population;
             }
         }
-        // Prefer a powered factory that can quarry its own silica. Only fall back to civilization-wide stored stone
-        // when no powered factory has local feedstock, so the electronics chain does not strand its last components
-        // at a producer that depends on a thin, one-time shared stock.
+        // Prefer a powered factory that can quarry its own silica. If none can, a powered factory can draw directly
+        // from another own, non-rival quarry in the civilization's supply network.
         SettlementState? producer = bestWithLocalSilica ?? bestWithSharedStone;
         if (producer is not null) _modernTransistorProducerSettlement[civ] = producer.Id;
     }
@@ -217,7 +216,8 @@ public sealed partial class LivingEconomyModel
         int civ = s.Civilization;
         RefreshModernTransistorTarget(civ);
         return ModernChain && (uint)civ < (uint)_modernTransistorProducerSettlement.Length &&
-            _modernTransistorProducerSettlement[civ] == s.Id && _modernTransistorReceiverSettlement[civ] >= 0;
+            _modernTransistorProducerSettlement[civ] == s.Id && _modernTransistorReceiverSettlement[civ] >= 0 &&
+            ModernTransistorNeedRemaining(civ) > Fix64.Zero;
     }
 
     private Fix64 ModernCivilizationTransistorStock(int civ)
@@ -229,7 +229,8 @@ public sealed partial class LivingEconomyModel
     }
 
     private Fix64 ModernTransistorNeedRemaining(int civ)
-        => ModernChain && (uint)civ < (uint)CivilizationCount
+        => ModernChain && (uint)civ < (uint)CivilizationCount &&
+            CivWorksCount(civ, IronStructure.ComputingCenter) == 0
             ? Fix64.Max(Fix64.Zero,
                 ModernComputingTransistorNeed(IronSpecs[(int)IronStructure.ComputingCenter]) - ModernCivilizationTransistorStock(civ))
             : Fix64.Zero;
@@ -438,20 +439,38 @@ public sealed partial class LivingEconomyModel
     private Fix64 ModernSilicaStoneAvailable(SettlementState s)
     {
         Fix64 available = Stock(s, (int)Good.Stone);
-        foreach (int tile in ReachTiles(s.SiteTile, 8))
-            if (!IsRivalTile(s.Civilization, tile)) available += _stoneStock[tile];
+        var visited = new bool[_world.TileCount];
+        foreach (SettlementState quarryTown in _settlements)
+        {
+            if (quarryTown.Civilization != s.Civilization || IsFreeFolk(quarryTown)) continue;
+            foreach (int tile in ReachTiles(quarryTown.SiteTile, 8))
+            {
+                if (visited[tile]) continue;
+                visited[tile] = true;
+                if (!IsRivalTile(s.Civilization, tile)) available += _stoneStock[tile];
+            }
+        }
         return available;
     }
 
     private bool ModernPoweredSilicaProducerAvailable(int civ)
     {
         if (!ModernChain || !Done(civ, "CER-14") || !Done(civ, "INQ-18")) return false;
+        bool sharedSilicaFeedstock = false;
+        foreach (SettlementState quarryTown in _settlements)
+            if (quarryTown.Civilization == civ && !IsFreeFolk(quarryTown) &&
+                (Stock(quarryTown, (int)Good.Stone) > Fix64.Zero || ModernSilicaStoneInReach(quarryTown)))
+            {
+                sharedSilicaFeedstock = true;
+                break;
+            }
         foreach (SettlementState candidate in _settlements)
         {
             if (candidate.Civilization != civ || IsFreeFolk(candidate) || Population(candidate.Id) == 0 ||
                 FactoryCount(candidate) == 0 || FactoryCoverage(candidate) <= Fix64.Zero) continue;
             if (ModernStock(candidate, ModernGood.Silicon) > Fix64.Zero ||
-                Stock(candidate, (int)Good.Stone) > Fix64.Zero || ModernSilicaStoneInReach(candidate)) return true;
+                Stock(candidate, (int)Good.Stone) > Fix64.Zero || ModernSilicaStoneInReach(candidate) ||
+                sharedSilicaFeedstock) return true;
         }
         return false;
     }

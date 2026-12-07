@@ -235,8 +235,6 @@ public sealed partial class LivingEconomyModel
                 Fix64 surplus = Stock(donor, slot);
                 if (slot == MetalSlot(MetalGood.Copper))
                     surplus = Fix64.Max(Fix64.Zero, surplus - ModernBuildMaterialReserve(donor, slot));
-                else if (slot == (int)Good.Stone)
-                    surplus = Fix64.Max(Fix64.Zero, surplus - Fix64.One);
                 Fix64 take = Fix64.Min(deficit, surplus);
                 if (take <= Fix64.Zero) continue;
                 AddStock(donor, slot, -take);
@@ -248,6 +246,8 @@ public sealed partial class LivingEconomyModel
         }
 
         // At 0.025 silicon per transistor, two stone per sand and 0.5 silicon per sand require 0.1 stone per transistor.
+        // Share stored inputs here; the silica recipe draws directly from any own, non-rival eight-tile quarry so
+        // construction at the powered factory cannot consume the electronics feedstock first.
         TransferInput((int)Good.Stone, Fix64.Parse("0.1"), StoreSlotId((int)Good.Stone));
         TransferInput(ModernSlot(ModernGood.Silicon), Fix64.Parse("0.025"), ModernGoodId(ModernGood.Silicon));
         TransferInput(MetalSlot(MetalGood.Copper), Fix64.Parse("0.05"), MetalGoodId(MetalGood.Copper));

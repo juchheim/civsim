@@ -1768,7 +1768,7 @@ public sealed partial class LivingEconomyModel
         if (IronChain && (m.Access & (SourceIron | AccessIron)) != 0) potential[MetalSlot(MetalGood.IronOre)] = Plenty; // own or shared hub supply
         if (ModernOilCanBeProduced(s)) potential[ModernSlot(ModernGood.Crude)] = Plenty;
         if (ModernBauxiteDepositInReach(s)) potential[ModernSlot(ModernGood.Bauxite)] = Plenty;
-        if (ModernChain && Done(civ, "CER-14") && ModernTransistorInputsWanted(s) && ModernSilicaStoneInReach(s))
+        if (ModernChain && Done(civ, "CER-14") && ModernTransistorInputsWanted(s) && ModernSilicaStoneAvailable(s) > Fix64.Zero)
             potential[(int)Good.Stone] = Plenty;
         if (ModernChain && ModernGlassStoneNeed(s) > Fix64.Zero && ModernGlassStoneInReach(s))
             potential[(int)Good.Stone] = Plenty;
@@ -2747,6 +2747,15 @@ public sealed partial class LivingEconomyModel
                 {
                     Fix64 quarried = TakeReachStone(s, need);
                     need -= quarried;
+                    if (need > Fix64.Zero)
+                    {
+                        foreach (SettlementState quarryTown in _settlements)
+                        {
+                            if (need <= Fix64.Zero) break;
+                            if (quarryTown.Id == s.Id || quarryTown.Civilization != s.Civilization || IsFreeFolk(quarryTown)) continue;
+                            need -= TakeReachStone(quarryTown, need);
+                        }
+                    }
                 }
                 if (need <= Fix64.Zero) break;
             }
