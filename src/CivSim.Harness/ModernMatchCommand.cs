@@ -21,7 +21,8 @@ namespace CivSim.Harness;
 /// <c>--grant-e8</c> is a diagnostic convenience: each civilization receives its regular E8 rows after its own KEY-8,
 /// while KEY-9 stays draft and hidden from ordinary research selection. This mode cannot measure KEY-9 pacing. It does not
 /// change the content pack or world generation. A grant-E8 trace runs to its requested horizon after a declared match end,
-/// so its live-economy windows are not censored by an early victory.
+/// so its live-economy windows are not censored by an early victory. <c>--continue-after-end</c> keeps ordinary research pacing
+/// while extending a diagnostic trace past a declared match end.
 /// </summary>
 internal static class ModernMatchCommand
 {
@@ -58,7 +59,7 @@ internal static class ModernMatchCommand
         ulong firstSeed = 20261204;
         int seeds = 1, minutes = 220;
         int metalDebugSettlement = -1, metalDebugFrom = int.MinValue, metalDebugThrough = int.MaxValue;
-        bool grantE8 = false, seasonSamples = false;
+        bool grantE8 = false, seasonSamples = false, continueAfterEnd = false;
         for (int i = 0; i < args.Length; i++)
         {
             switch (args[i])
@@ -68,6 +69,7 @@ internal static class ModernMatchCommand
                 case "--seeds": seeds = int.Parse(Next(args, ref i), CultureInfo.InvariantCulture); break;
                 case "--minutes": minutes = int.Parse(Next(args, ref i), CultureInfo.InvariantCulture); break;
                 case "--grant-e8": grantE8 = true; break;
+                case "--continue-after-end": continueAfterEnd = true; break;
                 case "--season-samples": seasonSamples = true; break;
                 case "--csv": csvPath = Next(args, ref i); break;
                 case "--metal-debug-file": metalDebugPath = Next(args, ref i); break;
@@ -85,14 +87,14 @@ internal static class ModernMatchCommand
         ContentPack pack = ContentPack.Load(File.ReadAllBytes(packPath));
         var report = new StringBuilder(ledgerOnly ? LedgerHeader : Header).Append('\n');
         for (int i = 0; i < seeds; i++)
-            Play(firstSeed + (ulong)i, pack, minutes, grantE8, ledgerOnly, seasonSamples, report,
+            Play(firstSeed + (ulong)i, pack, minutes, grantE8, continueAfterEnd, ledgerOnly, seasonSamples, report,
                 metalDebugPath, metalDebugSettlement, metalDebugFrom, metalDebugThrough);
         if (csvPath is null) Console.Write(report);
         else File.WriteAllText(csvPath, report.ToString());
         return 0;
     }
 
-    private static void Play(ulong seed, ContentPack pack, int minutes, bool grantE8, bool ledgerOnly, bool seasonSamples, StringBuilder report,
+    private static void Play(ulong seed, ContentPack pack, int minutes, bool grantE8, bool continueAfterEnd, bool ledgerOnly, bool seasonSamples, StringBuilder report,
         string? metalDebugPath, int metalDebugSettlement, int metalDebugFrom, int metalDebugThrough)
     {
         GeneratedWorld world = WorldGenerator.Generate(seed);
@@ -160,7 +162,7 @@ internal static class ModernMatchCommand
             }
 
             MatchEnd end = match.EndOfMatch(humanSeat: 0);
-            if (!grantE8 && end.IsOver(runner.Tick)) break;
+            if (!grantE8 && !continueAfterEnd && end.IsOver(runner.Tick)) break;
         }
         if (metalDebugPath is not null) File.WriteAllText(metalDebugPath, metalDebug!.ToString());
     }
