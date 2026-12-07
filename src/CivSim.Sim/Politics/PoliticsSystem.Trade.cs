@@ -565,6 +565,7 @@ public sealed partial class PoliticsSystem : ITradeRouteSource
     {
         int mover = sellerCiv >= 0 ? sellerCiv : buyerCiv;
         Fix64 need = Shortfall(buyer, good);
+        // Free Folk endpoints use -1; use signed bounds before passing the mover into civ-indexed modifiers.
         bool moverIsCiv = mover >= 0 && mover < _civs;
         if (_economy.FiefChain && moverIsCiv) need *= _economy.FiefTradeVolumeFactor(mover);
         int com13 = _catalog.IndexOf("COM-13");
