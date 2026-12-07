@@ -565,14 +565,15 @@ public sealed partial class PoliticsSystem : ITradeRouteSource
     {
         int mover = sellerCiv >= 0 ? sellerCiv : buyerCiv;
         Fix64 need = Shortfall(buyer, good);
-        if (_economy.FiefChain) need *= _economy.FiefTradeVolumeFactor(mover);
+        bool moverIsCiv = mover >= 0 && mover < _civs;
+        if (_economy.FiefChain && moverIsCiv) need *= _economy.FiefTradeVolumeFactor(mover);
         int com13 = _catalog.IndexOf("COM-13");
-        if (_economy.ModernChain && com13 >= 0 && (uint)mover < (uint)_civs && _research.IsDone(mover, com13))
+        if (_economy.ModernChain && com13 >= 0 && moverIsCiv && _research.IsDone(mover, com13))
             need *= Fix64.FromRatio(115, 100); // bounded interpretation: telecommunications increase business throughput.
         int trd14 = _trade.GlobalTradeOrderProject;
         bool globalTradeOrder = _economy.ModernChain && trd14 >= 0 &&
-            (((uint)sellerCiv < (uint)_civs && _research.IsDone(sellerCiv, trd14)) ||
-             ((uint)buyerCiv < (uint)_civs && _research.IsDone(buyerCiv, trd14)));
+            ((sellerCiv >= 0 && sellerCiv < _civs && _research.IsDone(sellerCiv, trd14)) ||
+             (buyerCiv >= 0 && buyerCiv < _civs && _research.IsDone(buyerCiv, trd14)));
         if (globalTradeOrder) need *= Fix64.FromRatio(13, 10); // bilateral trade volume +30%; applies once even when both parties know it (P).
         return Fix64.Min(Surplus(seller, good), need);
     }
