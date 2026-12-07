@@ -129,7 +129,7 @@ public sealed partial class LivingEconomyModel
         if (!E3Food(s) || !HasProject(s.Civilization, "HUS-05")) return Fix64.Zero;
         Fix64 mult = Modifier(s.Civilization, "herd_food_without_slaughter");
         if (mult <= Fix64.One) return Fix64.Zero;
-        return DomesticAnnualMeat(s) * (mult - Fix64.One) * FoodValue(Good.DriedFood, s);
+        return DomesticAnnualHerdMeat(s) * (mult - Fix64.One) * FoodValue(Good.DriedFood, s);
     }
 
     private void Milk(SettlementState s, Fix64 meatThisSeason)

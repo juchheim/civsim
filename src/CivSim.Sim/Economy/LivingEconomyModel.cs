@@ -2815,13 +2815,13 @@ public sealed partial class LivingEconomyModel : ISimModel
         Fix64 maintenanceWork = Fix64.Min(work, maintenanceNeed);
         Fix64 maintenanceShare = maintenanceNeed <= Fix64.Zero ? Fix64.Zero : maintenanceWork / maintenanceNeed;
         Fix64 herdYield = FiefHerdYield(settlement);
-        settlement.Stores[(int)Good.Meat] += settlement.DomesticSmallStock * Fix64.Parse("0.8") / 4 * maintenanceShare * herdYield;
+        Fix64 meatThisSeason = (settlement.DomesticSmallStock * Fix64.Parse("0.8") +
+            settlement.DomesticCattle * Fix64.Parse("2.5") + settlement.DomesticPigs * Fix64.Parse("1.2")) / 4 * maintenanceShare * herdYield;
+        settlement.Stores[(int)Good.Meat] += meatThisSeason * ModernFeedlotMeatMultiplier(settlement);
         Fix64 fiefHideYield = FiefChain ? Fix64.FromRatio(3, 2) : Fix64.One;
         settlement.Stores[(int)Good.Hide] += settlement.DomesticSmallStock * Fix64.Parse("0.3") / 4 * maintenanceShare * fiefHideYield;
-        settlement.Stores[(int)Good.Meat] += settlement.DomesticCattle * Fix64.Parse("2.5") / 4 * maintenanceShare * herdYield;
         settlement.Stores[(int)Good.Hide] += settlement.DomesticCattle * Fix64.Parse("0.45") / 4 * maintenanceShare * fiefHideYield;
-        settlement.Stores[(int)Good.Meat] += settlement.DomesticPigs * Fix64.Parse("1.2") / 4 * maintenanceShare * herdYield;
-        if (settlement.Civic is not null) Milk(settlement, DomesticAnnualMeat(settlement) / 4 * maintenanceShare);
+        if (settlement.Civic is not null) Milk(settlement, meatThisSeason);
         // No separate waste inventory exists. Approximate pig waste as stored-food consumption.
         ConsumeStoredFoodValue(settlement,
             settlement.DomesticPigs * Fix64.Parse("0.5") / 4 * maintenanceShare);
@@ -5816,10 +5816,18 @@ public sealed partial class LivingEconomyModel : ISimModel
         return Fix64.FromInt(3 * mature);
     }
 
-    private Fix64 DomesticAnnualMeat(SettlementState settlement)
+    /// <summary>Meat-equivalent herd yield before the Modern feedlot multiplier; dairy remains based on this value.</summary>
+    private Fix64 DomesticAnnualHerdMeat(SettlementState settlement)
         => (settlement.DomesticSmallStock * Fix64.Parse("0.8") +
             settlement.DomesticCattle * Fix64.Parse("2.5") +
             settlement.DomesticPigs * Fix64.Parse("1.2")) * FiefHerdYield(settlement);
+
+    /// <summary>HUS-13 feedlots triple Modern meat output while leaving dairy output unchanged.</summary>
+    private Fix64 ModernFeedlotMeatMultiplier(SettlementState settlement)
+        => ModernChain && Done(settlement.Civilization, "HUS-13") ? Fix64.FromInt(3) : Fix64.One;
+
+    private Fix64 DomesticAnnualMeat(SettlementState settlement)
+        => DomesticAnnualHerdMeat(settlement) * ModernFeedlotMeatMultiplier(settlement);
 
     // The C2 diagnostic is a sustainable late-winter share at the settlement's food capacity.
     // It is intentionally separate from LateWinterFoodShare, which records actual winter security

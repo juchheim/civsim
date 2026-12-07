@@ -41,6 +41,7 @@ public sealed partial class LivingEconomyModel
         Fix64 engineWorks = SteamPowerHours(s) > Fix64.Zero ? Fix64.FromInt(EngineCount(s)) : Fix64.Zero;
         if (ModernChain && Done(s.Civilization, "NRG-17")) engineWorks *= Fix64.FromRatio(7, 10);
         if (ModernChain) n += ModernOilOperators(s) + ModernRefineryOperators(s);
+        if (ModernChain && Done(s.Civilization, "HUS-13")) n += s.Structures[(int)Structure.Pasture];
         if (IronWorksCount(s, IronStructure.CokeOven) > 0 && Stock(s, DiscoverySlot(DiscoveryGood.Coal)) > Fix64.Zero) n += IronWorksCount(s, IronStructure.CokeOven);
         if (GasworksCount(s) > 0 && Stock(s, DiscoverySlot(DiscoveryGood.Coal)) > Fix64.Zero) n += GasworksCount(s);
         Fix64 reactorWorks = ModernChain ? Fix64.FromRatio(1, 20) * Fix64.FromInt(StaffedNuclearReactorCount(s)) : Fix64.Zero;
