@@ -7966,6 +7966,9 @@ public sealed partial class LivingEconomyModel : ISimModel
         CopyBronzeFrom(source);
         CopyDecreesFrom(source);
         CopyBuildFocusFrom(source);
+        // Climate activation is derived from KEY-8 completion. A snapshot can rewind that completion,
+        // so discard the monotonic runtime cache and let ModernClimateStarted recompute it.
+        _modernClimateEffectsActive = false;
         InvalidateModernEconomyPlanCaches();
     }
 
