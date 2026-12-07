@@ -576,17 +576,18 @@ public sealed partial class LivingEconomyModel
         if (stations >= MaxModernPowerStations) return false;
         SettlementState source = _settlements[capital];
         if (!ModernPowerFuelSupplyExists(civ)) return false;
-        // Do not require every town to have a line before allowing the first usable source. An isolated dam
-        // cannot supply the network, and waiting for all lines before building a fueled capital station can strand it.
-        if (ModernGridProjectedCapacity(civ) <= Fix64.Zero) return stations == 0;
+        Fix64 output = ModernGridProjectedCapacity(civ);
+        if (output <= Fix64.Zero) return stations == 0;
+        // Supply the towns already connected before extending the network further. Otherwise each new line
+        // adds load while generation stays fixed, leaving every factory at a fraction of its useful coverage.
+        if (ModernGridDemandAtSource(civ) > output * Fix64.FromRatio(9, 10)) return true;
         foreach (SettlementState town in _settlements)
         {
             if (town.Civilization != civ || town.Id == capital || !IsMember(town, civ) || GridLineCount(town) > 0 || Population(town.Id) == 0) continue;
             if (LandConnected(source.SiteTile, town.SiteTile) && (RiversOnLink(town) == 0 || IronWorksCount(town, IronStructure.Bridge) > 0) && !GridLineCut(town))
-                return false; // connect another settlement before adding generation capacity
+                return false; // expand the network while current capacity still has headroom
         }
-        Fix64 output = ModernGridProjectedCapacity(civ);
-        return ModernGridDemandAtSource(civ) > output * Fix64.FromRatio(9, 10);
+        return false;
     }
 
     private bool ModernPowerFuelSupplyExists(int civ)
