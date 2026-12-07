@@ -11,6 +11,7 @@ namespace CivSim.Sim.Economy;
 internal readonly record struct ModernEconomyFlowSnapshot(
     Fix64 CrudePumped,
     Fix64 FuelRefined,
+    Fix64 StationFuelTransferred,
     Fix64 MotorFuelUsed,
     Fix64 SiliconGrown,
     Fix64 TransistorsMade,
@@ -65,7 +66,7 @@ public sealed partial class LivingEconomyModel
     private static readonly Fix64 ModernOilWellYield = Fix64.FromInt(5);
     private ModernEconomyFlowSnapshot[] _modernSeasonFlows = Array.Empty<ModernEconomyFlowSnapshot>();
 
-    private enum ModernFlowKind : byte { CrudePumped, FuelRefined, MotorFuelUsed, SiliconGrown, TransistorsMade, BauxiteMined, AluminiumSmelted, AlloyMade }
+    private enum ModernFlowKind : byte { CrudePumped, FuelRefined, StationFuelTransferred, MotorFuelUsed, SiliconGrown, TransistorsMade, BauxiteMined, AluminiumSmelted, AlloyMade }
 
     private void ResetModernSeasonFlows()
     {
@@ -117,6 +118,7 @@ public sealed partial class LivingEconomyModel
         {
             ModernFlowKind.CrudePumped => flow with { CrudePumped = flow.CrudePumped + amount },
             ModernFlowKind.FuelRefined => flow with { FuelRefined = flow.FuelRefined + amount },
+            ModernFlowKind.StationFuelTransferred => flow with { StationFuelTransferred = flow.StationFuelTransferred + amount },
             ModernFlowKind.MotorFuelUsed => flow with { MotorFuelUsed = flow.MotorFuelUsed + amount },
             ModernFlowKind.SiliconGrown => flow with { SiliconGrown = flow.SiliconGrown + amount },
             ModernFlowKind.TransistorsMade => flow with { TransistorsMade = flow.TransistorsMade + amount },
@@ -692,6 +694,7 @@ public sealed partial class LivingEconomyModel
             moved += take;
             need -= take;
         }
+        RecordModernFlow(civ, ModernFlowKind.StationFuelTransferred, moved);
         return moved;
     }
 

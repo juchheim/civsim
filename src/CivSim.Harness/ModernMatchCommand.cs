@@ -35,7 +35,7 @@ internal static class ModernMatchCommand
 
     private const string Header = "seed,civ,tick,season,era,key8,key9,apexPreparationDone,apexPreparationTotal,e8ProjectsDone,insightPerYear,settlements,population," +
         "towns80Plus,smelterTowns,smelters,seasonsSinceKey8,researcherHeads,researcherPosts,staffedResearcherPosts,labs,computingCenters,computingCenterStaffed,computingCenterStaffing,operatorHeads,factories,poweredFactories,transistorProducer,activeModernBuilds,computingCenterSites," +
-        "oilWells,refineries,powerStations,hydroDams,reactors,gridLines,launchSites,orbitalLaunches,intelligenceServices,intelligenceServiceStaffed,intelligenceOddsFactor,way13EffectiveCost,oilReach,gridCoverage,climateActive,climateStress,climateAnnualEmissions,droughtChancePermille,floodChancePermille,droughtRegionsThisYear,floodedRiverSystemsThisYear,charter,charterBenefitsVoided,collectiveSecurityPact,pactMembers,softClaimedSettlements,maxSoftClaimPressure,assemblyMotionKind,assemblyProposer,assemblyTarget,assemblyMeetingSeason,legacy,crudeLitres,fuelLitres,crudePumpedThisSeason,fuelRefinedThisSeason,motorFuelUsedThisSeason," +
+        "oilWells,refineries,powerStations,hydroDams,reactors,gridLines,launchSites,orbitalLaunches,intelligenceServices,intelligenceServiceStaffed,intelligenceOddsFactor,way13EffectiveCost,oilReach,gridCoverage,climateActive,climateStress,climateAnnualEmissions,droughtChancePermille,floodChancePermille,droughtRegionsThisYear,floodedRiverSystemsThisYear,charter,charterBenefitsVoided,collectiveSecurityPact,pactMembers,softClaimedSettlements,maxSoftClaimPressure,assemblyMotionKind,assemblyProposer,assemblyTarget,assemblyMeetingSeason,legacy,crudeLitres,fuelLitres,crudePumpedThisSeason,fuelRefinedThisSeason,stationFuelTransferredThisSeason,motorFuelUsedThisSeason," +
         "siliconStock,transistorStock,siliconGrownThisSeason,transistorsMadeThisSeason,glassStock,steelStock,blockStock,aluminiumStock,bauxiteStock,bauxiteMinedThisSeason,aluminiumSmeltedThisSeason,alloyStock,alloyMadeThisSeason,shareReach," +
         "modernMaterialTransfers,modernMaterialStores,modernMaterialRoutes,glassInputSites,e8Granted," +
         "populationWindowSeasons,births,fertileWomanYears,birthsPerFertileWomanYear,childPersonYears,adultPersonYears,elderPersonYears," +
@@ -340,7 +340,7 @@ internal static class ModernMatchCommand
             foreach (SettlementSupplyTransfer transfer in economy.SupplyTransfers)
             {
                 SettlementView destination = economy.Settlement(transfer.ToSettlement);
-                if (destination.Civilization != civ || transfer.GoodId is not ("G-STONE" or "G-BLOCK" or "G-ASHLAR" or "G-GLASS" or "G-COPPER" or "G-STEEL" or "G-CEMENT" or "G-ALLOY" or "G-TRANSISTOR" or "G-ALUMINIUM")) continue;
+                if (destination.Civilization != civ || transfer.GoodId is not ("G-STONE" or "G-BLOCK" or "G-ASHLAR" or "G-GLASS" or "G-COPPER" or "G-STEEL" or "G-CEMENT" or "G-ALLOY" or "G-TRANSISTOR" or "G-ALUMINIUM" or "G-FUEL")) continue;
                 modernMaterialTransfers.Add($"{transfer.FromSettlement}>{transfer.ToSettlement}:{transfer.GoodId}:{Display(transfer.Quantity)}");
             }
             int shareReach = economy.SettlementCount > 0 ? economy.FixtureSharing(civ, 0, 0).Reach : -1;
@@ -418,6 +418,7 @@ internal static class ModernMatchCommand
                 .Append(fuel.ToDoubleForDisplay().ToString("F2", CultureInfo.InvariantCulture)).Append(',')
                 .Append(Display(flow.CrudePumped)).Append(',')
                 .Append(Display(flow.FuelRefined)).Append(',')
+                .Append(Display(flow.StationFuelTransferred)).Append(',')
                 .Append(Display(flow.MotorFuelUsed)).Append(',')
                 .Append(silicon.ToDoubleForDisplay().ToString("F2", CultureInfo.InvariantCulture)).Append(',')
                 .Append(transistors.ToDoubleForDisplay().ToString("F2", CultureInfo.InvariantCulture)).Append(',')
