@@ -17,6 +17,7 @@ public sealed partial class PoliticsSystem : ITradeRouteSource
     private sealed class TradeRules
     {
         public Fix64 Gain, GainNum04, ClampLow, ClampHigh, FolkDefense;
+        public int GlobalTradeOrderProject;
         public int Horizon, MinRelations, MinRelationsDip05, EmbargoRelations, InviteSeasons, InviteRelations, InviteGift;
         public int CaravanRaidRelations, CaravanRaidReputation, PactSeasons, PactBreakRelations, PactBreakReputation, TreatySeasons;
         public int FolkAdults, FolkElders, FolkChildren, FolkRadius, FolkMinDist;
@@ -24,6 +25,7 @@ public sealed partial class PoliticsSystem : ITradeRouteSource
         public TradeRules(Research.ResearchCatalog c)
         {
             int I(string id) => c.Constant(id).FloorToInt();
+            GlobalTradeOrderProject = c.IndexOf("TRD-14");
             Gain = c.Constant("BarterGain"); GainNum04 = Gain / 2; ClampLow = c.Constant("ScarcityClampLow"); ClampHigh = c.Constant("ScarcityClampHigh");
             Horizon = I("CompactHorizonSeasons"); MinRelations = I("CompactMinRelations"); MinRelationsDip05 = -30;
             EmbargoRelations = I("EmbargoRelations"); InviteSeasons = I("InviteSeasons"); InviteRelations = I("InviteRelations");
@@ -566,6 +568,11 @@ public sealed partial class PoliticsSystem : ITradeRouteSource
         int com13 = _catalog.IndexOf("COM-13");
         if (_economy.ModernChain && com13 >= 0 && (uint)mover < (uint)_civs && _research.IsDone(mover, com13))
             need *= Fix64.FromRatio(115, 100); // bounded interpretation: telecommunications increase business throughput.
+        int trd14 = _trade.GlobalTradeOrderProject;
+        bool globalTradeOrder = _economy.ModernChain && trd14 >= 0 &&
+            (((uint)sellerCiv < (uint)_civs && _research.IsDone(sellerCiv, trd14)) ||
+             ((uint)buyerCiv < (uint)_civs && _research.IsDone(buyerCiv, trd14)));
+        if (globalTradeOrder) need *= Fix64.FromRatio(13, 10); // bilateral trade volume +30%; applies once even when both parties know it (P).
         return Fix64.Min(Surplus(seller, good), need);
     }
 

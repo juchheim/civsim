@@ -93,7 +93,7 @@ public sealed partial class ResearchSystem : IResearchView
     private readonly int[] _slotWeight = new int[CivResearch.SlotCount];
     private readonly int _statCommons, _statElder, _roleElder, _rolePriest, _roleScribe, _statScribe, _statPriest, _statRoleInsight, _roleScholar, _roleResearcher, _statScholar, _statResearcherComputer, _statScribeLearning, _statMecNrgCost, _statWritingRoleOutput, _statDiffusionDiscount, _wonderLibrary;
     private readonly int _statProjectCost, _statInqProjectCost, _statInsightTotal, _statSchool, _statMassEducation, _statChmMetCost; // INQ-08, NUM-11 (Discovery), LRN-10 and LRN-11
-    private readonly int _lrn09, _dip09, _gov14;
+    private readonly int _lrn09, _dip09, _gov14, _trd14;
 
     /// <summary>DIP-09: whether civilization <c>a</c> keeps a resident embassy with <c>b</c> (set by the match from diplomacy; null means every contacted rival counts, as before DIP-09 was modelled).</summary>
     public Func<int, int, bool>? EmbassyOracle { get; set; }
@@ -160,6 +160,7 @@ public sealed partial class ResearchSystem : IResearchView
         _lrn09 = catalog.IndexOf("LRN-09");
         _dip09 = catalog.IndexOf("DIP-09");
         _gov14 = catalog.IndexOf("GOV-14");
+        _trd14 = catalog.IndexOf("TRD-14");
         if (_lrn09 >= 0)
             foreach (EffectDef e in catalog.Projects[_lrn09].Effects)
                 if (e.Kind == EffectKind.Mod && e.Stat == "know_how_spillover" && e.HasValue) _societySpillover = e.Value;
@@ -329,6 +330,8 @@ public sealed partial class ResearchSystem : IResearchView
             if (Rules.IsDiscovery && _lrn09 >= 0 && c.Done[_lrn09] && !_source.SocietyStaffed(civ))
                 step = step / ProjectModFactor(civ, _lrn09, "diffusion_discount");
         }
+        if (Rules.IsModern && _trd14 >= 0 && c.Done[_trd14])
+            step *= Fix64.FromRatio(13, 10); // TRD-14 global trade order: 30% stronger diffusion per contacted knower (P).
         Fix64 reduction = step * knowers;
         if (embassyRule && Rules.IsFief && _com10 >= 0 && c.Done[_com10] && _statDiffusionDiscount >= 0 && knowers > embassyKnowers)
             reduction = step * embassyKnowers + step / ProjectModFactor(civ, _dip09, "diffusion_discount") * (knowers - embassyKnowers);
