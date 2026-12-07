@@ -51,6 +51,8 @@ public sealed class PairView
     /// <summary>Known DIP-16 membership count; zero when the rival is not in a security pact.</summary>
     public int CollectiveSecurityPactSize;
     public int LastGiftSeason, LastBarterSeason, LastRaidOnThemSeason, LastRaidOnUsSeason;
+    /// <summary>Public end-screen Legacy score, including Dominion and Modern nuclear penalties.</summary>
+    public Fix64 Legacy;
 }
 
 /// <summary>A currently gathered levy host for one target, visible exactly to its owner (docs/MVP/22 §4.3).</summary>
@@ -67,6 +69,8 @@ public sealed class OwnView
     public int Civ, Era, Season;
     public long Tick;
     public int Population, Adults, ClaimedTiles, BeaconAllowance, ReachTiles;
+    /// <summary>Unique public Legacy leader used by Modern coalition planning, or -1 for a tie/no leader.</summary>
+    public int LegacyLeader = -1;
     /// <summary>Exact E3 inputs for the forecast; contains only this civilization's own state.</summary>
     public ForecastBronzeStart Bronze { get; } = new();
     /// <summary>Exact access held by this civilization; own state is not fogged (docs/MVP/14 §3.1).</summary>
@@ -121,6 +125,7 @@ internal static class OwnViewBuilder
         politics.WeaponOf(civ, out view.RangedWeapon);
         view.InsightPerYear = research.InsightPerYear(civ);
         view.Legacy = (research.Legacy(civ) + politics.Territory.Dominion(civ)) * politics.NuclearLegacyFactor(civ);
+        view.LegacyLeader = politics.LegacyLeaderOf();
         view.ModernNuclearWarheads = politics.NuclearWarheadCount(civ);
         view.ModernNuclearFirstUseStrikes = politics.NuclearFirstUseStrikeCount(civ);
         view.ModernNuclearLegacyFactor = politics.NuclearLegacyFactor(civ);
@@ -273,6 +278,7 @@ internal static class OwnViewBuilder
             PairView p = view.Others[o] ??= new PairView();
             p.Civ = o;
             if (o == civ) continue;
+            p.Legacy = (research.Legacy(o) + politics.Territory.Dominion(o)) * politics.NuclearLegacyFactor(o);
             p.Aware = d.Aware(civ, o);
             p.Contacted = d.Contacted(civ, o);
             p.AtWar = d.AtWar(civ, o);

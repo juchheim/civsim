@@ -288,6 +288,12 @@ public sealed partial class Strategist
             break;
         }
 
+        if (v.ModernChapter)
+        {
+            ReadModernLegacyLeader(v, s);
+            return;
+        }
+
         MapKnowledge map = v.Belief.Map;
         for (int tile = 0; tile < map.TileCount; tile++)
         {
@@ -318,6 +324,37 @@ public sealed partial class Strategist
         s.CoalitionValue = Fix64.Max(s.CoalitionValue, leaderCoalitionValue);
         // Legend joins a coalition when the leader is committed elsewhere (14 §7.3).
         if (s.CoalitionTarget == leader && v.Profile.Opponent == OpponentModel.FullCoalition && v.Belief.Rivals[leader].PartiesAwaySeen > 0)
+            s.CoalitionValue += StrategistTuning.CommittedElsewhereWindow;
+    }
+
+    private void ReadModernLegacyLeader(StrategistView v, SeasonRead s)
+    {
+        int leader = v.Own.LegacyLeader;
+        if (leader < 0) return;
+        s.Leader = leader;
+        if (leader == v.Civ) return;
+
+        Fix64 leaderLegacy = v.Own.Others[leader].Legacy;
+        Fix64 secondLegacy = v.Own.Legacy;
+        Fix64 totalLegacy = v.Own.Legacy;
+        for (int o = 0; o < _civs; o++)
+        {
+            if (o == v.Civ) continue;
+            Fix64 legacy = v.Own.Others[o].Legacy;
+            totalLegacy += legacy;
+            if (o != leader && legacy > secondLegacy) secondLegacy = legacy;
+        }
+
+        Fix64 lead = secondLegacy > Fix64.Zero ? leaderLegacy / secondLegacy : Fix64.FromInt(2);
+        Fix64 share = totalLegacy > Fix64.Zero ? leaderLegacy / totalLegacy : Fix64.Zero;
+        if (lead < StrategistTuning.LeaderLead && share < StrategistTuning.LeaderShare) return;
+
+        if (s.CoalitionTarget < 0) s.CoalitionTarget = leader;
+        Fix64 leaderCoalitionValue = StrategistTuning.CoalitionBase +
+            Fix64.Clamp(lead - StrategistTuning.LeaderLead, Fix64.Zero, Fix64.FromRatio(3, 10));
+        s.CoalitionValue = Fix64.Max(s.CoalitionValue, leaderCoalitionValue);
+        if (s.CoalitionTarget == leader && v.Profile.Opponent == OpponentModel.FullCoalition &&
+            v.Belief.Rivals[leader].PartiesAwaySeen > 0)
             s.CoalitionValue += StrategistTuning.CommittedElsewhereWindow;
     }
 }
