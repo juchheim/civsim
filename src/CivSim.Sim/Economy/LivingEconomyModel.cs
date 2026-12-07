@@ -232,7 +232,8 @@ public sealed partial class LivingEconomyModel : ISimModel
     private const int ModernNuclearWorldSnapshotVersion = 63;
     private const int ModernPreLaunchSnapshotVersion = 63;
     private const int ModernPreBauxiteReserveSnapshotVersion = 64;
-    private const int ModernSnapshotVersion = 65;
+    private const int ModernPreFalloutMortalitySnapshotVersion = 65;
+    private const int ModernSnapshotVersion = 66;
     internal int FiefSnapshotVersionForRestore { get; private set; } = FiefSnapshotVersion;
     private bool _fiefCraftNeedsMigration;
     private bool _toolWorkTailPresent;
@@ -251,8 +252,8 @@ public sealed partial class LivingEconomyModel : ISimModel
     private static readonly ulong BirthStream = Hash64.OfString("economy.birth");
     private static readonly ulong MortalityStream = Hash64.OfString("economy.mortality");
     private static readonly ulong DeathCauseStream = Hash64.OfString("economy.death-cause");
-    // Hazard ledgers cover age-related and seasonal mortality only. Direct nuclear casualties are recorded in
-    // _lastDeathEvents, whose cause enum also includes NuclearStrike, so legacy hazard snapshots keep their shape.
+    // The fixed hazard ledgers cover the original age-related and seasonal causes. Direct nuclear casualties and
+    // fallout-attributed deaths are recorded separately so old snapshot counter layouts stay readable.
     private const int DeathCauseCount = (int)EconomyDeathCause.Senescence + 1;
     private static readonly ulong IllnessStream = Hash64.OfString("economy.illness");
     private static readonly ulong WoundStream = Hash64.OfString("economy.wound");
@@ -321,9 +322,10 @@ public sealed partial class LivingEconomyModel : ISimModel
 
     private readonly record struct HazardBreakdown(
         Fix64 Endemic, Fix64 Epidemic, Fix64 Starvation, Fix64 Exposure,
-        Fix64 Injury, Fix64 Predators, Fix64 Violence, Fix64 Senescence, Fix64 WinterShortfall)
+        Fix64 Injury, Fix64 Predators, Fix64 Violence, Fix64 Senescence, Fix64 WinterShortfall,
+        Fix64 NuclearFallout)
     {
-        public Fix64 Total => Endemic + Epidemic + Starvation + WinterShortfall + Exposure + Injury + Predators + Violence + Senescence;
+        public Fix64 Total => Endemic + Epidemic + Starvation + WinterShortfall + Exposure + Injury + Predators + Violence + Senescence + NuclearFallout;
     }
 
     private readonly record struct ScoutPlan(int FirstFigure, int SecondFigure, Fix64 Work)
@@ -565,6 +567,9 @@ public sealed partial class LivingEconomyModel : ISimModel
     private readonly Fix64[] _lastExpectedHazardsByCauseAndAgeBand = new Fix64[DeathCauseCount * 3];
     private readonly Fix64[] _lastExpectedHazardsByExactAgeAndCause = new Fix64[DeathCauseCount * 100];
     private readonly Fix64[] _lastExpectedWinterShortfallByExactAge = new Fix64[100];
+    private readonly int[] _lastNuclearFalloutDeathsByAgeBand = new int[3];
+    private readonly Fix64[] _lastExpectedNuclearFalloutHazardsByAgeBand = new Fix64[3];
+    private readonly Fix64[] _lastExpectedNuclearFalloutHazardsByExactAge = new Fix64[100];
     // A7 telemetry sampled after GOV-04 redistribution and before seasonal production/consumption.
     // This is diagnostic-only state and does not affect simulation decisions or outcomes.
     private Fix64[] _lastSeasonReachableFoodStores = Array.Empty<Fix64>();
@@ -746,7 +751,7 @@ public sealed partial class LivingEconomyModel : ISimModel
     public int FigureCount => _figures.Count;
     public int WildHerdCount => _wildHerds.Length;
     public bool LastWinterWasHarsh => _lastWinterWasHarsh;
-    /// <summary>Seasonal mortality counts by hazard; direct nuclear casualties are represented by last-death events.</summary>
+    /// <summary>Seasonal mortality counts by underlying health hazard; direct strikes and fallout deaths are represented separately.</summary>
     public ReadOnlySpan<int> LastDeathsByCause => _lastDeathsByCause;
     public int LastDeathEventCount => _lastDeathEvents.Count;
     public EconomyDeathEvent LastDeathEvent(int index) => _lastDeathEvents[index];
@@ -756,6 +761,27 @@ public sealed partial class LivingEconomyModel : ISimModel
         foreach (EconomyDeathEvent death in _lastDeathEvents)
             if (death.Cause == cause) count++;
         return count;
+    }
+
+    /// <summary>Seasonal deaths attributed to local nuclear fallout, by child/adult/elder age band.</summary>
+    public int LastNuclearFalloutDeathsByAgeBand(int ageBand)
+    {
+        if (ageBand < 0 || ageBand >= 3) throw new ArgumentOutOfRangeException(nameof(ageBand));
+        return _lastNuclearFalloutDeathsByAgeBand[ageBand];
+    }
+
+    /// <summary>Expected fallout-attributed hazard summed over figures at risk in an age band at the last season boundary.</summary>
+    public Fix64 LastExpectedNuclearFalloutHazardByAgeBand(int ageBand)
+    {
+        if (ageBand < 0 || ageBand >= 3) throw new ArgumentOutOfRangeException(nameof(ageBand));
+        return _lastExpectedNuclearFalloutHazardsByAgeBand[ageBand];
+    }
+
+    /// <summary>Expected fallout-attributed hazard summed over figures of an exact age at the last season boundary.</summary>
+    public Fix64 LastExpectedNuclearFalloutHazardByExactAge(int age)
+    {
+        if (age < 0 || age >= 100) throw new ArgumentOutOfRangeException(nameof(age));
+        return _lastExpectedNuclearFalloutHazardsByExactAge[age];
     }
 
     /// <summary>
@@ -1315,6 +1341,9 @@ public sealed partial class LivingEconomyModel : ISimModel
         Array.Clear(_lastExpectedHazardsByCauseAndAgeBand);
         Array.Clear(_lastExpectedHazardsByExactAgeAndCause);
         Array.Clear(_lastExpectedWinterShortfallByExactAge);
+        Array.Clear(_lastNuclearFalloutDeathsByAgeBand);
+        Array.Clear(_lastExpectedNuclearFalloutHazardsByAgeBand);
+        Array.Clear(_lastExpectedNuclearFalloutHazardsByExactAge);
         _lastDeathEvents.Clear();
         bool winter = season % 4 == 3;
         _lastWinterWasHarsh = false;
@@ -4501,6 +4530,7 @@ public sealed partial class LivingEconomyModel : ISimModel
             annual * CauseShare(child, "predators", era) * CauseModifier(civ, "predators") * seasonalScale,
             annual * CauseShare(child, "violence", era) * CauseModifier(civ, "violence") * seasonalScale,
             Fix64.Zero,
+            Fix64.Zero,
             Fix64.Zero);
 
         if (figure.Age >= 45)
@@ -4524,7 +4554,12 @@ public sealed partial class LivingEconomyModel : ISimModel
         if (ModernChain && figure.Age >= 14)
         {
             Fix64 falloutHazard = ModernFalloutAdultHazardFactor(figure.SettlementId);
-            if (falloutHazard != Fix64.One) hazards = Scale(hazards, falloutHazard);
+            if (falloutHazard > Fix64.One)
+            {
+                Fix64 baseHazard = hazards.Total;
+                Fix64 falloutAdjustedHazard = Scale(hazards, falloutHazard).Total;
+                hazards = hazards with { NuclearFallout = falloutAdjustedHazard - baseHazard };
+            }
         }
         return figure.Age == 0 && figure.MidwifeAttended ? Scale(hazards, Fix64.Parse("0.75")) : hazards;
     }
@@ -4532,7 +4567,8 @@ public sealed partial class LivingEconomyModel : ISimModel
     private static HazardBreakdown Scale(HazardBreakdown hazards, Fix64 multiplier) => new(
         hazards.Endemic * multiplier, hazards.Epidemic * multiplier, hazards.Starvation * multiplier,
         hazards.Exposure * multiplier, hazards.Injury * multiplier, hazards.Predators * multiplier,
-        hazards.Violence * multiplier, hazards.Senescence * multiplier, hazards.WinterShortfall * multiplier);
+        hazards.Violence * multiplier, hazards.Senescence * multiplier, hazards.WinterShortfall * multiplier,
+        hazards.NuclearFallout * multiplier);
 
     private Fix64 CauseModifier(int civ, string cause, bool adultExposure = false)
     {
@@ -4637,6 +4673,7 @@ public sealed partial class LivingEconomyModel : ISimModel
         if ((target -= hazards.Injury) < Fix64.Zero) { RecordDeath(figure, EconomyDeathCause.Injury, hazards, season); return; }
         if ((target -= hazards.Predators) < Fix64.Zero) { RecordDeath(figure, EconomyDeathCause.Predators, hazards, season); return; }
         if ((target -= hazards.Violence) < Fix64.Zero) { RecordDeath(figure, EconomyDeathCause.Violence, hazards, season); return; }
+        if ((target -= hazards.NuclearFallout) < Fix64.Zero) { RecordDeath(figure, EconomyDeathCause.NuclearFallout, hazards, season); return; }
         RecordDeath(figure, EconomyDeathCause.Senescence, hazards, season);
     }
 
@@ -4663,6 +4700,8 @@ public sealed partial class LivingEconomyModel : ISimModel
         _lastExpectedHazardsByExactAgeAndCause[exactAgeOffset + (int)EconomyDeathCause.Predators] += hazards.Predators;
         _lastExpectedHazardsByExactAgeAndCause[exactAgeOffset + (int)EconomyDeathCause.Violence] += hazards.Violence;
         _lastExpectedHazardsByExactAgeAndCause[exactAgeOffset + (int)EconomyDeathCause.Senescence] += hazards.Senescence;
+        _lastExpectedNuclearFalloutHazardsByAgeBand[ageBand] += hazards.NuclearFallout;
+        _lastExpectedNuclearFalloutHazardsByExactAge[figure.Age] += hazards.NuclearFallout;
     }
 
     private void RecordDeath(FigureState figure, EconomyDeathCause cause, HazardBreakdown hazards, int season)
@@ -4670,16 +4709,21 @@ public sealed partial class LivingEconomyModel : ISimModel
         if (FiefHealthTraceEnabledForDiagnostics) RecordFiefDeathForDiagnostics(figure, cause);
         RecordIT6IronKitRetired(figure.Civilization, figure.SettlementId, figure.Kit, Fix64.One, $"natural-death:{cause}");
         int band = figure.Age < 14 ? 0 : figure.Age < 45 ? 1 : 2;
-        _lastDeathsByCause[(int)cause]++;
-        _lastDeathsByCauseAndAgeBand[band * DeathCauseCount + (int)cause]++;
+        if (cause == EconomyDeathCause.NuclearFallout)
+            _lastNuclearFalloutDeathsByAgeBand[band]++;
+        else
+        {
+            _lastDeathsByCause[(int)cause]++;
+            _lastDeathsByCauseAndAgeBand[band * DeathCauseCount + (int)cause]++;
+        }
         bool[]? traceCivs = DeathStateTraceCivsForDiagnostics;
         if (traceCivs is not null && (uint)figure.Civilization < (uint)traceCivs.Length && traceCivs[figure.Civilization])
         {
             static string F(Fix64 value) => value.ToDoubleForDisplay().ToString("F3", CultureInfo.InvariantCulture);
             _deathStateTraces.Add(
                 $"DEATH_STATE civ={figure.Civilization} settlement=s{figure.SettlementId} season={season} figure={figure.Id} age={figure.Age} sex={(figure.Female ? "female" : "male")} pregnant={figure.PregnancySeasons > 0} " +
-                $"cause={cause} hazards(total/endemic/epidemic/starvation/winterShortfall/exposure/injury/predators/violence/senescence)=" +
-                $"{F(hazards.Total)}/{F(hazards.Endemic)}/{F(hazards.Epidemic)}/{F(hazards.Starvation)}/{F(hazards.WinterShortfall)}/{F(hazards.Exposure)}/{F(hazards.Injury)}/{F(hazards.Predators)}/{F(hazards.Violence)}/{F(hazards.Senescence)} " +
+                $"cause={cause} hazards(total/endemic/epidemic/starvation/winterShortfall/exposure/injury/predators/violence/senescence/nuclearFallout)=" +
+                $"{F(hazards.Total)}/{F(hazards.Endemic)}/{F(hazards.Epidemic)}/{F(hazards.Starvation)}/{F(hazards.WinterShortfall)}/{F(hazards.Exposure)}/{F(hazards.Injury)}/{F(hazards.Predators)}/{F(hazards.Violence)}/{F(hazards.Senescence)}/{F(hazards.NuclearFallout)} " +
                 $"state(health/hunger/rest/warmth/work/job/illness/wound/huntWork/huntInjuryHazard)=" +
                 $"{F(figure.Health)}/{F(figure.Hunger)}/{F(figure.Rest)}/{F(figure.Warmth)}/{F(figure.WorkThisSeason)}/{figure.Job}/{figure.IllnessSeasons}/{figure.WoundSeasons}/{F(figure.HuntWorkThisSeason)}/{F(figure.HuntingInjuryHazard)} " +
                 $"treated(disease/wound)={figure.DiseaseTreated}/{figure.WoundTreated}");
@@ -4688,7 +4732,7 @@ public sealed partial class LivingEconomyModel : ISimModel
             figure.Id, figure.Civilization, figure.SettlementId, figure.Age, figure.Female,
             figure.PregnancySeasons, cause, hazards.Total, hazards.Endemic, hazards.Epidemic,
             hazards.Starvation + hazards.WinterShortfall, hazards.Exposure, hazards.Injury, hazards.Predators,
-            hazards.Violence, hazards.Senescence, hazards.WinterShortfall));
+            hazards.Violence, hazards.Senescence, hazards.WinterShortfall, hazards.NuclearFallout));
     }
 
     private Fix64 FertilityMultiplier(int civ)
@@ -7349,6 +7393,7 @@ public sealed partial class LivingEconomyModel : ISimModel
         HashModernOilGoods(ref hash);
         HashModernOpenPitScars(ref hash);
         HashModernNuclearWorld(ref hash);
+        HashModernFalloutMortality(ref hash);
         return hash.Finish();
     }
 
@@ -7437,6 +7482,7 @@ public sealed partial class LivingEconomyModel : ISimModel
             writer.Write(d.StarvationHazard.Raw); writer.Write(d.ExposureHazard.Raw); writer.Write(d.InjuryHazard.Raw);
             writer.Write(d.PredatorsHazard.Raw); writer.Write(d.ViolenceHazard.Raw); writer.Write(d.SenescenceHazard.Raw);
             writer.Write(d.WinterShortfallHazard.Raw);
+            if (ModernChain) writer.Write(d.NuclearFalloutHazard.Raw);
         }
         WriteBronze(writer);
         WriteBuildFocus(writer); // before the Iron block, so a Bronze economy reading an Iron snapshot still ends with unread bytes
@@ -7461,6 +7507,7 @@ public sealed partial class LivingEconomyModel : ISimModel
         WriteModernOilGoods(writer);
         WriteModernOpenPitScars(writer);
         WriteModernNuclearWorld(writer);
+        WriteModernFalloutMortality(writer);
     }
 
     public void ReadSnapshot(BinaryReader reader)
@@ -7475,7 +7522,7 @@ public sealed partial class LivingEconomyModel : ISimModel
     {
         int magic = reader.ReadInt32();
         int version = reader.ReadInt32();
-        if (magic != 0x45434F4E || (FiefChain ? version != ModernSnapshotVersion && version != ModernPreBauxiteReserveSnapshotVersion && version != ModernPreLaunchSnapshotVersion && version != 62 && version != ModernAirfieldSnapshotVersion && version != ModernMaterialsSnapshotVersion && version != ModernTransportSnapshotVersion && version != ModernReactorSnapshotVersion && version != ModernPreviousSnapshotVersion && version != ModernPreOpenPitSnapshotVersion && version != ModernResearchLabSnapshotVersion && version != ModernOilSnapshotVersion && version != 52 && version != ModernGridSnapshotVersion && version != FiefSnapshotVersion && version != 49 && version != 48 && version != 47 && version != 46 && version != 45 && version != 44 && version != 43 && version != 42 && version != 41 && version != 40 && version != 61 : version != SnapshotVersion && version != IronSnapshotVersion)) // a Bronze economy may read an Iron save's Bronze prefix (tested); MatchModel rejects the cross-mode save
+        if (magic != 0x45434F4E || (FiefChain ? version != ModernSnapshotVersion && version != ModernPreFalloutMortalitySnapshotVersion && version != ModernPreBauxiteReserveSnapshotVersion && version != ModernPreLaunchSnapshotVersion && version != 62 && version != ModernAirfieldSnapshotVersion && version != ModernMaterialsSnapshotVersion && version != ModernTransportSnapshotVersion && version != ModernReactorSnapshotVersion && version != ModernPreviousSnapshotVersion && version != ModernPreOpenPitSnapshotVersion && version != ModernResearchLabSnapshotVersion && version != ModernOilSnapshotVersion && version != 52 && version != ModernGridSnapshotVersion && version != FiefSnapshotVersion && version != 49 && version != 48 && version != 47 && version != 46 && version != 45 && version != 44 && version != 43 && version != 42 && version != 41 && version != 40 && version != 61 : version != SnapshotVersion && version != IronSnapshotVersion)) // a Bronze economy may read an Iron save's Bronze prefix (tested); MatchModel rejects the cross-mode save
             throw new InvalidDataException("Unsupported living-economy snapshot.");
         if (FiefChain) FiefSnapshotVersionForRestore = version;
         _toolWorkTailPresent = FiefChain ? version >= 49 : IronChain && version >= IronSnapshotVersion;
@@ -7607,16 +7654,19 @@ public sealed partial class LivingEconomyModel : ISimModel
         {
             long id = reader.ReadInt64(); int civ = reader.ReadInt32(), settlement = reader.ReadInt32(), age = reader.ReadInt32();
             bool female = reader.ReadBoolean(); byte pregnancy = reader.ReadByte(); var cause = (EconomyDeathCause)reader.ReadInt32();
-            if ((uint)cause > (uint)EconomyDeathCause.NuclearStrike)
+            EconomyDeathCause maxCause = ModernChain && version >= ModernSnapshotVersion
+                ? EconomyDeathCause.NuclearFallout : EconomyDeathCause.NuclearStrike;
+            if ((uint)cause > (uint)maxCause)
                 throw new InvalidDataException("Snapshot contains an invalid death cause.");
             Fix64 F() => Fix64.FromRaw(reader.ReadInt64());
             Fix64 total = F(), endemic = F(), epidemic = F(), starvation = F(), exposure = F(), injury = F(), predators = F(),
                 violence = F(), senescence = F(), winterShortfall = F();
+            Fix64 falloutHazard = ModernChain && version >= ModernSnapshotVersion ? F() : Fix64.Zero;
             _lastDeathEvents.Add(new EconomyDeathEvent(id, civ, settlement, age, female, pregnancy, cause, total, endemic, epidemic,
-                starvation, exposure, injury, predators, violence, senescence, winterShortfall));
+                starvation, exposure, injury, predators, violence, senescence, winterShortfall, falloutHazard));
         }
         ReadBronze(reader);
-        if (ModernChain && version < ModernSnapshotVersion) MigrateModernBauxiteReserves();
+        if (ModernChain && version <= ModernPreBauxiteReserveSnapshotVersion) MigrateModernBauxiteReserves();
         ReadBuildFocus(reader);
         ReadIron(reader);
         if (FiefChain && !_fiefKnowHowNeedsMigration) ReadFiefKnowHow(reader);
@@ -7650,6 +7700,7 @@ public sealed partial class LivingEconomyModel : ISimModel
         if (ModernChain && version >= ModernOilSnapshotVersion) ReadModernOilGoods(reader);
         if (ModernChain && version >= ModernPreviousSnapshotVersion) ReadModernOpenPitScars(reader);
         if (ModernChain && version >= ModernNuclearWorldSnapshotVersion) ReadModernNuclearWorld(reader);
+        if (ModernChain && version >= ModernSnapshotVersion) ReadModernFalloutMortality(reader);
         RefreshBronzeActive();
         RebuildWeirOwnership();
         ValidateSnapshotState();
@@ -7826,6 +7877,10 @@ public sealed partial class LivingEconomyModel : ISimModel
         ValidateNonnegative(_lastExpectedHazardsByCauseAndAgeBand);
         ValidateNonnegative(_lastExpectedHazardsByExactAgeAndCause);
         ValidateNonnegative(_lastExpectedWinterShortfallByExactAge);
+        ValidateNonnegative(_lastExpectedNuclearFalloutHazardsByAgeBand);
+        ValidateNonnegative(_lastExpectedNuclearFalloutHazardsByExactAge);
+        foreach (int deaths in _lastNuclearFalloutDeathsByAgeBand)
+            if (deaths < 0) throw new InvalidDataException("Snapshot contains a negative fallout death count.");
         for (int cause = 0; cause < _lastDeathsByCause.Length; cause++)
         {
             long byAge = 0;
@@ -7898,6 +7953,12 @@ public sealed partial class LivingEconomyModel : ISimModel
             _lastExpectedHazardsByExactAgeAndCause.Length);
         Array.Copy(source._lastExpectedWinterShortfallByExactAge, _lastExpectedWinterShortfallByExactAge,
             _lastExpectedWinterShortfallByExactAge.Length);
+        Array.Copy(source._lastNuclearFalloutDeathsByAgeBand, _lastNuclearFalloutDeathsByAgeBand,
+            _lastNuclearFalloutDeathsByAgeBand.Length);
+        Array.Copy(source._lastExpectedNuclearFalloutHazardsByAgeBand, _lastExpectedNuclearFalloutHazardsByAgeBand,
+            _lastExpectedNuclearFalloutHazardsByAgeBand.Length);
+        Array.Copy(source._lastExpectedNuclearFalloutHazardsByExactAge, _lastExpectedNuclearFalloutHazardsByExactAge,
+            _lastExpectedNuclearFalloutHazardsByExactAge.Length);
         _lastDeathEvents.Clear();
         _lastDeathEvents.AddRange(source._lastDeathEvents);
         CopyBronzeFrom(source);

@@ -39,7 +39,7 @@ internal static class ModernMatchCommand
         "modernMaterialTransfers,modernMaterialStores,modernMaterialRoutes,glassInputSites,e8Granted," +
         "populationWindowSeasons,births,fertileWomanYears,birthsPerFertileWomanYear,childPersonYears,adultPersonYears,elderPersonYears," +
         "childNaturalDeaths,adultNaturalDeaths,elderNaturalDeaths,childNaturalDeathsPerPersonYear,adultNaturalDeathsPerPersonYear,elderNaturalDeathsPerPersonYear," +
-        "deathsEndemic,deathsEpidemic,deathsStarvation,deathsExposure,deathsInjury,deathsPredators,deathsViolence,deathsSenescence,deathsNuclearStrike," +
+        "deathsEndemic,deathsEpidemic,deathsStarvation,deathsExposure,deathsInjury,deathsPredators,deathsViolence,deathsSenescence,deathsNuclearStrike,deathsNuclearFallout," +
         "foodCapTotal,housingCapTotal,groupCapTotal,effectivePopCapTotal,foodBoundSettlements,housingBoundSettlements,groupBoundSettlements," +
         "foodStoresTotal,foodStorageCapacityTotal,populationWeightedFoodSecurity,populationWeightedLateWinterSecurity,foodSecurityBelow100Settlements,foodSecurityBelow80Settlements," +
         "foodGatheredThisSeason,foodEatenThisSeason,foodSpoiledThisSeason,foodLostToCapThisSeason,foodNeedThisSeason,foodWorkThisSeason,farmWorkThisSeason,farmFoodThisSeason";
@@ -445,6 +445,7 @@ internal static class ModernMatchCommand
                 .Append(populationWindow.Deaths(civ, EconomyDeathCause.Violence).ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(populationWindow.Deaths(civ, EconomyDeathCause.Senescence).ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(populationWindow.Deaths(civ, EconomyDeathCause.NuclearStrike).ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(populationWindow.Deaths(civ, EconomyDeathCause.NuclearFallout).ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(Display(foodCapTotal)).Append(',')
                 .Append(Display(housingCapTotal)).Append(',')
                 .Append(Display(groupCapTotal)).Append(',')
@@ -481,7 +482,7 @@ internal static class ModernMatchCommand
     private sealed class ModernPopulationWindow
     {
         private const int AgeBandCount = 3;
-        private const int DeathCauseCount = (int)EconomyDeathCause.NuclearStrike + 1;
+        private const int DeathCauseCount = (int)EconomyDeathCause.NuclearFallout + 1;
         private readonly long[] _births;
         private readonly long[] _fertileWomanPersonSeasons;
         private readonly long[,] _personSeasons;

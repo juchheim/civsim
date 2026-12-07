@@ -12,7 +12,9 @@ public sealed partial class LivingEconomyModel
     private static readonly Fix64 ModernNuclearFalloutAnnualDecay = Fix64.FromRatio(95, 100);
     private static readonly Fix64 ModernNuclearWinterStackLoss = Fix64.FromRatio(5, 100);
     private static readonly ulong ModernNuclearWorldHashTag = 0x4D4F_444E_554B_4531; // "MODNUKE1"
+    private static readonly ulong ModernFalloutMortalityHashTag = 0x4D4F_444E_554B_4532; // "MODNUKE2"
     private const uint ModernNuclearWorldSnapshotMagic = 0x4E4B554E; // "NUKN" little-endian
+    private const uint ModernFalloutMortalitySnapshotMagic = 0x4D4F_5246; // "FROM" little-endian
 
     private Fix64[]? _modernNuclearFallout;
     private byte _modernNuclearWinterSeasons;
@@ -143,6 +145,54 @@ public sealed partial class LivingEconomyModel
                 throw new InvalidDataException("Modern snapshot contains invalid fallout state.");
             _modernNuclearFallout![tile] = value;
             previousTile = tile;
+        }
+    }
+
+    private void HashModernFalloutMortality(ref StateHasher hash)
+    {
+        if (!ModernChain) return;
+        bool any = false;
+        foreach (int deaths in _lastNuclearFalloutDeathsByAgeBand) any |= deaths != 0;
+        foreach (Fix64 hazard in _lastExpectedNuclearFalloutHazardsByAgeBand) any |= hazard != Fix64.Zero;
+        foreach (Fix64 hazard in _lastExpectedNuclearFalloutHazardsByExactAge) any |= hazard != Fix64.Zero;
+        if (!any) return;
+        hash.Add(ModernFalloutMortalityHashTag);
+        hash.Add(_lastNuclearFalloutDeathsByAgeBand);
+        hash.Add(_lastExpectedNuclearFalloutHazardsByAgeBand);
+        hash.Add(_lastExpectedNuclearFalloutHazardsByExactAge);
+    }
+
+    private void WriteModernFalloutMortality(BinaryWriter writer)
+    {
+        if (!ModernChain) return;
+        writer.Write(ModernFalloutMortalitySnapshotMagic);
+        foreach (int deaths in _lastNuclearFalloutDeathsByAgeBand) writer.Write(deaths);
+        foreach (Fix64 hazard in _lastExpectedNuclearFalloutHazardsByAgeBand) writer.Write(hazard.Raw);
+        foreach (Fix64 hazard in _lastExpectedNuclearFalloutHazardsByExactAge) writer.Write(hazard.Raw);
+    }
+
+    private void ReadModernFalloutMortality(BinaryReader reader)
+    {
+        if (!ModernChain) return;
+        if (reader.ReadUInt32() != ModernFalloutMortalitySnapshotMagic)
+            throw new InvalidDataException("Modern snapshot has no fallout-mortality diagnostics tail.");
+        for (int i = 0; i < _lastNuclearFalloutDeathsByAgeBand.Length; i++)
+        {
+            int deaths = reader.ReadInt32();
+            if (deaths < 0) throw new InvalidDataException("Modern snapshot contains a negative fallout-death count.");
+            _lastNuclearFalloutDeathsByAgeBand[i] = deaths;
+        }
+        for (int i = 0; i < _lastExpectedNuclearFalloutHazardsByAgeBand.Length; i++)
+        {
+            Fix64 hazard = Fix64.FromRaw(reader.ReadInt64());
+            if (hazard < Fix64.Zero) throw new InvalidDataException("Modern snapshot contains a negative fallout hazard.");
+            _lastExpectedNuclearFalloutHazardsByAgeBand[i] = hazard;
+        }
+        for (int i = 0; i < _lastExpectedNuclearFalloutHazardsByExactAge.Length; i++)
+        {
+            Fix64 hazard = Fix64.FromRaw(reader.ReadInt64());
+            if (hazard < Fix64.Zero) throw new InvalidDataException("Modern snapshot contains a negative exact-age fallout hazard.");
+            _lastExpectedNuclearFalloutHazardsByExactAge[i] = hazard;
         }
     }
 }

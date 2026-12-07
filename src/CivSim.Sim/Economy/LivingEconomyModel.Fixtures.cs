@@ -114,7 +114,7 @@ public sealed partial class LivingEconomyModel
         FigureState figure = _figures[index];
         var death = new EconomyDeathEvent(figure.Id, figure.Civilization, figure.SettlementId, figure.Age, figure.Female,
             figure.PregnancySeasons, EconomyDeathCause.Senescence, Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero,
-            Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero);
+            Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero);
         if (!KillFigure(figureId)) throw new InvalidOperationException("Fixture figure could not be removed.");
         _lastDeathEvents.Add(death);
     }

@@ -14,7 +14,7 @@ namespace CivSim.Sim.View;
 /// </summary>
 public sealed partial class FrameBuilder
 {
-    private const int DeathCauseCount = (int)EconomyDeathCause.NuclearStrike + 1;
+    private const int DeathCauseCount = (int)EconomyDeathCause.NuclearFallout + 1;
 
     private readonly ViewEvent[] _ring;
     private readonly int _window;

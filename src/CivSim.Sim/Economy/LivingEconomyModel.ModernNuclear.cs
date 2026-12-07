@@ -139,7 +139,7 @@ public sealed partial class LivingEconomyModel
         _lastDeathEvents.Add(new EconomyDeathEvent(
             figure.Id, figure.Civilization, figure.SettlementId, figure.Age, figure.Female,
             figure.PregnancySeasons, cause, Fix64.Zero, Fix64.Zero, Fix64.Zero,
-            Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero));
+            Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero));
         RemoveFigureAt(index);
         return true;
     }
