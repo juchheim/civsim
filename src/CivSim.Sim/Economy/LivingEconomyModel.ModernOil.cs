@@ -165,9 +165,12 @@ public sealed partial class LivingEconomyModel
                 break;
             }
 
-        SettlementState? bestWithSilica = null;
-        Fix64 bestSilicaCoverage = Fix64.Zero;
-        int bestSilicaPopulation = 0;
+        SettlementState? bestWithLocalSilica = null;
+        Fix64 bestLocalSilicaCoverage = Fix64.Zero;
+        int bestLocalSilicaPopulation = 0;
+        SettlementState? bestWithSharedStone = null;
+        Fix64 bestSharedStoneCoverage = Fix64.Zero;
+        int bestSharedStonePopulation = 0;
         foreach (SettlementState candidate in _settlements)
         {
             if (candidate.Civilization != civ || IsFreeFolk(candidate) || Population(candidate.Id) == 0 ||
@@ -175,20 +178,29 @@ public sealed partial class LivingEconomyModel
             Fix64 coverage = FactoryCoverage(candidate);
             if (coverage <= Fix64.Zero) continue;
             int population = Population(candidate.Id);
-            bool hasSilicaFeedstock = Stock(candidate, (int)Good.Stone) > Fix64.Zero ||
-                ModernSilicaStoneInReach(candidate) || sharedStoneStock;
-            if (hasSilicaFeedstock && (bestWithSilica is null || coverage > bestSilicaCoverage ||
-                (coverage == bestSilicaCoverage && (population > bestSilicaPopulation ||
-                    (population == bestSilicaPopulation && candidate.Id < bestWithSilica.Id)))))
+            bool hasLocalSilicaFeedstock = Stock(candidate, (int)Good.Stone) > Fix64.Zero ||
+                ModernSilicaStoneInReach(candidate);
+            if (hasLocalSilicaFeedstock && (bestWithLocalSilica is null || coverage > bestLocalSilicaCoverage ||
+                (coverage == bestLocalSilicaCoverage && (population > bestLocalSilicaPopulation ||
+                    (population == bestLocalSilicaPopulation && candidate.Id < bestWithLocalSilica.Id)))))
             {
-                bestWithSilica = candidate;
-                bestSilicaCoverage = coverage;
-                bestSilicaPopulation = population;
+                bestWithLocalSilica = candidate;
+                bestLocalSilicaCoverage = coverage;
+                bestLocalSilicaPopulation = population;
+            }
+            else if (sharedStoneStock && (bestWithSharedStone is null || coverage > bestSharedStoneCoverage ||
+                (coverage == bestSharedStoneCoverage && (population > bestSharedStonePopulation ||
+                    (population == bestSharedStonePopulation && candidate.Id < bestWithSharedStone.Id)))))
+            {
+                bestWithSharedStone = candidate;
+                bestSharedStoneCoverage = coverage;
+                bestSharedStonePopulation = population;
             }
         }
-        // Prefer a powered factory with nearby silica, but allow the civilization to route stored stone to it.
-        // A factory with neither reachable stone nor any shared stone stock cannot grow silicon.
-        SettlementState? producer = bestWithSilica;
+        // Prefer a powered factory that can quarry its own silica. Only fall back to civilization-wide stored stone
+        // when no powered factory has local feedstock, so the electronics chain does not strand its last components
+        // at a producer that depends on a thin, one-time shared stock.
+        SettlementState? producer = bestWithLocalSilica ?? bestWithSharedStone;
         if (producer is not null) _modernTransistorProducerSettlement[civ] = producer.Id;
     }
 

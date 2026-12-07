@@ -155,6 +155,12 @@ def main() -> int:
         print(f"finished {len(finished)}/{len(rows)} seats; mean {statistics.mean(finished):.1f} min, median {statistics.median(finished):.1f} min, range {min(finished):.1f}–{max(finished):.1f}; unfinished seats were not imputed")
     else:
         print(f"finished 0/{len(rows)} seats; unfinished seats were not imputed")
+    readiness_missing = [row for row in rows if row[4] >= 0 and (row[6] is None or row[7] != 14)]
+    if readiness_missing:
+        print(
+            f"M-T10 readiness incomplete: {len(readiness_missing)} completed KEY-9 seats lack the 14-row ApexReady diagnostic; "
+            "rebuild the current Release harness before using this sweep for readiness acceptance"
+        )
     for archetype in sorted({row[2] for row in rows}):
         readiness = [row[6] for row in rows if row[2] == archetype and row[6] is not None]
         totals = {row[7] for row in rows if row[2] == archetype and row[6] is not None and row[7] is not None}
