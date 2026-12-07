@@ -181,7 +181,7 @@ public sealed partial class LivingEconomyModel
 
     private uint ModernSoftClaimProjectorsAt(int targetCiv, int tile)
     {
-        if (!ModernChain || (uint)targetCiv >= (uint)CivilizationCount || (uint)tile >= (uint)_world.TileCount ||
+        if (!ModernChain || targetCiv < 0 || targetCiv >= CivilizationCount || tile < 0 || tile >= _world.TileCount ||
             !IsOwnTile(targetCiv, tile)) return 0;
         uint sources = 0;
         for (int i = 0; i < _settlements.Count; i++)
@@ -214,8 +214,8 @@ public sealed partial class LivingEconomyModel
     /// <summary>Whether a staffed, live broadcast reaches any currently owned settlement of the target civilization.</summary>
     internal bool ModernSoftClaimPressuresCiv(int projectorCiv, int targetCiv)
     {
-        if (!ModernChain || (uint)projectorCiv >= (uint)CivilizationCount || projectorCiv >= 32 ||
-            (uint)targetCiv >= (uint)CivilizationCount || projectorCiv == targetCiv) return false;
+        if (!ModernChain || projectorCiv < 0 || projectorCiv >= CivilizationCount || projectorCiv >= 32 ||
+            targetCiv < 0 || targetCiv >= CivilizationCount || projectorCiv == targetCiv) return false;
         foreach (SettlementState target in _settlements)
             if (target.Civilization == targetCiv && IsMember(target, targetCiv) &&
                 (ModernSoftClaimProjectorsAt(targetCiv, target.SiteTile) & (1u << projectorCiv)) != 0) return true;
