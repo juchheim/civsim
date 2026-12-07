@@ -539,8 +539,10 @@ public sealed partial class LivingEconomyModel
             Fix64 refinedFuelUsedOutput = Fix64.Min(refinedFuelCapacity, Fix64.Max(Fix64.Zero, fossilUsed - coalUsedOutput));
             Fix64 coalUsed = outputPerFuel <= Fix64.Zero ? Fix64.Zero : Fix64.Min(coalFuelAvailable, coalUsedOutput / outputPerFuel);
             Fix64 refinedFuelUsed = outputPerFuel <= Fix64.Zero ? Fix64.Zero : Fix64.Min(refinedFuelAvailable, refinedFuelUsedOutput / outputPerFuel);
-            Fix64 lineLoss = coverage * Fix64.Max(Fix64.Zero, demandAtCapital - demandAtLoads);
             Fix64 delivered = coverage * demandAtLoads;
+            // Use the source-side remainder after delivered load so the fixed-point ledger conserves exactly.
+            // This differs from coverage * (source demand - load demand) by at most one raw unit from truncation.
+            Fix64 lineLoss = sourceUse - delivered;
             Fix64 powerGenerated = hydroUsed + reactorUsed + fossilUsed;
             if (coalUsed > Fix64.Zero) AddStock(source, coalSlot, -coalUsed);
             if (refinedFuelUsed > Fix64.Zero) AddStock(source, fuelSlot, -refinedFuelUsed);
