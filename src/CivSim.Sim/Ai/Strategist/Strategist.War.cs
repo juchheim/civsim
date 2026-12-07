@@ -37,6 +37,7 @@ public sealed partial class Strategist
             RivalRead read = s.Rivals[o];
             PairView p = v.Own.Others[o];
             RivalMemory m = _memory[o];
+            if (p.AtWar) RecordWarCapture(v, o, m);
             if (!read.Contacted || p.Allied || p.CollectiveSecurityPartner)
             {
                 CampaignEvaluationObserverForDiagnostics?.Invoke(new CampaignEvaluationDiagnostic(v.Civ, o, v.Season,
@@ -622,6 +623,16 @@ public sealed partial class Strategist
         return unhurt;
     }
 
+    private static void RecordWarCapture(StrategistView v, int targetCiv, RivalMemory memory)
+    {
+        if (memory.LastAssaultTarget < 0 || v.Own.SettlementAt(memory.LastAssaultTarget) is null) return;
+        memory.WarCaptures++;
+        memory.LastCaptureSeason = v.Season;
+        v.Note("Captured", memory.LastAssaultTarget, targetCiv, Fix64.One,
+            $"settlement {memory.LastAssaultTarget} of civ {targetCiv} is ours");
+        memory.LastAssaultTarget = -1;
+    }
+
     private static ulong OccupationTrialStream(int attacker, int defender, int target, int season, int trial, int step)
     {
         ulong stream = Hash64.Combine(OccupationReliefStream, (ulong)(attacker * 64 + defender));
@@ -650,14 +661,6 @@ public sealed partial class Strategist
                 m.WarSince = v.Season;
                 m.WarStartAdults = v.Own.Adults;
                 m.WeDeclared = m.WarDeclaredSeason == v.Season;
-            }
-            // A taken settlement shows up among our own.
-            if (m.LastAssaultTarget >= 0 && v.Own.SettlementAt(m.LastAssaultTarget) is not null)
-            {
-                m.WarCaptures++;
-                m.LastCaptureSeason = v.Season;
-                v.Note("Captured", m.LastAssaultTarget, o, Fix64.One, $"settlement {m.LastAssaultTarget} of civ {o} is ours");
-                m.LastAssaultTarget = -1;
             }
             // Never quit in the middle of taking a settlement (the order would refuse anyway).
             if (v.Own.AssaultsOnTheRoad > 0 || v.Own.Occupations > 0) continue;
