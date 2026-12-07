@@ -3245,7 +3245,7 @@ public sealed partial class LivingEconomyModel
         if (truckFuelUsed > Fix64.Zero)
         {
             AddStock(s, ModernSlot(ModernGood.Fuel), -truckFuelUsed);
-            RecordModernFlow(civ, ModernFlowKind.MotorFuelUsed, truckFuelUsed);
+            RecordModernMotorFuelUse(s, truckFuelUsed);
         }
         _ = season;
         return total;

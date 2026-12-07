@@ -835,7 +835,7 @@ public sealed partial class LivingEconomyModel
                 {
                     Fix64 fuelUsed = motorizedMove * truckFuelPerLitre;
                     AddStock(supplier, ModernSlot(ModernGood.Fuel), -fuelUsed);
-                    RecordModernFlow(civ, ModernFlowKind.MotorFuelUsed, fuelUsed);
+                    RecordModernMotorFuelUse(supplier, fuelUsed);
                 }
                 AddMetalStat(civ, StatMetalLabor, haulLabor);
                 RecordIT6OreHaul(civ, haulLabor, ironOre: true);

@@ -69,6 +69,7 @@ public sealed partial class LivingEconomyModel
     private void ResetModernSeasonFlows()
     {
         if (!ModernChain) return;
+        foreach (SettlementState settlement in _settlements) settlement.ModernMotorFuelUsed = Fix64.Zero;
         if (_modernSeasonFlows.Length != CivilizationCount)
             _modernSeasonFlows = new ModernEconomyFlowSnapshot[CivilizationCount];
         else Array.Clear(_modernSeasonFlows);

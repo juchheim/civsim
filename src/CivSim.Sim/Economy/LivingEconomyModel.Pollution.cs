@@ -61,7 +61,8 @@ public sealed partial class LivingEconomyModel
         if (!ModernChain || (uint)settlementIndex >= (uint)_settlements.Count) return Fix64.Zero;
         SettlementState s = _settlements[settlementIndex];
         if (!PollutionOn(s.Civilization)) return Fix64.Zero;
-        return PollutionWorks(s) * PollutionAtSite * Modifier(s.Civilization, "pollution_emitted");
+        return (PollutionWorks(s) + ModernMotorEmissionWorks(s, s.ModernMotorFuelUsed)) *
+            PollutionAtSite * Modifier(s.Civilization, "pollution_emitted");
     }
 
     /// <summary>Season step: a civilization past its own KEY-7 writes pollution to the site, the ring beside it and, with tall stacks, the tiles two away.</summary>
@@ -102,6 +103,26 @@ public sealed partial class LivingEconomyModel
         AddPollution(s.SiteTile, site);
         foreach (int tile in RangeTiles(s.SiteTile))
             if (HexGrid.Distance(s.SiteTile, tile, _world.Width) == 1) AddPollution(tile, neighbor);
+    }
+
+    /// <summary>Modern mobile engines use the same 10 L per works emission scale as fossil power stations.</summary>
+    private void EmitModernMotorPollution(SettlementState s, Fix64 fuelUsed)
+    {
+        if (!ModernChain || !PollutionOn(s.Civilization) || fuelUsed <= Fix64.Zero) return;
+        Fix64 works = ModernMotorEmissionWorks(s, fuelUsed) * Modifier(s.Civilization, "pollution_emitted");
+        Fix64 site = works * PollutionAtSite, neighbor = works * PollutionAtNeighbor;
+        AccumulateModernClimateEmissions(s, site);
+        _pollution ??= new Fix64[_world.TileCount];
+        AddPollution(s.SiteTile, site);
+        foreach (int tile in RangeTiles(s.SiteTile))
+            if (HexGrid.Distance(s.SiteTile, tile, _world.Width) == 1) AddPollution(tile, neighbor);
+    }
+
+    private Fix64 ModernMotorEmissionWorks(SettlementState s, Fix64 fuelUsed)
+    {
+        if (!ModernChain || !PollutionOn(s.Civilization) || fuelUsed <= Fix64.Zero) return Fix64.Zero;
+        Fix64 works = fuelUsed / ModernStationCoalPerSeason;
+        return Done(s.Civilization, "NRG-17") ? works * Fix64.FromRatio(7, 10) : works;
     }
 
     private void AddPollution(int tile, Fix64 amount) => _pollution![tile] = Fix64.Min(PollutionCap, _pollution[tile] + amount);

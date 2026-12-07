@@ -407,6 +407,8 @@ public sealed partial class LivingEconomyModel : ISimModel
         public Fix64 ModernGridCoverage;
         /// <summary>Coal and refined fuel consumed by this settlement's power stations while preparing the current grid allocation.</summary>
         public Fix64 ModernGridFuelUsed;
+        /// <summary>Motor fuel burned by this settlement this season, for the Modern pollution and emissions readout.</summary>
+        public Fix64 ModernMotorFuelUsed;
         /// <summary>Power units this town's atmospheric engines delivered to the shared ledger in the latest season, after pumping (docs/MVP/38 §5.1); zero outside Discovery.</summary>
         public Fix64 EngineUnits;
         /// <summary>Whether the engines drained this town's flooded coal seams in the latest season.</summary>
@@ -8007,6 +8009,7 @@ public sealed partial class LivingEconomyModel : ISimModel
             ModernGoods = source.ModernGoods is null ? null : (Fix64[])source.ModernGoods.Clone(),
             ModernGridCoverage = source.ModernGridCoverage,
             ModernGridFuelUsed = source.ModernGridFuelUsed,
+            ModernMotorFuelUsed = source.ModernMotorFuelUsed,
             EngineUnits = source.EngineUnits,
             EnginePumping = source.EnginePumping,
             FoodSecurity = source.FoodSecurity,

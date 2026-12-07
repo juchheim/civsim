@@ -264,7 +264,7 @@ public sealed partial class LivingEconomyModel
                     {
                         Fix64 fuelUsed = move * truckFuelPerRation;
                         AddStock(donor, ModernSlot(ModernGood.Fuel), -fuelUsed);
-                        RecordModernFlow(civ, ModernFlowKind.MotorFuelUsed, fuelUsed);
+                        RecordModernMotorFuelUse(donor, fuelUsed);
                     }
                     RecordSupplyTransfer(donor.Id, receiver.Id, "G-FOOD", move);
                     deficit -= move;

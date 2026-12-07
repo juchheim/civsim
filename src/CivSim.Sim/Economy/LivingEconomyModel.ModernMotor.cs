@@ -13,6 +13,18 @@ public sealed partial class LivingEconomyModel
     /// <summary>One litre powers four work-seasons of mechanized field work; provisional until the E8 balance pass.</summary>
     private static readonly Fix64 ModernTractorFuelPerWork = Fix64.FromRatio(1, 4);
 
+    /// <summary>NRG-17 trades ten percent of engine output for thirty percent lower emissions (docs/MVP/42 §5.1).</summary>
+    private Fix64 ModernEngineOutputFactor(int civ)
+        => ModernChain && Done(civ, "NRG-17") ? ModernEmissionControlOutput : Fix64.One;
+
+    private void RecordModernMotorFuelUse(SettlementState s, Fix64 fuelUsed)
+    {
+        if (fuelUsed <= Fix64.Zero) return;
+        s.ModernMotorFuelUsed += fuelUsed;
+        RecordModernFlow(s.Civilization, ModernFlowKind.MotorFuelUsed, fuelUsed);
+        EmitModernMotorPollution(s, fuelUsed);
+    }
+
     /// <summary>WOD-13's chainsaw doubles chop output over the WOD-08 crosscut rate (docs/MVP/42 §5.2).</summary>
     private Fix64 ModernChainsawChopMultiplier(int civilization)
         => ModernChain && Done(civilization, "WOD-13") ? Fix64.FromInt(2) : Fix64.One;
@@ -31,8 +43,8 @@ public sealed partial class LivingEconomyModel
         if (motorized <= Fix64.Zero) return manualWork;
         Fix64 fuelUsed = motorized * ModernTractorFuelPerWork;
         AddStock(s, slot, -fuelUsed);
-        RecordModernFlow(s.Civilization, ModernFlowKind.MotorFuelUsed, fuelUsed);
-        return manualWork + motorized * Fix64.FromInt(3);
+        RecordModernMotorFuelUse(s, fuelUsed);
+        return manualWork + motorized * Fix64.FromInt(3) * ModernEngineOutputFactor(s.Civilization);
     }
 
     /// <summary>Work-season cost per litre under trucks. A positive fuel cost is returned only for fueled, off-rail haul.</summary>
@@ -41,7 +53,7 @@ public sealed partial class LivingEconomyModel
         fuelPerLitre = Fix64.Zero;
         if (!ModernTrucksRunning(s) || distance <= 0) return walkingHaul;
         fuelPerLitre = ModernTruckFuelPerLitreTile * Fix64.FromInt(distance) * ModernLogisticsFuelFactor(s.Civilization);
-        Fix64 truckHaul = HaulPerLitreTile * Fix64.FromInt(distance) / ModernTruckHaulDivisor;
+        Fix64 truckHaul = HaulPerLitreTile * Fix64.FromInt(distance) / ModernTruckHaulDivisor * ModernEngineOutputFactor(s.Civilization);
         return Fix64.Min(walkingHaul, truckHaul);
     }
 }

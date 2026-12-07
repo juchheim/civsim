@@ -339,7 +339,8 @@ public sealed partial class LivingEconomyModel
         if (!ModernChain || (uint)civ >= (uint)CivilizationCount || !Done(civ, "TRN-15") ||
             !ModernAirfieldOperationalAt(civ, fromTile) || !ModernAirfieldOperationalAt(civ, toTile)) return int.MaxValue;
         int direct = HexGrid.Distance(fromTile, toTile, _world.Width);
-        return (direct + 9) / 10; // provisional 10x overland speed, terrain-independent.
+        int engineSpeed = Math.Max(1, (Fix64.FromInt(10) * ModernEngineOutputFactor(civ)).FloorToInt());
+        return (direct + engineSpeed - 1) / engineSpeed; // provisional 10x speed, terrain-independent; NRG-17 cuts it to 9x.
     }
 
     private int HighwayStop(int civ, int tile)
@@ -379,7 +380,7 @@ public sealed partial class LivingEconomyModel
             if (StaffedAirfieldCount(s) > 0 && ModernStock(s, ModernGood.Fuel) >= Fix64.One)
             {
                 AddStock(s, ModernSlot(ModernGood.Fuel), -Fix64.One);
-                RecordModernFlow(s.Civilization, ModernFlowKind.MotorFuelUsed, Fix64.One);
+                RecordModernMotorFuelUse(s, Fix64.One);
             }
     }
 
