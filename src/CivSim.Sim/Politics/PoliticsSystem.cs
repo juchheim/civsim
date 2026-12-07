@@ -2387,6 +2387,9 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         int seaDuty = SeaDutySoldiers(settlement);
         // WAR-13 (Discovery, needs GOV-12): a drilled national levy fights at x1.5 (docs/MVP/38 §5.6, e6_combat_oracle.py Part 3). Only the levy: professionals and warriors are unchanged.
         Fix64 levyDrill = _economy.DiscoveryChain && _p.War13 >= 0 && _p.Gov12 >= 0 && _research.IsDone(civ, _p.War13) && _research.IsDone(civ, _p.Gov12) ? Fix64.FromRatio(3, 2) : Fix64.One;
+        // GOV-17 Ascendancy further improves national levy drill; professional soldiers and warriors remain unchanged.
+        if (_economy.ModernChain && CharterOf(civ) == WorldCharter.Ascendancy)
+            levyDrill *= Fix64.FromRatio(12, 10);
         foreach (var r in records)
         {
             if (r.Wounded) continue;
