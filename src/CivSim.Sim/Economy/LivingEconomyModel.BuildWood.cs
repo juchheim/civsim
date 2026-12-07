@@ -458,7 +458,7 @@ public sealed partial class LivingEconomyModel
     private static bool IsModernBuildStructure(string name)
         => name is "power_station" or "grid_line" or "hydroelectric_dam" or "oil_well" or "refinery" or
             "research_laboratory" or "computing_center" or "reactor" or "highway" or "airfield" or
-            "broadcast_studio" or "enrichment_works" or "launch_site" or "orbital_launch" or "intelligence_service";
+            "broadcast_studio" or "enrichment_works" or "launch_site" or "orbital_launch" or "intelligence_service" or "aquaculture_farm";
 
     private int ModernBuildMaterialPriorityRank(int civ, string name) => name switch
     {

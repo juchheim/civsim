@@ -233,7 +233,8 @@ public sealed partial class LivingEconomyModel : ISimModel
     private const int ModernPreLaunchSnapshotVersion = 63;
     private const int ModernPreBauxiteReserveSnapshotVersion = 64;
     private const int ModernPreFalloutMortalitySnapshotVersion = 65;
-    private const int ModernSnapshotVersion = 66;
+    private const int ModernPreAquacultureSnapshotVersion = 66;
+    private const int ModernSnapshotVersion = 67;
     internal int FiefSnapshotVersionForRestore { get; private set; } = FiefSnapshotVersion;
     private bool _fiefCraftNeedsMigration;
     private bool _toolWorkTailPresent;
@@ -2429,6 +2430,7 @@ public sealed partial class LivingEconomyModel : ISimModel
             FoodStores(settlement) - foodBeforeHunt);
 
         Fix64 weirFishYield = WeirCatch(settlement, upkeepBudget - upkeepRemaining, season % 4, false);
+        settlement.Stores[(int)Good.Fish] += ModernAquacultureFishPerSeason(settlement);
         Fix64 fishYield = Fix64.Zero;
         if (fishWork > Fix64.Zero)
         {
@@ -5773,6 +5775,18 @@ public sealed partial class LivingEconomyModel : ISimModel
             }
         }
 
+        Fix64 farmedFish = ModernAquacultureFishPerYear(settlement);
+        if (farmedFish > Fix64.Zero)
+        {
+            if (!hasFishValue)
+            {
+                fishValue = FoodValue(Good.Fish, settlement);
+                hasFishValue = true;
+            }
+            fishIncome += farmedFish * fishValue;
+            winterIncome += farmedFish / Fix64.FromInt(4) * fishValue;
+        }
+
         Fix64 domesticAnnualMeat = DomesticAnnualMeat(settlement);
         meatIncome += domesticAnnualMeat * meatValue;
         winterIncome += domesticAnnualMeat / Fix64.FromInt(4) * meatValue;
@@ -5912,6 +5926,9 @@ public sealed partial class LivingEconomyModel : ISimModel
                     autumnFishRations += Fix64.FromInt(input.SalmonRun ? 6 : 2);
                 }
             }
+            Fix64 farmedFish = ModernAquacultureFishPerYear(settlement);
+            winterFishFood += farmedFish / Fix64.FromInt(4) * fishValue;
+            autumnFishRations += farmedFish / Fix64.FromInt(4);
             carriedFishRations = Fix64.Max(Fix64.Zero, fishIncome - winterFishFood) / fishValue;
         }
         Fix64 driedFish = canDry
@@ -7533,7 +7550,7 @@ public sealed partial class LivingEconomyModel : ISimModel
     {
         int magic = reader.ReadInt32();
         int version = reader.ReadInt32();
-        if (magic != 0x45434F4E || (FiefChain ? version != ModernSnapshotVersion && version != ModernPreFalloutMortalitySnapshotVersion && version != ModernPreBauxiteReserveSnapshotVersion && version != ModernPreLaunchSnapshotVersion && version != 62 && version != ModernAirfieldSnapshotVersion && version != ModernMaterialsSnapshotVersion && version != ModernTransportSnapshotVersion && version != ModernReactorSnapshotVersion && version != ModernPreviousSnapshotVersion && version != ModernPreOpenPitSnapshotVersion && version != ModernResearchLabSnapshotVersion && version != ModernOilSnapshotVersion && version != 52 && version != ModernGridSnapshotVersion && version != FiefSnapshotVersion && version != 49 && version != 48 && version != 47 && version != 46 && version != 45 && version != 44 && version != 43 && version != 42 && version != 41 && version != 40 && version != 61 : version != SnapshotVersion && version != IronSnapshotVersion)) // a Bronze economy may read an Iron save's Bronze prefix (tested); MatchModel rejects the cross-mode save
+        if (magic != 0x45434F4E || (FiefChain ? version != ModernSnapshotVersion && version != ModernPreAquacultureSnapshotVersion && version != ModernPreFalloutMortalitySnapshotVersion && version != ModernPreBauxiteReserveSnapshotVersion && version != ModernPreLaunchSnapshotVersion && version != 62 && version != ModernAirfieldSnapshotVersion && version != ModernMaterialsSnapshotVersion && version != ModernTransportSnapshotVersion && version != ModernReactorSnapshotVersion && version != ModernPreviousSnapshotVersion && version != ModernPreOpenPitSnapshotVersion && version != ModernResearchLabSnapshotVersion && version != ModernOilSnapshotVersion && version != 52 && version != ModernGridSnapshotVersion && version != FiefSnapshotVersion && version != 49 && version != 48 && version != 47 && version != 46 && version != 45 && version != 44 && version != 43 && version != 42 && version != 41 && version != 40 && version != 61 : version != SnapshotVersion && version != IronSnapshotVersion)) // a Bronze economy may read an Iron save's Bronze prefix (tested); MatchModel rejects the cross-mode save
             throw new InvalidDataException("Unsupported living-economy snapshot.");
         if (FiefChain) FiefSnapshotVersionForRestore = version;
         _toolWorkTailPresent = FiefChain ? version >= 49 : IronChain && version >= IronSnapshotVersion;
@@ -7665,14 +7682,14 @@ public sealed partial class LivingEconomyModel : ISimModel
         {
             long id = reader.ReadInt64(); int civ = reader.ReadInt32(), settlement = reader.ReadInt32(), age = reader.ReadInt32();
             bool female = reader.ReadBoolean(); byte pregnancy = reader.ReadByte(); var cause = (EconomyDeathCause)reader.ReadInt32();
-            EconomyDeathCause maxCause = ModernChain && version >= ModernSnapshotVersion
+            EconomyDeathCause maxCause = ModernChain && version >= ModernPreAquacultureSnapshotVersion
                 ? EconomyDeathCause.NuclearFallout : EconomyDeathCause.NuclearStrike;
             if ((uint)cause > (uint)maxCause)
                 throw new InvalidDataException("Snapshot contains an invalid death cause.");
             Fix64 F() => Fix64.FromRaw(reader.ReadInt64());
             Fix64 total = F(), endemic = F(), epidemic = F(), starvation = F(), exposure = F(), injury = F(), predators = F(),
                 violence = F(), senescence = F(), winterShortfall = F();
-            Fix64 falloutHazard = ModernChain && version >= ModernSnapshotVersion ? F() : Fix64.Zero;
+            Fix64 falloutHazard = ModernChain && version >= ModernPreAquacultureSnapshotVersion ? F() : Fix64.Zero;
             _lastDeathEvents.Add(new EconomyDeathEvent(id, civ, settlement, age, female, pregnancy, cause, total, endemic, epidemic,
                 starvation, exposure, injury, predators, violence, senescence, winterShortfall, falloutHazard));
         }
@@ -7711,7 +7728,7 @@ public sealed partial class LivingEconomyModel : ISimModel
         if (ModernChain && version >= ModernOilSnapshotVersion) ReadModernOilGoods(reader);
         if (ModernChain && version >= ModernPreviousSnapshotVersion) ReadModernOpenPitScars(reader);
         if (ModernChain && version >= ModernNuclearWorldSnapshotVersion) ReadModernNuclearWorld(reader);
-        if (ModernChain && version >= ModernSnapshotVersion) ReadModernFalloutMortality(reader);
+        if (ModernChain && version >= ModernPreAquacultureSnapshotVersion) ReadModernFalloutMortality(reader);
         RefreshBronzeActive();
         RebuildWeirOwnership();
         ValidateSnapshotState();

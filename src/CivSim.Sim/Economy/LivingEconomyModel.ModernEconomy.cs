@@ -14,6 +14,7 @@ public sealed partial class LivingEconomyModel
     private bool _modernBauxiteDepositTilesLoaded;
     private static readonly Fix64 ModernFoodConsumerGoodsPerPerson = Fix64.FromRatio(1, 100);
     private static readonly Fix64 ModernConsumerGoodsCohesion = Fix64.FromInt(3);
+    private static readonly Fix64 ModernAquacultureFishPerFarmSeason = Fix64.FromInt(10);
 
     /// <summary>
     /// Refrigerated supermarket deliveries travel on a running rail line or in fueled trucks.
@@ -66,6 +67,15 @@ public sealed partial class LivingEconomyModel
     private bool ModernSyntheticClothFeedstockAvailable(SettlementState s)
         => ModernChain && Done(s.Civilization, "FIB-14") && FactoryCoverage(s) > Fix64.Zero &&
             (ModernStock(s, ModernGood.Plastic) > Fix64.Zero || ModernStock(s, ModernGood.Crude) > Fix64.Zero);
+
+    /// <summary>HNT-14 farms add ten fish per season each without drawing down wild tile stocks; throughput is provisional.</summary>
+    private Fix64 ModernAquacultureFishPerSeason(SettlementState s)
+        => ModernChain && Done(s.Civilization, "HNT-14")
+            ? ModernAquacultureFishPerFarmSeason * Fix64.FromInt(IronWorksCount(s, IronStructure.AquacultureFarm))
+            : Fix64.Zero;
+
+    private Fix64 ModernAquacultureFishPerYear(SettlementState s)
+        => ModernAquacultureFishPerSeason(s) * Fix64.FromInt(4);
 
     /// <summary>
     /// Modern strategic prospecting reaches the same 80-hex radius used by the E8 geography audit. Deposits remain finite,

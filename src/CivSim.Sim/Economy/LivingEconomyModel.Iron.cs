@@ -1412,7 +1412,11 @@ public sealed partial class LivingEconomyModel
     /// <summary>Test hook: write the Iron section with this many structure kinds, as a snapshot from before the Arsenal did (Fief version 47 and older).</summary>
     internal int? FixtureLegacyIronStructureCount { get; set; }
 
-    private int SnapshotIronStructureCount => ModernChain && FiefSnapshotVersionForRestore == ModernGridSnapshotVersion
+    private int SnapshotIronStructureCount => ModernChain && FiefSnapshotVersionForRestore == ModernSnapshotVersion
+        ? (int)IronStructure.Count
+        : ModernChain && FiefSnapshotVersionForRestore == ModernPreAquacultureSnapshotVersion
+            ? (int)IronStructure.AquacultureFarm
+        : ModernChain && FiefSnapshotVersionForRestore == ModernGridSnapshotVersion
         ? (int)IronStructure.HydroelectricDam
         : ModernChain && FiefSnapshotVersionForRestore == 52
             ? (int)IronStructure.OilWell
@@ -2661,6 +2665,8 @@ public sealed partial class LivingEconomyModel
         EnrichmentWorks, RadarStation,
         // E8 launch and intelligence systems; append-only for snapshots and hashes.
         LaunchSite, OrbitalLaunchWonder, IntelligenceService,
+        // Aquaculture (HNT-14): Modern fish farm, independent of wild fish stocks.
+        AquacultureFarm,
         Count
     }
 
@@ -2799,6 +2805,8 @@ public sealed partial class LivingEconomyModel
         new("launch_site", "WAY-15", 70, 24, 0, 0, 0, Stone: true, Steel: 12, Aluminium: 8),
         new("orbital_launch", "WAY-15", 180, 40, 0, 0, 0, Large: true, Stone: true, Glass: 8, Steel: 20, Aluminium: 20),
         new("intelligence_service", "WAR-19", 45, 14, 0, 0, 0, Stone: true, Glass: 4, Copper: 4, Steel: 4),
+        // HNT-14 fish farm: provisional block, timber and steel costs; it produces independently of tile stocks.
+        new("aquaculture_farm", "HNT-14", 30, 8, 0, 4, 0, Stone: true, Steel: 2),
     };
 
     /// <summary>
@@ -2878,6 +2886,7 @@ public sealed partial class LivingEconomyModel
             IronStructure.OrbitalLaunchWonder => ModernChain && IronWorksCount(s, kind) == 0 && IronWorksCount(s, IronStructure.LaunchSite) > 0 && WonderOwnerCiv(kind) < 0,
             IronStructure.RadarStation => ModernChain && IronWorksCount(s, kind) == 0,
             IronStructure.NuclearReactor => ModernChain && CapitalOf(s.Civilization) == s.Id && CivWorksCount(s.Civilization, kind) < MaxModernReactors,
+            IronStructure.AquacultureFarm => ModernChain && IronWorksCount(s, kind) == 0,
             IronStructure.Highway or IronStructure.Airfield or IronStructure.BroadcastStudio => ModernChain && IronWorksCount(s, kind) == 0,
             IronStructure.Terrace => NextTerraceTile(s) >= 0,
             IronStructure.WindlassWell => IronWorksCount(s, kind) < 2,

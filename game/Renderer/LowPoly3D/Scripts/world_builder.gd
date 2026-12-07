@@ -587,7 +587,7 @@ func _settlement_layout_digest(si: int, s: Dictionary, flagships: Dictionary, en
 			h = h * 31 + int(ind.get("watt", 0)) * 3 + int(ind.get("mills", 0)) * 5 + int(ind.get("converters", 0)) * 7 + int(ind.get("generators", 0)) * 11
 			h = h * 31 + int(ind.get("strike", 0)) * 13 + int(ind.get("lit", 0)) * 17 + int(ind.get("waterworks", 0)) * 19 + int(ind.get("polytechnic", 0)) * 23 + int(ind.get("museum", 0)) * 29
 		if w.modern_active:
-			for wid in ["power_station", "grid_line", "hydroelectric_dam", "oil_well", "refinery", "research_laboratory", "computing_center", "reactor", "highway", "airfield", "broadcast_studio", "enrichment_works", "radar_station"]:
+			for wid in ["power_station", "grid_line", "hydroelectric_dam", "oil_well", "refinery", "research_laboratory", "computing_center", "reactor", "highway", "airfield", "broadcast_studio", "enrichment_works", "radar_station", "aquaculture_farm"]:
 				h = h * 31 + w.iron_works(s, wid)
 			var modern := w.modern_settlement(s)
 			h = h * 31 + int(modern.get("grid", 0)) * 3 + int(modern.get("operations", 0)) * 5 + int(modern.get("skyline", 0)) * 7
@@ -2763,6 +2763,15 @@ func _harbor(s: Dictionary, t: int, c0: Vector2, seed: float, cc: Color, front_o
 						props.add(String(shore[0]), Transform3D(Basis(Vector3.UP, face) * Basis.from_scale(Vector3.ONE * float(shore[3])), Vector3(sp.x, maxf(w.height_at(sp), 0.0), sp.y)),
 							Color(cc.r, cc.g, cc.b, seed))
 						_record_visual_occupancy(sp, 0.3)
+			if w.modern_active and w.iron_works(s, "aquaculture_farm") > 0:
+				# HNT-14 pens occupy shallow water beside the harbor; the fish_pens mesh was built in the merged Modern art pass.
+				kit.ensure_modern()
+				var pen_pos := c0 + dir * 2.55 + tangent * 0.1
+				var pen_tile := w.tile_at(pen_pos)
+				if pen_tile >= 0 and w.is_water(pen_tile):
+					var pen_yaw := atan2(tangent.x, tangent.y)
+					props.add("fish_pens", Transform3D(Basis(Vector3.UP, pen_yaw).scaled(Vector3.ONE * 0.85), Vector3(pen_pos.x, -0.015, pen_pos.y)),
+						Color(cc.r, cc.g, cc.b, seed))
 			var enemy := w.blockaders_of(int(s.get("index", -1)))
 			for k in enemy.size():
 				var civ_b := int(enemy[k])

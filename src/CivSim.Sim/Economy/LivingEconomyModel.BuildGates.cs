@@ -649,6 +649,15 @@ public sealed partial class LivingEconomyModel
                 if (!Done(civ, "ART-12")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "ART-12");
                 if (includeAppetite && !ModernBroadcastStudioWanted(s)) return Stop(BuildCause.NotNeeded, BuildWhy.SoftClaimNotNeeded);
                 return BuildGate.Pass;
+            case IronStructure.AquacultureFarm:
+                if (!ModernChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
+                if (!(gate = Built()).Open) return gate;
+                if (!(gate = Town()).Open) return gate;
+                if (!(gate = Size(40)).Open) return gate;
+                if (!Done(civ, "HNT-14")) return Stop(BuildCause.Requires, BuildWhy.NeedsProject, 0, "HNT-14");
+                if (!IsPortSite(s.SiteTile)) return Stop(BuildCause.Site, BuildWhy.NotCoast);
+                if (IronWorksCount(s, IronStructure.Harbor) == 0) return Stop(BuildCause.Requires, BuildWhy.NeedsHarbor);
+                return BuildGate.Pass;
             case IronStructure.LaunchSite:
                 if (!ModernChain) return Stop(BuildCause.Requires, BuildWhy.NoSuchStructure);
                 if (!(gate = Built()).Open) return gate;
