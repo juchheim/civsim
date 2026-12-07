@@ -736,9 +736,9 @@ public sealed partial class LivingEconomyModel
                 metalPlanAvailable: settlement.Metal is not null && CivInBronze(settlement.Civilization)));
         if (settlement.Civic is { } civic)
         {
-            reserve += Fix64.FromInt(CivicMaterials(civic.BuildKind).Wood);
+            reserve += CivicMaterials(settlement, civic.BuildKind).Wood;
             if (civic.Dwelling != (byte)Structure.Count)
-                reserve += Fix64.FromInt(DwellingMaterials((Structure)civic.Dwelling).Wood);
+                reserve += DwellingMaterials(settlement, (Structure)civic.Dwelling).Wood;
         }
         return reserve;
     }
@@ -746,15 +746,15 @@ public sealed partial class LivingEconomyModel
     private Fix64 StructureWoodRequirement(SettlementState settlement, Structure structure, int season)
         => structure switch
         {
-            Structure.LeanTo or Structure.HideTent or Structure.Lookout or Structure.Pasture => Fix64.One,
-            Structure.PitHouse => Fix64.FromInt(4),
-            Structure.WattleHouse => Fix64.FromInt(3),
-            Structure.Longhouse => Fix64.FromInt(12),
-            Structure.ThornBarrier => Fix64.FromInt(2),
-            Structure.Weir => Fix64.FromInt(3),
-            Structure.Hillfort => Fix64.FromInt(10),
-            Structure.Palisade => PalisadeRequiredWood((int)Tier(settlement.Id), season),
-            Structure.DryingRack => Fix64.Half,
+            Structure.LeanTo or Structure.HideTent or Structure.Lookout or Structure.Pasture => ModernTimberCost(settlement, Fix64.One),
+            Structure.PitHouse => ModernTimberCost(settlement, Fix64.FromInt(4)),
+            Structure.WattleHouse => ModernTimberCost(settlement, Fix64.FromInt(3)),
+            Structure.Longhouse => ModernTimberCost(settlement, Fix64.FromInt(12)),
+            Structure.ThornBarrier => ModernTimberCost(settlement, Fix64.FromInt(2)),
+            Structure.Weir => ModernTimberCost(settlement, Fix64.FromInt(3)),
+            Structure.Hillfort => ModernTimberCost(settlement, Fix64.FromInt(10)),
+            Structure.Palisade => RequiredPalisadeWood(settlement, season),
+            Structure.DryingRack => ModernTimberCost(settlement, Fix64.Half),
             _ => Fix64.Zero,
         };
 

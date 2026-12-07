@@ -207,7 +207,7 @@ public sealed partial class LivingEconomyModel
     }
 
     internal Fix64 FixtureGatherMaterials(int settlementIndex, int wood, int stone, int clay, Fix64 labor)
-        => GatherMaterials(_settlements[settlementIndex], wood, stone, clay, labor);
+        => GatherMaterials(_settlements[settlementIndex], Fix64.FromInt(wood), stone, clay, labor);
 
     /// <summary>
     /// Scales the standing wood of every forest tile in a settlement's charcoal catchment to a percentage of its starting stock. The Iron fuel

@@ -117,7 +117,8 @@ public sealed partial class LivingEconomyModel
     /// </summary>
     private int BasicNeeds(SettlementState s, Structure kind, int season, out BuildNeed first, out BuildNeed second)
     {
-        BuildNeed Store(Good good, Fix64 amount) => new((int)good, s.Stores[(int)good], amount);
+        BuildNeed Store(Good good, Fix64 amount) => new((int)good, s.Stores[(int)good],
+            good == Good.Wood ? ModernTimberCost(s, amount) : amount);
         BuildNeed none = default;
         first = second = none;
         switch (kind)
@@ -141,17 +142,24 @@ public sealed partial class LivingEconomyModel
             case Structure.ThornBarrier: first = Store(Good.Wood, Fix64.FromInt(2)); return 1;
             // A marker takes a litre of stone or, failing that, of wood: report the wood line when it is the one in store, else the stone line.
             case Structure.Marker:
-                first = s.Stores[(int)Good.Wood] >= Fix64.One && s.Stores[(int)Good.Stone] < Fix64.One ? Store(Good.Wood, Fix64.One) : Store(Good.Stone, Fix64.One);
+                first = s.Stores[(int)Good.Wood] >= ModernTimberCost(s, Fix64.One) && s.Stores[(int)Good.Stone] < Fix64.One ? Store(Good.Wood, Fix64.One) : Store(Good.Stone, Fix64.One);
                 return 1;
             case Structure.Shrine: first = Store(Good.Stone, Fix64.FromInt(4)); return 1;
             case Structure.Hillfort: first = Store(Good.Wood, Fix64.FromInt(10)); return 1;
-            case Structure.Palisade: first = Store(Good.Wood, PalisadeRequiredWood((int)Tier(s.Id), season)); return 1;
+            case Structure.Palisade: first = new BuildNeed((int)Good.Wood, s.Stores[(int)Good.Wood], RequiredPalisadeWood(s, season)); return 1;
             case Structure.StoneWalls: first = new BuildNeed((int)Good.Stone, WallStoneAvailable(s), Fix64.FromInt(WallCutStoneCost(s))); return 1;
             case Structure.Weir: first = Store(Good.Wood, Fix64.FromInt(3)); second = Store(Good.Stone, Fix64.FromInt(2)); return 2;
             case Structure.Orchard: first = Store(Good.Sapling, Fix64.One); return 1;
             default: return 0;
         }
     }
+
+    /// <summary>WOD-12's prefab process reduces timber required by Modern construction by 30%.</summary>
+    private Fix64 ModernTimberCost(SettlementState s, Fix64 amount)
+        => ModernChain && Done(s.Civilization, "WOD-12") ? amount * Fix64.FromRatio(7, 10) : amount;
+
+    private Fix64 RequiredPalisadeWood(SettlementState s, int season)
+        => ModernTimberCost(s, PalisadeWoodCost((int)Tier(s.Id))) + PalisadeHearthReserve(season);
 
     private bool BasicNeedsMet(SettlementState s, Structure kind, int season)
     {

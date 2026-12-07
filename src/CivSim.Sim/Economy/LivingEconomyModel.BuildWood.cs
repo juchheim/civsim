@@ -360,7 +360,7 @@ public sealed partial class LivingEconomyModel
             Include(Fix64.FromInt(spec.Block), Stock(candidate, MetalSlot(MetalGood.Block)));
             Include(Fix64.FromInt(spec.Ashlar), Stock(candidate, MetalSlot(MetalGood.Ashlar)));
             Include(Fix64.FromInt(spec.Bloom), Stock(candidate, MetalSlot(MetalGood.Iron)));
-            Include(Fix64.FromInt(spec.Wood), Stock(candidate, (int)Good.Wood));
+            Include(ModernTimberCost(candidate, Fix64.FromInt(spec.Wood)), Stock(candidate, (int)Good.Wood));
             Include(Fix64.FromInt(spec.Wheel), Stock(candidate, MetalSlot(MetalGood.Wheel)));
             Include(Fix64.FromInt(spec.Plank), Stock(candidate, IronSlot(IronGood.Plank)));
             Include(Fix64.FromInt(spec.Glass), Stock(candidate, MetalSlot(MetalGood.Glass)));

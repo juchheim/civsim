@@ -2003,7 +2003,7 @@ public sealed partial class LivingEconomyModel
         }
         Check("block", m.Goods[(int)MetalGood.Block], Fix64.FromInt(spec.Block));
         Check("ashlar", m.Goods[(int)MetalGood.Ashlar], Fix64.FromInt(spec.Ashlar));
-        Check("wood", s.Stores[(int)Good.Wood], Fix64.FromInt(spec.Wood));
+        Check("wood", s.Stores[(int)Good.Wood], ModernTimberCost(s, Fix64.FromInt(spec.Wood)));
         Check("bloom", m.Goods[(int)MetalGood.Iron], Fix64.FromInt(spec.Bloom));
         Check("wheel", m.Goods[(int)MetalGood.Wheel], Fix64.FromInt(spec.Wheel));
         Check("plank", IronStock(s, IronGood.Plank), Fix64.FromInt(spec.Plank));
@@ -3107,7 +3107,7 @@ public sealed partial class LivingEconomyModel
     private Fix64 IronBuildWoodProcurementNeed(SettlementState s)
     {
         if (!IronChain || !IronBuildWoodProcurementEnabled || s.Metal is not { IronBuildKind: >= 0 } m) return Fix64.Zero;
-        return Fix64.FromInt(IronSpecs[m.IronBuildKind].Wood);
+        return ModernTimberCost(s, Fix64.FromInt(IronSpecs[m.IronBuildKind].Wood));
     }
 
     /// <summary>Seasons a fully worked structure may stand unpaid before the town shelves it and builds something else (provisional).</summary>
@@ -3240,7 +3240,7 @@ public sealed partial class LivingEconomyModel
         return Available(MetalSlot(MetalGood.Block), m.Goods[(int)MetalGood.Block]) >= Fix64.FromInt(spec.Block) &&
                Available(MetalSlot(MetalGood.Ashlar), m.Goods[(int)MetalGood.Ashlar]) >= Fix64.FromInt(spec.Ashlar) &&
                Available(MetalSlot(MetalGood.Iron), m.Goods[(int)MetalGood.Iron]) >= Fix64.FromInt(spec.Bloom) &&
-               Available((int)Good.Wood, s.Stores[(int)Good.Wood]) >= Fix64.FromInt(spec.Wood) &&
+               Available((int)Good.Wood, s.Stores[(int)Good.Wood]) >= ModernTimberCost(s, Fix64.FromInt(spec.Wood)) &&
                Available(MetalSlot(MetalGood.Wheel), m.Goods[(int)MetalGood.Wheel]) >= Fix64.FromInt(spec.Wheel) &&
                Available(IronSlot(IronGood.Plank), IronStock(s, IronGood.Plank)) >= Fix64.FromInt(spec.Plank) &&
                Available(MetalSlot(MetalGood.Glass), m.Goods[(int)MetalGood.Glass]) >= Fix64.FromInt(spec.Glass) &&
@@ -3361,7 +3361,7 @@ public sealed partial class LivingEconomyModel
         AddStock(s, MetalSlot(MetalGood.Ashlar), -Fix64.FromInt(spec.Ashlar));
         AddStock(s, MetalSlot(MetalGood.Iron), -Fix64.FromInt(spec.Bloom));
         AddStock(s, MetalSlot(MetalGood.Wheel), -Fix64.FromInt(spec.Wheel));
-        AddStock(s, (int)Good.Wood, -Fix64.FromInt(spec.Wood));
+        AddStock(s, (int)Good.Wood, -ModernTimberCost(s, Fix64.FromInt(spec.Wood)));
         AddStock(s, IronSlot(IronGood.Plank), -Fix64.FromInt(spec.Plank));
         AddStock(s, MetalSlot(MetalGood.Glass), -Fix64.FromInt(spec.Glass));
         AddStock(s, MetalSlot(MetalGood.Copper), -(Fix64.FromInt(spec.Copper) + ModernGridCopperNeed(s, spec)));

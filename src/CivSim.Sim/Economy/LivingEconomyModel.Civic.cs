@@ -611,18 +611,22 @@ public sealed partial class LivingEconomyModel
         int civ = s.Civilization;
         Fix64 wood = s.Stores[(int)Good.Wood];
         foreach (int tile in RangeTiles(s.SiteTile)) wood += _woodStock[tile];
-        if (CanBuild(civ, Structure.Longhouse) && wood >= Fix64.FromInt(24)) return Structure.Longhouse;
+        if (CanBuild(civ, Structure.Longhouse) && wood >= ModernTimberCost(s, Fix64.FromInt(24))) return Structure.Longhouse;
         if (CanBuild(civ, Structure.MudbrickHouse)) return Structure.MudbrickHouse;
-        if (CanBuild(civ, Structure.WattleHouse) && wood >= Fix64.FromInt(6)) return Structure.WattleHouse;
-        if (CanBuild(civ, Structure.PitHouse) && wood >= Fix64.FromInt(8)) return Structure.PitHouse;
+        if (CanBuild(civ, Structure.WattleHouse) && wood >= ModernTimberCost(s, Fix64.FromInt(6))) return Structure.WattleHouse;
+        if (CanBuild(civ, Structure.PitHouse) && wood >= ModernTimberCost(s, Fix64.FromInt(8))) return Structure.PitHouse;
         return Structure.Count;
     }
 
-    private static (int Wood, int Clay, int Bricks) DwellingMaterials(Structure kind) => kind switch
+    private (Fix64 Wood, int Clay, int Bricks) DwellingMaterials(SettlementState s, Structure kind)
     {
-        Structure.Longhouse => (12, 4, 0), Structure.WattleHouse => (3, 2, 0), Structure.PitHouse => (4, 0, 0),
-        Structure.MudbrickHouse => (0, 0, 60), _ => (0, 0, 0),
-    };
+        (int wood, int clay, int bricks) = kind switch
+        {
+            Structure.Longhouse => (12, 4, 0), Structure.WattleHouse => (3, 2, 0), Structure.PitHouse => (4, 0, 0),
+            Structure.MudbrickHouse => (0, 0, 60), _ => (0, 0, 0),
+        };
+        return (ModernTimberCost(s, Fix64.FromInt(wood)), clay, bricks);
+    }
 
     private Fix64 DwellingLabor(SettlementState s, Structure kind)
     {
@@ -637,9 +641,9 @@ public sealed partial class LivingEconomyModel
         if (c.Dwelling == (byte)Structure.Count) c.Dwelling = (byte)ChooseDwelling(s);
         var kind = (Structure)c.Dwelling;
         if (kind == Structure.Count) return Fix64.Zero;
-        (int wood, int clay, int bricks) = DwellingMaterials(kind);
+        (Fix64 wood, int clay, int bricks) = DwellingMaterials(s, kind);
         Fix64 labor = Fix64.Max(Fix64.Zero, DwellingLabor(s, kind) - c.DwellingProgress);
-        labor += Fix64.Max(Fix64.Zero, Fix64.FromInt(wood) - s.Stores[(int)Good.Wood]) / CivicChopRate;
+        labor += Fix64.Max(Fix64.Zero, wood - s.Stores[(int)Good.Wood]) / CivicChopRate;
         Fix64 rate = ClayRate(s, out _);
         if (rate > Fix64.Zero) labor += Fix64.Max(Fix64.Zero, Fix64.FromInt(clay) - s.Stores[(int)Good.Clay]) / rate;
         Fix64 missingBricks = Fix64.Max(Fix64.Zero, Fix64.FromInt(bricks) - s.Stores[(int)Good.Mudbrick] - s.DryingMudbrick);
@@ -651,7 +655,7 @@ public sealed partial class LivingEconomyModel
     {
         var kind = (Structure)c.Dwelling;
         if (kind == Structure.Count || labor <= Fix64.Zero) return labor;
-        (int wood, int clay, int bricks) = DwellingMaterials(kind);
+        (Fix64 wood, int clay, int bricks) = DwellingMaterials(s, kind);
         labor = MakeCivicBricks(s, bricks + protectedBricks, labor);
         labor = GatherMaterials(s, wood, 0, clay, labor);
         Fix64 need = DwellingLabor(s, kind);
@@ -659,10 +663,10 @@ public sealed partial class LivingEconomyModel
         c.DwellingProgress += put;
         labor -= put;
         Fix64 brickReserve = Fix64.Min(Fix64.FromInt(protectedBricks), s.Stores[(int)Good.Mudbrick]);
-        if (c.DwellingProgress < need || s.Stores[(int)Good.Wood] < Fix64.FromInt(wood) || s.Stores[(int)Good.Clay] < Fix64.FromInt(clay) ||
+        if (c.DwellingProgress < need || s.Stores[(int)Good.Wood] < wood || s.Stores[(int)Good.Clay] < Fix64.FromInt(clay) ||
             s.Stores[(int)Good.Mudbrick] - brickReserve < Fix64.FromInt(bricks)) return labor;
-        RecordLocalWoodUse(s, Fix64.FromInt(wood), "civic");
-        s.Stores[(int)Good.Wood] -= Fix64.FromInt(wood);
+        RecordLocalWoodUse(s, wood, "civic");
+        s.Stores[(int)Good.Wood] -= wood;
         s.Stores[(int)Good.Clay] -= Fix64.FromInt(clay);
         s.Stores[(int)Good.Mudbrick] -= Fix64.FromInt(bricks);
         s.Structures[(int)kind]++;
@@ -811,30 +815,34 @@ public sealed partial class LivingEconomyModel
     }
 
     /// <summary>Materials (docs/MVP/23 §8): (wood, stone, clay, mudbrick, cut stone or blocks).</summary>
-    private static (int Wood, int Stone, int Clay, int Mudbrick, int Cut) CivicMaterials(CivicBuild b) => b switch
+    private (Fix64 Wood, int Stone, int Clay, int Mudbrick, int Cut) CivicMaterials(SettlementState s, CivicBuild b)
     {
-        CivicBuild.Market => (8, 2, 0, 0, 0),
-        CivicBuild.Temple => (0, 0, 0, 120, 10),
-        CivicBuild.Palace => (0, 0, 0, 200, 20),
-        CivicBuild.School => (6, 4, 4, 0, 0),
-        CivicBuild.Bakery => (0, 4, 4, 0, 0),
-        CivicBuild.Hall => (6, 0, 0, 120, 4),
-        CivicBuild.Caravanserai => (6, 6, 0, 0, 0),
-        CivicBuild.Ziggurat => (0, 0, 0, 400, 80),
-        _ => (0, 0, 0, 0, 0),
-    };
+        (int wood, int stone, int clay, int mudbrick, int cut) = b switch
+        {
+            CivicBuild.Market => (8, 2, 0, 0, 0),
+            CivicBuild.Temple => (0, 0, 0, 120, 10),
+            CivicBuild.Palace => (0, 0, 0, 200, 20),
+            CivicBuild.School => (6, 4, 4, 0, 0),
+            CivicBuild.Bakery => (0, 4, 4, 0, 0),
+            CivicBuild.Hall => (6, 0, 0, 120, 4),
+            CivicBuild.Caravanserai => (6, 6, 0, 0, 0),
+            CivicBuild.Ziggurat => (0, 0, 0, 400, 80),
+            _ => (0, 0, 0, 0, 0),
+        };
+        return (ModernTimberCost(s, Fix64.FromInt(wood)), stone, clay, mudbrick, cut);
+    }
 
     /// <summary>Cut stone (or quarried blocks, for the Palace before STN-11) a civic structure under way still needs.</summary>
     private int CivicCutStoneWant(SettlementState s)
     {
-        int civicNeed = s.Civic is { BuildKind: not CivicBuild.None } c ? CivicMaterials(c.BuildKind).Cut : 0;
+        int civicNeed = s.Civic is { BuildKind: not CivicBuild.None } c ? CivicMaterials(s, c.BuildKind).Cut : 0;
         return civicNeed;
     }
 
     /// <summary>Mudbrick the settlement keeps in store: 200 (docs/MVP/10), or what the civic structure under way needs.</summary>
     private Fix64 MudbrickTarget(SettlementState s)
     {
-        int need = s.Civic is { BuildKind: not CivicBuild.None } c ? CivicMaterials(c.BuildKind).Mudbrick : 0;
+        int need = s.Civic is { BuildKind: not CivicBuild.None } c ? CivicMaterials(s, c.BuildKind).Mudbrick : 0;
         return Fix64.FromInt(Math.Max(200, need));
     }
 
@@ -846,10 +854,10 @@ public sealed partial class LivingEconomyModel
 
     private bool CivicMaterialsReady(SettlementState s, CivicBuild b, bool check)
     {
-        (int wood, int stone, int clay, int brick, int cut) = CivicMaterials(b);
+        (Fix64 wood, int stone, int clay, int brick, int cut) = CivicMaterials(s, b);
         bool blocks = b == CivicBuild.Palace;
         if (!check && b == CivicBuild.Market && Population(s.Id) < 40) return false;
-        bool ok = s.Stores[(int)Good.Wood] >= Fix64.FromInt(wood) && s.Stores[(int)Good.Stone] >= Fix64.FromInt(stone) &&
+        bool ok = s.Stores[(int)Good.Wood] >= wood && s.Stores[(int)Good.Stone] >= Fix64.FromInt(stone) &&
                   s.Stores[(int)Good.Clay] >= Fix64.FromInt(clay) && s.Stores[(int)Good.Mudbrick] >= Fix64.FromInt(brick) &&
                   CutStoneHeld(s, blocks) >= Fix64.FromInt(cut);
         if (!check || ok) return ok;
@@ -862,9 +870,9 @@ public sealed partial class LivingEconomyModel
 
     private void PayCivic(SettlementState s, CivicBuild b)
     {
-        (int wood, int stone, int clay, int brick, int cut) = CivicMaterials(b);
-        RecordLocalWoodUse(s, Fix64.FromInt(wood), "civic");
-        s.Stores[(int)Good.Wood] -= Fix64.FromInt(wood);
+        (Fix64 wood, int stone, int clay, int brick, int cut) = CivicMaterials(s, b);
+        RecordLocalWoodUse(s, wood, "civic");
+        s.Stores[(int)Good.Wood] -= wood;
         s.Stores[(int)Good.Stone] -= Fix64.FromInt(stone);
         s.Stores[(int)Good.Clay] -= Fix64.FromInt(clay);
         s.Stores[(int)Good.Mudbrick] -= Fix64.FromInt(brick);
@@ -896,7 +904,7 @@ public sealed partial class LivingEconomyModel
             (CivicMaterialsReady(s, c.BuildKind, check: true) ||
              c.BuildKind == CivicBuild.Temple && ShouldPrepareCityTemple(s, c));
         if (structureFirst) labor = WorkCivicStructure(s, c, labor);
-        int protectedBricks = structureFirst && c.BuildKind != CivicBuild.None ? CivicMaterials(c.BuildKind).Mudbrick : 0;
+        int protectedBricks = structureFirst && c.BuildKind != CivicBuild.None ? CivicMaterials(s, c.BuildKind).Mudbrick : 0;
         Fix64 housingPool = Fix64.Min(labor, housingWant);
         labor -= housingPool;
         Fix64 canalPool = Fix64.Min(labor, canalWant) + c.CanalProgress;
@@ -945,11 +953,11 @@ public sealed partial class LivingEconomyModel
     /// <summary>Labor the builders spend fetching a structure's wood, stone and clay, making its bricks and city-path masonry.</summary>
     private Fix64 CivicGatherLabor(SettlementState s, CivicBuild b)
     {
-        (int wood, int stone, int clay, int brick, _) = CivicMaterials(b);
+        (Fix64 wood, int stone, int clay, int brick, _) = CivicMaterials(s, b);
         Fix64 bricksMissing = HasProject(s.Civilization, "BLD-05")
             ? Fix64.Max(Fix64.Zero, Fix64.FromInt(brick) - s.Stores[(int)Good.Mudbrick] - s.DryingMudbrick) : Fix64.Zero;
         Fix64 brickRate = ClayRate(s, out _);
-        Fix64 labor = Fix64.Max(Fix64.Zero, Fix64.FromInt(wood) - s.Stores[(int)Good.Wood]) / CivicChopRate;
+        Fix64 labor = Fix64.Max(Fix64.Zero, wood - s.Stores[(int)Good.Wood]) / CivicChopRate;
         labor += Fix64.Max(Fix64.Zero, Fix64.FromInt(stone) - s.Stores[(int)Good.Stone]);
         Fix64 clayRate = ClayRate(s, out _);
         if (clayRate > Fix64.Zero) labor += Fix64.Max(Fix64.Zero, Fix64.FromInt(clay) - s.Stores[(int)Good.Clay]) / clayRate;
@@ -963,7 +971,7 @@ public sealed partial class LivingEconomyModel
     {
         if (building is not (CivicBuild.Temple or CivicBuild.Palace) || s.Metal is not { } metal ||
             !Done(s.Civilization, "MIN-03")) return Fix64.Zero;
-        (int _, int _, int _, int _, int cut) = CivicMaterials(building);
+        (Fix64 _, int _, int _, int _, int cut) = CivicMaterials(s, building);
         Fix64 held = metal.Goods[(int)MetalGood.Ashlar];
         if (building == CivicBuild.Palace) held += metal.Goods[(int)MetalGood.Block];
         Fix64 missing = Fix64.Max(Fix64.Zero, Fix64.FromInt(cut) - held);
@@ -994,7 +1002,7 @@ public sealed partial class LivingEconomyModel
     {
         if (labor <= Fix64.Zero || building is not (CivicBuild.Temple or CivicBuild.Palace) || s.Metal is not { } metal ||
             !Done(s.Civilization, "MIN-03")) return labor;
-        (int _, int _, int _, int _, int cut) = CivicMaterials(building);
+        (Fix64 _, int _, int _, int _, int cut) = CivicMaterials(s, building);
         Fix64 held = metal.Goods[(int)MetalGood.Ashlar];
         if (building == CivicBuild.Palace) held += metal.Goods[(int)MetalGood.Block];
         Fix64 missing = Fix64.Max(Fix64.Zero, Fix64.FromInt(cut) - held);
@@ -1059,7 +1067,7 @@ public sealed partial class LivingEconomyModel
     /// </summary>
     private Fix64 GatherCivicMaterials(SettlementState s, CivicBuild b, Fix64 labor)
     {
-        (int wood, int stone, int clay, int brick, _) = CivicMaterials(b);
+        (Fix64 wood, int stone, int clay, int brick, _) = CivicMaterials(s, b);
         labor = MakeCivicBricks(s, brick, labor);
         labor = GatherMaterials(s, wood, stone, clay, labor);
         return GatherCivicCutStone(s, b, labor);
@@ -1107,9 +1115,9 @@ public sealed partial class LivingEconomyModel
         return Fix64.Max(Fix64.Zero, labor);
     }
 
-    private Fix64 GatherMaterials(SettlementState s, int wood, int stone, int clay, Fix64 labor)
+    private Fix64 GatherMaterials(SettlementState s, Fix64 wood, int stone, int clay, Fix64 labor)
     {
-        Fix64 missingWood = Fix64.Max(Fix64.Zero, Fix64.FromInt(wood) - s.Stores[(int)Good.Wood]);
+        Fix64 missingWood = Fix64.Max(Fix64.Zero, wood - s.Stores[(int)Good.Wood]);
         if (missingWood > Fix64.Zero && labor > Fix64.Zero)
         {
             // Timber from the range's forest stands, then any wooded ground in range, then stands up to 8 tiles out, hauled home.

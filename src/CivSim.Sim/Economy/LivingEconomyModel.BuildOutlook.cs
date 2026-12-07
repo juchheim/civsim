@@ -244,7 +244,8 @@ public sealed partial class LivingEconomyModel
                 if (amount > 0) needList.Add(new BuildNeed(MetalSlot(good), Stock(s, MetalSlot(good)), Fix64.FromInt(amount)));
             }
             Need(MetalGood.Block, spec.Block); Need(MetalGood.Ashlar, spec.Ashlar); Need(MetalGood.Iron, spec.Bloom); Need(MetalGood.Wheel, spec.Wheel); Need(MetalGood.Glass, spec.Glass);
-            if (spec.Wood > 0) needList.Add(new BuildNeed((int)Good.Wood, s.Stores[(int)Good.Wood], Fix64.FromInt(spec.Wood)));
+            Fix64 ironWoodNeed = ModernTimberCost(s, Fix64.FromInt(spec.Wood));
+            if (ironWoodNeed > Fix64.Zero) needList.Add(new BuildNeed((int)Good.Wood, s.Stores[(int)Good.Wood], ironWoodNeed));
             BuildNeed[] needs = needList.ToArray();
             Fix64 labor = IronLaborOf(s, spec);
             bool current = m.IronBuildKind == k;
@@ -269,13 +270,14 @@ public sealed partial class LivingEconomyModel
             BuildGate hard = CivicGate(s, c, b, includeAppetite: false);
             if (hard.Cause == BuildCause.Locked) continue;
             BuildGate soft = hard.Open ? CivicGate(s, c, b, includeAppetite: true) : hard;
-            (int wood, int stone, int clay, int brick, int cut) = CivicMaterials(b);
+            (Fix64 wood, int stone, int clay, int brick, int cut) = CivicMaterials(s, b);
             var needList = new List<BuildNeed>(5);
             void Need(int slot, int amount, Fix64 have)
             {
                 if (amount > 0) needList.Add(new BuildNeed(slot, have, Fix64.FromInt(amount)));
             }
-            Need((int)Good.Wood, wood, s.Stores[(int)Good.Wood]); Need((int)Good.Stone, stone, s.Stores[(int)Good.Stone]);
+            if (wood > Fix64.Zero) needList.Add(new BuildNeed((int)Good.Wood, s.Stores[(int)Good.Wood], wood));
+            Need((int)Good.Stone, stone, s.Stores[(int)Good.Stone]);
             Need((int)Good.Clay, clay, s.Stores[(int)Good.Clay]); Need((int)Good.Mudbrick, brick, s.Stores[(int)Good.Mudbrick]);
             Need(MetalSlot(MetalGood.Ashlar), cut, CutStoneHeld(s, blocksToo: b == CivicBuild.Palace));
             BuildNeed[] needs = needList.ToArray();

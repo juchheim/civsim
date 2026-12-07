@@ -85,7 +85,7 @@ public sealed partial class LivingEconomyModel : ISimModel
             Fix64 wood = s.Stores[(int)Good.Wood];
             int tier = (int)Tier(settlementId);
             Fix64 palisadeCost = PalisadeWoodCost(tier);
-            Fix64 palisadeRequired = PalisadeRequiredWood(tier, l.Season);
+            Fix64 palisadeRequired = RequiredPalisadeWood(s, l.Season);
             bool palisadeUnlocked = CanBuild(s.Civilization, Structure.Palisade);
             bool palisadeLegal = palisadeUnlocked && s.Structures[(int)Structure.Palisade] == 0 && !HasPhysicalDefense(s);
             string row = $"season={l.Season} open={l.Opening.ToDoubleForDisplay():F3} close={wood.ToDoubleForDisplay():F3} " +
@@ -3729,14 +3729,14 @@ public sealed partial class LivingEconomyModel : ISimModel
         Fix64 wood = s.Stores[(int)Good.Wood];
         int season = checked((int)_seasonsCompleted);
         Fix64 palisadeCost = PalisadeWoodCost(tier);
-        Fix64 palisadeWood = PalisadeRequiredWood(tier, season);
+        Fix64 palisadeWood = RequiredPalisadeWood(s, season);
         bool palisadeUnlocked = CanBuild(s.Civilization, Structure.Palisade);
         bool palisadeLegal = palisadeUnlocked && s.Structures[(int)Structure.Palisade] == 0;
         bool palisadeAffordable = wood >= palisadeWood;
         bool hillfortUnlocked = CanBuild(s.Civilization, Structure.Hillfort);
         bool hillfortSite = HasHillfortSite(s);
         bool hillfortLegal = hillfortUnlocked && s.Structures[(int)Structure.Hillfort] == 0 && hillfortSite;
-        bool hillfortAffordable = wood >= Fix64.FromInt(10);
+        bool hillfortAffordable = wood >= ModernTimberCost(s, Fix64.FromInt(10));
         bool wallsUnlocked = CanBuild(s.Civilization, Structure.StoneWalls);
         bool wallsBelowCap = s.Structures[(int)Structure.StoneWalls] < tier + 1;
         bool wallsAffordable = CanPayStructure(s, Structure.StoneWalls, season);
@@ -3757,11 +3757,11 @@ public sealed partial class LivingEconomyModel : ISimModel
     {
         if (CanBuild(settlement.Civilization, Structure.Palisade) &&
             settlement.Structures[(int)Structure.Palisade] == 0 &&
-            settlement.Stores[(int)Good.Wood] >= PalisadeRequiredWood((int)Tier(settlement.Id), season))
+            settlement.Stores[(int)Good.Wood] >= RequiredPalisadeWood(settlement, season))
             return Structure.Palisade;
         if (CanBuild(settlement.Civilization, Structure.Hillfort) &&
             settlement.Structures[(int)Structure.Hillfort] == 0 && HasHillfortSite(settlement) &&
-            settlement.Stores[(int)Good.Wood] >= Fix64.FromInt(10))
+            settlement.Stores[(int)Good.Wood] >= ModernTimberCost(settlement, Fix64.FromInt(10)))
             return Structure.Hillfort;
         if (CanBuild(settlement.Civilization, Structure.StoneWalls) &&
             settlement.Structures[(int)Structure.StoneWalls] < (int)Tier(settlement.Id) + 1 &&
@@ -3943,7 +3943,7 @@ public sealed partial class LivingEconomyModel : ISimModel
         Fix64 fuelTarget = metalPlanAvailable
             ? PalisadeFuelTarget(settlement, season, metalPlanAvailable: true)
             : SeasonalFuelReserveTarget(settlement, season);
-        return Fix64.Max(fuelTarget, PalisadeRequiredWood((int)Tier(settlement.Id), season) + fuelTarget);
+        return Fix64.Max(fuelTarget, RequiredPalisadeWood(settlement, season) + fuelTarget);
     }
 
     /// <summary>
@@ -3977,68 +3977,69 @@ public sealed partial class LivingEconomyModel : ISimModel
     private bool CanPayStructure(SettlementState s, Structure structure, int season) => structure switch
     {
         Structure.Hearth => s.Stores[(int)Good.Stone] >= Fix64.Half,
-        Structure.LeanTo => s.Stores[(int)Good.Wood] >= Fix64.One,
-        Structure.HideTent => s.Stores[(int)Good.Hide] >= Fix64.FromInt(3) && s.Stores[(int)Good.Wood] >= Fix64.One,
-        Structure.PitHouse => s.Stores[(int)Good.Wood] >= Fix64.FromInt(4),
-        Structure.WattleHouse => s.Stores[(int)Good.Wood] >= Fix64.FromInt(3) && s.Stores[(int)Good.Clay] >= Fix64.FromInt(2),
-        Structure.Longhouse => s.Stores[(int)Good.Wood] >= Fix64.FromInt(12) && s.Stores[(int)Good.Clay] >= Fix64.FromInt(4),
+        Structure.LeanTo => s.Stores[(int)Good.Wood] >= ModernTimberCost(s, Fix64.One),
+        Structure.HideTent => s.Stores[(int)Good.Hide] >= Fix64.FromInt(3) && s.Stores[(int)Good.Wood] >= ModernTimberCost(s, Fix64.One),
+        Structure.PitHouse => s.Stores[(int)Good.Wood] >= ModernTimberCost(s, Fix64.FromInt(4)),
+        Structure.WattleHouse => s.Stores[(int)Good.Wood] >= ModernTimberCost(s, Fix64.FromInt(3)) && s.Stores[(int)Good.Clay] >= Fix64.FromInt(2),
+        Structure.Longhouse => s.Stores[(int)Good.Wood] >= ModernTimberCost(s, Fix64.FromInt(12)) && s.Stores[(int)Good.Clay] >= Fix64.FromInt(4),
         Structure.Kiln => s.Stores[(int)Good.Clay] >= Fix64.FromInt(3) && s.Stores[(int)Good.Stone] >= Fix64.FromInt(2),
         Structure.Quern => s.Stores[(int)Good.Stone] >= Fix64.One,
-        Structure.ThornBarrier => s.Stores[(int)Good.Wood] >= Fix64.FromInt(2),
-        Structure.Lookout => s.Stores[(int)Good.Wood] >= Fix64.One,
-        Structure.Weir => s.Stores[(int)Good.Wood] >= Fix64.FromInt(3) && s.Stores[(int)Good.Stone] >= Fix64.FromInt(2),
-        Structure.Pasture => s.Stores[(int)Good.Wood] >= Fix64.One,
+        Structure.ThornBarrier => s.Stores[(int)Good.Wood] >= ModernTimberCost(s, Fix64.FromInt(2)),
+        Structure.Lookout => s.Stores[(int)Good.Wood] >= ModernTimberCost(s, Fix64.One),
+        Structure.Weir => s.Stores[(int)Good.Wood] >= ModernTimberCost(s, Fix64.FromInt(3)) && s.Stores[(int)Good.Stone] >= Fix64.FromInt(2),
+        Structure.Pasture => s.Stores[(int)Good.Wood] >= ModernTimberCost(s, Fix64.One),
         Structure.MudbrickHouse => s.Stores[(int)Good.Mudbrick] >= Fix64.FromInt(60),
         Structure.Granary => s.Stores[(int)Good.Mudbrick] >= Fix64.FromInt(80),
         Structure.Orchard => s.Stores[(int)Good.Sapling] >= Fix64.One,
-        Structure.Hillfort => s.Stores[(int)Good.Wood] >= Fix64.FromInt(10),
+        Structure.Hillfort => s.Stores[(int)Good.Wood] >= ModernTimberCost(s, Fix64.FromInt(10)),
         Structure.StoneWalls => WallStoneAvailable(s) >= Fix64.FromInt(WallCutStoneCost(s)),
-        Structure.Palisade => s.Stores[(int)Good.Wood] >= PalisadeRequiredWood((int)Tier(s.Id), season),
+        Structure.Palisade => s.Stores[(int)Good.Wood] >= RequiredPalisadeWood(s, season),
         Structure.StoragePit or Structure.Field => true,
-        Structure.DryingRack => s.Stores[(int)Good.Wood] >= Fix64.Half,
-        Structure.Totem or Structure.SignalPost => s.Stores[(int)Good.Wood] >= Fix64.One,
-        Structure.Marker => s.Stores[(int)Good.Stone] >= Fix64.One || s.Stores[(int)Good.Wood] >= Fix64.One,
+        Structure.DryingRack => s.Stores[(int)Good.Wood] >= ModernTimberCost(s, Fix64.Half),
+        Structure.Totem or Structure.SignalPost => s.Stores[(int)Good.Wood] >= ModernTimberCost(s, Fix64.One),
+        Structure.Marker => s.Stores[(int)Good.Stone] >= Fix64.One || s.Stores[(int)Good.Wood] >= ModernTimberCost(s, Fix64.One),
         Structure.Shrine => s.Stores[(int)Good.Stone] >= Fix64.FromInt(4),
-        Structure.PottersWorkshop => s.Stores[(int)Good.Wood] >= Fix64.FromInt(3) && s.Stores[(int)Good.Clay] >= Fix64.FromInt(2),
+        Structure.PottersWorkshop => s.Stores[(int)Good.Wood] >= ModernTimberCost(s, Fix64.FromInt(3)) && s.Stores[(int)Good.Clay] >= Fix64.FromInt(2),
         _ => false,
     };
 
     private void PayStructure(SettlementState s, Structure structure)
     {
+        Fix64 timberCost(Fix64 amount) => ModernTimberCost(s, amount);
         switch (structure)
         {
             case Structure.Hearth: s.Stores[(int)Good.Stone] -= Fix64.Half; break;
-            case Structure.LeanTo: s.Stores[(int)Good.Wood] -= Fix64.One; break;
+            case Structure.LeanTo: s.Stores[(int)Good.Wood] -= timberCost(Fix64.One); break;
             case Structure.HideTent:
-                s.Stores[(int)Good.Hide] -= Fix64.FromInt(3); s.Stores[(int)Good.Wood] -= Fix64.One; break;
-            case Structure.PitHouse: s.Stores[(int)Good.Wood] -= Fix64.FromInt(4); break;
+                s.Stores[(int)Good.Hide] -= Fix64.FromInt(3); s.Stores[(int)Good.Wood] -= timberCost(Fix64.One); break;
+            case Structure.PitHouse: s.Stores[(int)Good.Wood] -= timberCost(Fix64.FromInt(4)); break;
             case Structure.WattleHouse:
-                s.Stores[(int)Good.Wood] -= Fix64.FromInt(3); s.Stores[(int)Good.Clay] -= Fix64.FromInt(2); break;
+                s.Stores[(int)Good.Wood] -= timberCost(Fix64.FromInt(3)); s.Stores[(int)Good.Clay] -= Fix64.FromInt(2); break;
             case Structure.Longhouse:
-                s.Stores[(int)Good.Wood] -= Fix64.FromInt(12); s.Stores[(int)Good.Clay] -= Fix64.FromInt(4); break;
+                s.Stores[(int)Good.Wood] -= timberCost(Fix64.FromInt(12)); s.Stores[(int)Good.Clay] -= Fix64.FromInt(4); break;
             case Structure.Kiln:
                 s.Stores[(int)Good.Clay] -= Fix64.FromInt(3); s.Stores[(int)Good.Stone] -= Fix64.FromInt(2); break;
             case Structure.Quern: s.Stores[(int)Good.Stone] -= Fix64.One; break;
-            case Structure.ThornBarrier: s.Stores[(int)Good.Wood] -= Fix64.FromInt(2); break;
-            case Structure.Lookout: s.Stores[(int)Good.Wood] -= Fix64.One; break;
+            case Structure.ThornBarrier: s.Stores[(int)Good.Wood] -= timberCost(Fix64.FromInt(2)); break;
+            case Structure.Lookout: s.Stores[(int)Good.Wood] -= timberCost(Fix64.One); break;
             case Structure.Weir:
-                s.Stores[(int)Good.Wood] -= Fix64.FromInt(3); s.Stores[(int)Good.Stone] -= Fix64.FromInt(2); break;
-            case Structure.Pasture: s.Stores[(int)Good.Wood] -= Fix64.One; break;
+                s.Stores[(int)Good.Wood] -= timberCost(Fix64.FromInt(3)); s.Stores[(int)Good.Stone] -= Fix64.FromInt(2); break;
+            case Structure.Pasture: s.Stores[(int)Good.Wood] -= timberCost(Fix64.One); break;
             case Structure.MudbrickHouse: s.Stores[(int)Good.Mudbrick] -= Fix64.FromInt(60); break;
             case Structure.Granary: s.Stores[(int)Good.Mudbrick] -= Fix64.FromInt(80); break;
             case Structure.Orchard: s.Stores[(int)Good.Sapling] -= Fix64.One; break;
-            case Structure.Hillfort: s.Stores[(int)Good.Wood] -= Fix64.FromInt(10); break;
-            case Structure.Palisade: s.Stores[(int)Good.Wood] -= PalisadeWoodCost((int)Tier(s.Id)); break;
+            case Structure.Hillfort: s.Stores[(int)Good.Wood] -= timberCost(Fix64.FromInt(10)); break;
+            case Structure.Palisade: s.Stores[(int)Good.Wood] -= timberCost(PalisadeWoodCost((int)Tier(s.Id))); break;
             case Structure.StoneWalls:
                 PayWallStone(s);
                 break;
-            case Structure.DryingRack: s.Stores[(int)Good.Wood] -= Fix64.Half; break;
-            case Structure.Totem: case Structure.SignalPost: s.Stores[(int)Good.Wood] -= Fix64.One; break;
+            case Structure.DryingRack: s.Stores[(int)Good.Wood] -= timberCost(Fix64.Half); break;
+            case Structure.Totem: case Structure.SignalPost: s.Stores[(int)Good.Wood] -= timberCost(Fix64.One); break;
             case Structure.Marker:
-                if (s.Stores[(int)Good.Stone] >= Fix64.One) s.Stores[(int)Good.Stone] -= Fix64.One; else s.Stores[(int)Good.Wood] -= Fix64.One;
+                if (s.Stores[(int)Good.Stone] >= Fix64.One) s.Stores[(int)Good.Stone] -= Fix64.One; else s.Stores[(int)Good.Wood] -= timberCost(Fix64.One);
                 break;
             case Structure.Shrine: s.Stores[(int)Good.Stone] -= Fix64.FromInt(4); break;
-            case Structure.PottersWorkshop: s.Stores[(int)Good.Wood] -= Fix64.FromInt(3); s.Stores[(int)Good.Clay] -= Fix64.FromInt(2); break;
+            case Structure.PottersWorkshop: s.Stores[(int)Good.Wood] -= timberCost(Fix64.FromInt(3)); s.Stores[(int)Good.Clay] -= Fix64.FromInt(2); break;
         }
     }
 
