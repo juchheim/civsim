@@ -32,13 +32,14 @@ public sealed partial class LivingEconomyModel
         => IndustryChain && (uint)settlementIndex < (uint)_settlements.Count && _settlements[settlementIndex] is { } s && BatteryCount(s) > 0 &&
            Done(s.Civilization, "DEF-11") && IronWorksCount(s, IronStructure.Harbor) > 0 && s.Metal is { } m && m.IronSoldiersSupplied >= BatteryCrew;
 
-    /// <summary>The civilization's crewed ironclads, summed over its harbors: the fleet a blockader brings against a battery.</summary>
+    /// <summary>The civilization's crewed ironclad-equivalents against batteries; SEA-15 battleships count twice.</summary>
     public int IroncladFleet(int civ)
     {
         if (!IndustryChain) return 0;
         int n = 0;
+        int strength = Done(civ, "SEA-15") ? 2 : 1;
         foreach (SettlementState s in _settlements)
-            if (s.Civilization == civ && IsMember(s, civ) && CrewedIronclad(s.Id)) n += IroncladCount(s);
+            if (s.Civilization == civ && IsMember(s, civ) && CrewedIronclad(s.Id)) n += IroncladCount(s) * strength;
         return n;
     }
 

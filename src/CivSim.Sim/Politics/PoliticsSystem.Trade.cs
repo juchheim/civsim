@@ -244,6 +244,7 @@ public sealed partial class PoliticsSystem : ITradeRouteSource
         Fix64 capacity = Fix64.FromInt(12);
         int sea10 = _catalog.IndexOf("SEA-10");
         if (sea10 >= 0 && (uint)mover < (uint)_civs && _research.IsDone(mover, sea10)) capacity *= 2;
+        capacity *= _economy.CivModifier(mover, "ship_cargo_capacity");
         return capacity;
     }
 

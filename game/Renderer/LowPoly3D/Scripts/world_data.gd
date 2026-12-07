@@ -52,6 +52,7 @@ const IRON_CANE := 8192     # FOD-10 sugar: cane fields
 const IRON_CROPS := 16384   # FOR-10 the Columbian Exchange: new staples
 const IRON_CHRONO := 32768  # WAY-10 chronometer: a navigator on the quay
 const IRON_STEAM := 65536   # SEA-14 steamships: the lanes carry steamships (docs/MVP/46)
+const IRON_STEEL_HULLS := 131072 # SEA-15: steel freighter replaces the steamship on sea lanes (docs/MVP/47)
 
 const FLAG_RIVER := 1
 const FLAG_LAKE := 2
