@@ -172,6 +172,7 @@ internal sealed class SeasonRead
     public int HorizonYears;
     public int TopThreatCiv = -1;
     public int Leader = -1;
+    public int CoalitionTarget = -1;
     public WarOption? BestWar;
     public bool WarPostureWanted;
     public bool HardEvent;

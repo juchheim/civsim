@@ -279,6 +279,15 @@ public sealed partial class Strategist
 
     private void ReadLeader(StrategistView v, SeasonRead s)
     {
+        // A public nuclear first-use mark overrides the ordinary land-leader target, whatever the aggressor's Legacy.
+        for (int o = 0; o < _civs; o++)
+        {
+            if (o == v.Civ || !v.Own.Others[o].Contacted || !v.Own.Others[o].NuclearAggressor) continue;
+            s.CoalitionTarget = o;
+            s.CoalitionValue = StrategistTuning.NuclearAggressorCoalitionValue;
+            break;
+        }
+
         MapKnowledge map = v.Belief.Map;
         for (int tile = 0; tile < map.TileCount; tile++)
         {
@@ -303,9 +312,12 @@ public sealed partial class Strategist
         bool allSeen = seenRivals == _civs - 1;
         if (lead < StrategistTuning.LeaderLead && !(allSeen && share >= StrategistTuning.LeaderShare)) return;
         s.Leader = leader;
-        s.CoalitionValue = StrategistTuning.CoalitionBase + Fix64.Clamp(lead - StrategistTuning.LeaderLead, Fix64.Zero, Fix64.FromRatio(3, 10));
+        if (s.CoalitionTarget < 0) s.CoalitionTarget = leader;
+        Fix64 leaderCoalitionValue = StrategistTuning.CoalitionBase +
+            Fix64.Clamp(lead - StrategistTuning.LeaderLead, Fix64.Zero, Fix64.FromRatio(3, 10));
+        s.CoalitionValue = Fix64.Max(s.CoalitionValue, leaderCoalitionValue);
         // Legend joins a coalition when the leader is committed elsewhere (14 §7.3).
-        if (v.Profile.Opponent == OpponentModel.FullCoalition && v.Belief.Rivals[leader].PartiesAwaySeen > 0)
+        if (s.CoalitionTarget == leader && v.Profile.Opponent == OpponentModel.FullCoalition && v.Belief.Rivals[leader].PartiesAwaySeen > 0)
             s.CoalitionValue += StrategistTuning.CommittedElsewhereWindow;
     }
 }

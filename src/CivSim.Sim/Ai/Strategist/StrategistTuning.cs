@@ -37,6 +37,8 @@ public static class StrategistTuning
     public const int ConquerValueScale = 25;
     public static readonly Fix64 ConquerValueCap = Fix64.FromRatio(80, 100);
     public static readonly Fix64 CoalitionBase = Fix64.FromRatio(55, 100);
+    /// <summary>First-use nuclear aggression makes every AI prioritize the coalition against that public aggressor (43 §6.5.5).</summary>
+    public static readonly Fix64 NuclearAggressorCoalitionValue = Fix64.FromRatio(21, 10);
     /// <summary>
     /// Legend's coalition coordination timing (14 §7.3, 9.2): added to a war's window, and to the coalition plan's value,
     /// while the target's own fighters are seen away on raids or assaults (it is committed elsewhere).

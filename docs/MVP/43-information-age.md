@@ -96,7 +96,7 @@ Each has a cross-theme prerequisite (V6). **Considered and not proposed:** a "da
 | Match end | `MatchEndReason` None 0, HumanKeystone 1, RivalCountdown 2, YearCap 3 (obsolete) *(verified)*; `MatchEnd` has no winner field | Append **`Apex` 4, `Dominion` 5, `Eliminated` 6, `Retired` 7**; add a **winner civilization** to `MatchEnd`. Never renumber. |
 | Commands | `CommandKind` append-only (CLAUDE.md rule 4) | Append **`Retire`**, **`Sabotage`** (target uplink) and **`SiteUplink`** (optional placement hint); E8 appends **`Strike`** and the **retaliation standing order** (doc 42). The replay format does not change. |
 | End screen | Chapter → (end era, title, rival title) for four chapters *(verified)* | Becomes **(chapter, reason, winner) → title and record**; §10. |
-| AI | `GrandPlan.ApexRace` "reserved but not yet scored"; `CoalitionAgainstLeader` scored *(verified)* | Score `ApexRace`; give the coalition an uplink-count trigger. |
+| AI | E8 scores `ApexRace` after own KEY-9 from E8 preparation readiness, and retargets the coalition plan to a contacted public nuclear first user; E9 ETA and uplink-count scoring remain future work | Extend `ApexRace` with E9 uplink ETA and coalition triggers. |
 | Legacy | research Legacy (Mastery + Thriving + Wonders) plus Dominion in the frame *(verified)* | The Apex bonus is added to research Legacy as a keystone award; no new term. |
 | Pace | One pace only; no Quick or Epic in code *(verified by grep)* | [01 §6](01-game-structure.md)'s pace scaling is unbuilt; see §7.3. |
 

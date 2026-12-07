@@ -338,7 +338,7 @@ public sealed partial class Strategist : IStrategist
             target[(int)GrandPlan.Conquer] = best.Civ;
         }
         value[(int)GrandPlan.CoalitionAgainstLeader] = s.CoalitionValue;
-        target[(int)GrandPlan.CoalitionAgainstLeader] = s.Leader;
+        target[(int)GrandPlan.CoalitionAgainstLeader] = s.CoalitionTarget;
         if (v.ModernChapter && v.Own.Era >= 9)
         {
             int apexPreparationDone = 0;

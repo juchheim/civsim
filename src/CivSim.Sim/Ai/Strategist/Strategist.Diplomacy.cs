@@ -25,7 +25,7 @@ public sealed partial class Strategist
         int key3 = v.Catalog.IndexOf("KEY-3");
         bool leaderTinRouteKnown = _planTarget >= 0 && _planTarget < v.Belief.Rivals.Length &&
             (v.Belief.Rivals[_planTarget].TinAccessSeen || (v.Belief.Rivals[_planTarget].SeenFlags & SeenFlag.TinMineCamp) != 0);
-        if (_plan == GrandPlan.CoalitionAgainstLeader && _planTarget >= 0 && _planTarget == s.Leader && leaderTinRouteKnown &&
+        if (_plan == GrandPlan.CoalitionAgainstLeader && _planTarget >= 0 && _planTarget == s.CoalitionTarget && leaderTinRouteKnown &&
             Done(v, key3) && v.Own.Others[_planTarget].Contacted && !v.Own.Others[_planTarget].TinEmbargoed &&
             act.SetEmbargo(_planTarget, TradeGood.Tin, on: true))
         {
@@ -44,7 +44,7 @@ public sealed partial class Strategist
                 if (!p.Contacted || p.AtWar) continue;
                 bool hostileIntent = ((_plan is GrandPlan.Conquer or GrandPlan.CoalitionAgainstLeader) && _planTarget == o)
                                      || v.Season - m.LastRaidOrder < 8;
-                bool embargo = s.Leader == o && _plan == GrandPlan.CoalitionAgainstLeader;
+                bool embargo = s.CoalitionTarget == o && _plan == GrandPlan.CoalitionAgainstLeader;
                 if (hostileIntent || embargo) continue;
 
                 TradeRoute? route = FindTradeRoute(v, read, StrategistTuning.SpareFood);
@@ -118,7 +118,7 @@ public sealed partial class Strategist
             if (!p.Contacted || p.AtWar) continue;
             bool hostileIntent = ((_plan is GrandPlan.Conquer or GrandPlan.CoalitionAgainstLeader) && _planTarget == o)
                                  || v.Season - m.LastRaidOrder < 8;
-            bool embargo = s.Leader == o && _plan == GrandPlan.CoalitionAgainstLeader;
+            bool embargo = s.CoalitionTarget == o && _plan == GrandPlan.CoalitionAgainstLeader;
 
             // Alliance (14 §7.2): a shared threat, or the leader, or a flank before a war elsewhere.
             if (!p.Allied && p.Relations > Diplomacy.AllianceAbove && Done(v, _dip03) && Believed(r, _dip03) && !hostileIntent && !embargo)
@@ -208,7 +208,7 @@ public sealed partial class Strategist
         {
             if (x == v.Civ || x == partner) continue;
             RivalRead threat = s.Rivals[x];
-            if (s.Leader == x && _plan == GrandPlan.CoalitionAgainstLeader) return $"coalition against the leader, civ {x}";
+            if (s.CoalitionTarget == x && _plan == GrandPlan.CoalitionAgainstLeader) return $"coalition against civ {x}";
             if (_plan == GrandPlan.Conquer && _planTarget == x) return $"secure the flank before the war on civ {x}";
             if (threat.EffectiveThreat < StrategistTuning.SharedThreatAt) continue;
             // Shared: the threat's settlements are within its raiding range of the partner's too (or we cannot tell).
