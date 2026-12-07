@@ -347,7 +347,10 @@ public sealed partial class Strategist
 
         Fix64 lead = secondLegacy > Fix64.Zero ? leaderLegacy / secondLegacy : Fix64.FromInt(2);
         Fix64 share = totalLegacy > Fix64.Zero ? leaderLegacy / totalLegacy : Fix64.Zero;
-        if (lead < StrategistTuning.LeaderLead && share < StrategistTuning.LeaderShare) return;
+        Fix64 shareThreshold = v.Own.Others[leader].Charter == WorldCharter.Ascendancy
+            ? StrategistTuning.AscendancyLeaderShare
+            : StrategistTuning.LeaderShare;
+        if (lead < StrategistTuning.LeaderLead && share < shareThreshold) return;
 
         if (s.CoalitionTarget < 0) s.CoalitionTarget = leader;
         Fix64 leaderCoalitionValue = StrategistTuning.CoalitionBase +

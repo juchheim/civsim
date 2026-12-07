@@ -86,6 +86,8 @@ public static class StrategistTuning
     public static readonly Fix64 LeaderLead = Fix64.FromRatio(125, 100);
     /// <summary>...or it holds a third of the land anyone holds, on the way to the 40% Dominion warning.</summary>
     public static readonly Fix64 LeaderShare = Fix64.FromRatio(33, 100);
+    /// <summary>Provisional earlier Modern coalition trigger against a contacted Ascendancy leader (42 §8.4).</summary>
+    public static readonly Fix64 AscendancyLeaderShare = Fix64.FromRatio(29, 100);
 
     // ---- threat and defense (14 §5.4, §6.4) ----------------------------------------------
 
