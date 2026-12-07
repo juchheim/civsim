@@ -224,6 +224,8 @@ internal static class DiscoveryMatchCommand
         int[] keys = rules.IsModern ? new[] { key5, key6, key7, key8, key9 } : new[] { key5, key6, key7, key8 };
         var seasonOf = new int[civs, keys.Length];
         for (int c = 0; c < civs; c++) for (int k = 0; k < keys.Length; k++) seasonOf[c, k] = -1;
+        int[] apexPreparationAtKey9 = new int[civs];
+        Array.Fill(apexPreparationAtKey9, -1);
         long limit = minutes * 600L;
         var e7 = new E7SampleStats(civs);
         var clock = System.Diagnostics.Stopwatch.StartNew();
@@ -340,7 +342,18 @@ internal static class DiscoveryMatchCommand
             }
             for (int c = 0; c < civs; c++)
                 for (int k = 0; k < keys.Length; k++)
-                    if (seasonOf[c, k] < 0 && keys[k] >= 0 && research.IsDone(c, keys[k])) seasonOf[c, k] = season;
+                    if (seasonOf[c, k] < 0 && keys[k] >= 0 && research.IsDone(c, keys[k]))
+                    {
+                        seasonOf[c, k] = season;
+                        if (rules.IsModern && keys[k] == key9)
+                        {
+                            int readiness = 0;
+                            foreach (ProjectDef project in research.Catalog.Projects)
+                                if (research.Catalog.IsModernApexPreparation(project.Index) && research.IsDone(c, project.Index))
+                                    readiness++;
+                            apexPreparationAtKey9[c] = readiness;
+                        }
+                    }
             end = match.EndOfMatch();
         }
         if (_traceCiv >= 0)
@@ -363,7 +376,12 @@ internal static class DiscoveryMatchCommand
         for (int c = 0; c < civs; c++)
         {
             string key9Season = rules.IsModern ? $" KEY-9 s{seasonOf[c, 4]}" : string.Empty;
-            Console.WriteLine($"  civ{c} {Archetypes[c]}: KEY-5 s{seasonOf[c, 0]} KEY-6 s{seasonOf[c, 1]} KEY-7 s{seasonOf[c, 2]} KEY-8 s{seasonOf[c, 3]}{key9Season} projects={research.Catalog.Projects.Count(p => research.IsDone(c, p.Index))} era={research.Era(c)} insight/yr={research.InsightPerYear(c)} KEY-6 progress={research.Progress(c, key6)} of {research.EffectiveCost(c, key6)}");
+            string apexReadiness = rules.IsModern
+                ? apexPreparationAtKey9[c] >= 0
+                    ? $" ApexReady={apexPreparationAtKey9[c]}/{research.Catalog.ModernApexPreparationCount}"
+                    : " ApexReady=NA"
+                : string.Empty;
+            Console.WriteLine($"  civ{c} {Archetypes[c]}: KEY-5 s{seasonOf[c, 0]} KEY-6 s{seasonOf[c, 1]} KEY-7 s{seasonOf[c, 2]} KEY-8 s{seasonOf[c, 3]}{key9Season}{apexReadiness} projects={research.Catalog.Projects.Count(p => research.IsDone(c, p.Index))} era={research.Era(c)} insight/yr={research.InsightPerYear(c)} KEY-6 progress={research.Progress(c, key6)} of {research.EffectiveCost(c, key6)}");
         }
         if (rules.IsModern)
         {

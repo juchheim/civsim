@@ -105,7 +105,7 @@ def main() -> int:
         check=True, env=env, cwd=ROOT, stdout=subprocess.DEVNULL,
     )
     all_output: list[str] = []
-    rows: list[tuple[int, int, str, int, int, float | None]] = []
+    rows: list[tuple[int, int, str, int, int, float | None, int | None, int | None]] = []
     for seed in range(args.first_seed, args.first_seed + args.seeds):
         result = subprocess.run(
             ["dotnet", "run", "--project", str(ROOT / "src/CivSim.Harness"), "-c", "Release", "--no-build", "--",
@@ -131,24 +131,36 @@ def main() -> int:
             if seed_match:
                 current_seed = int(seed_match.group(1))
                 continue
-            row_match = re.match(r"\s+civ(\d+) (\w+): .*?KEY-8 s(-?\d+) KEY-9 s(-?\d+)", line)
+            row_match = re.match(
+                r"\s+civ(\d+) (\w+): .*?KEY-8 s(-?\d+) KEY-9 s(-?\d+)(?: ApexReady=(\d+)/(\d+))?",
+                line,
+            )
             if row_match:
-                civ, archetype, key8, key9 = row_match.groups()
+                civ, archetype, key8, key9, ready, ready_total = row_match.groups()
                 key8_season, key9_season = int(key8), int(key9)
                 elapsed = (key9_season - key8_season) / 4.0 if key8_season >= 0 and key9_season >= 0 else None
-                rows.append((current_seed, int(civ), archetype, key8_season, key9_season, elapsed))
+                rows.append((current_seed, int(civ), archetype, key8_season, key9_season, elapsed,
+                             int(ready) if ready is not None else None,
+                             int(ready_total) if ready_total is not None else None))
         print(f"completed seed {seed} ({seed - args.first_seed + 1}/{args.seeds}); {len(rows)} seat rows recorded", flush=True)
 
     print(f"E8 scratch sweep: base {args.base:,} (live input {old_base:,}), seeds {args.first_seed}–{args.first_seed + args.seeds - 1}, horizon {args.minutes} min")
     print(f"scratch pack: {pack}")
-    for seed, civ, archetype, key8, key9, elapsed in rows:
+    for seed, civ, archetype, key8, key9, elapsed, ready, ready_total in rows:
         duration = f"{elapsed:.1f} min" if elapsed is not None else "unfinished"
-        print(f"  seed {seed} civ{civ} {archetype}: KEY-8 s{key8} KEY-9 s{key9} -> {duration}")
+        readiness = f"; Apex readiness {ready}/{ready_total} at KEY-9" if ready is not None and ready_total is not None else ""
+        print(f"  seed {seed} civ{civ} {archetype}: KEY-8 s{key8} KEY-9 s{key9} -> {duration}{readiness}")
     finished = [row[5] for row in rows if row[5] is not None]
     if finished:
         print(f"finished {len(finished)}/{len(rows)} seats; mean {statistics.mean(finished):.1f} min, median {statistics.median(finished):.1f} min, range {min(finished):.1f}–{max(finished):.1f}; unfinished seats were not imputed")
     else:
         print(f"finished 0/{len(rows)} seats; unfinished seats were not imputed")
+    for archetype in sorted({row[2] for row in rows}):
+        readiness = [row[6] for row in rows if row[2] == archetype and row[6] is not None]
+        totals = {row[7] for row in rows if row[2] == archetype and row[6] is not None and row[7] is not None}
+        if readiness and len(totals) == 1:
+            total = next(iter(totals))
+            print(f"  {archetype} KEY-9 Apex readiness: {len(readiness)} seats; mean {statistics.mean(readiness):.2f}/{total}, median {statistics.median(readiness):.1f}/{total}, range {min(readiness)}–{max(readiness)}/{total}")
     return 0
 
 
