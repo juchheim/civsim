@@ -168,7 +168,12 @@ public sealed partial class LivingEconomyModel
         Fix64 range = Fix64.FromInt(9); // E8 claim radius is the available map-scale broadcast range baseline.
         if (Done(civ, "ART-13")) range *= Fix64.FromInt(2);
         if (Done(civ, "COM-15")) range *= Fix64.FromRatio(3, 2);
-        if (ModernSoftClaimCharterRangeFactor is { } charter) range *= charter(civ);
+        if (ModernSoftClaimCharterRangeFactor is { } charter)
+        {
+            Fix64 charterFactor = charter(civ);
+            if (charterFactor <= Fix64.Zero) return 0;
+            range *= charterFactor;
+        }
         return Math.Max(1, range.RoundToInt());
     }
 

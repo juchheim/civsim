@@ -503,7 +503,9 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
 
     /// <summary>Renown extends cultural broadcast range as a behavior modifier (docs/MVP/42 §8.4).</summary>
     internal Fix64 CharterSoftClaimRangeFactor(int civ)
-        => _economy.ModernChain && CharterOf(civ) == WorldCharter.Renown && !NuclearAggressorOf(civ) ? Fix64.FromRatio(3, 2) : Fix64.One;
+        => _economy.ModernChain && CharterOf(civ) == WorldCharter.Renown
+            ? NuclearAggressorOf(civ) ? Fix64.Zero : Fix64.FromRatio(3, 2)
+            : Fix64.One;
 
     internal void UseMaxCampaignOriginForDiagnostics(int civ, bool enabled) => _maxCampaignOriginForDiagnostics[civ] = enabled;
 
