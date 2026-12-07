@@ -356,9 +356,11 @@ public sealed partial class PoliticsSystem
             while (end < successful.Count && successful[end].TargetSettlement == targetId) end++;
             int hits = end - cursor;
             int initialPopulation = _economy.Population(targetId);
+            bool humanRightsNorm = Done(successful[cursor].Attacker, _p.Bel14) || Done(successful[cursor].Defender, _p.Bel14);
             Fix64 survivorShare = Fix64.One;
             for (int hit = 0; hit < hits; hit++) survivorShare *= Fix64.FromRatio(2, 5);
             int survivors = Math.Clamp((Fix64.FromInt(initialPopulation) * survivorShare + Fix64.Half).FloorToInt(), 0, initialPopulation);
+            if (humanRightsNorm && initialPopulation > 0) survivors = Math.Max(1, survivors);
             int killed = _economy.ModernStrikeKillFigures(targetId, initialPopulation - survivors, _seed, ModernNuclearStrikeStream);
 
             int center = _economy.SettlementLite(targetId).SiteTile;
@@ -368,7 +370,7 @@ public sealed partial class PoliticsSystem
             for (int hit = cursor; hit < end; hit++) _economy.ApplyModernNuclearFallout(center);
             ApplyModernNuclearStrikeCohesion(successful[cursor].Defender, targetId, hits);
 
-            if (_economy.Population(targetId) < 6)
+            if (_economy.Population(targetId) < 6 && !humanRightsNorm)
             {
                 bool secondStrike = Done(successful[cursor].Defender, _catalog.IndexOf("DEF-14"));
                 _economy.RazeSettlement(targetId, preserveModernWarheads: secondStrike);

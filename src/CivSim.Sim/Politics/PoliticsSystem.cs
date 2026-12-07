@@ -320,7 +320,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         public readonly int Way01, Way02, Way03, Trn02, Ter02, Trd01, Trd02, Dip01, Dip03, Com01, Com02, Com04,
             Def01, Def02, Def03, Hus01, War01, War02, War03, War04, War05, War06, War12, Def04, Def05,
             Hnt02, Hnt03, Hnt05, Hnt06, Gov02, Gov03, Art05, Bel01, Sea04, Fod07, Def06, Def07, Def08, Def09, War09, War11, Trd06, Trd07, Way06, Hus09, Sea07, Sea09, Dip06, Dip07, Dip12, Dip13, Dip16, Gov08, Gov09, Def10, War13, Gov12,
-            Def12, War15, Ter14;
+            Def12, War15, Ter14, Bel14;
 
         public P(ResearchCatalog c)
         {
@@ -339,6 +339,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
             Def06 = c.IndexOf("DEF-06"); Def07 = c.IndexOf("DEF-07"); Def08 = c.IndexOf("DEF-08"); Def09 = c.IndexOf("DEF-09"); Def10 = c.IndexOf("DEF-10"); War13 = c.IndexOf("WAR-13"); Gov12 = c.IndexOf("GOV-12"); War09 = c.IndexOf("WAR-09"); War11 = c.IndexOf("WAR-11");
             Def12 = c.IndexOf("DEF-12"); War15 = c.IndexOf("WAR-15");
             Ter14 = c.IndexOf("TER-14");
+            Bel14 = c.IndexOf("BEL-14");
         }
     }
 
@@ -472,6 +473,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     private Fix64 NuclearLegacyFactorForFirstUseCount(int civ, int firstUses)
     {
         int percent = 15 + 10 * (firstUses - 1);
+        if (_p.Bel14 >= 0 && _research.IsDone(civ, _p.Bel14)) percent += 10; // Human Rights raises the backlash for nuclear atrocities (P).
         Fix64 charterFactor = CharterOf(civ) switch
         {
             WorldCharter.Concord => Fix64.FromRatio(3, 2),

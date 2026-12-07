@@ -1367,6 +1367,7 @@ public sealed partial class LivingEconomyModel
             if (Done(civ, "COM-15")) t = t * Fix64.FromRatio(11, 10);
             // GOV-14: universal suffrage raises the national Cohesion target by 15% (Modern only).
             if (Done(civ, "GOV-14")) t *= Fix64.FromRatio(115, 100);
+            if (Done(civ, "BEL-14")) t += Fix64.FromInt(3); // human-rights norms strengthen civic Cohesion (P).
         }
         return Math.Clamp(t.RoundToInt(), 0, 100);
     }
