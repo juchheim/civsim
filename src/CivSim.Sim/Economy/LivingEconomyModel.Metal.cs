@@ -1765,7 +1765,11 @@ public sealed partial class LivingEconomyModel
         Int128 maxOutputRaw = ((Int128)output.Raw * maxBatches.Raw) >> Fix64.FractionalBits;
         if (maxOutputRaw < net.Raw) return maxBatches;
 
-        return Fix64.Min(net / output, maxBatches);
+        // Clamp the raw quotient before converting it to Fix64. A very small positive output can make
+        // net/output exceed Fix64's representable range even though the feasible recipe batches are bounded.
+        Int128 batchesRaw = ((Int128)net.Raw << Fix64.FractionalBits) / output.Raw;
+        if (batchesRaw >= maxBatches.Raw) return maxBatches;
+        return Fix64.FromRaw(checked((long)batchesRaw));
     }
 
     private static readonly Fix64 Plenty = Fix64.FromInt(100_000);
