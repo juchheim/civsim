@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""Summarize research-paced ModernMatch CSVs for the E8 economy/electronics review.
+
+Usage: python3 e8_trace_report.py TRACE.csv [TRACE.csv ...]
+
+Reports KEY-8-relative oil, fuel, computing-center and transistor milestones,
+plus food, population-cap, staffing and grid observations by civilization.
+Grant-E8 traces are identified in the output and should not be treated as
+research-paced acceptance evidence.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import statistics
+from pathlib import Path
+from typing import Callable
+
+
+ARCHETYPES = ("Builder", "Grower", "Warlord", "Sage")
+
+
+def number(row: dict[str, str], field: str, default: float = 0.0) -> float:
+    try:
+        return float(row.get(field, ""))
+    except (TypeError, ValueError):
+        return default
+
+
+def flag(row: dict[str, str], field: str) -> bool:
+    return row.get(field, "").strip().lower() == "true"
+
+
+def first_lag(rows: list[dict[str, str]], key8_season: int, predicate: Callable[[dict[str, str]], bool]) -> int | None:
+    for row in rows:
+        if int(number(row, "season", -1)) >= key8_season and predicate(row):
+            return int(number(row, "season", -1)) - key8_season
+    return None
+
+
+def read_traces(paths: list[Path]) -> tuple[dict[tuple[str, str], list[dict[str, str]]], set[str]]:
+    seats: dict[tuple[str, str], list[dict[str, str]]] = {}
+    granted: set[str] = set()
+    for path in paths:
+        with path.open(newline="", encoding="utf-8") as source:
+            reader = csv.DictReader(source)
+            required = {"seed", "civ", "season", "key8", "key9"}
+            missing = required.difference(reader.fieldnames or [])
+            if missing:
+                raise ValueError(f"{path}: missing required columns: {', '.join(sorted(missing))}")
+            for row in reader:
+                key = (row["seed"], row["civ"])
+                seats.setdefault(key, []).append(row)
+                if flag(row, "e8Granted"):
+                    granted.add(path.name)
+    for rows in seats.values():
+        rows.sort(key=lambda row: (number(row, "season", -1), number(row, "tick", -1)))
+    return seats, granted
+
+
+def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
+    seed, civ = rows[-1]["seed"], rows[-1]["civ"]
+    archetype = ARCHETYPES[int(civ)] if civ.isdigit() and int(civ) < len(ARCHETYPES) else f"civ{civ}"
+    key8_row = next((row for row in rows if flag(row, "key8")), None)
+    if key8_row is None:
+        return {"seed": seed, "civ": civ, "archetype": archetype, "key8": None}
+
+    key8_season = int(number(key8_row, "season", -1))
+    after = [row for row in rows if int(number(row, "season", -1)) >= key8_season]
+    key9_row = next((row for row in after if flag(row, "key9")), None)
+    key9_season = int(number(key9_row, "season", -1)) if key9_row is not None else None
+    before_key9 = [row for row in after if key9_season is not None and int(number(row, "season", -1)) <= key9_season]
+    pre24 = [row for row in rows if key8_season - 24 <= int(number(row, "season", -1)) < key8_season]
+    post24 = [row for row in rows if key8_season <= int(number(row, "season", -1)) < key8_season + 24]
+
+    def event(field: str) -> int | None:
+        return first_lag(rows, key8_season, lambda row: number(row, field) > 0)
+
+    center_rows = [row for row in after if number(row, "computingCenters") > 0]
+    security = [number(row, "populationWeightedFoodSecurity") for row in after if row.get("populationWeightedFoodSecurity")]
+    grid = [number(row, "gridCoverage") for row in after if row.get("gridCoverage")]
+    cap_ratios = [
+        number(row, "population") / cap
+        for row in after
+        if (cap := number(row, "effectivePopCapTotal")) > 0
+    ]
+    cap_rows = [row for row in after if number(row, "effectivePopCapTotal") > 0]
+
+    def ratio(window: list[dict[str, str]], numerator: str, denominator: str) -> float | None:
+        bottom = sum(number(row, denominator) for row in window)
+        return sum(number(row, numerator) for row in window) / bottom if bottom > 0 else None
+
+    def mean(window: list[dict[str, str]], field: str) -> float | None:
+        values = [number(row, field) for row in window if row.get(field)]
+        return statistics.mean(values) if values else None
+
+    last = rows[-1]
+    return {
+        "seed": seed,
+        "civ": civ,
+        "archetype": archetype,
+        "key8": key8_season,
+        "key9": flag(last, "key9"),
+        "key9_lag": key9_season - key8_season if key9_season is not None else None,
+        "center_before_key9": any(number(row, "computingCenters") > 0 for row in before_key9) if key9_season is not None else None,
+        "center_staff_before_key9": any(flag(row, "computingCenterStaffed") for row in before_key9) if key9_season is not None else None,
+        "transistor_before_key9": any(number(row, "transistorsMadeThisSeason") > 0 for row in before_key9) if key9_season is not None else None,
+        "oil_reach_at_key8": key8_row.get("oilReach", ""),
+        "oil_tech": first_lag(rows, key8_season, lambda row: "tech=True" in row.get("oilReach", "")),
+        "oil_well": first_lag(rows, key8_season, lambda row: number(row, "oilWells") > 0),
+        "crude": event("crudePumpedThisSeason"),
+        "refined": event("fuelRefinedThisSeason"),
+        "station_fuel": event("stationFuelTransferredThisSeason"),
+        "motor_fuel": event("motorFuelUsedThisSeason"),
+        "bauxite": event("bauxiteMinedThisSeason"),
+        "aluminium": event("aluminiumSmeltedThisSeason"),
+        "alloy": event("alloyMadeThisSeason"),
+        "center": first_lag(rows, key8_season, lambda row: number(row, "computingCenters") > 0),
+        "center_staff": first_lag(rows, key8_season, lambda row: flag(row, "computingCenterStaffed")),
+        "transistor": event("transistorsMadeThisSeason"),
+        "center_staff_share": sum(flag(row, "computingCenterStaffed") for row in center_rows) / len(center_rows) if center_rows else None,
+        "transistors_end_stock": number(last, "transistorStock"),
+        "transistors_end_total": sum(number(row, "transistorsMadeThisSeason") for row in after),
+        "population_start": number(key8_row, "population"),
+        "population_end": number(last, "population"),
+        "peak_cap_ratio": max(cap_ratios) if cap_ratios else None,
+        "cap_exceed_share": sum(number(row, "population") > number(row, "effectivePopCapTotal") for row in cap_rows) / len(cap_rows) if cap_rows else None,
+        "food_below_100_share": sum(value < 1 for value in security) / len(security) if security else None,
+        "food_below_80_share": sum(value < 0.8 for value in security) / len(security) if security else None,
+        "grid_coverage_mean": statistics.mean(grid) if grid else None,
+        "pre24_seasons": len(pre24),
+        "post24_seasons": len(post24),
+        "birth_rate_pre24": ratio(pre24, "births", "fertileWomanYears"),
+        "birth_rate_post24": ratio(post24, "births", "fertileWomanYears"),
+        "child_death_rate_pre24": ratio(pre24, "childNaturalDeaths", "childPersonYears"),
+        "child_death_rate_post24": ratio(post24, "childNaturalDeaths", "childPersonYears"),
+        "adult_death_rate_pre24": ratio(pre24, "adultNaturalDeaths", "adultPersonYears"),
+        "adult_death_rate_post24": ratio(post24, "adultNaturalDeaths", "adultPersonYears"),
+        "elder_death_rate_pre24": ratio(pre24, "elderNaturalDeaths", "elderPersonYears"),
+        "elder_death_rate_post24": ratio(post24, "elderNaturalDeaths", "elderPersonYears"),
+        "food_security_post24": mean(post24, "populationWeightedFoodSecurity"),
+        "late_winter_post24": mean(post24, "populationWeightedLateWinterSecurity"),
+        "food_below_80_post24": sum(number(row, "populationWeightedFoodSecurity") < 0.8 for row in post24) / len(post24) if post24 else None,
+        "grid_coverage_post24": mean(post24, "gridCoverage"),
+        "cap_exceed_post24": sum(number(row, "population") > number(row, "effectivePopCapTotal") for row in post24) / len(post24) if post24 else None,
+        "starvation_deaths_post24": sum(number(row, "deathsStarvation") for row in post24),
+        "starvation_deaths_last_window": number(last, "deathsStarvation"),
+        "birth_rate_last_window": number(last, "birthsPerFertileWomanYear"),
+        "seasons_since_key8_end": number(last, "seasonsSinceKey8", -1),
+    }
+
+
+def fmt(value: object) -> str:
+    if value is None:
+        return "—"
+    if isinstance(value, float):
+        return f"{value:.2f}"
+    return str(value)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("traces", nargs="+", type=Path)
+    args = parser.parse_args()
+    seats, granted = read_traces(args.traces)
+    results = [describe(rows) for _, rows in sorted(seats.items())]
+    print(f"Seats: {len(results)} across {len(args.traces)} trace file(s).")
+    if granted:
+        print("Grant-E8 diagnostic files (not research-paced acceptance evidence): " + ", ".join(sorted(granted)))
+    print("Lag columns are seasons after KEY-8. Fuel fields may be absent in older CSV versions.")
+    columns = ("seed", "archetype", "key8", "key9", "key9_lag", "oil_reach_at_key8", "oil_tech", "oil_well", "crude", "refined", "station_fuel", "motor_fuel",
+               "bauxite", "aluminium", "alloy", "center", "center_staff", "transistor", "center_before_key9", "center_staff_before_key9",
+               "transistor_before_key9", "center_staff_share", "transistors_end_total",
+               "transistors_end_stock", "population_start", "population_end", "peak_cap_ratio", "cap_exceed_share", "food_below_100_share",
+               "food_below_80_share", "grid_coverage_mean", "pre24_seasons", "post24_seasons", "birth_rate_pre24", "birth_rate_post24",
+               "child_death_rate_pre24", "child_death_rate_post24", "adult_death_rate_pre24", "adult_death_rate_post24",
+               "elder_death_rate_pre24", "elder_death_rate_post24", "food_security_post24", "late_winter_post24", "food_below_80_post24",
+               "grid_coverage_post24", "cap_exceed_post24", "starvation_deaths_post24",
+               "starvation_deaths_last_window", "birth_rate_last_window")
+    print("\t".join(columns))
+    for row in results:
+        print("\t".join(fmt(row.get(column)) for column in columns))
+
+    print("\nMilestone lag coverage (seats reaching the milestone; median KEY-8-relative seasons):")
+    for field in ("oil_tech", "oil_well", "crude", "refined", "station_fuel", "motor_fuel", "bauxite", "aluminium", "alloy", "center", "center_staff", "transistor"):
+        values = [int(row[field]) for row in results if isinstance(row.get(field), int)]
+        median = f"{statistics.median(values):.1f}" if values else "—"
+        print(f"  {field}: {len(values)}/{len(results)}; median {median}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
