@@ -106,6 +106,11 @@ public sealed partial class LivingEconomyModel
         Array.Fill(_modernAluminiumTargetStructure, -1);
         Array.Clear(_modernAluminiumTargetIsAlloy);
 
+        EnsureModernMaterialExportTargetCapacity();
+        Array.Fill(_modernAluminiumExportProducerSettlement, -1);
+        Array.Fill(_modernAlloyExportProducerSettlement, -1);
+        Array.Fill(_modernMaterialExportTargetSeason, -1);
+
         EnsureModernGlassBuildTargetCapacity();
         Array.Fill(_modernGlassBuildTargetSettlement, -1);
         Array.Fill(_modernGlassBuildProducerSettlement, -1);
