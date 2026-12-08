@@ -55,6 +55,12 @@ def first_lag(rows: list[dict[str, str]], key8_season: int, predicate: Callable[
     return None
 
 
+def sampled_number(row: dict[str, str] | None, field: str) -> float | None:
+    if row is None or not row.get(field, "").strip():
+        return None
+    return number(row, field)
+
+
 def read_traces(paths: list[Path]) -> tuple[dict[tuple[str, str], list[dict[str, str]]], set[str]]:
     seats: dict[tuple[str, str], list[dict[str, str]]] = {}
     seat_sources: dict[tuple[str, str], Path] = {}
@@ -168,6 +174,19 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
         "crude": event("crudePumpedThisSeason"),
         "refined": event("fuelRefinedThisSeason"),
         "station_fuel": event("stationFuelTransferredThisSeason"),
+        "coal_burn": event("gridCoalFuelUsed"),
+        "refined_fuel_burn": event("gridRefinedFuelUsed"),
+        "grid_capacity": first_lag(rows, key8_season, lambda row: number(row, "gridAvailableCapacity") > 0),
+        "grid_output": first_lag(rows, key8_season, lambda row: sum(number(row, field) for field in ("gridHydroOutput", "gridReactorOutput", "gridFossilOutput")) > 0),
+        "grid_energized": first_lag(rows, key8_season, lambda row: number(row, "gridCoverage") > 0),
+        "capital_coal_key8": sampled_number(key8_row, "capitalCoalStock"),
+        "other_coal_key8": sampled_number(key8_row, "otherCoalStock"),
+        "capital_fuel_key8": sampled_number(key8_row, "capitalFuelStock"),
+        "other_fuel_key8": sampled_number(key8_row, "otherFuelStock"),
+        "capital_coal_key9": sampled_number(key9_row, "capitalCoalStock"),
+        "other_coal_key9": sampled_number(key9_row, "otherCoalStock"),
+        "capital_fuel_key9": sampled_number(key9_row, "capitalFuelStock"),
+        "other_fuel_key9": sampled_number(key9_row, "otherFuelStock"),
         "motor_fuel": event("motorFuelUsedThisSeason"),
         "bauxite": event("bauxiteMinedThisSeason"),
         "aluminium": event("aluminiumSmeltedThisSeason"),
@@ -234,10 +253,13 @@ def main() -> int:
     print(f"Seats: {len(results)} across {len(args.traces)} trace file(s).")
     if granted:
         print("Grant-E8 diagnostic files (not research-paced acceptance evidence): " + ", ".join(sorted(granted)))
-    print("Lag columns are seasons after KEY-8. Fuel and Compact-import fields may be absent in older CSV versions.")
+    print("Lag columns are seasons after KEY-8. Fuel, Compact-import, and power-source fields may be absent in older CSV versions.")
     columns = ("seed", "archetype", "key8", "key8_insight_per_year", "insight_24_seasons_later", "insight_24_season_growth",
                "researcher_heads_at_key8", "researcher_heads_at_plus24", "researcher_posts_at_key8", "researcher_posts_at_plus24",
-               "key9", "key9_lag", "lab", "lab_before_key9", "oil_reach_at_key8", "oil_tech", "oil_well", "crude", "refined", "station_fuel", "motor_fuel",
+               "key9", "key9_lag", "lab", "lab_before_key9", "oil_reach_at_key8", "oil_tech", "oil_well", "crude", "refined", "station_fuel",
+               "coal_burn", "refined_fuel_burn", "grid_capacity", "grid_output", "grid_energized",
+               "capital_coal_key8", "other_coal_key8", "capital_fuel_key8", "other_fuel_key8",
+               "capital_coal_key9", "other_coal_key9", "capital_fuel_key9", "other_fuel_key9", "motor_fuel",
                "bauxite", "aluminium", "alloy", "aluminium_compact_active", "aluminium_compact_delivery", "aluminium_compact_delivered", "aluminium_compact_deliveries",
                "alloy_compact_active", "alloy_compact_delivery", "alloy_compact_delivered", "alloy_compact_deliveries", "center", "center_staff", "transistor", "center_before_key9", "center_staff_before_key9",
                "transistor_before_key9", "center_staff_share", "research_post_staff_share", "research_post_seasons", "transistors_end_total",
@@ -252,7 +274,8 @@ def main() -> int:
         print("\t".join(fmt(row.get(column)) for column in columns))
 
     print("\nMilestone lag coverage (seats reaching the milestone; median KEY-8-relative seasons):")
-    for field in ("oil_tech", "oil_well", "crude", "refined", "station_fuel", "motor_fuel", "bauxite", "aluminium", "alloy", "lab",
+    for field in ("oil_tech", "oil_well", "crude", "refined", "station_fuel", "coal_burn", "refined_fuel_burn",
+                  "grid_capacity", "grid_output", "grid_energized", "motor_fuel", "bauxite", "aluminium", "alloy", "lab",
                   "aluminium_compact_active", "aluminium_compact_delivery", "alloy_compact_active", "alloy_compact_delivery",
                   "center", "center_staff", "transistor"):
         values = [int(row[field]) for row in results if isinstance(row.get(field), int)]
