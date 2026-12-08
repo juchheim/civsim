@@ -23,6 +23,9 @@ public sealed partial class LivingEconomyModel
     private Fix64 _modernClimateAnnualEmissions;
     private bool _modernClimateEffectsActive;
 
+    /// <summary>Harness-only counterfactual: preserve stress accounting but keep drought/flood chances at pre-KEY-8 baseline.</summary>
+    internal bool DiagnosticClimateEventsAtBaseline { get; set; }
+
     internal Fix64 ModernClimateStress => ModernClimateStarted ? _modernClimateStress : Fix64.Zero;
     internal bool ModernClimateActive => ModernClimateStarted;
     internal Fix64 ModernClimateAnnualEmissions => ModernChain ? _modernClimateAnnualEmissions : Fix64.Zero;
@@ -121,7 +124,8 @@ public sealed partial class LivingEconomyModel
 
     private int ModernClimateChancePermille(int baselinePercent)
     {
-        if (!ModernClimateStarted || _modernClimateStress <= Fix64.Zero) return baselinePercent * 10;
+        if (!ModernClimateStarted || DiagnosticClimateEventsAtBaseline || _modernClimateStress <= Fix64.Zero)
+            return baselinePercent * 10;
         Fix64 chance = Fix64.FromInt(baselinePercent * 10) *
             (Fix64.One + ModernClimateFullEventBonus * _modernClimateStress);
         return Math.Min(1000, chance.FloorToInt());
