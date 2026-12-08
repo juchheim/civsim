@@ -648,8 +648,8 @@ public sealed partial class LivingEconomyModel
                 ModernStock(town, ModernGood.Fuel) > Fix64.Zero) return true;
         }
 
-        // A station can be built before its first fuel transfer; after it exists, ShareModernStationFuel
-        // carries refined fuel from the refinery town to the capital for grid dispatch.
+        // A station may be built before its first fuel transfer. Once it exists, the season-start sharing pass
+        // pools remote coal and refined fuel at the capital for the following grid dispatch.
         foreach (SettlementState town in _settlements)
             if (town.Civilization == civ && OilWellCount(town) > 0 && RefineryCount(town) > 0 && ModernOilDepositInReach(town))
                 return true;
