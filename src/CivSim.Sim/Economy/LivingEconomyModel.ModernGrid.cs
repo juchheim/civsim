@@ -642,8 +642,11 @@ public sealed partial class LivingEconomyModel
         if (ModernStock(source, ModernGood.Fuel) > Fix64.Zero) return true;
 
         foreach (SettlementState town in _settlements)
-            if (town.Civilization == civ && !IsFreeFolk(town) && ModernStock(town, ModernGood.Fuel) > Fix64.Zero)
-                return true;
+        {
+            if (town.Civilization != civ || IsFreeFolk(town)) continue;
+            if (Stock(town, DiscoverySlot(DiscoveryGood.Coal)) > Fix64.Zero ||
+                ModernStock(town, ModernGood.Fuel) > Fix64.Zero) return true;
+        }
 
         // A station can be built before its first fuel transfer; after it exists, ShareModernStationFuel
         // carries refined fuel from the refinery town to the capital for grid dispatch.

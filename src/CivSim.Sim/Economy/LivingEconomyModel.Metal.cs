@@ -774,7 +774,11 @@ public sealed partial class LivingEconomyModel
         }
         for (int civ = 0; civ < _completedProjects.Length; civ++)
         {
-            if (ModernChain) ShareModernStationFuel(civ);
+            if (ModernChain)
+            {
+                ShareModernStationCoal(civ);
+                ShareModernStationFuel(civ);
+            }
             int reach = ShareReach(civ);
             if (reach < 0) continue;
             for (int k = 0; k < SharedGoods.Length; k++)

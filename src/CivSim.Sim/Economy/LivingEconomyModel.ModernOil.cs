@@ -811,6 +811,61 @@ public sealed partial class LivingEconomyModel
         return moved;
     }
 
+    /// <summary>Coal a non-capital settlement must retain for its own existing engines, heating and industrial works.</summary>
+    private Fix64 ModernStationCoalLocalReserve(SettlementState settlement)
+    {
+        int engines = EngineCount(settlement);
+        Fix64 reserve = Fix64.Zero;
+        if (engines > 0 && Done(settlement.Civilization, "NRG-06"))
+            reserve += WattCount(settlement) == 0
+                ? Fix64.FromInt(engines * EngineUnitsPerEngine * 2) * EngineCoalPerUnit
+                : EngineCoalFor(settlement, AtmosphericCount(settlement), WattCount(settlement)) * 2;
+        reserve += CoalHeatNeed(settlement, winter: true) * 2;
+
+        if (IndustryChain)
+        {
+            (int puddling, int converters, _) = MillsRunning(settlement);
+            int works = puddling + converters;
+            if (works > 0 && Done(settlement.Civilization, "MET-14"))
+                reserve = Fix64.Max(reserve, Fix64.FromInt(20 * works));
+            if (Done(settlement.Civilization, "SEA-14") &&
+                (CoalingStationCount(settlement) > 0 || IronWorksCount(settlement, IronStructure.Harbor) > 0))
+                reserve = Fix64.Max(reserve, Fix64.FromInt(8));
+        }
+        return reserve;
+    }
+
+    /// <summary>Pool surplus coal into the capital's existing two-season power-station buffer.</summary>
+    private Fix64 ShareModernStationCoal(int civ)
+    {
+        if (!ModernChain || (uint)civ >= (uint)CivilizationCount) return Fix64.Zero;
+        int capital = CapitalOf(civ);
+        if (capital < 0) return Fix64.Zero;
+        int stations = CivWorksCount(civ, IronStructure.PowerStation);
+        if (stations <= 0) return Fix64.Zero;
+
+        SettlementState receiver = _settlements[capital];
+        int slot = DiscoverySlot(DiscoveryGood.Coal);
+        Fix64 target = ModernStationCoalPerSeason * Fix64.FromInt(stations * 2);
+        Fix64 need = Fix64.Max(Fix64.Zero, target - Stock(receiver, slot));
+        Fix64 moved = Fix64.Zero;
+        for (int i = 0; i < _settlements.Count && need > Fix64.Zero; i++)
+        {
+            SettlementState donor = _settlements[i];
+            if (donor.Id == capital || donor.Civilization != civ || IsFreeFolk(donor)) continue;
+            Fix64 surplus = Fix64.Max(Fix64.Zero,
+                Stock(donor, slot) - ModernStationCoalLocalReserve(donor));
+            Fix64 take = Fix64.Min(need, surplus);
+            if (take <= Fix64.Zero) continue;
+            AddStock(donor, slot, -take);
+            AddStock(receiver, slot, take);
+            RecordSupplyTransfer(donor.Id, receiver.Id, "G-COAL", take);
+            moved += take;
+            need -= take;
+        }
+        return moved;
+    }
+
     /// <summary>Bounded local buffers for Modern manufactured goods; recipe expansion supplies the raw inputs.</summary>
     private void ModernGoodsWants(SettlementState s, MetalPlan plan)
     {
