@@ -5,7 +5,7 @@ The ledger has one shared capacity pool. A Modern power station's provisional
 30 units on 10 L coal reuse the measured-shape Industry Watt input (30 units on
 the same 10 L as an atmospheric engine), not an E8 fit. A grid line is one
 settlement-to-capital link. Line loss is 10%, reduced to 7% by CER-13. Local
-work demand is 0.2 power units per resident; any shortfall is shared
+work demand is 0.05 power units per resident; any shortfall is shared
 proportionally among connected settlements. NRG-17 retains the same fuel burn
 and reduces output by 10%.
 
@@ -19,16 +19,17 @@ import argparse
 
 STATION_UNITS = 30.0
 STATION_COAL_L = 10.0
-POWER_PER_RESIDENT = 0.2
+POWER_PER_RESIDENT = 0.05
 LINE_LOSS = 0.10
 INSULATED_LINE_LOSS = LINE_LOSS * 0.70
 CONTROLLED_OUTPUT = 0.90
 
 SCENARIOS = {
-    # settlement populations, where the first entry is the capital
-    "small realm": (240, 120, 100),
-    "typical realm": (420, 260, 180, 140, 110),
-    "large realm": (700, 520, 380, 300, 240, 180, 120),
+    # Late-Modern live traces have roughly 5,000–15,000 people per civilization.
+    # The first entry is the capital; these are representative small/typical/large realms.
+    "small realm": (1920, 960, 800),
+    "typical realm": (3360, 2080, 1440, 1120, 880),
+    "large realm": (5600, 4160, 3040, 2400, 1920, 1440, 960),
 }
 
 

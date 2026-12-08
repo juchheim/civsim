@@ -58,7 +58,7 @@ public sealed partial class LivingEconomyModel
     private static readonly Fix64 ModernHydroDamPowerUnits = Fix64.FromInt(45);
     private static readonly Fix64 ModernReactorPowerUnits = Fix64.FromInt(120);
     private static readonly Fix64 ModernStationCoalPerSeason = Fix64.FromInt(10);
-    private static readonly Fix64 ModernGridUnitsPerResident = Fix64.FromRatio(1, 5);
+    private static readonly Fix64 ModernGridUnitsPerResident = Fix64.FromRatio(1, 20);
     private static readonly Fix64 ModernGridLineLoss = Fix64.FromRatio(1, 10);
     private static readonly Fix64 ModernGridInsulatedLoss = Fix64.FromRatio(7, 100);
     private static readonly Fix64 ModernEmissionControlOutput = Fix64.FromRatio(9, 10);
