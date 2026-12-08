@@ -67,7 +67,7 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
     private Fix64[] _foodCapability = Array.Empty<Fix64>(), _leanCapability = Array.Empty<Fix64>();
     private Fix64[] _cohesionCapability = Array.Empty<Fix64>(), _combatCapability = Array.Empty<Fix64>();
     private Fix64[] _defenseCapability = Array.Empty<Fix64>(), _reachCapability = Array.Empty<Fix64>();
-    private bool[] _militaryPath = Array.Empty<bool>();
+    private bool[] _militaryPath = Array.Empty<bool>(), _modernFoodPath = Array.Empty<bool>();
     private bool[] _modernApexPreparation = Array.Empty<bool>();
     private ProjectState[] _state = Array.Empty<ProjectState>();
     private string[] _lineageCode = Array.Empty<string>();
@@ -77,7 +77,7 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
     private int[] _depth = Array.Empty<int>();
     private readonly List<int> _critical = new();
     private bool _lateClosureCatchup;
-    private int _met03 = -1, _met04 = -1, _met05 = -1, _min04 = -1, _trn05 = -1, _sea05 = -1, _gov02 = -1;
+    private int _met03 = -1, _met04 = -1, _met05 = -1, _min04 = -1, _trn05 = -1, _sea05 = -1, _gov02 = -1, _fod12 = -1;
     private int[] _frontierDecisionPrerequisites = Array.Empty<int>();
     private Fix64[] _frontierDecisionPreviousProgress = Array.Empty<Fix64>();
     private bool _frontierDecisionProgressCaptured;
@@ -238,6 +238,7 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
         _defenseCapability = new Fix64[_fc.Count];
         _reachCapability = new Fix64[_fc.Count];
         _militaryPath = new bool[_fc.Count];
+        _modernFoodPath = new bool[_fc.Count];
         _modernApexPreparation = new bool[_fc.Count];
         _state = new ProjectState[_fc.Count];
         _depth = new int[_fc.Count];
@@ -247,7 +248,7 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
             _modernApexPreparation[project] = catalog.IsModernApexPreparation(project);
         _met03 = catalog.IndexOf("MET-03"); _met04 = catalog.IndexOf("MET-04"); _met05 = catalog.IndexOf("MET-05");
         _min04 = catalog.IndexOf("MIN-04"); _trn05 = catalog.IndexOf("TRN-05"); _sea05 = catalog.IndexOf("SEA-05");
-        _gov02 = catalog.IndexOf("GOV-02");
+        _gov02 = catalog.IndexOf("GOV-02"); _fod12 = catalog.IndexOf("FOD-12");
         _frontierDecisionPrerequisites = new int[FrontierDecisionPrerequisiteIds.Length];
         for (int i = 0; i < _frontierDecisionPrerequisites.Length; i++)
             _frontierDecisionPrerequisites[i] = catalog.IndexOf(FrontierDecisionPrerequisiteIds[i]);
@@ -394,6 +395,10 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
         Fix64 frontier = Fix64.Clamp(intent.FrontierValue, Fix64.Zero, Fix64.One) * SparkTuning.FrontierBonus;
         MarkMilitaryPath(_start.Era);
         GetSettlementNeeds(ctx.Own, out Fix64 foodNeed, out Fix64 leanNeed, out Fix64 cohesionNeed);
+        if (ctx.Research.Rules.IsModern && _start.Era >= 8 && foodNeed > Fix64.Zero)
+            MarkModernFoodPath();
+        else
+            Array.Clear(_modernFoodPath);
         bool met03Done = IsDone(_met03);
         bool mineReachBoost = IsDone(_trn05);
         bool waterMineReach = IsDone(_sea05);
@@ -429,6 +434,7 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
             _value.Urgent[p] = defense * _defenseCapability[p] + attack * _combatCapability[p] + militaryPath
                 + (foodNeed * _foodCapability[p] + leanNeed * _leanCapability[p]
                     + cohesionNeed * _cohesionCapability[p]) * SparkTuning.NeedUrgencyBonus;
+            if (_modernFoodPath[p]) _value.Urgent[p] += foodNeed * SparkTuning.ModernFoodPathBonus;
             if (IsSignature(_spec.Archetype, code)) bonus += SparkTuning.SignatureBonus;
             bonus += BronzeForkBonus(p, _met04, _met05, met03Done, IsDone(_min04), tinAccessProbability, arsenicAccess);
             if (p == _gov02 && !_start.Done[p])
@@ -619,6 +625,24 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
             int p = pending.Pop();
             if (_militaryPath[p]) continue;
             _militaryPath[p] = true;
+            foreach (int required in fc.Requires[p]) pending.Push(required);
+            foreach (int required in fc.RequiresAny[p]) pending.Push(required);
+        }
+    }
+
+    /// <summary>When Modern towns are food-insecure, value the prerequisite path to FOD-12's three-season stores.</summary>
+    private void MarkModernFoodPath()
+    {
+        Array.Clear(_modernFoodPath);
+        if (_fod12 < 0 || _start.Done[_fod12]) return;
+        ForecastCatalog fc = _fc!;
+        var pending = new Stack<int>();
+        pending.Push(_fod12);
+        while (pending.Count > 0)
+        {
+            int p = pending.Pop();
+            if ((uint)p >= (uint)fc.Count || fc.Era[p] > _start.Era || _start.Done[p] || _modernFoodPath[p]) continue;
+            _modernFoodPath[p] = true;
             foreach (int required in fc.Requires[p]) pending.Push(required);
             foreach (int required in fc.RequiresAny[p]) pending.Push(required);
         }
