@@ -1741,7 +1741,7 @@ public sealed partial class LivingEconomyModel
                 if (net <= Fix64.Zero || output <= Fix64.Zero) continue;
                 // A good with several producers is planned on the first that is available; the others top it up next season.
                 if (FirstProducer(s, recipe.OutputSlot, available) != r) continue;
-                Fix64 batches = Fix64.Min(net / output, maxBatches[r]);
+                Fix64 batches = MinBatchesForNet(net, output, maxBatches[r]);
                 if (batches <= Fix64.Zero) continue;
                 plan.Batches[r] = batches;
                 for (int i = 0; i < recipe.InputSlots.Length; i++)
@@ -1752,6 +1752,20 @@ public sealed partial class LivingEconomyModel
             Array.Copy(next, plan.Want, next.Length);
             if (same) break;
         }
+    }
+
+    /// <summary>
+    /// Caps a recipe's net demand by its physically feasible batches before dividing. Tiny positive recipe
+    /// outputs can make <c>net / output</c> exceed Fix64 even though the feasible batch count is bounded.
+    /// </summary>
+    private static Fix64 MinBatchesForNet(Fix64 net, Fix64 output, Fix64 maxBatches)
+    {
+        if (net <= Fix64.Zero || output <= Fix64.Zero || maxBatches <= Fix64.Zero) return Fix64.Zero;
+
+        Int128 maxOutputRaw = ((Int128)output.Raw * maxBatches.Raw) >> Fix64.FractionalBits;
+        if (maxOutputRaw < net.Raw) return maxBatches;
+
+        return Fix64.Min(net / output, maxBatches);
     }
 
     private static readonly Fix64 Plenty = Fix64.FromInt(100_000);
