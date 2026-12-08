@@ -3220,9 +3220,9 @@ public sealed partial class LivingEconomyModel
     private static readonly IronStructure[] DefenseFirst = { IronStructure.Gatehouse, IronStructure.FrontierWall, IronStructure.Crane, IronStructure.Castle, IronStructure.ConcentricCastle, IronStructure.Arsenal };
     private static readonly IronStructure[] ModernInfrastructureFirst =
     {
-        IronStructure.PowerStation, IronStructure.GridLine, IronStructure.HydroelectricDam,
+        IronStructure.PowerStation, IronStructure.ResearchLaboratory,
+        IronStructure.GridLine, IronStructure.HydroelectricDam,
         IronStructure.OilWell, IronStructure.ComputingCenter, IronStructure.Refinery,
-        IronStructure.ResearchLaboratory,
     };
 
     private bool IronKindOpen(SettlementState s, MetalState m, int civ, int k, bool passShelved)
