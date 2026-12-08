@@ -19,7 +19,7 @@ from pathlib import Path
 
 SCALE = 1 << 32
 REQUIRED = {
-    "seed", "civ", "season", "loadDemandRaw", "availableCapacityRaw",
+    "seed", "civ", "season", "loadDemandRaw", "sourceDemandRaw", "availableCapacityRaw",
     "hydroOutputRaw", "reactorOutputRaw", "fossilOutputRaw",
     "deliveredPowerRaw", "lineLossRaw", "conservationErrorRaw",
     "coverageRaw", "connectedSettlements", "connectedLines", "cutLines",
@@ -50,6 +50,7 @@ def summarize(path: Path) -> tuple[int, int]:
     residual_errors = 0
     source_identity_errors = 0
     coverage_identity_errors = 0
+    source_coverage_errors = 0
     energized_rows = 0
     positive_capacity_rows = 0
     delivered_rows = 0
@@ -62,10 +63,12 @@ def summarize(path: Path) -> tuple[int, int]:
         delivered = raw(row, "deliveredPowerRaw")
         loss = raw(row, "lineLossRaw")
         demand = raw(row, "loadDemandRaw")
+        source_demand = raw(row, "sourceDemandRaw")
         coverage = raw(row, "coverageRaw")
         residual_errors += raw(row, "conservationErrorRaw") != 0
         source_identity_errors += outputs != delivered + loss
         coverage_identity_errors += ((coverage * demand) >> 32) != delivered
+        source_coverage_errors += ((coverage * source_demand) >> 32) != outputs
         energized_rows += outputs > 0
         positive_capacity_rows += raw(row, "availableCapacityRaw") > 0
         delivered_rows += delivered > 0
@@ -84,9 +87,9 @@ def summarize(path: Path) -> tuple[int, int]:
         )
     )
     print(
-        "  exact failures: recorded residual={} output=delivered+loss={} "
-        "delivered=coverage*demand={}".format(
-            residual_errors, source_identity_errors, coverage_identity_errors,
+        "  exact failures: residual={} output=delivered+loss={} "
+        "delivered=coverage*load={} output=coverage*source-demand={}".format(
+            residual_errors, source_identity_errors, coverage_identity_errors, source_coverage_errors,
         )
     )
     print("  source rows: " + ", ".join(f"{field.removesuffix('OutputRaw').lower()}={count}" for field, count in source_counts.items()))
@@ -109,7 +112,7 @@ def summarize(path: Path) -> tuple[int, int]:
             f"energized={len(energized)}; {coverage_summary}"
         )
 
-    exact_failures = residual_errors + source_identity_errors + coverage_identity_errors
+    exact_failures = residual_errors + source_identity_errors + coverage_identity_errors + source_coverage_errors
     return len(rows), exact_failures
 
 
