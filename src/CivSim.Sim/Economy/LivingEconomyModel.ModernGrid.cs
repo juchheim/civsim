@@ -426,6 +426,33 @@ public sealed partial class LivingEconomyModel
     internal ModernPowerLedgerSnapshot ModernPowerLedgerFor(int civ)
         => (uint)civ < (uint)_modernPowerLedger.Length ? _modernPowerLedger[civ] : default;
 
+    /// <summary>Capital and non-capital coal/refined-fuel stocks for Modern grid-source diagnostics.</summary>
+    internal (Fix64 CapitalCoal, Fix64 OtherCoal, Fix64 CapitalFuel, Fix64 OtherFuel) ModernPowerFuelStocksFor(int civ)
+    {
+        if (!ModernChain || (uint)civ >= (uint)CivilizationCount) return default;
+        int capital = CapitalOf(civ);
+        int coalSlot = DiscoverySlot(DiscoveryGood.Coal);
+        int fuelSlot = ModernSlot(ModernGood.Fuel);
+        Fix64 capitalCoal = Fix64.Zero, otherCoal = Fix64.Zero;
+        Fix64 capitalFuel = Fix64.Zero, otherFuel = Fix64.Zero;
+        foreach (SettlementState s in _settlements)
+        {
+            if (s.Civilization != civ || IsFreeFolk(s)) continue;
+            bool isCapital = s.Id == capital;
+            if (isCapital)
+            {
+                capitalCoal += Stock(s, coalSlot);
+                capitalFuel += Stock(s, fuelSlot);
+            }
+            else
+            {
+                otherCoal += Stock(s, coalSlot);
+                otherFuel += Stock(s, fuelSlot);
+            }
+        }
+        return (capitalCoal, otherCoal, capitalFuel, otherFuel);
+    }
+
     /// <summary>Private operating state for the viewer's own Modern works, plus public radar state at a currently seen town.</summary>
     internal ushort ModernOperatingFlagsAt(int settlementIndex)
     {

@@ -44,7 +44,8 @@ internal static class ModernMatchCommand
         "deathsEndemic,deathsEpidemic,deathsStarvation,deathsExposure,deathsInjury,deathsPredators,deathsViolence,deathsSenescence,deathsNuclearStrike,deathsNuclearFallout," +
         "foodCapTotal,housingCapTotal,groupCapTotal,effectivePopCapTotal,foodBoundSettlements,housingBoundSettlements,groupBoundSettlements," +
         "foodStoresTotal,foodStorageCapacityTotal,populationWeightedFoodSecurity,populationWeightedLateWinterSecurity,foodSecurityBelow100Settlements,foodSecurityBelow80Settlements," +
-        "foodGatheredThisSeason,foodEatenThisSeason,foodSpoiledThisSeason,foodLostToCapThisSeason,foodNeedThisSeason,foodWorkThisSeason,farmWorkThisSeason,farmFoodThisSeason";
+        "foodGatheredThisSeason,foodEatenThisSeason,foodSpoiledThisSeason,foodLostToCapThisSeason,foodNeedThisSeason,foodWorkThisSeason,farmWorkThisSeason,farmFoodThisSeason," +
+        "gridAvailableCapacity,gridHydroOutput,gridReactorOutput,gridFossilOutput,gridCoalFuelUsed,gridRefinedFuelUsed,capitalCoalStock,otherCoalStock,capitalFuelStock,otherFuelStock";
     private const string LedgerHeader = "seed,civ,tick,season,loadDemand,sourceDemand,availableCapacity,hydroOutput,reactorOutput,fossilOutput," +
         "deliveredPower,lineLoss,fuelUsed,conservationError,coverage,connectedSettlements,connectedLines,cutLines," +
         "loadDemandRaw,sourceDemandRaw,availableCapacityRaw,hydroOutputRaw,reactorOutputRaw,fossilOutputRaw," +
@@ -338,6 +339,8 @@ internal static class ModernMatchCommand
                 }
             }
             Fix64 gridCoverage = population > 0 ? weightedGrid / Fix64.FromInt(population) : Fix64.Zero;
+            ModernPowerLedgerSnapshot gridLedger = economy.ModernPowerLedgerFor(civ);
+            var gridFuelStocks = economy.ModernPowerFuelStocksFor(civ);
             int researcherHeads = economy.ResearcherHeads(civ);
             int researcherPosts = labs + computingCenters;
             ModernEconomyFlowSnapshot flow = economy.ModernEconomyFlowFor(civ);
@@ -500,7 +503,17 @@ internal static class ModernMatchCommand
                 .Append(Display(foodNeedThisSeason)).Append(',')
                 .Append(Display(foodWorkThisSeason)).Append(',')
                 .Append(Display(farmWorkThisSeason)).Append(',')
-                .Append(Display(farmFoodThisSeason)).Append('\n');
+                .Append(Display(farmFoodThisSeason)).Append(',')
+                .Append(Display(gridLedger.AvailableCapacity)).Append(',')
+                .Append(Display(gridLedger.HydroOutput)).Append(',')
+                .Append(Display(gridLedger.ReactorOutput)).Append(',')
+                .Append(Display(gridLedger.FossilOutput)).Append(',')
+                .Append(Display(gridLedger.CoalFuelUsed)).Append(',')
+                .Append(Display(gridLedger.RefinedFuelUsed)).Append(',')
+                .Append(Display(gridFuelStocks.CapitalCoal)).Append(',')
+                .Append(Display(gridFuelStocks.OtherCoal)).Append(',')
+                .Append(Display(gridFuelStocks.CapitalFuel)).Append(',')
+                .Append(Display(gridFuelStocks.OtherFuel)).Append('\n');
         }
     }
 
