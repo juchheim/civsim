@@ -112,6 +112,9 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
     def import_lag(good: str) -> int | None:
         return first_lag(rows, key8_season, lambda row: any(item[0] == good and item[3] > 0 for item in material_imports(row)))
 
+    def import_activation_lag(good: str) -> int | None:
+        return first_lag(rows, key8_season, lambda row: any(item[0] == good and item[4] for item in material_imports(row)))
+
     final_imports = material_imports(last := rows[-1])
     aluminium_imports = [item for item in final_imports if item[0] == "G-ALUMINIUM"]
     alloy_imports = [item for item in final_imports if item[0] == "G-ALLOY"]
@@ -169,9 +172,11 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
         "bauxite": event("bauxiteMinedThisSeason"),
         "aluminium": event("aluminiumSmeltedThisSeason"),
         "alloy": event("alloyMadeThisSeason"),
+        "aluminium_compact_active": import_activation_lag("G-ALUMINIUM"),
         "aluminium_compact_delivery": import_lag("G-ALUMINIUM"),
         "aluminium_compact_delivered": sum(item[3] for item in aluminium_imports),
         "aluminium_compact_deliveries": sum(item[2] for item in aluminium_imports),
+        "alloy_compact_active": import_activation_lag("G-ALLOY"),
         "alloy_compact_delivery": import_lag("G-ALLOY"),
         "alloy_compact_delivered": sum(item[3] for item in alloy_imports),
         "alloy_compact_deliveries": sum(item[2] for item in alloy_imports),
@@ -233,8 +238,8 @@ def main() -> int:
     columns = ("seed", "archetype", "key8", "key8_insight_per_year", "insight_24_seasons_later", "insight_24_season_growth",
                "researcher_heads_at_key8", "researcher_heads_at_plus24", "researcher_posts_at_key8", "researcher_posts_at_plus24",
                "key9", "key9_lag", "lab", "lab_before_key9", "oil_reach_at_key8", "oil_tech", "oil_well", "crude", "refined", "station_fuel", "motor_fuel",
-               "bauxite", "aluminium", "alloy", "aluminium_compact_delivery", "aluminium_compact_delivered", "aluminium_compact_deliveries",
-               "alloy_compact_delivery", "alloy_compact_delivered", "alloy_compact_deliveries", "center", "center_staff", "transistor", "center_before_key9", "center_staff_before_key9",
+               "bauxite", "aluminium", "alloy", "aluminium_compact_active", "aluminium_compact_delivery", "aluminium_compact_delivered", "aluminium_compact_deliveries",
+               "alloy_compact_active", "alloy_compact_delivery", "alloy_compact_delivered", "alloy_compact_deliveries", "center", "center_staff", "transistor", "center_before_key9", "center_staff_before_key9",
                "transistor_before_key9", "center_staff_share", "research_post_staff_share", "research_post_seasons", "transistors_end_total",
                "transistors_end_stock", "population_start", "population_end", "peak_cap_ratio", "cap_exceed_share", "food_below_100_share",
                "food_below_80_share", "grid_coverage_mean", "pre24_seasons", "post24_seasons", "birth_rate_pre24", "birth_rate_post24",
@@ -248,7 +253,8 @@ def main() -> int:
 
     print("\nMilestone lag coverage (seats reaching the milestone; median KEY-8-relative seasons):")
     for field in ("oil_tech", "oil_well", "crude", "refined", "station_fuel", "motor_fuel", "bauxite", "aluminium", "alloy", "lab",
-                  "aluminium_compact_delivery", "alloy_compact_delivery", "center", "center_staff", "transistor"):
+                  "aluminium_compact_active", "aluminium_compact_delivery", "alloy_compact_active", "alloy_compact_delivery",
+                  "center", "center_staff", "transistor"):
         values = [int(row[field]) for row in results if isinstance(row.get(field), int)]
         median = f"{statistics.median(values):.1f}" if values else "—"
         print(f"  {field}: {len(values)}/{len(results)}; median {median}")
