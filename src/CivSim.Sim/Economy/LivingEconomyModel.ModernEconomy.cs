@@ -103,6 +103,32 @@ public sealed partial class LivingEconomyModel
         return false;
     }
 
+    /// <summary>Harness diagnostic that separates live bauxite access from factory siting and production demand.</summary>
+    internal (int AccessibleDeposits, int RivalHeldDeposits, int PoweredFactorySites) ModernBauxiteAccessFor(int civ)
+    {
+        if (!ModernChain || (uint)civ >= (uint)CivilizationCount || !Done(civ, "MET-16")) return default;
+        int accessible = 0, rivalHeld = 0, poweredFactorySites = 0;
+        foreach (int tile in ModernBauxiteDeposits())
+        {
+            bool inReach = false;
+            foreach (SettlementState settlement in _settlements)
+            {
+                if (settlement.Civilization != civ || IsFreeFolk(settlement) ||
+                    HexGrid.Distance(settlement.SiteTile, tile, _world.Width) > ModernBauxiteSurveyReach) continue;
+                inReach = true;
+                break;
+            }
+            if (!inReach || !DepositWorkable(civ, tile)) continue;
+            if (IsRivalTile(civ, tile)) rivalHeld++;
+            else accessible++;
+        }
+        foreach (SettlementState settlement in _settlements)
+            if (settlement.Civilization == civ && !IsFreeFolk(settlement) && Population(settlement.Id) > 0 &&
+                FactoryCount(settlement) > 0 && FactoryCoverage(settlement) > Fix64.Zero && ModernBauxiteDepositInReach(settlement))
+                poweredFactorySites++;
+        return (accessible, rivalHeld, poweredFactorySites);
+    }
+
     private ReadOnlySpan<int> ModernBauxiteDeposits()
     {
         if (_modernBauxiteDepositTilesLoaded) return _modernBauxiteDepositTiles;
