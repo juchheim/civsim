@@ -24,6 +24,8 @@ public interface ITradeRouteSource
     int RoutesAt(int settlementIndex);
     /// <summary>Traffic arriving at a settlement this season as a share of its people (0 to 1): the epidemic inflow of docs/MVP/09 §10.1.</summary>
     Fix64 InflowAt(int settlementIndex);
+    /// <summary>Modern aluminium or alloy stock reserved for an active outbound Compact, in its good's unit.</summary>
+    Fix64 ModernExportReserve(int civilization, string goodId) => Fix64.Zero;
 }
 
 /// <summary>

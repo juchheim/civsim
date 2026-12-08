@@ -37,6 +37,9 @@ public sealed partial class LivingEconomyModel
     private int[] _modernAluminiumReceiverSettlement = Array.Empty<int>();
     private int[] _modernAluminiumTargetStructure = Array.Empty<int>();
     private bool[] _modernAluminiumTargetIsAlloy = Array.Empty<bool>();
+    private int[] _modernAluminiumExportProducerSettlement = Array.Empty<int>();
+    private int[] _modernAlloyExportProducerSettlement = Array.Empty<int>();
+    private int[] _modernMaterialExportTargetSeason = Array.Empty<int>();
 
     // Append only: v57 added plastics/silicon/consumer goods; v59 bauxite/aluminium/alloy; v60 transistors; v62 warheads; v68 scrap.
     private enum ModernGood : byte { Crude, Fuel, Plastic, Sand, Silicon, ConsumerGoods, Bauxite, Aluminium, Alloy, Transistor, Warhead, Scrap, Count }
@@ -326,6 +329,60 @@ public sealed partial class LivingEconomyModel
         Array.Fill(_modernAluminiumReceiverSettlement, -1);
         Array.Fill(_modernAluminiumTargetStructure, -1);
     }
+
+    private void EnsureModernMaterialExportTargetCapacity()
+    {
+        if (_modernAluminiumExportProducerSettlement.Length == CivilizationCount) return;
+        _modernAluminiumExportProducerSettlement = new int[CivilizationCount];
+        _modernAlloyExportProducerSettlement = new int[CivilizationCount];
+        _modernMaterialExportTargetSeason = new int[CivilizationCount];
+        Array.Fill(_modernAluminiumExportProducerSettlement, -1);
+        Array.Fill(_modernAlloyExportProducerSettlement, -1);
+        Array.Fill(_modernMaterialExportTargetSeason, -1);
+    }
+
+    /// <summary>Assigns one powered, bauxite-reachable factory to supply each active outbound Modern material Compact.</summary>
+    private void RefreshModernMaterialExportTargets(int civ)
+    {
+        EnsureModernMaterialExportTargetCapacity();
+        int season = checked((int)_seasonsCompleted);
+        if ((uint)civ >= (uint)CivilizationCount || _modernMaterialExportTargetSeason[civ] == season) return;
+        _modernMaterialExportTargetSeason[civ] = season;
+        _modernAluminiumExportProducerSettlement[civ] = -1;
+        _modernAlloyExportProducerSettlement[civ] = -1;
+        if (!ModernChain || !Done(civ, "MET-16")) return;
+
+        bool wantsAluminium = (TradeRoutes?.ModernExportReserve(civ, "G-ALUMINIUM") ?? Fix64.Zero) > Fix64.Zero;
+        bool wantsAlloy = Done(civ, "MET-17") &&
+            (TradeRoutes?.ModernExportReserve(civ, "G-ALLOY") ?? Fix64.Zero) > Fix64.Zero;
+        if (!wantsAluminium && !wantsAlloy) return;
+
+        SettlementState? best = null;
+        Fix64 bestCoverage = Fix64.Zero;
+        int bestPopulation = 0;
+        foreach (SettlementState candidate in _settlements)
+        {
+            if (candidate.Civilization != civ || IsFreeFolk(candidate) || Population(candidate.Id) == 0 ||
+                FactoryCount(candidate) == 0 || !ModernBauxiteDepositInReach(candidate)) continue;
+            Fix64 coverage = FactoryCoverage(candidate);
+            if (coverage <= Fix64.Zero) continue;
+            int population = Population(candidate.Id);
+            if (best is null || coverage > bestCoverage ||
+                (coverage == bestCoverage && (population > bestPopulation ||
+                    (population == bestPopulation && candidate.Id < best.Id))))
+            {
+                best = candidate;
+                bestCoverage = coverage;
+                bestPopulation = population;
+            }
+        }
+        if (best is null) return;
+        if (wantsAluminium) _modernAluminiumExportProducerSettlement[civ] = best.Id;
+        if (wantsAlloy) _modernAlloyExportProducerSettlement[civ] = best.Id;
+    }
+
+    private Fix64 ModernExportReserve(int civ, ModernGood good)
+        => TradeRoutes?.ModernExportReserve(civ, ModernGoodId(good)) ?? Fix64.Zero;
 
     /// <summary>
     /// Selects a powered factory with local bauxite to make the aluminium needed by the civilization's highest-priority
@@ -756,6 +813,7 @@ public sealed partial class LivingEconomyModel
         int civ = s.Civilization;
         RefreshModernTransistorTarget(civ);
         RefreshModernAluminiumTarget(civ);
+        RefreshModernMaterialExportTargets(civ);
         int blockSlot = MetalSlot(MetalGood.Block);
         int blockReceiver = ModernBuildBlockReceiverFor(civ);
         if (blockReceiver >= 0 && ModernBuildBlockProducerFor(civ) == s.Id)
@@ -830,6 +888,21 @@ public sealed partial class LivingEconomyModel
                 int slot = ModernSlot(ModernGood.Aluminium);
                 plan.Terminal[slot] = Fix64.Max(plan.Terminal[slot], ModernStock(s, ModernGood.Aluminium) + remaining);
             }
+        }
+        if (_modernAluminiumExportProducerSettlement[civ] == s.Id)
+            AddModernExportWant(ModernGood.Aluminium, ModernExportReserve(civ, ModernGood.Aluminium),
+                ModernCivilizationAluminiumStock(civ), ModernAluminiumTargetDemand(civ));
+        if (_modernAlloyExportProducerSettlement[civ] == s.Id)
+            AddModernExportWant(ModernGood.Alloy, ModernExportReserve(civ, ModernGood.Alloy),
+                ModernCivilizationAlloyStock(civ), ModernAlloyTargetDemand(civ));
+
+        void AddModernExportWant(ModernGood good, Fix64 reserve, Fix64 civilizationStock, Fix64 constructionNeed)
+        {
+            Fix64 availableForExport = Fix64.Max(Fix64.Zero, civilizationStock - constructionNeed);
+            Fix64 remaining = Fix64.Max(Fix64.Zero, reserve - availableForExport);
+            if (remaining <= Fix64.Zero) return;
+            int slot = ModernSlot(good);
+            plan.Terminal[slot] = Fix64.Max(plan.Terminal[slot], ModernStock(s, good) + remaining);
         }
     }
 

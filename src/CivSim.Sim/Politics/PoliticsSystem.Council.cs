@@ -148,6 +148,16 @@ public sealed partial class PoliticsSystem
         return false;
     }
 
+    /// <summary>Stock target for an active Modern material Compact. The seller produces only after agreeing to export.</summary>
+    public Fix64 ModernExportReserve(int civilization, string goodId)
+    {
+        if (!_economy.ModernChain || goodId is not ("G-ALUMINIUM" or "G-ALLOY")) return Fix64.Zero;
+        int contracts = 0;
+        foreach (Compact c in _compacts)
+            if (c.Active && c.SellerCiv == civilization && DecreeArgs.GoodId(c.Good) == goodId) contracts++;
+        return Fix64.FromInt(contracts) * Fix64.FromInt(20);
+    }
+
     /// <summary>
     /// The next contacted, peaceful civilization to ask for Modern materials. Candidates rotate by year so a failed request to a rival
     /// without surplus cannot permanently hide another potential supplier; actual stock remains checked by the Compact rules.
