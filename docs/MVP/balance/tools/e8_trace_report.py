@@ -66,6 +66,9 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
         return {"seed": seed, "civ": civ, "archetype": archetype, "key8": None}
 
     key8_season = int(number(key8_row, "season", -1))
+    insight_plus24_row = next((row for row in rows if int(number(row, "season", -1)) == key8_season + 24), None)
+    key8_insight = number(key8_row, "insightPerYear")
+    insight_plus24 = number(insight_plus24_row, "insightPerYear") if insight_plus24_row is not None else None
     after = [row for row in rows if int(number(row, "season", -1)) >= key8_season]
     key9_row = next((row for row in after if flag(row, "key9")), None)
     key9_season = int(number(key9_row, "season", -1)) if key9_row is not None else None
@@ -100,6 +103,9 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
         "civ": civ,
         "archetype": archetype,
         "key8": key8_season,
+        "key8_insight_per_year": key8_insight,
+        "insight_24_seasons_later": insight_plus24,
+        "insight_24_season_growth": insight_plus24 / key8_insight if insight_plus24 is not None and key8_insight > 0 else None,
         "key9": flag(last, "key9"),
         "key9_lag": key9_season - key8_season if key9_season is not None else None,
         "center_before_key9": any(number(row, "computingCenters") > 0 for row in before_key9) if key9_season is not None else None,
@@ -168,7 +174,8 @@ def main() -> int:
     if granted:
         print("Grant-E8 diagnostic files (not research-paced acceptance evidence): " + ", ".join(sorted(granted)))
     print("Lag columns are seasons after KEY-8. Fuel fields may be absent in older CSV versions.")
-    columns = ("seed", "archetype", "key8", "key9", "key9_lag", "oil_reach_at_key8", "oil_tech", "oil_well", "crude", "refined", "station_fuel", "motor_fuel",
+    columns = ("seed", "archetype", "key8", "key8_insight_per_year", "insight_24_seasons_later", "insight_24_season_growth",
+               "key9", "key9_lag", "oil_reach_at_key8", "oil_tech", "oil_well", "crude", "refined", "station_fuel", "motor_fuel",
                "bauxite", "aluminium", "alloy", "center", "center_staff", "transistor", "center_before_key9", "center_staff_before_key9",
                "transistor_before_key9", "center_staff_share", "transistors_end_total",
                "transistors_end_stock", "population_start", "population_end", "peak_cap_ratio", "cap_exceed_share", "food_below_100_share",
@@ -186,6 +193,12 @@ def main() -> int:
         values = [int(row[field]) for row in results if isinstance(row.get(field), int)]
         median = f"{statistics.median(values):.1f}" if values else "—"
         print(f"  {field}: {len(values)}/{len(results)}; median {median}")
+    insight = [float(row["key8_insight_per_year"]) for row in results if row.get("key8_insight_per_year") is not None]
+    growth = [float(row["insight_24_season_growth"]) for row in results if row.get("insight_24_season_growth") is not None]
+    if insight:
+        print(f"  KEY-8 Insight/year: {len(insight)}/{len(results)}; mean {statistics.mean(insight):.1f}, median {statistics.median(insight):.1f}, range {min(insight):.1f}–{max(insight):.1f}")
+    if growth:
+        print(f"  KEY-8 to +24-season Insight ratio: {len(growth)}/{len(results)}; mean {statistics.mean(growth):.3f}, median {statistics.median(growth):.3f}")
     return 0
 
 
