@@ -32,6 +32,22 @@ def flag(row: dict[str, str], field: str) -> bool:
     return row.get(field, "").strip().lower() == "true"
 
 
+def material_imports(row: dict[str, str]) -> list[tuple[str, str, int, float, bool]]:
+    """Parse compact snapshots: id:good:seller:deliveries:delivered:active."""
+    imports: list[tuple[str, str, int, float, bool]] = []
+    for item in row.get("modernMaterialImports", "").split("|"):
+        if not item:
+            continue
+        fields = item.split(":")
+        if len(fields) != 6:
+            continue  # Older or future trace formats may omit this optional diagnostic.
+        try:
+            imports.append((fields[1], fields[0], int(fields[3]), float(fields[4]), fields[5] == "1"))
+        except ValueError:
+            continue
+    return imports
+
+
 def first_lag(rows: list[dict[str, str]], key8_season: int, predicate: Callable[[dict[str, str]], bool]) -> int | None:
     for row in rows:
         if int(number(row, "season", -1)) >= key8_season and predicate(row):
@@ -93,6 +109,13 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
     def event(field: str) -> int | None:
         return first_lag(rows, key8_season, lambda row: number(row, field) > 0)
 
+    def import_lag(good: str) -> int | None:
+        return first_lag(rows, key8_season, lambda row: any(item[0] == good and item[3] > 0 for item in material_imports(row)))
+
+    final_imports = material_imports(last := rows[-1])
+    aluminium_imports = [item for item in final_imports if item[0] == "G-ALUMINIUM"]
+    alloy_imports = [item for item in final_imports if item[0] == "G-ALLOY"]
+
     center_rows = [row for row in after if number(row, "computingCenters") > 0]
     security = [number(row, "populationWeightedFoodSecurity") for row in after if row.get("populationWeightedFoodSecurity")]
     grid = [number(row, "gridCoverage") for row in after if row.get("gridCoverage")]
@@ -111,7 +134,6 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
         values = [number(row, field) for row in window if row.get(field)]
         return statistics.mean(values) if values else None
 
-    last = rows[-1]
     return {
         "seed": seed,
         "civ": civ,
@@ -135,6 +157,12 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
         "bauxite": event("bauxiteMinedThisSeason"),
         "aluminium": event("aluminiumSmeltedThisSeason"),
         "alloy": event("alloyMadeThisSeason"),
+        "aluminium_compact_delivery": import_lag("G-ALUMINIUM"),
+        "aluminium_compact_delivered": sum(item[3] for item in aluminium_imports),
+        "aluminium_compact_deliveries": sum(item[2] for item in aluminium_imports),
+        "alloy_compact_delivery": import_lag("G-ALLOY"),
+        "alloy_compact_delivered": sum(item[3] for item in alloy_imports),
+        "alloy_compact_deliveries": sum(item[2] for item in alloy_imports),
         "center": first_lag(rows, key8_season, lambda row: number(row, "computingCenters") > 0),
         "center_staff": first_lag(rows, key8_season, lambda row: flag(row, "computingCenterStaffed")),
         "transistor": event("transistorsMadeThisSeason"),
@@ -187,10 +215,11 @@ def main() -> int:
     print(f"Seats: {len(results)} across {len(args.traces)} trace file(s).")
     if granted:
         print("Grant-E8 diagnostic files (not research-paced acceptance evidence): " + ", ".join(sorted(granted)))
-    print("Lag columns are seasons after KEY-8. Fuel fields may be absent in older CSV versions.")
+    print("Lag columns are seasons after KEY-8. Fuel and Compact-import fields may be absent in older CSV versions.")
     columns = ("seed", "archetype", "key8", "key8_insight_per_year", "insight_24_seasons_later", "insight_24_season_growth",
                "key9", "key9_lag", "oil_reach_at_key8", "oil_tech", "oil_well", "crude", "refined", "station_fuel", "motor_fuel",
-               "bauxite", "aluminium", "alloy", "center", "center_staff", "transistor", "center_before_key9", "center_staff_before_key9",
+               "bauxite", "aluminium", "alloy", "aluminium_compact_delivery", "aluminium_compact_delivered", "aluminium_compact_deliveries",
+               "alloy_compact_delivery", "alloy_compact_delivered", "alloy_compact_deliveries", "center", "center_staff", "transistor", "center_before_key9", "center_staff_before_key9",
                "transistor_before_key9", "center_staff_share", "transistors_end_total",
                "transistors_end_stock", "population_start", "population_end", "peak_cap_ratio", "cap_exceed_share", "food_below_100_share",
                "food_below_80_share", "grid_coverage_mean", "pre24_seasons", "post24_seasons", "birth_rate_pre24", "birth_rate_post24",
@@ -203,7 +232,8 @@ def main() -> int:
         print("\t".join(fmt(row.get(column)) for column in columns))
 
     print("\nMilestone lag coverage (seats reaching the milestone; median KEY-8-relative seasons):")
-    for field in ("oil_tech", "oil_well", "crude", "refined", "station_fuel", "motor_fuel", "bauxite", "aluminium", "alloy", "center", "center_staff", "transistor"):
+    for field in ("oil_tech", "oil_well", "crude", "refined", "station_fuel", "motor_fuel", "bauxite", "aluminium", "alloy",
+                  "aluminium_compact_delivery", "alloy_compact_delivery", "center", "center_staff", "transistor"):
         values = [int(row[field]) for row in results if isinstance(row.get(field), int)]
         median = f"{statistics.median(values):.1f}" if values else "—"
         print(f"  {field}: {len(values)}/{len(results)}; median {median}")
