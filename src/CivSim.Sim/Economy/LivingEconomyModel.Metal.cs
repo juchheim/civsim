@@ -2688,13 +2688,14 @@ public sealed partial class LivingEconomyModel
             Fix64 q = InputQuantity(s, recipe, i);
             if (q > Fix64.Zero) batches = Fix64.Min(batches, have / q);
         }
-        if (ModernChain && recipe.Def.Id == "fabricate_transistor" && ModernTransistorInputsWanted(s))
+        if (ModernChain && recipe.Def.Id == "fabricate_transistor")
         {
             Fix64 outputPerBatch = OutputQuantity(s, recipe);
             if (outputPerBatch > Fix64.Zero)
             {
-                // A target can move between factory sites as the build queue changes; share one
-                // civilization-wide seasonal output budget across every recipe pass.
+                // Keep every Modern recipe pass inside the one center order, even after another
+                // pass fills it. The planned batch count can be stale while construction consumes
+                // newly made stock, so positive demand is not a safe condition for applying the cap.
                 Fix64 remaining = ModernTransistorNeedRemaining(s.Civilization) -
                     ModernEconomyFlowFor(s.Civilization).TransistorsMade;
                 batches = Fix64.Min(batches, Fix64.Max(Fix64.Zero, remaining) / outputPerBatch);
