@@ -14,7 +14,7 @@ namespace CivSim.Sim.Politics;
 /// copper ore once it knows MET-02 or MET-03, then tin once it knows MET-05, else arsenical copper once it knows MET-04 and MIN-04
 /// (one camp a season).</item>
 /// <item><b>Compact</b> (once a year, in the first season of the year): buy tin when it knows MET-05 but has no tin source, access or
-/// tin compact, from the nearest Tin Folk village it has heard of, else from a contacted civilization it has seen working tin.</item>
+/// tin compact; in Modern, import aluminium or alloy for an active E8 build when no powered factory can reach accessible bauxite.</item>
 /// <item><b>Found a village</b> with a full Mandate when a settlement is at 70% of its cap or more, before the 85% natural-fission
 /// trigger: the best
 /// site by the fission score (food × Beacon pull × rival pressure), ×1.5 beside an unclaimed metal deposit it can use; at most 2
@@ -94,6 +94,26 @@ public sealed class CouncilDecreePolicy : IDecreePolicy
             {
                 into.Add(new DecreeRequest(DecreeKind.Compact, seller, DecreeArgs.PackCompact(TradeGood.Iron, sell: false)));
                 mandate -= compactCost;
+            }
+        }
+
+        // 2c. Aluminium or alloy by Compact (Modern): if an active E8 construction needs either material and the civilization has
+        // no powered factory with accessible bauxite, ask a peaceful contacted rival. The Compact verifies surplus and route access.
+        bool needsAluminium = eco.NeedsModernAluminiumImport(civ);
+        bool needsAlloy = eco.NeedsModernAlloyImport(civ);
+        if (compactCost <= mandate && p.Season % 4 == 0 && (needsAluminium || needsAlloy) &&
+            !(needsAluminium && p.BuysAluminium(civ)) && !(needsAlloy && p.BuysAlloy(civ)))
+        {
+            var bauxiteAccess = eco.ModernBauxiteAccessFor(civ);
+            if (bauxiteAccess.PoweredFactorySites == 0)
+            {
+                int seller = p.ModernMaterialSellerFor(civ);
+                if (seller != int.MinValue)
+                {
+                    TradeGood good = needsAlloy ? TradeGood.Alloy : TradeGood.Aluminium;
+                    into.Add(new DecreeRequest(DecreeKind.Compact, seller, DecreeArgs.PackCompact(good, sell: false)));
+                    mandate -= compactCost;
+                }
             }
         }
 

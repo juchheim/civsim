@@ -25,7 +25,8 @@ public sealed partial class PoliticsSystem
         public int Id, DebtorCiv, CreditorCiv, DebtorSettlement, CreditorSettlement;
         public int OriginationSeason, LastPaymentSeason;
         public Fix64 RemainingValue;
-        public readonly Fix64[] UnitValues = new Fix64[(int)TradeGood.Count];
+        // Keep the serialized Fief valuation table at its legacy size. Modern materials are not Fief-credit repayment goods.
+        public readonly Fix64[] UnitValues = new Fix64[(int)TradeGood.Aluminium];
     }
 
     private readonly List<FiefCreditClaim> _fiefCreditClaims = new();

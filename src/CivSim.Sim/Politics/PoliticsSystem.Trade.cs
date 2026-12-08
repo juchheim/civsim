@@ -7,10 +7,10 @@ using CivSim.Sim.World;
 namespace CivSim.Sim.Politics;
 
 /// <summary>
-/// Tin trade without a diplomacy UI (docs/MVP/22 §6; WP8a): goods barter by scarcity value, Compacts as standing routes served by
-/// visible, raidable caravans, the Embargo toggle, non-aggression pacts (DIP-04) and border treaties (DIP-05), Free Folk relations
-/// and the Invite, plague carried along routes, and the Tin Folk who appear at the world's first KEY-3. Everything here is idle until
-/// the Bronze Age begins, so E0–E2 matches never touch it.
+/// Trade Compacts (docs/MVP/22 §6; WP8a): goods barter by scarcity value, standing routes served by visible, raidable caravans,
+/// Embargoes, non-aggression pacts (DIP-04) and border treaties (DIP-05), Free Folk relations and the Invite, plague carried along
+/// routes, and the Tin Folk who appear at the world's first KEY-3. Modern adds construction aluminium/alloy imports. Everything here is
+/// idle until the Bronze Age begins, so E0–E2 matches never touch it.
 /// </summary>
 public sealed partial class PoliticsSystem : ITradeRouteSource
 {
@@ -80,7 +80,7 @@ public sealed partial class PoliticsSystem : ITradeRouteSource
     /// <summary>Whether <paramref name="seller"/> embargoes <paramref name="good"/> to <paramref name="buyer"/> (docs/MVP/22 §4.3).</summary>
     public bool Embargoes(int seller, int buyer, TradeGood good)
         => unchecked((uint)seller) < unchecked((uint)_civs) && unchecked((uint)buyer) < unchecked((uint)_civs) && good is > TradeGood.None and < TradeGood.Count &&
-           good != TradeGood.Iron && (EmbargoMask(seller, buyer) & (1 << (int)good)) != 0;
+           good < TradeGood.Iron && (EmbargoMask(seller, buyer) & (1 << (int)good)) != 0;
 
     /// <summary>The goods a civilization or its DIP-16 bloc embargoes to another, as a bit mask over <see cref="TradeGood"/>.</summary>
     public int EmbargoMask(int seller, int buyer)
@@ -323,6 +323,7 @@ public sealed partial class PoliticsSystem : ITradeRouteSource
         TradeGood good = DecreeArgs.Good(extra);
         if (good is TradeGood.None or >= TradeGood.Count) return OrderRefusalReason.InvalidTarget;
         if (good == TradeGood.Iron && !_economy.IronChain) return OrderRefusalReason.InvalidTarget; // an Iron-chapter good only
+        if (good is TradeGood.Aluminium or TradeGood.Alloy && !_economy.ModernChain) return OrderRefusalReason.InvalidTarget; // Modern-only construction materials
         bool weSell = DecreeArgs.Sell(extra);
         int sellerCiv = weSell ? civ : folk ? -1 : target, buyerCiv = weSell ? (folk ? -1 : target) : civ;
         int sellerFolk = weSell ? -1 : folkSettlement, buyerFolk = weSell ? folkSettlement : -1;
@@ -467,7 +468,7 @@ public sealed partial class PoliticsSystem : ITradeRouteSource
     public bool OrderEmbargo(int civ, int target, TradeGood good, bool on)
     {
         if (unchecked((uint)civ) >= unchecked((uint)_civs) || unchecked((uint)target) >= unchecked((uint)_civs) || civ == target || good is TradeGood.None or >= TradeGood.Count) return false;
-        if (good == TradeGood.Iron) return false; // iron has no embargo bit (see TradeGood)
+        if (good >= TradeGood.Iron) return false; // appended goods have no legacy embargo bit (see TradeGood)
         if (!_research.MandateUnlocked(civ)) return false;
         return ApplyEmbargo(civ, target, good, on);
     }

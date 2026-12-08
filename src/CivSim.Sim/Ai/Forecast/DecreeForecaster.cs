@@ -570,6 +570,7 @@ public static class DecreeForecaster
         }
         TradeGood good = DecreeArgs.Good(extra);
         if (good is TradeGood.None or >= TradeGood.Count) { why = OrderRefusalReason.InvalidTarget; return 0; }
+        if (good is TradeGood.Aluminium or TradeGood.Alloy && !pol.Economy.ModernChain) { why = OrderRefusalReason.InvalidTarget; return 0; }
         bool weSell = DecreeArgs.Sell(extra);
         int home = -1;
         Fix64 bestOwn = Fix64.MinValue;

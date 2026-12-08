@@ -38,7 +38,7 @@ internal static class ModernMatchCommand
         "towns80Plus,smelterTowns,smelters,seasonsSinceKey8,researcherHeads,researcherPosts,staffedResearcherPosts,labs,computingCenters,computingCenterStaffed,computingCenterStaffing,operatorHeads,factories,poweredFactories,transistorProducer,activeModernBuilds,computingCenterSites," +
         "oilWells,refineries,powerStations,hydroDams,reactors,gridLines,launchSites,orbitalLaunches,intelligenceServices,intelligenceServiceStaffed,intelligenceOddsFactor,way13EffectiveCost,oilReach,gridCoverage,climateActive,climateStress,climateAnnualEmissions,droughtChancePermille,floodChancePermille,droughtRegionsThisYear,eligibleDroughtRegionsThisYear,expectedDroughtRegionsThisYear,floodedRiverSystemsThisYear,eligibleRiverSystemsThisYear,expectedFloodedRiverSystemsThisYear,charter,charterBenefitsVoided,collectiveSecurityPact,pactMembers,softClaimedSettlements,maxSoftClaimPressure,assemblyMotionKind,assemblyProposer,assemblyTarget,assemblyMeetingSeason,legacy,crudeLitres,fuelLitres,crudePumpedThisSeason,fuelRefinedThisSeason,stationFuelTransferredThisSeason,motorFuelUsedThisSeason," +
         "siliconStock,transistorStock,siliconGrownThisSeason,transistorsMadeThisSeason,glassStock,steelStock,blockStock,aluminiumStock,bauxiteStock,bauxiteAccessibleDeposits,bauxiteRivalHeldDeposits,bauxitePoweredFactorySites,bauxiteMinedThisSeason,aluminiumSmeltedThisSeason,alloyStock,alloyMadeThisSeason,shareReach," +
-        "modernMaterialTransfers,modernMaterialStores,modernMaterialRoutes,glassInputSites,e8Granted," +
+        "modernMaterialTransfers,modernMaterialStores,modernMaterialRoutes,modernMaterialImports,glassInputSites,e8Granted," +
         "populationWindowSeasons,births,fertileWomanYears,birthsPerFertileWomanYear,childPersonYears,adultPersonYears,elderPersonYears," +
         "childNaturalDeaths,adultNaturalDeaths,elderNaturalDeaths,childNaturalDeathsPerPersonYear,adultNaturalDeathsPerPersonYear,elderNaturalDeathsPerPersonYear," +
         "deathsEndemic,deathsEpidemic,deathsStarvation,deathsExposure,deathsInjury,deathsPredators,deathsViolence,deathsSenescence,deathsNuclearStrike,deathsNuclearFallout," +
@@ -359,6 +359,9 @@ internal static class ModernMatchCommand
             Standing standing = Scoring.Of(match, civ);
             string materialRoutes = string.Join("|", new[] { "G-BLOCK", "G-ASHLAR", "G-GLASS", "G-COPPER", "G-STEEL", "G-CEMENT", "G-ALLOY", "G-TRANSISTOR", "G-ALUMINIUM" }
                 .Select(good => economy.ModernBuildMaterialRouteFor(civ, good))) + "|glassProducer:" + economy.ModernBuildGlassRouteFor(civ);
+            string materialImports = string.Join("|", match.Politics.Compacts
+                .Where(compact => compact.BuyerCiv == civ && compact.Good is TradeGood.Aluminium or TradeGood.Alloy)
+                .Select(compact => $"{compact.Id}:{DecreeArgs.GoodId(compact.Good)}:{compact.SellerCiv}:{compact.Deliveries}:{Display(compact.Delivered)}:{(compact.Active ? 1 : 0)}"));
             report.Append(seed.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(civ.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(tick.ToString(CultureInfo.InvariantCulture)).Append(',')
@@ -451,6 +454,7 @@ internal static class ModernMatchCommand
                 .Append('"').Append(string.Join("|", modernMaterialTransfers).Replace("\"", "\"\"")).Append('"').Append(',')
                 .Append('"').Append(string.Join("|", modernMaterialStores).Replace("\"", "\"\"")).Append('"').Append(',')
                 .Append('"').Append(materialRoutes.Replace("\"", "\"\"")).Append('"').Append(',')
+                .Append('"').Append(materialImports.Replace("\"", "\"\"")).Append('"').Append(',')
                 .Append('"').Append(string.Join("|", glassInputSites).Replace("\"", "\"\"")).Append('"').Append(',')
                 .Append(granted[civ] ? "true" : "false").Append(',')
                 .Append(populationWindow.Seasons.ToString(CultureInfo.InvariantCulture)).Append(',')

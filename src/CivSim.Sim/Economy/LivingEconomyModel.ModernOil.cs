@@ -425,10 +425,61 @@ public sealed partial class LivingEconomyModel
         return alloyDeficit * Fix64.Parse("0.2");
     }
 
+    private Fix64 ModernAlloyTargetDemand(int civ)
+    {
+        if ((uint)civ >= (uint)_modernAluminiumReceiverSettlement.Length || !_modernAluminiumTargetIsAlloy[civ]) return Fix64.Zero;
+        int settlementId = _modernAluminiumReceiverSettlement[civ];
+        int structure = _modernAluminiumTargetStructure[civ];
+        if (settlementId < 0 || (uint)structure >= (uint)IronSpecs.Length) return Fix64.Zero;
+        return ModernBuildMaterialNeed(_settlements[settlementId], IronSpecs[structure], ModernSlot(ModernGood.Alloy));
+    }
+
+    /// <summary>Splits an active construction reserve across civilization stock and leaves its unmet amount at the target town for imports.</summary>
+    private Fix64 ModernConstructionTradeNeed(SettlementState settlement, ModernGood good)
+    {
+        int civ = settlement.Civilization;
+        RefreshModernAluminiumTarget(civ);
+        int receiver = _modernAluminiumReceiverSettlement[civ];
+        if (receiver < 0) return Fix64.Zero;
+        Fix64 required = good == ModernGood.Aluminium ? ModernAluminiumTargetDemand(civ) : ModernAlloyTargetDemand(civ);
+        if (required <= Fix64.Zero) return Fix64.Zero;
+
+        Fix64 totalStock = good == ModernGood.Aluminium
+            ? ModernCivilizationAluminiumStock(civ)
+            : ModernCivilizationAlloyStock(civ);
+        Fix64 earlierStock = Fix64.Zero;
+        foreach (SettlementState other in _settlements)
+        {
+            if (other.Civilization != civ || IsFreeFolk(other) || other.Id >= settlement.Id) continue;
+            earlierStock += ModernStock(other, good);
+        }
+        Fix64 localStock = ModernStock(settlement, good);
+        Fix64 protectedLocal = Fix64.Min(localStock, Fix64.Max(Fix64.Zero, required - earlierStock));
+        Fix64 unmet = Fix64.Max(Fix64.Zero, required - totalStock);
+        return protectedLocal + (settlement.Id == receiver ? unmet : Fix64.Zero);
+    }
+
     private Fix64 ModernAluminiumNeedRemaining(int civ)
     {
         if (!ModernChain) return Fix64.Zero;
         return Fix64.Max(Fix64.Zero, ModernAluminiumTargetDemand(civ) - ModernCivilizationAluminiumStock(civ));
+    }
+
+    /// <summary>Whether an active Modern build has an aluminium deficit that can be met by an external Compact.</summary>
+    internal bool NeedsModernAluminiumImport(int civ)
+    {
+        if (!ModernChain || !Done(civ, "MET-16")) return false;
+        RefreshModernAluminiumTarget(civ);
+        return !_modernAluminiumTargetIsAlloy[civ] && ModernAluminiumNeedRemaining(civ) > Fix64.Zero;
+    }
+
+    /// <summary>Whether an active alloy-using Modern build lacks alloy and has no local powered aluminium supply chain.</summary>
+    internal bool NeedsModernAlloyImport(int civ)
+    {
+        if (!ModernChain || !Done(civ, "MET-17")) return false;
+        RefreshModernAluminiumTarget(civ);
+        return _modernAluminiumTargetIsAlloy[civ] &&
+            ModernAlloyTargetDemand(civ) > ModernCivilizationAlloyStock(civ);
     }
 
     private bool ModernSilicaStoneInReach(SettlementState s)

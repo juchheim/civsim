@@ -134,6 +134,37 @@ public sealed partial class PoliticsSystem
         return false;
     }
 
+    /// <summary>Whether the civilization already has a standing Modern aluminium import.</summary>
+    public bool BuysAluminium(int civ)
+    {
+        foreach (Compact c in _compacts) if (c.Active && c.BuyerCiv == civ && c.Good == TradeGood.Aluminium) return true;
+        return false;
+    }
+
+    /// <summary>Whether the civilization already has a standing Modern alloy import.</summary>
+    public bool BuysAlloy(int civ)
+    {
+        foreach (Compact c in _compacts) if (c.Active && c.BuyerCiv == civ && c.Good == TradeGood.Alloy) return true;
+        return false;
+    }
+
+    /// <summary>
+    /// The next contacted, peaceful civilization to ask for Modern materials. Candidates rotate by year so a failed request to a rival
+    /// without surplus cannot permanently hide another potential supplier; actual stock remains checked by the Compact rules.
+    /// </summary>
+    public int ModernMaterialSellerFor(int civ)
+    {
+        if (!_economy.ModernChain || unchecked((uint)civ) >= unchecked((uint)_civs) || _civs < 2) return int.MinValue;
+        int start = (int)(((long)civ + 1 + _season / 4L) % _civs);
+        for (int offset = 0; offset < _civs; offset++)
+        {
+            int other = (start + offset) % _civs;
+            if (other == civ || !_dip.Contacted(civ, other) || _dip.AtWar(civ, other) || _dip.Relations(civ, other) < 0) continue;
+            return other;
+        }
+        return int.MinValue;
+    }
+
     /// <summary>
     /// Whom the civilization would ask for iron: the nearest contacted civilization at Relations ≥ 0, not at war, with a mining camp on an
     /// iron deposit this civilization knows of, or int.MinValue. Iron has no Free Folk sellers, and a seller whose iron lies inside its

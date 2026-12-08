@@ -312,7 +312,7 @@ public sealed partial class LivingEconomyModel
     /// What a settlement needs of a trade good over <paramref name="seasons"/> seasons, in the good's unit (docs/MVP/22 §6.1: the
     /// "need" of the scarcity rate). Metals: the metal plan's want, or, where the tier is known but there is no access, the re-kit it
     /// would cast (0.015 L of tin, 0.12 L of copper, 0.15 L of bronze per adult). Food: the settlement's food need. Salt, gold and
-    /// luxuries: one unit per 20 people a season.
+    /// luxuries: one unit per 20 people a season. Modern aluminium and alloy follow the civilization's active E8 construction demand.
     /// </summary>
     public Fix64 TradeNeed(int settlementIndex, string goodId, int seasons)
     {
@@ -322,6 +322,10 @@ public sealed partial class LivingEconomyModel
         Fix64 horizon = Fix64.FromInt(Math.Max(1, seasons));
         if (goodId == FoodGoodId) return FoodNeed(s, false) * horizon;
         int civ = s.Civilization;
+        if (ModernChain && goodId is "G-ALUMINIUM" or "G-ALLOY")
+        {
+            return ModernConstructionTradeNeed(s, goodId == "G-ALUMINIUM" ? ModernGood.Aluminium : ModernGood.Alloy);
+        }
         int adults = 0;
         foreach (FigureState f in Residents(s.Id)) if (f.Age >= 14) adults++;
         if (IronChain && goodId == "G-IRON") return IronBloomNeed(s);
