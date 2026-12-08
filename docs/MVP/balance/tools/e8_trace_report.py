@@ -6,7 +6,8 @@ Usage: python3 e8_trace_report.py TRACE.csv [TRACE.csv ...]
 Reports KEY-8-relative oil, fuel, computing-center and transistor milestones,
 plus food, population-cap, staffing and grid observations by civilization.
 Grant-E8 traces are identified in the output and should not be treated as
-research-paced acceptance evidence.
+research-paced acceptance evidence. Each seed/civ pair must come from one
+complete trace file; overlapping replays are rejected instead of merged.
 """
 from __future__ import annotations
 
@@ -40,8 +41,14 @@ def first_lag(rows: list[dict[str, str]], key8_season: int, predicate: Callable[
 
 def read_traces(paths: list[Path]) -> tuple[dict[tuple[str, str], list[dict[str, str]]], set[str]]:
     seats: dict[tuple[str, str], list[dict[str, str]]] = {}
+    seat_sources: dict[tuple[str, str], Path] = {}
+    seen_paths: set[Path] = set()
     granted: set[str] = set()
     for path in paths:
+        resolved_path = path.resolve()
+        if resolved_path in seen_paths:
+            raise ValueError(f"duplicate trace file: {path}")
+        seen_paths.add(resolved_path)
         with path.open(newline="", encoding="utf-8") as source:
             reader = csv.DictReader(source)
             required = {"seed", "civ", "season", "key8", "key9"}
@@ -50,6 +57,13 @@ def read_traces(paths: list[Path]) -> tuple[dict[tuple[str, str], list[dict[str,
                 raise ValueError(f"{path}: missing required columns: {', '.join(sorted(missing))}")
             for row in reader:
                 key = (row["seed"], row["civ"])
+                source = seat_sources.get(key)
+                if source is not None and source != resolved_path:
+                    raise ValueError(
+                        f"duplicate seed/civ {key[0]}/{key[1]} in "
+                        f"{source.name} and {path.name}; pass only one complete trace per seat"
+                    )
+                seat_sources.setdefault(key, resolved_path)
                 seats.setdefault(key, []).append(row)
                 if flag(row, "e8Granted"):
                     granted.add(path.name)
