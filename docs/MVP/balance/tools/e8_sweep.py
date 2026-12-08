@@ -5,7 +5,7 @@ Usage: python3 docs/MVP/balance/tools/e8_sweep.py BASE FIRST_SEED SEEDS MINUTES 
 
 Copies content into a new scratch directory, promotes the 65 E8 projects and KEY-9 only in that copy, scales explicit late E8 costs with BASE,
 builds a scratch pack, and runs stock-AI Modern matches. The live content and pack are untouched. Unfinished KEY-9 seats are reported, never imputed.
-Build the CLI and harness in Release first (dotnet build CivSim.slnx -c Release).
+Each seed is isolated: a failed match is recorded and later seeds still run, while the command exits nonzero after reporting the sweep. Build the CLI and harness in Release first (dotnet build CivSim.slnx -c Release).
 """
 from __future__ import annotations
 
@@ -106,6 +106,7 @@ def main() -> int:
     )
     all_output: list[str] = []
     rows: list[tuple[int, int, str, int, int, float | None, int | None, int | None]] = []
+    failed_seeds: list[int] = []
     for seed in range(args.first_seed, args.first_seed + args.seeds):
         result = subprocess.run(
             ["dotnet", "run", "--project", str(ROOT / "src/CivSim.Harness"), "-c", "Release", "--no-build", "--",
@@ -121,7 +122,8 @@ def main() -> int:
             print(f"seed {seed} failed with exit code {result.returncode}; stdout and stderr saved beside the scratch pack", flush=True)
             if result.stderr:
                 print(result.stderr, flush=True)
-            return result.returncode
+            failed_seeds.append(seed)
+            continue
         all_output.append(result.stdout)
         (scratch / "out.txt").write_text("".join(all_output), encoding="utf-8")
 
@@ -167,6 +169,9 @@ def main() -> int:
         if readiness and len(totals) == 1:
             total = next(iter(totals))
             print(f"  {archetype} KEY-9 Apex readiness: {len(readiness)} seats; mean {statistics.mean(readiness):.2f}/{total}, median {statistics.median(readiness):.1f}/{total}, range {min(readiness)}–{max(readiness)}/{total}")
+    if failed_seeds:
+        print(f"failed matches ({len(failed_seeds)}): {', '.join(str(seed) for seed in failed_seeds)}")
+        return 1
     return 0
 
 
