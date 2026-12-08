@@ -8,6 +8,7 @@ using CivSim.Sim.Ai.Forecast;
 using CivSim.Sim.Content;
 using CivSim.Sim.Economy;
 using CivSim.Sim.Numerics;
+using CivSim.Sim.Politics;
 using CivSim.Sim.Research;
 
 namespace CivSim.Harness;
@@ -708,6 +709,26 @@ internal static class AiCommand
         if (a5GrowerFertilityDiagnostic) Console.WriteLine("  diagnostic A5 Grower fertility multiplier: 1.20 (production default 1.12)");
         if (ffaCaseControlTimeline) Console.WriteLine("  report-only A5 split/checkpoint case-control timeline enabled");
         for (int i = 0; i < 5; i++) Console.WriteLine($"  {FfaNames[i],-9} {wins[i]:F0}/{apps[i]} = {100.0 * wins[i] / Math.Max(1, apps[i]),5:F1}%");
+        if (Tournament.ChapterOverride?.Mode == ChapterMode.Modern)
+        {
+            var charterRows = civs.Where(static row => row.Outcome.Charter is WorldCharter.Concord or WorldCharter.Ascendancy or WorldCharter.Renown).ToArray();
+            int charterAppearances = charterRows.Length;
+            int charterWins = charterRows.Count(static row => row.Won);
+            int uncharteredAppearances = civs.Count - charterAppearances;
+            int uncharteredWins = civs.Count(static row => row.Outcome.Charter == WorldCharter.None && row.Won);
+            Console.WriteLine("Charter win share (M-T8; win share must stay within 1.30× appearance share)");
+            Console.WriteLine($"  chartered seats={charterAppearances}/{civs.Count}; chartered wins={charterWins}; unchartered seats={uncharteredAppearances}; unchartered wins={uncharteredWins}");
+            foreach (WorldCharter charter in new[] { WorldCharter.Concord, WorldCharter.Ascendancy, WorldCharter.Renown })
+            {
+                var selected = charterRows.Where(row => row.Outcome.Charter == charter).ToArray();
+                int appearances = selected.Length;
+                int charterWinCount = selected.Count(static row => row.Won);
+                double appearanceShare = charterAppearances > 0 ? (double)appearances / charterAppearances : 0;
+                double winShare = charterWins > 0 ? (double)charterWinCount / charterWins : 0;
+                double winShareLift = appearanceShare > 0 ? winShare / appearanceShare : double.NaN;
+                Console.WriteLine($"  {charter,-11} wins={charterWinCount} appearances={appearances} appearanceShare={appearanceShare:P1} winShare={winShare:P1} lift={winShareLift:F2}x");
+            }
+        }
         PrintArchetypeMeans(civs);
         if (matchRows is not null)
             foreach (string row in matchRows) Console.WriteLine($"  {row}");

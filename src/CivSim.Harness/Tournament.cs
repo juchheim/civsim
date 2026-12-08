@@ -41,6 +41,7 @@ internal readonly record struct Player(string Name, CivControl Control)
 internal sealed class CivOutcome
 {
     public int Civ;
+    public WorldCharter Charter;
     public double Dominion, Mastery, Firsts, Wonders;
     public int Settlements, SettlementsLost, SettlementsCaptured, Projects;
     public int FoundDecrees;
@@ -2366,7 +2367,10 @@ internal static class Tournament
         }
 
         for (int c = 0; c < civs; c++)
+        {
+            outcome.Civs[c].Charter = pol.CharterOf(c);
             outcome.Civs[c].OwnedLandShareBasisPoints = pol.Territory.ShareBasisPoints(c);
+        }
         if (match.Ai is { } ai)
         {
             if (captureFoundFunnelDiagnostics)

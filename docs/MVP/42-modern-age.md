@@ -348,7 +348,7 @@ These are cost and behavior levers that go through existing terms (the diffusion
 | M-T5 | **Climate stress:** shared, bounded, from emissions only; event frequency follows the stated curve; deaths from it within the 09 §10.5 bound | Per-cause attribution |
 | M-T6 | **Soft claim:** never flips a tile alone | Seeded cases |
 | M-T7 | **Blocs and assembly:** votes, pacts and embargoes by their rules; leaving costs as stated | Replay cases |
-| M-T8 | **Charters:** each Charter's win share in four-AI free-for-alls within the A5 band (no Charter above 30% more wins than its share) | AI tournament |
+| M-T8 | **Charters:** each Charter's win share in four-AI free-for-alls within the A5 band (no Charter above 30% more wins than its share) | `civsim-harness ai --ffa warlord --mode modern --seeds 24 --minutes 240` (120 rotated matches); compare Charter win share to appearance share |
 | M-T9 | **War:** trenches, tanks, air, radar and bomber interception on the force tables; retaliation in the war value | Isolated trials plus live attrition |
 | M-T10 | Apex readiness at KEY-9: how many of the 14 Apex-prep rows each archetype has done | Diagnostic for E9 |
 | M-T11 | **Nuclear restraint and rules:** first use in at most 1 four-AI match of 10; no first strike at a second-strike holder unless facing elimination; every strike's deaths, destruction, fallout, world harvest loss, climate pulse and penalties follow [43 §6.5](43-information-age.md) and replay identically | AI tournament plus seeded strike fixtures |
