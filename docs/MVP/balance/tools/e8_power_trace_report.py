@@ -4,9 +4,10 @@
 Usage: python3 e8_power_trace_report.py TRACE.csv [TRACE.csv ...]
 
 Raw columns are signed Q32.32 Fix64 values. This report checks the recorded
-conservation residual, source-output identity, and fixed-point coverage product
-without converting values to floating point until display time. It describes
-observed traces; one or more passing traces do not establish power balance.
+conservation residual, source-output identity, fixed-point coverage products,
+and the line-loss formula without converting values to floating point until
+display time. It describes observed traces; passing traces do not establish
+power adequacy or balance.
 """
 from __future__ import annotations
 
@@ -51,6 +52,7 @@ def summarize(path: Path) -> tuple[int, int]:
     source_identity_errors = 0
     coverage_identity_errors = 0
     source_coverage_errors = 0
+    line_loss_deltas: list[int] = []
     energized_rows = 0
     positive_capacity_rows = 0
     delivered_rows = 0
@@ -69,6 +71,8 @@ def summarize(path: Path) -> tuple[int, int]:
         source_identity_errors += outputs != delivered + loss
         coverage_identity_errors += ((coverage * demand) >> 32) != delivered
         source_coverage_errors += ((coverage * source_demand) >> 32) != outputs
+        expected_loss = (coverage * (source_demand - demand)) >> 32
+        line_loss_deltas.append(raw(row, "lineLossRaw") - expected_loss)
         energized_rows += outputs > 0
         positive_capacity_rows += raw(row, "availableCapacityRaw") > 0
         delivered_rows += delivered > 0
@@ -92,6 +96,12 @@ def summarize(path: Path) -> tuple[int, int]:
             residual_errors, source_identity_errors, coverage_identity_errors, source_coverage_errors,
         )
     )
+    max_line_loss_delta = max((abs(delta) for delta in line_loss_deltas), default=0)
+    line_loss_over_tolerance = sum(abs(delta) > 1 for delta in line_loss_deltas)
+    print(
+        f"  line loss vs coverage*(source-load): max delta={max_line_loss_delta} raw unit(s); "
+        f"rows outside ±1 raw unit={line_loss_over_tolerance}"
+    )
     print("  source rows: " + ", ".join(f"{field.removesuffix('OutputRaw').lower()}={count}" for field, count in source_counts.items()))
 
     for (seed, civ), group in sorted(groups.items()):
@@ -112,8 +122,8 @@ def summarize(path: Path) -> tuple[int, int]:
             f"energized={len(energized)}; {coverage_summary}"
         )
 
-    exact_failures = residual_errors + source_identity_errors + coverage_identity_errors + source_coverage_errors
-    return len(rows), exact_failures
+    check_failures = residual_errors + source_identity_errors + coverage_identity_errors + source_coverage_errors + line_loss_over_tolerance
+    return len(rows), check_failures
 
 
 def main() -> int:
@@ -126,7 +136,7 @@ def main() -> int:
         rows, failures = summarize(path)
         total_rows += rows
         total_failures += failures
-    print(f"Total: {total_rows} rows; {total_failures} exact ledger identity failure(s).")
+    print(f"Total: {total_rows} rows; {total_failures} raw ledger check failure(s).")
     return 1 if total_failures else 0
 
 
