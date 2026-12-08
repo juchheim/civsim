@@ -1744,9 +1744,7 @@ public sealed partial class LivingEconomyModel : ISimModel
         int component = _riverComponentByTile[riverTile];
         if (component < 0) return false;
         Pcg32 rng = Pcg32.ForStream(_seed, FloodStream, (ulong)(uint)component, year);
-        int chancePermille = ModernClimateChancePermille(5);
-        if (ModernDamReducesFloods(component))
-            chancePermille = (Fix64.FromInt(chancePermille) * ModernDamFloodReduction).FloorToInt();
+        int chancePermille = ModernClimateFloodChanceForRiverPermille(component);
         if (chancePermille != 50) return rng.NextBelow(1000) < (uint)chancePermille;
         return rng.NextBelow(100) < 5;
     }

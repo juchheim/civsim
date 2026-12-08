@@ -30,14 +30,17 @@ public sealed partial class LivingEconomyModel
     internal int ModernClimateFloodChancePermille => ModernClimateChancePermille(5);
 
     /// <summary>Counts seeded drought regions and flooded river systems for a year without changing simulation state.</summary>
-    internal (int DroughtRegions, int FloodedRiverSystems) ModernClimateEventCountsForYear(int year)
+    internal (int DroughtRegions, int EligibleDroughtRegions, Fix64 ExpectedDroughtRegions,
+        int FloodedRiverSystems, int EligibleRiverSystems, Fix64 ExpectedFloodedRiverSystems) ModernClimateEventCountsForYear(int year)
     {
-        if (!ModernChain || year < 0) return (0, 0);
+        if (!ModernChain || year < 0) return (0, 0, Fix64.Zero, 0, 0, Fix64.Zero);
 
         int regionColumns = (_world.Width + NaturalRegionSize - 1) / NaturalRegionSize;
         int regionRows = (_world.Height + NaturalRegionSize - 1) / NaturalRegionSize;
         var checkedDroughtRegions = new bool[regionColumns * regionRows];
         int droughtCount = 0;
+        int eligibleDroughtRegions = 0;
+        Fix64 expectedDroughtRegions = Fix64.Zero;
         for (int tile = 0; tile < _world.TileCount; tile++)
         {
             ClimateBand climate = (ClimateBand)_world.Tile(tile).ClimateId;
@@ -46,26 +49,41 @@ public sealed partial class LivingEconomyModel
             int regionIndex = (y / NaturalRegionSize) * regionColumns + x / NaturalRegionSize;
             if (checkedDroughtRegions[regionIndex]) continue;
             checkedDroughtRegions[regionIndex] = true;
+            eligibleDroughtRegions++;
+            expectedDroughtRegions += Fix64.FromRatio(ModernClimateChancePermille(8), 1000);
             if (IsDrought(tile, year)) droughtCount++;
         }
 
         int maxRiverComponent = -1;
         for (int tile = 0; tile < _riverComponentByTile.Length; tile++)
             maxRiverComponent = Math.Max(maxRiverComponent, _riverComponentByTile[tile]);
-        if (maxRiverComponent < 0) return (droughtCount, 0);
+        if (maxRiverComponent < 0)
+            return (droughtCount, eligibleDroughtRegions, expectedDroughtRegions, 0, 0, Fix64.Zero);
 
-        var floodedRiverSystems = new bool[maxRiverComponent + 1];
+        var checkedRiverSystems = new bool[maxRiverComponent + 1];
         int floodCount = 0;
+        int eligibleRiverSystems = 0;
+        Fix64 expectedFloodedRiverSystems = Fix64.Zero;
         for (int tile = 0; tile < _riverComponentByTile.Length; tile++)
         {
             int component = _riverComponentByTile[tile];
-            if (component < 0 || floodedRiverSystems[component] || !_world.Tile(tile).River) continue;
-            if (!IsSpringFlood(tile, year)) continue;
-            floodedRiverSystems[component] = true;
-            floodCount++;
+            if (component < 0 || checkedRiverSystems[component] || !_world.Tile(tile).River) continue;
+            checkedRiverSystems[component] = true;
+            eligibleRiverSystems++;
+            expectedFloodedRiverSystems += Fix64.FromRatio(ModernClimateFloodChanceForRiverPermille(component), 1000);
+            if (IsSpringFlood(tile, year)) floodCount++;
         }
 
-        return (droughtCount, floodCount);
+        return (droughtCount, eligibleDroughtRegions, expectedDroughtRegions,
+            floodCount, eligibleRiverSystems, expectedFloodedRiverSystems);
+    }
+
+    private int ModernClimateFloodChanceForRiverPermille(int riverComponent)
+    {
+        int chancePermille = ModernClimateChancePermille(5);
+        return ModernDamReducesFloods(riverComponent)
+            ? (Fix64.FromInt(chancePermille) * ModernDamFloodReduction).FloorToInt()
+            : chancePermille;
     }
 
     private bool ModernClimateStarted
