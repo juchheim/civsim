@@ -3,8 +3,8 @@
 
 Usage: python3 e8_trace_report.py TRACE.csv [TRACE.csv ...]
 
-Reports KEY-8-relative oil, fuel, computing-center and transistor milestones,
-plus food, population-cap, staffing and grid observations by civilization.
+Reports KEY-8-relative oil, fuel, laboratory, computing-center and transistor
+milestones, plus research-post staffing, food, population-cap and grid observations.
 Grant-E8 traces are identified in the output and should not be treated as
 research-paced acceptance evidence. Each seed/civ pair must come from one
 complete trace file; overlapping replays are rejected instead of merged.
@@ -117,6 +117,12 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
     alloy_imports = [item for item in final_imports if item[0] == "G-ALLOY"]
 
     center_rows = [row for row in after if number(row, "computingCenters") > 0]
+    research_post_rows = [row for row in after if number(row, "researcherPosts") > 0]
+    research_post_count = sum(number(row, "researcherPosts") for row in research_post_rows)
+    staffed_research_post_count = sum(
+        min(number(row, "researcherPosts"), number(row, "staffedResearcherPosts", number(row, "researcherHeads")))
+        for row in research_post_rows
+    )
     security = [number(row, "populationWeightedFoodSecurity") for row in after if row.get("populationWeightedFoodSecurity")]
     grid = [number(row, "gridCoverage") for row in after if row.get("gridCoverage")]
     cap_ratios = [
@@ -142,8 +148,14 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
         "key8_insight_per_year": key8_insight,
         "insight_24_seasons_later": insight_plus24,
         "insight_24_season_growth": insight_plus24 / key8_insight if insight_plus24 is not None and key8_insight > 0 else None,
+        "researcher_heads_at_key8": number(key8_row, "researcherHeads"),
+        "researcher_heads_at_plus24": number(insight_plus24_row, "researcherHeads") if insight_plus24_row is not None else None,
+        "researcher_posts_at_key8": number(key8_row, "researcherPosts"),
+        "researcher_posts_at_plus24": number(insight_plus24_row, "researcherPosts") if insight_plus24_row is not None else None,
         "key9": flag(last, "key9"),
         "key9_lag": key9_season - key8_season if key9_season is not None else None,
+        "lab": first_lag(rows, key8_season, lambda row: number(row, "labs") > 0),
+        "lab_before_key9": any(number(row, "labs") > 0 for row in before_key9) if key9_season is not None else None,
         "center_before_key9": any(number(row, "computingCenters") > 0 for row in before_key9) if key9_season is not None else None,
         "center_staff_before_key9": any(flag(row, "computingCenterStaffed") for row in before_key9) if key9_season is not None else None,
         "transistor_before_key9": any(number(row, "transistorsMadeThisSeason") > 0 for row in before_key9) if key9_season is not None else None,
@@ -167,6 +179,8 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
         "center_staff": first_lag(rows, key8_season, lambda row: flag(row, "computingCenterStaffed")),
         "transistor": event("transistorsMadeThisSeason"),
         "center_staff_share": sum(flag(row, "computingCenterStaffed") for row in center_rows) / len(center_rows) if center_rows else None,
+        "research_post_staff_share": staffed_research_post_count / research_post_count if research_post_count > 0 else None,
+        "research_post_seasons": len(research_post_rows),
         "transistors_end_stock": number(last, "transistorStock"),
         "transistors_end_total": sum(number(row, "transistorsMadeThisSeason") for row in after),
         "population_start": number(key8_row, "population"),
@@ -217,10 +231,11 @@ def main() -> int:
         print("Grant-E8 diagnostic files (not research-paced acceptance evidence): " + ", ".join(sorted(granted)))
     print("Lag columns are seasons after KEY-8. Fuel and Compact-import fields may be absent in older CSV versions.")
     columns = ("seed", "archetype", "key8", "key8_insight_per_year", "insight_24_seasons_later", "insight_24_season_growth",
-               "key9", "key9_lag", "oil_reach_at_key8", "oil_tech", "oil_well", "crude", "refined", "station_fuel", "motor_fuel",
+               "researcher_heads_at_key8", "researcher_heads_at_plus24", "researcher_posts_at_key8", "researcher_posts_at_plus24",
+               "key9", "key9_lag", "lab", "lab_before_key9", "oil_reach_at_key8", "oil_tech", "oil_well", "crude", "refined", "station_fuel", "motor_fuel",
                "bauxite", "aluminium", "alloy", "aluminium_compact_delivery", "aluminium_compact_delivered", "aluminium_compact_deliveries",
                "alloy_compact_delivery", "alloy_compact_delivered", "alloy_compact_deliveries", "center", "center_staff", "transistor", "center_before_key9", "center_staff_before_key9",
-               "transistor_before_key9", "center_staff_share", "transistors_end_total",
+               "transistor_before_key9", "center_staff_share", "research_post_staff_share", "research_post_seasons", "transistors_end_total",
                "transistors_end_stock", "population_start", "population_end", "peak_cap_ratio", "cap_exceed_share", "food_below_100_share",
                "food_below_80_share", "grid_coverage_mean", "pre24_seasons", "post24_seasons", "birth_rate_pre24", "birth_rate_post24",
                "child_death_rate_pre24", "child_death_rate_post24", "adult_death_rate_pre24", "adult_death_rate_post24",
@@ -232,7 +247,7 @@ def main() -> int:
         print("\t".join(fmt(row.get(column)) for column in columns))
 
     print("\nMilestone lag coverage (seats reaching the milestone; median KEY-8-relative seasons):")
-    for field in ("oil_tech", "oil_well", "crude", "refined", "station_fuel", "motor_fuel", "bauxite", "aluminium", "alloy",
+    for field in ("oil_tech", "oil_well", "crude", "refined", "station_fuel", "motor_fuel", "bauxite", "aluminium", "alloy", "lab",
                   "aluminium_compact_delivery", "alloy_compact_delivery", "center", "center_staff", "transistor"):
         values = [int(row[field]) for row in results if isinstance(row.get(field), int)]
         median = f"{statistics.median(values):.1f}" if values else "—"
