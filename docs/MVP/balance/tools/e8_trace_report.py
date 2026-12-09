@@ -273,6 +273,11 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
         **oil_measurements,
         "coal_burn": event("gridCoalFuelUsed"),
         "refined_fuel_burn": event("gridRefinedFuelUsed"),
+        "power_source": first_lag(rows, key8_season, lambda row:
+            number(row, "powerStations") + number(row, "hydroDams") + number(row, "reactors") > 0),
+        "power_station": first_lag(rows, key8_season, lambda row: number(row, "powerStations") > 0),
+        "grid_line": first_lag(rows, key8_season, lambda row: number(row, "gridLines") > 0),
+        "powered_factory": first_lag(rows, key8_season, lambda row: number(row, "poweredFactories") > 0),
         "grid_capacity": first_lag(rows, key8_season, lambda row: number(row, "gridAvailableCapacity") > 0),
         "grid_output": first_lag(rows, key8_season, lambda row: sum(number(row, field) for field in ("gridHydroOutput", "gridReactorOutput", "gridFossilOutput")) > 0),
         "grid_energized": first_lag(rows, key8_season, lambda row: number(row, "gridCoverage") > 0),
@@ -373,7 +378,8 @@ def main() -> int:
                "key9", "key9_lag", "apex_preparation_done_at_key9", "apex_preparation_total_at_key9", "apex_preparation_share_at_key9",
                "lab", "lab_before_key9", "oil_reach_at_key8", "oil_access_lag", "oil_tech", "oil_well", "crude", "refined", "capital_fuel_lag", "station_fuel",
                "oil_24_window_complete", "oil_capital_route_within24", "oil_motor_fuel_within24",
-               "coal_burn", "refined_fuel_burn", "grid_capacity", "grid_output", "grid_energized",
+               "coal_burn", "refined_fuel_burn", "power_source", "power_station", "grid_line", "powered_factory",
+               "grid_capacity", "grid_output", "grid_energized",
                "capital_coal_key8", "other_coal_key8", "capital_fuel_key8", "other_fuel_key8",
                "capital_coal_key9", "other_coal_key9", "capital_fuel_key9", "other_fuel_key9", "motor_fuel",
                "bauxite", "aluminium", "alloy", "aluminium_compact_active", "aluminium_compact_delivery", "aluminium_compact_delivered", "aluminium_compact_deliveries",
@@ -395,6 +401,7 @@ def main() -> int:
 
     print("\nMilestone lag coverage (seats reaching the milestone; median KEY-8-relative seasons):")
     for field in ("oil_tech", "oil_well", "crude", "refined", "station_fuel", "coal_burn", "refined_fuel_burn",
+                  "power_source", "power_station", "grid_line", "powered_factory",
                   "grid_capacity", "grid_output", "grid_energized", "motor_fuel", "bauxite", "aluminium", "alloy", "lab",
                   "aluminium_compact_active", "aluminium_compact_delivery", "alloy_compact_active", "alloy_compact_delivery",
                   "center", "center_staff", "transistor"):
