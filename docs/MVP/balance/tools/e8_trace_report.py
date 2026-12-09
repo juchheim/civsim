@@ -4,9 +4,9 @@
 Usage: python3 e8_trace_report.py TRACE.csv [TRACE.csv ...]
 
 Reports KEY-8-relative oil, fuel, laboratory, computing-center and transistor
-milestones, including the complete 24-season oil access-to-capital-fuel-supply
-route and separate inter-settlement transfers, plus research-post staffing, food,
-population-cap and grid observations.
+milestones, KEY-9 Apex-preparation readiness by archetype, the complete
+24-season oil access-to-capital-fuel-supply route and separate inter-settlement
+transfers, plus research-post staffing, food, population-cap and grid observations.
 Grant-E8 traces are identified in the output and should not be treated as
 research-paced acceptance evidence. Each seed/civ pair must come from one
 complete trace file; overlapping replays are rejected instead of merged.
@@ -61,6 +61,11 @@ def sampled_number(row: dict[str, str] | None, field: str) -> float | None:
     if row is None or not row.get(field, "").strip():
         return None
     return number(row, field)
+
+
+def sampled_integer(row: dict[str, str] | None, field: str) -> int | None:
+    value = sampled_number(row, field)
+    return int(value) if value is not None else None
 
 
 def first_flag_lag(rows: list[dict[str, str]], key8_season: int, field: str) -> int | None:
@@ -140,6 +145,8 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
     after = [row for row in rows if int(number(row, "season", -1)) >= key8_season]
     key9_row = next((row for row in after if flag(row, "key9")), None)
     key9_season = int(number(key9_row, "season", -1)) if key9_row is not None else None
+    apex_preparation_done = sampled_integer(key9_row, "apexPreparationDone")
+    apex_preparation_total = sampled_integer(key9_row, "apexPreparationTotal")
     before_key9 = [row for row in after if key9_season is not None and int(number(row, "season", -1)) <= key9_season]
     pre24 = [row for row in rows if key8_season - 24 <= int(number(row, "season", -1)) < key8_season]
     post24 = [row for row in rows if key8_season <= int(number(row, "season", -1)) < key8_season + 24]
@@ -241,6 +248,10 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
         "researcher_posts_at_plus24": number(insight_plus24_row, "researcherPosts") if insight_plus24_row is not None else None,
         "key9": flag(last, "key9"),
         "key9_lag": key9_season - key8_season if key9_season is not None else None,
+        "apex_preparation_done_at_key9": apex_preparation_done,
+        "apex_preparation_total_at_key9": apex_preparation_total,
+        "apex_preparation_share_at_key9": apex_preparation_done / apex_preparation_total
+            if apex_preparation_done is not None and apex_preparation_total is not None and apex_preparation_total > 0 else None,
         "lab": first_lag(rows, key8_season, lambda row: number(row, "labs") > 0),
         "lab_before_key9": any(number(row, "labs") > 0 for row in before_key9) if key9_season is not None else None,
         "center_before_key9": any(number(row, "computingCenters") > 0 for row in before_key9) if key9_season is not None else None,
@@ -359,7 +370,8 @@ def main() -> int:
     print("Lag columns are seasons after KEY-8. Fuel, Compact-import, and power-source fields may be absent in older CSV versions.")
     columns = ("seed", "archetype", "key8", "key8_insight_per_year", "insight_24_seasons_later", "insight_24_season_growth",
                "researcher_heads_at_key8", "researcher_heads_at_plus24", "researcher_posts_at_key8", "researcher_posts_at_plus24",
-               "key9", "key9_lag", "lab", "lab_before_key9", "oil_reach_at_key8", "oil_access_lag", "oil_tech", "oil_well", "crude", "refined", "capital_fuel_lag", "station_fuel",
+               "key9", "key9_lag", "apex_preparation_done_at_key9", "apex_preparation_total_at_key9", "apex_preparation_share_at_key9",
+               "lab", "lab_before_key9", "oil_reach_at_key8", "oil_access_lag", "oil_tech", "oil_well", "crude", "refined", "capital_fuel_lag", "station_fuel",
                "oil_24_window_complete", "oil_capital_route_within24", "oil_motor_fuel_within24",
                "coal_burn", "refined_fuel_burn", "grid_capacity", "grid_output", "grid_energized",
                "capital_coal_key8", "other_coal_key8", "capital_fuel_key8", "other_fuel_key8",
@@ -389,6 +401,21 @@ def main() -> int:
         values = [int(row[field]) for row in results if isinstance(row.get(field), int)]
         median = f"{statistics.median(values):.1f}" if values else "—"
         print(f"  {field}: {len(values)}/{len(results)}; median {median}")
+    print("\nKEY-9 Apex readiness by archetype (M-T10; reached seats only):")
+    for archetype in ARCHETYPES:
+        archetype_rows = [row for row in results if row.get("archetype") == archetype]
+        reached = [row for row in archetype_rows if row.get("key9_lag") is not None]
+        measured = [row for row in reached if isinstance(row.get("apex_preparation_done_at_key9"), int)
+                    and isinstance(row.get("apex_preparation_total_at_key9"), int)]
+        if not measured:
+            status = "readiness fields unavailable" if reached else "no KEY-9 completions"
+            print(f"  {archetype}: {status} ({len(reached)}/{len(archetype_rows)} reached KEY-9)")
+            continue
+        done = [int(row["apex_preparation_done_at_key9"]) for row in measured]
+        total = [int(row["apex_preparation_total_at_key9"]) for row in measured]
+        print(f"  {archetype}: {len(measured)}/{len(archetype_rows)} measured; {len(reached)} reached KEY-9; "
+              f"mean {statistics.mean(done):.2f}/{statistics.mean(total):.1f}, "
+              f"median {statistics.median(done):.1f}, range {min(done)}–{max(done)}")
     insight = [float(row["key8_insight_per_year"]) for row in results if row.get("key8_insight_per_year") is not None]
     growth = [float(row["insight_24_season_growth"]) for row in results if row.get("insight_24_season_growth") is not None]
     if insight:
