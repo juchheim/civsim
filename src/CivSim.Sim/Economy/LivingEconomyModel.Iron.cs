@@ -2968,9 +2968,10 @@ public sealed partial class LivingEconomyModel
                 int powerStation = (int)IronStructure.PowerStation;
                 if (IronKindOpen(s, m, civ, powerStation, passShelved: false)) priority = powerStation;
             }
-            else if (CivWorksCount(civ, IronStructure.OilWell) > 0 &&
-                     CivWorksCount(civ, IronStructure.Refinery) > 0 &&
-                     CivModernComputingCenterSlotsInUse(civ) == 0)
+            else if (CivModernComputingCenterSlotsInUse(civ) == 0 &&
+                     (ModernTransistorNeedRemaining(civ) <= Fix64.Zero || ModernPoweredSilicaProducerAvailable(civ)) &&
+                     m.IronBuildKind != (int)IronStructure.OilWell &&
+                     m.IronBuildKind != (int)IronStructure.Refinery)
             {
                 int computingCenter = (int)IronStructure.ComputingCenter;
                 if (IronKindOpen(s, m, civ, computingCenter, passShelved: false)) priority = computingCenter;
@@ -3175,9 +3176,9 @@ public sealed partial class LivingEconomyModel
             int d = (int)first;
             if (d != skip && IronKindOpen(s, m, civ, d, passShelved)) return d;
         }
-        // Start the first oil well before opening broad grid and dam work, so a civilization can drill within
-        // the M-T2 window. Complete its refinery before research construction; the first computing center
-        // follows that pair, and later refinery expansion yields to it and the shared grid.
+        // Reserve the first oil well/refinery before broad grid and dam work, so the M-T2 route starts early.
+        // Once a powered silica producer or the full transistor order exists, let the first computing center
+        // proceed in another eligible town without interrupting an active well/refinery project.
         if (ModernChain && CivWorksCount(civ, IronStructure.OilWell) == 0)
         {
             int firstOilWell = (int)IronStructure.OilWell;
@@ -3188,8 +3189,7 @@ public sealed partial class LivingEconomyModel
             int firstRefinery = (int)IronStructure.Refinery;
             if (firstRefinery != skip && IronKindOpen(s, m, civ, firstRefinery, passShelved)) return firstRefinery;
         }
-        if (ModernChain && CivWorksCount(civ, IronStructure.OilWell) > 0 &&
-            CivWorksCount(civ, IronStructure.Refinery) > 0 && CivModernComputingCenterSlotsInUse(civ) == 0 &&
+        if (ModernChain && CivModernComputingCenterSlotsInUse(civ) == 0 &&
             (ModernTransistorNeedRemaining(civ) <= Fix64.Zero || ModernPoweredSilicaProducerAvailable(civ)))
         {
             int firstComputingCenter = (int)IronStructure.ComputingCenter;
