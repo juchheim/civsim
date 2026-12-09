@@ -46,6 +46,30 @@ public sealed class ModernWorldOrderTests
     }
 
     [Fact]
+    public void Assembly_rejection_does_not_apply_an_embargo()
+    {
+        const ulong seed = 20261218;
+        (MatchModel match, SimRunner runner) = NewMatch(seed);
+        GrantEverySeat(match, runner, "KEY-8", "DIP-12");
+        for (int civ = 0; civ < 4; civ++)
+            if (civ != 1) match.Politics.ForceContact(1, civ);
+        match.Politics.Diplomacy.Set(2, 1, 0);
+        match.Politics.Diplomacy.Set(3, 1, 0);
+
+        Assert.True(match.Politics.OrderAssemblyVote(0, 1, TradeGood.Salt));
+
+        int seasons = 0;
+        while (match.Politics.PendingAssemblyMotion is not null && seasons++ < 8)
+            runner.Advance(ResearchSystem.SeasonTicks);
+
+        Assert.Null(match.Politics.PendingAssemblyMotion);
+        Assert.False(match.Politics.Embargoes(0, 1, TradeGood.Salt));
+        Assert.False(match.Politics.Embargoes(2, 1, TradeGood.Salt));
+        Assert.False(match.Politics.Embargoes(3, 1, TradeGood.Salt));
+        Assert.Contains(match.Politics.Events, e => e.Kind == PoliticsEventKind.AssemblyVoteResolved && e.Other == 1);
+    }
+
+    [Fact]
     public void Collective_pact_shares_embargo_and_leaving_pays_relations()
     {
         const ulong seed = 20261217;
