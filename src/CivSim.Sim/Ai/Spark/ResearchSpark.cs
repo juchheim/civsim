@@ -404,7 +404,8 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
         Fix64 attack = Fix64.Clamp(intent.AttackReadiness, Fix64.Zero, Fix64.One) * SparkTuning.AttackBonus;
         Fix64 frontier = Fix64.Clamp(intent.FrontierValue, Fix64.Zero, Fix64.One) * SparkTuning.FrontierBonus;
         MarkMilitaryPath(_start.Era);
-        GetSettlementNeeds(ctx.Own, out Fix64 foodNeed, out Fix64 leanNeed, out Fix64 cohesionNeed);
+        GetSettlementNeeds(ctx.Own, out Fix64 foodNeed, out Fix64 leanNeed, out Fix64 cohesionNeed,
+            populationWeightedFood: ctx.Research.Rules.IsModern && _start.Era >= 8);
         if (ctx.Research.Rules.IsModern && _start.Era >= 8 && foodNeed > Fix64.Zero)
         {
             MarkModernFoodPath();
@@ -781,20 +782,51 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
     private static void AddCapability(Fix64[] values, int project, Fix64 amount)
         => values[project] = Fix64.Min(Fix64.One, values[project] + amount);
 
-    private static void GetSettlementNeeds(OwnView own, out Fix64 food, out Fix64 lean, out Fix64 cohesion)
+    private static void GetSettlementNeeds(OwnView own, out Fix64 food, out Fix64 lean, out Fix64 cohesion,
+        bool populationWeightedFood = false)
     {
         food = lean = cohesion = Fix64.Zero;
         if (own.Settlements.Count == 0) return;
+        Fix64 settlementCount = Fix64.FromInt(own.Settlements.Count);
+        if (!populationWeightedFood)
+        {
+            foreach (OwnSettlement settlement in own.Settlements)
+            {
+                food += Fix64.Clamp((Fix64.FromRatio(9, 10) - settlement.FoodSecurity) * 3, Fix64.Zero, Fix64.One);
+                lean += Fix64.Clamp((Fix64.FromRatio(9, 10) - settlement.LateWinterForecast) * 3, Fix64.Zero, Fix64.One);
+                cohesion += Fix64.Clamp((Fix64.FromRatio(9, 10) - settlement.Cohesion) * 2, Fix64.Zero, Fix64.One);
+            }
+            food /= settlementCount;
+            lean /= settlementCount;
+            cohesion /= settlementCount;
+            return;
+        }
+
+        Fix64 totalPopulation = Fix64.Zero;
+        foreach (OwnSettlement settlement in own.Settlements)
+            totalPopulation += Fix64.FromInt(Math.Max(0, settlement.Population));
+        if (totalPopulation <= Fix64.Zero)
+        {
+            foreach (OwnSettlement settlement in own.Settlements)
+            {
+                food += Fix64.Clamp((Fix64.FromRatio(9, 10) - settlement.FoodSecurity) * 3, Fix64.Zero, Fix64.One);
+                lean += Fix64.Clamp((Fix64.FromRatio(9, 10) - settlement.LateWinterForecast) * 3, Fix64.Zero, Fix64.One);
+                cohesion += Fix64.Clamp((Fix64.FromRatio(9, 10) - settlement.Cohesion) * 2, Fix64.Zero, Fix64.One);
+            }
+            food /= settlementCount;
+            lean /= settlementCount;
+            cohesion /= settlementCount;
+            return;
+        }
+
         foreach (OwnSettlement settlement in own.Settlements)
         {
-            food += Fix64.Clamp((Fix64.FromRatio(9, 10) - settlement.FoodSecurity) * 3, Fix64.Zero, Fix64.One);
-            lean += Fix64.Clamp((Fix64.FromRatio(9, 10) - settlement.LateWinterForecast) * 3, Fix64.Zero, Fix64.One);
+            Fix64 foodWeight = Fix64.FromInt(Math.Max(0, settlement.Population)) / totalPopulation;
+            food += Fix64.Clamp((Fix64.FromRatio(9, 10) - settlement.FoodSecurity) * 3, Fix64.Zero, Fix64.One) * foodWeight;
+            lean += Fix64.Clamp((Fix64.FromRatio(9, 10) - settlement.LateWinterForecast) * 3, Fix64.Zero, Fix64.One) * foodWeight;
             cohesion += Fix64.Clamp((Fix64.FromRatio(9, 10) - settlement.Cohesion) * 2, Fix64.Zero, Fix64.One);
         }
-        Fix64 count = Fix64.FromInt(own.Settlements.Count);
-        food /= count;
-        lean /= count;
-        cohesion /= count;
+        cohesion /= settlementCount;
     }
 
     /// <summary>The lineages that carry an archetype's signature (docs/MVP/14 §9.1).</summary>
