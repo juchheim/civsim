@@ -76,6 +76,24 @@ public sealed class ModernFrame
     public byte[] AssemblyWarMandate = Array.Empty<byte>();
     /// <summary>Viewer's population-weighted share with any grid coverage, 0–100 percent.</summary>
     public int GridCoveragePercent;
+    /// <summary>Viewer's last-season grid demand in raw Q32.32 power units.</summary>
+    public long GridLoadDemandRaw;
+    /// <summary>Viewer's last-season available grid capacity in raw Q32.32 power units.</summary>
+    public long GridAvailableCapacityRaw;
+    /// <summary>Viewer's last-season hydro output in raw Q32.32 power units.</summary>
+    public long GridHydroOutputRaw;
+    /// <summary>Viewer's last-season reactor output in raw Q32.32 power units.</summary>
+    public long GridReactorOutputRaw;
+    /// <summary>Viewer's last-season fossil output in raw Q32.32 power units.</summary>
+    public long GridFossilOutputRaw;
+    /// <summary>Viewer's last-season delivered grid power in raw Q32.32 power units.</summary>
+    public long GridDeliveredPowerRaw;
+    /// <summary>Viewer's last-season grid line loss in raw Q32.32 power units.</summary>
+    public long GridLineLossRaw;
+    /// <summary>Viewer's last-season coal burned by grid sources in raw Q32.32 stock units.</summary>
+    public long GridCoalFuelUsedRaw;
+    /// <summary>Viewer's last-season refined fuel burned by grid sources in raw Q32.32 stock units.</summary>
+    public long GridRefinedFuelUsedRaw;
     /// <summary>Total crude-oil stock in the viewer's settlements, rounded to litres.</summary>
     public int CrudeOilLitres;
     /// <summary>Total refined-fuel stock in the viewer's settlements, rounded to litres.</summary>
@@ -86,6 +104,8 @@ public sealed class ModernFrame
     public long TransistorStockRaw;
     /// <summary>Per-settlement grid coverage for the viewer's own live towns, aligned with the MatchFrame settlement block.</summary>
     public byte[] SettlementGridCoveragePercent = Array.Empty<byte>();
+    /// <summary>Per-settlement fuel burned by grid stations in raw Q32.32 stock units.</summary>
+    public long[] SettlementGridFuelUsedRaw = Array.Empty<long>();
     /// <summary>Per-settlement crude-oil stock for the viewer's own live towns, rounded to litres and aligned with the MatchFrame settlement block.</summary>
     public int[] SettlementCrudeOilLitres = Array.Empty<int>();
     /// <summary>Per-settlement refined-fuel stock for the viewer's own live towns, rounded to litres and aligned with the MatchFrame settlement block.</summary>
@@ -126,9 +146,10 @@ public sealed class ModernFrame
     internal void EnsureSettlements(int count)
     {
         if (SettlementGridCoveragePercent.Length >= count && SettlementOperatingFlags.Length >= count && SettlementSkylineFlags.Length >= count &&
-            SettlementSiliconStockRaw.Length >= count && SettlementTransistorStockRaw.Length >= count) return;
+            SettlementGridFuelUsedRaw.Length >= count && SettlementSiliconStockRaw.Length >= count && SettlementTransistorStockRaw.Length >= count) return;
         int size = Math.Max(count, Math.Max(4, SettlementGridCoveragePercent.Length * 2));
         SettlementGridCoveragePercent = new byte[size];
+        SettlementGridFuelUsedRaw = new long[size];
         SettlementCrudeOilLitres = new int[size];
         SettlementRefinedFuelLitres = new int[size];
         SettlementSiliconStockRaw = new long[size];

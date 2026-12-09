@@ -51,6 +51,15 @@ public sealed partial class FrameBuilder
         modern.EnsureCivs(target.CivCount);
         Array.Clear(modern.AssemblyWarMandate, 0, target.CivCount);
         modern.GridCoveragePercent = 0;
+        modern.GridLoadDemandRaw = 0;
+        modern.GridAvailableCapacityRaw = 0;
+        modern.GridHydroOutputRaw = 0;
+        modern.GridReactorOutputRaw = 0;
+        modern.GridFossilOutputRaw = 0;
+        modern.GridDeliveredPowerRaw = 0;
+        modern.GridLineLossRaw = 0;
+        modern.GridCoalFuelUsedRaw = 0;
+        modern.GridRefinedFuelUsedRaw = 0;
         modern.CrudeOilLitres = 0;
         modern.RefinedFuelLitres = 0;
         modern.SiliconStockRaw = 0;
@@ -58,6 +67,7 @@ public sealed partial class FrameBuilder
         int settlementRows = target.SettlementCount;
         modern.EnsureSettlements(settlementRows);
         Array.Clear(modern.SettlementGridCoveragePercent, 0, settlementRows);
+        Array.Clear(modern.SettlementGridFuelUsedRaw, 0, settlementRows);
         Array.Clear(modern.SettlementCrudeOilLitres, 0, settlementRows);
         Array.Clear(modern.SettlementRefinedFuelLitres, 0, settlementRows);
         Array.Clear(modern.SettlementSiliconStockRaw, 0, settlementRows);
@@ -182,6 +192,16 @@ public sealed partial class FrameBuilder
         }
         if (population > Fix64.Zero)
             modern.GridCoveragePercent = (coveredPopulation * Fix64.FromInt(100) / population).RoundToInt();
+        var gridLedger = _economy.ModernPowerLedgerFor(_viewer);
+        modern.GridLoadDemandRaw = gridLedger.LoadDemand.Raw;
+        modern.GridAvailableCapacityRaw = gridLedger.AvailableCapacity.Raw;
+        modern.GridHydroOutputRaw = gridLedger.HydroOutput.Raw;
+        modern.GridReactorOutputRaw = gridLedger.ReactorOutput.Raw;
+        modern.GridFossilOutputRaw = gridLedger.FossilOutput.Raw;
+        modern.GridDeliveredPowerRaw = gridLedger.DeliveredPower.Raw;
+        modern.GridLineLossRaw = gridLedger.LineLoss.Raw;
+        modern.GridCoalFuelUsedRaw = gridLedger.CoalFuelUsed.Raw;
+        modern.GridRefinedFuelUsedRaw = gridLedger.RefinedFuelUsed.Raw;
         modern.CrudeOilLitres = crude.RoundToInt();
         modern.RefinedFuelLitres = refinedFuel.RoundToInt();
         modern.SiliconStockRaw = silicon.Raw;
@@ -226,6 +246,7 @@ public sealed partial class FrameBuilder
             int settlement = target.SettlementIndex[row];
             if ((uint)settlement >= (uint)_economy.SettlementCount) continue;
             modern.SettlementGridCoveragePercent[row] = (byte)Math.Clamp((_economy.ModernGridAt(settlement).Coverage * Fix64.FromInt(100)).RoundToInt(), 0, 100);
+            modern.SettlementGridFuelUsedRaw[row] = _economy.ModernGridAt(settlement).FuelUsed.Raw;
             modern.SettlementCrudeOilLitres[row] = _economy.CrudeOilLitres(settlement).RoundToInt();
             modern.SettlementRefinedFuelLitres[row] = _economy.RefinedFuelLitres(settlement).RoundToInt();
             modern.SettlementSiliconStockRaw[row] = _economy.GoodStock(settlement, "G-SILICON").Raw;
