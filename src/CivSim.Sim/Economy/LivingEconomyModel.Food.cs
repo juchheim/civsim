@@ -274,6 +274,31 @@ public sealed partial class LivingEconomyModel
         }
     }
 
+    /// <summary>Shares only the current town's fresh Modern harvest under GOV-04, before its local store cap is applied.</summary>
+    private void RedistributeModernGov04Harvest(SettlementState donor)
+    {
+        int civ = donor.Civilization;
+        if (!ModernChain || !HasProject(civ, "GOV-04") || !CivInBronze(civ) || donor.Civic is null || !IsMember(donor, civ)) return;
+        Fix64 surplus = FoodStores(donor) - FoodNeed(donor, false) * Fix64.FromInt(2);
+        if (surplus <= Fix64.Zero) return;
+
+        int reach = ShareReach(civ);
+        for (int r = 0; r < _settlements.Count && surplus > Fix64.Zero; r++)
+        {
+            SettlementState receiver = _settlements[r];
+            if (receiver.Id == donor.Id || !IsMember(receiver, civ) || receiver.Civic is null ||
+                HexGrid.Distance(donor.SiteTile, receiver.SiteTile, _world.Width) > reach) continue;
+            Fix64 deficit = FoodNeed(receiver, false) - FoodStores(receiver);
+            if (deficit <= Fix64.Zero) continue;
+            Fix64 move = Fix64.Min(deficit, surplus);
+            if (move <= Fix64.Zero) continue;
+            ConsumeStoredFoodValue(donor, move);
+            GiveGoods(r, move);
+            RecordSupplyTransfer(donor.Id, receiver.Id, "G-FOOD", move);
+            surplus -= move;
+        }
+    }
+
     /// <summary>Salt from coastal pans (MIN-06): 1 L a work-season on a Warm, Arid or Temperate coast in Summer, from craft labor.</summary>
     private void PanSalt(SettlementState s, MetalState m, MetalPlan plan, int season, ref Fix64 craftPool)
     {
