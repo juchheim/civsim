@@ -68,6 +68,7 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
     private Fix64[] _cohesionCapability = Array.Empty<Fix64>(), _combatCapability = Array.Empty<Fix64>();
     private Fix64[] _defenseCapability = Array.Empty<Fix64>(), _reachCapability = Array.Empty<Fix64>();
     private bool[] _militaryPath = Array.Empty<bool>(), _modernFoodPath = Array.Empty<bool>(),
+        _modernColdStoragePath = Array.Empty<bool>(),
         _modernElectronicsPath = Array.Empty<bool>(), _modernEnergyPath = Array.Empty<bool>();
     private bool[] _modernApexPreparation = Array.Empty<bool>();
     private ProjectState[] _state = Array.Empty<ProjectState>();
@@ -242,6 +243,7 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
         _reachCapability = new Fix64[_fc.Count];
         _militaryPath = new bool[_fc.Count];
         _modernFoodPath = new bool[_fc.Count];
+        _modernColdStoragePath = new bool[_fc.Count];
         _modernElectronicsPath = new bool[_fc.Count];
         _modernEnergyPath = new bool[_fc.Count];
         _modernApexPreparation = new bool[_fc.Count];
@@ -404,9 +406,15 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
         MarkMilitaryPath(_start.Era);
         GetSettlementNeeds(ctx.Own, out Fix64 foodNeed, out Fix64 leanNeed, out Fix64 cohesionNeed);
         if (ctx.Research.Rules.IsModern && _start.Era >= 8 && foodNeed > Fix64.Zero)
+        {
             MarkModernFoodPath();
+            MarkModernColdStoragePath();
+        }
         else
+        {
             Array.Clear(_modernFoodPath);
+            Array.Clear(_modernColdStoragePath);
+        }
         if (ctx.Research.Rules.IsModern && _start.Era >= 8)
             MarkModernElectronicsPath();
         else
@@ -451,6 +459,7 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
                 + (foodNeed * _foodCapability[p] + leanNeed * _leanCapability[p]
                     + cohesionNeed * _cohesionCapability[p]) * SparkTuning.NeedUrgencyBonus;
             if (_modernFoodPath[p]) _value.Urgent[p] += foodNeed * SparkTuning.ModernFoodPathBonus;
+            if (_modernColdStoragePath[p]) _value.Urgent[p] += foodNeed * SparkTuning.ModernColdStoragePathBonus;
             if (_modernElectronicsPath[p]) _value.Urgent[p] += SparkTuning.ModernElectronicsPathBonus;
             if (_modernEnergyPath[p]) _value.Urgent[p] += SparkTuning.ModernEnergyPathBonus;
             if (IsSignature(_spec.Archetype, code)) bonus += SparkTuning.SignatureBonus;
@@ -662,6 +671,24 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
             int p = pending.Pop();
             if ((uint)p >= (uint)fc.Count || fc.Era[p] > _start.Era || _start.Done[p] || _modernFoodPath[p]) continue;
             _modernFoodPath[p] = true;
+            foreach (int required in fc.Requires[p]) pending.Push(required);
+            foreach (int required in fc.RequiresAny[p]) pending.Push(required);
+        }
+    }
+
+    /// <summary>When Modern towns are food-insecure, give refrigeration its own urgency before the longer supermarket route.</summary>
+    private void MarkModernColdStoragePath()
+    {
+        Array.Clear(_modernColdStoragePath);
+        if (_fod12 < 0 || _start.Done[_fod12]) return;
+        ForecastCatalog fc = _fc!;
+        var pending = new Stack<int>();
+        pending.Push(_fod12);
+        while (pending.Count > 0)
+        {
+            int p = pending.Pop();
+            if ((uint)p >= (uint)fc.Count || fc.Era[p] > _start.Era || _start.Done[p] || _modernColdStoragePath[p]) continue;
+            _modernColdStoragePath[p] = true;
             foreach (int required in fc.Requires[p]) pending.Push(required);
             foreach (int required in fc.RequiresAny[p]) pending.Push(required);
         }
