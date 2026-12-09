@@ -25,6 +25,12 @@ DEATH_FIELDS = (
     "deathsInjury", "deathsPredators", "deathsViolence", "deathsSenescence",
     "deathsNuclearStrike", "deathsNuclearFallout",
 )
+EXPECTED_HAZARD_FIELDS = (
+    "expectedHazardEndemic", "expectedHazardEpidemic", "expectedHazardStarvation",
+    "expectedHazardExposure", "expectedHazardInjury", "expectedHazardPredators",
+    "expectedHazardViolence", "expectedHazardSenescence", "expectedHazardNuclearFallout",
+    "expectedHazardAllCause",
+)
 EVENT_FIELDS = (
     ("droughtRegionsThisYear", "eligibleDroughtRegionsThisYear", "expectedDroughtRegionsThisYear"),
     ("floodedRiverSystemsThisYear", "eligibleRiverSystemsThisYear", "expectedFloodedRiverSystemsThisYear"),
@@ -92,6 +98,26 @@ def mortality(rows: dict[tuple[str, int], dict[str, str]], start: int, end: int)
     return result
 
 
+def expected_hazard_totals(rows: dict[tuple[str, int], dict[str, str]], start: int, end: int) -> dict[str, float] | None:
+    """Sum whole-world expected hazard over seasons, deduplicating its repeated seat rows."""
+    by_season: dict[int, dict[str, str]] = {}
+    for (_, season), row in rows.items():
+        if not start <= season <= end:
+            continue
+        if any(name not in row or row[name] == "" for name in EXPECTED_HAZARD_FIELDS):
+            return None
+        prior = by_season.get(season)
+        if prior is None:
+            by_season[season] = row
+        elif any(prior[name] != row[name] for name in EXPECTED_HAZARD_FIELDS):
+            raise ValueError(f"whole-world expected hazards differ between seat rows in season {season}")
+    if not by_season:
+        return None
+    if set(by_season) != set(range(start, end + 1)):
+        return None
+    return {name: sum(num(row, name) for row in by_season.values()) for name in EXPECTED_HAZARD_FIELDS}
+
+
 def ratio(observed: int, expected: float) -> str:
     return f"{observed / expected:.3f}x" if expected > 0 else "—"
 
@@ -105,6 +131,9 @@ def report(enabled_paths: list[Path], baseline_paths: list[Path]) -> None:
     deltas: list[int] = []
     enabled_total = baseline_total = 0
     enabled_starvation = baseline_starvation = 0
+    enabled_hazards = {name: 0.0 for name in EXPECTED_HAZARD_FIELDS}
+    baseline_hazards = {name: 0.0 for name in EXPECTED_HAZARD_FIELDS}
+    hazard_seed_count = 0
     event_sum = [0.0] * 6
     print("E8 climate trace comparison — paired diagnostics, not acceptance by themselves")
     print("seed\tactive_season\tcommon_end\tdrought obs/exp\tflood obs/exp\tenabled deaths\tbaseline deaths\tdelta\tstarvation enabled/base")
@@ -123,6 +152,8 @@ def report(enabled_paths: list[Path], baseline_paths: list[Path]) -> None:
         e_event = event_totals(e_rows, start)
         b_event = event_totals(b_rows, start)
         e_deaths, b_deaths = mortality(e_rows, start, end), mortality(b_rows, start, end)
+        e_hazards = expected_hazard_totals(e_rows, start, end)
+        b_hazards = expected_hazard_totals(b_rows, start, end)
         e_all, b_all = sum(e_deaths.values()), sum(b_deaths.values())
         delta = e_all - b_all
         enabled_total += e_all
@@ -137,6 +168,20 @@ def report(enabled_paths: list[Path], baseline_paths: list[Path]) -> None:
             f"\t{e_event[3]}/{e_event[5]:.2f} ({ratio(e_event[3], e_event[5])})"
             f"\t{e_all}\t{b_all}\t{delta:+d}\t{e_deaths['deathsStarvation']}/{b_deaths['deathsStarvation']}"
         )
+        if e_hazards is not None and b_hazards is not None:
+            hazard_seed_count += 1
+            for name in EXPECTED_HAZARD_FIELDS:
+                enabled_hazards[name] += e_hazards[name]
+                baseline_hazards[name] += b_hazards[name]
+            starvation_delta = e_hazards["expectedHazardStarvation"] - b_hazards["expectedHazardStarvation"]
+            baseline_all_hazard = b_hazards["expectedHazardAllCause"]
+            share = 100.0 * starvation_delta / baseline_all_hazard if baseline_all_hazard > 0 else 0.0
+            print(
+                f"  expected hazards: all cause {e_hazards['expectedHazardAllCause']:.2f}/"
+                f"{b_hazards['expectedHazardAllCause']:.2f}; starvation {e_hazards['expectedHazardStarvation']:.2f}/"
+                f"{b_hazards['expectedHazardStarvation']:.2f} (delta {starvation_delta:+.2f}); "
+                f"delta is {share:+.3f}% of baseline all-cause expected hazard"
+            )
 
     if not deltas:
         raise ValueError("no paired active-climate windows were available")
@@ -147,6 +192,20 @@ def report(enabled_paths: list[Path], baseline_paths: list[Path]) -> None:
     print(f"  flooded river systems: {int(event_sum[3])}/{int(event_sum[4])} eligible; expected {event_sum[5]:.2f}; observed/expected {ratio(int(event_sum[3]), event_sum[5])}")
     print(f"  all-cause deaths enabled/baseline: {enabled_total}/{baseline_total}; paired delta {enabled_total - baseline_total:+d}; per-seed delta median {statistics.median(deltas):+.1f}")
     print(f"  starvation deaths enabled/baseline: {enabled_starvation}/{baseline_starvation}; paired delta {enabled_starvation - baseline_starvation:+d}")
+    if hazard_seed_count:
+        starvation_delta = enabled_hazards["expectedHazardStarvation"] - baseline_hazards["expectedHazardStarvation"]
+        baseline_all = baseline_hazards["expectedHazardAllCause"]
+        share = 100.0 * starvation_delta / baseline_all if baseline_all > 0 else 0.0
+        print(
+            f"  paired expected hazards ({hazard_seed_count} seeds): starvation enabled/baseline "
+            f"{enabled_hazards['expectedHazardStarvation']:.2f}/{baseline_hazards['expectedHazardStarvation']:.2f}; "
+            f"delta {starvation_delta:+.2f}; all-cause "
+            f"{enabled_hazards['expectedHazardAllCause']:.2f}/{baseline_all:.2f}; "
+            f"starvation delta is {share:+.3f}% of baseline all-cause expected hazard"
+        )
+        print("  Starvation-hazard deltas estimate climate-mediated food mortality across paired paths; they are not direct cause labels.")
+    else:
+        print("  Expected-hazard columns are unavailable in these traces; rerun with a harness that emits them for the 09 §10.5 review.")
     print("  Interpret mortality differences cautiously: event changes alter the simulation path; use broad paired seeds and the documented hazard bound before acceptance.")
 
 

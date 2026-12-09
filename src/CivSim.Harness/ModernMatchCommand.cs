@@ -45,7 +45,8 @@ internal static class ModernMatchCommand
         "foodCapTotal,housingCapTotal,groupCapTotal,effectivePopCapTotal,foodBoundSettlements,housingBoundSettlements,groupBoundSettlements," +
         "foodStoresTotal,foodStorageCapacityTotal,populationWeightedFoodSecurity,populationWeightedLateWinterSecurity,foodSecurityBelow100Settlements,foodSecurityBelow80Settlements," +
         "foodGatheredThisSeason,foodEatenThisSeason,foodSpoiledThisSeason,foodLostToCapThisSeason,foodNeedThisSeason,foodWorkThisSeason,farmWorkThisSeason,farmFoodThisSeason," +
-        "gridAvailableCapacity,gridHydroOutput,gridReactorOutput,gridFossilOutput,gridCoalFuelUsed,gridRefinedFuelUsed,capitalCoalStock,otherCoalStock,capitalFuelStock,otherFuelStock";
+        "gridAvailableCapacity,gridHydroOutput,gridReactorOutput,gridFossilOutput,gridCoalFuelUsed,gridRefinedFuelUsed,capitalCoalStock,otherCoalStock,capitalFuelStock,otherFuelStock," +
+        "expectedHazardEndemic,expectedHazardEpidemic,expectedHazardStarvation,expectedHazardExposure,expectedHazardInjury,expectedHazardPredators,expectedHazardViolence,expectedHazardSenescence,expectedHazardNuclearFallout,expectedHazardAllCause";
     private const string LedgerHeader = "seed,civ,tick,season,loadDemand,sourceDemand,availableCapacity,hydroOutput,reactorOutput,fossilOutput," +
         "deliveredPower,lineLoss,fuelUsed,conservationError,coverage,connectedSettlements,connectedLines,cutLines," +
         "loadDemandRaw,sourceDemandRaw,availableCapacityRaw,hydroOutputRaw,reactorOutputRaw,fossilOutputRaw," +
@@ -179,6 +180,18 @@ internal static class ModernMatchCommand
     {
         LivingEconomyModel economy = match.Economy;
         ResearchSystem research = match.Research;
+        Fix64 expectedHazardEndemic = ExpectedHazard(economy, EconomyDeathCause.Endemic);
+        Fix64 expectedHazardEpidemic = ExpectedHazard(economy, EconomyDeathCause.Epidemic);
+        Fix64 expectedHazardStarvation = ExpectedHazard(economy, EconomyDeathCause.Starvation);
+        Fix64 expectedHazardExposure = ExpectedHazard(economy, EconomyDeathCause.Exposure);
+        Fix64 expectedHazardInjury = ExpectedHazard(economy, EconomyDeathCause.Injury);
+        Fix64 expectedHazardPredators = ExpectedHazard(economy, EconomyDeathCause.Predators);
+        Fix64 expectedHazardViolence = ExpectedHazard(economy, EconomyDeathCause.Violence);
+        Fix64 expectedHazardSenescence = ExpectedHazard(economy, EconomyDeathCause.Senescence);
+        Fix64 expectedHazardNuclearFallout = ExpectedHazard(economy, EconomyDeathCause.NuclearFallout);
+        Fix64 expectedHazardAllCause = expectedHazardEndemic + expectedHazardEpidemic + expectedHazardStarvation +
+            expectedHazardExposure + expectedHazardInjury + expectedHazardPredators + expectedHazardViolence +
+            expectedHazardSenescence + expectedHazardNuclearFallout;
         int season = checked((int)(tick / TicksPerSeason));
         int way13 = research.Catalog.IndexOf("WAY-13");
         int foodGov04 = research.Catalog.IndexOf("GOV-04");
@@ -539,8 +552,39 @@ internal static class ModernMatchCommand
                 .Append(Display(gridFuelStocks.CapitalCoal)).Append(',')
                 .Append(Display(gridFuelStocks.OtherCoal)).Append(',')
                 .Append(Display(gridFuelStocks.CapitalFuel)).Append(',')
-                .Append(Display(gridFuelStocks.OtherFuel)).Append('\n');
+                .Append(Display(gridFuelStocks.OtherFuel)).Append(',')
+                // These expected hazards are whole-world season totals repeated on each seat row. Paired climate reports
+                // deduplicate by seed/season; the starvation-hazard difference is a climate-mediated estimate, not a
+                // claim that every starvation death was caused by climate stress.
+                .Append(Display(expectedHazardEndemic)).Append(',')
+                .Append(Display(expectedHazardEpidemic)).Append(',')
+                .Append(Display(expectedHazardStarvation)).Append(',')
+                .Append(Display(expectedHazardExposure)).Append(',')
+                .Append(Display(expectedHazardInjury)).Append(',')
+                .Append(Display(expectedHazardPredators)).Append(',')
+                .Append(Display(expectedHazardViolence)).Append(',')
+                .Append(Display(expectedHazardSenescence)).Append(',')
+                .Append(Display(expectedHazardNuclearFallout)).Append(',')
+                .Append(Display(expectedHazardAllCause)).Append('\n');
         }
+    }
+
+    private static Fix64 ExpectedHazard(LivingEconomyModel economy, EconomyDeathCause cause)
+    {
+        Fix64 total = Fix64.Zero;
+        if (cause == EconomyDeathCause.NuclearFallout)
+        {
+            for (int ageBand = 0; ageBand < 3; ageBand++)
+                total += economy.LastExpectedNuclearFalloutHazardByAgeBand(ageBand);
+            return total;
+        }
+        if (cause is EconomyDeathCause.NuclearStrike) return total;
+        for (int ageBand = 0; ageBand < 3; ageBand++)
+        {
+            ReadOnlySpan<Fix64> hazards = economy.LastExpectedHazardsByCauseAndAgeBand(ageBand);
+            total += hazards[(int)cause];
+        }
+        return total;
     }
 
     /// <summary>Reports whether the current GOV-04 stock/reserve/reach rules could move food after this season.</summary>
