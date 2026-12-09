@@ -4,8 +4,9 @@
 Usage: python3 e8_trace_report.py TRACE.csv [TRACE.csv ...]
 
 Reports KEY-8-relative oil, fuel, laboratory, computing-center and transistor
-milestones, including the complete 24-season oil access-to-station-transfer route,
-plus research-post staffing, food, population-cap and grid observations.
+milestones, including the complete 24-season oil access-to-capital-fuel-supply
+route and separate inter-settlement transfers, plus research-post staffing, food,
+population-cap and grid observations.
 Grant-E8 traces are identified in the output and should not be treated as
 research-paced acceptance evidence. Each seed/civ pair must come from one
 complete trace file; overlapping replays are rejected instead of merged.
