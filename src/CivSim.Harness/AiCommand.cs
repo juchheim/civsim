@@ -18,7 +18,7 @@ namespace CivSim.Harness;
 /// <code>
 /// civsim-harness ai --pack FILE --duel warlord council [--seeds N] [--minutes N] [--archetype balanced] [--match-details] [--warlord-rival-pace-override X] [--warlord-firsts-eta-pessimism-seasons N] [--warlord-nonconquer-raid-posture-streak N] [--warlord-max-campaign-origin-diagnostic] [--warlord-global-force-campaign-diagnostic] [--warlord-seat-alliance-diagnostic] [--warlord-frontier-early-bonus-override X] [--warlord-frontier-conquest-plan-floor] [--warlord-e3-fission-threshold-override X] [--warlord-defense-research-bonus-override X] [--warlord-keystone-tempo-override X] [--warlord-e2-closure-slot-diagnostic] [--warlord-frontier-decision-trace] [--warlord-defense-urgency-shadow-diagnostic] [--warlord-found-funnel] [--warlord-settlement-trace] [--warlord-fission-operating-margin-trace] [--warlord-campaign-opportunity-trace] [--warlord-raid-decision-trace] [--warlord-raid-withdrawal-diagnostic (trace only; the policy is on by default)] [--warlord-raid-withdrawal-off-diagnostic (counterfactual: disable the policy)] [--b28-trace] [--b28-proactive-defense-diagnostic]
 /// civsim-harness ai --pack FILE --ladder council,rusher,chieftain,warlord [--seeds N]
-/// civsim-harness ai --pack FILE --ffa warlord [--seeds N] [--first-seed N] [--match-details] [--ffa-firsts-attribution] [--warlord-rival-pace-override X] [--warlord-max-campaign-origin-diagnostic]
+/// civsim-harness ai --pack FILE --ffa warlord [--seeds N] [--first-seed N] [--match-details] [--ffa-output FILE] [--ffa-firsts-attribution] [--warlord-rival-pace-override X] [--warlord-max-campaign-origin-diagnostic]
 /// civsim-harness ai --pack FILE --check-m6 [--seeds N]
 /// civsim-harness ai --pack FILE --check-a7 [--seeds N] [--minutes N]
 /// civsim-harness ai --pack FILE --check-m10 [--seeds N] [--minutes N]
@@ -40,7 +40,7 @@ internal static class AiCommand
 {
     public static int Run(string[] args)
     {
-        string? packPath = null, duelA = null, duelB = null, ladder = null, ffa = null;
+        string? packPath = null, duelA = null, duelB = null, ladder = null, ffa = null, ffaOutputPath = null;
         bool check = false, checkM10 = false, checkB27 = false, checkB28 = false, checkB29 = false, checkA7 = false, checkB7 = false, checkB8 = false, exploit = false, minutesGiven = false, observationMinutesGiven = false;
         bool matchDetails = false;
         bool ffaFirstsAttribution = false;
@@ -104,6 +104,7 @@ internal static class AiCommand
                 case "--duel": duelA = args[++i]; duelB = args[++i]; break;
                 case "--ladder": ladder = args[++i]; break;
                 case "--ffa": ffa = args[++i]; break;
+                case "--ffa-output": ffaOutputPath = args[++i]; break;
                 case "--mode": Tournament.ChapterOverride = args[++i].ToLowerInvariant() switch { "iron" => CivSim.Sim.Research.ChapterRules.Iron, "fief" => CivSim.Sim.Research.ChapterRules.Fief, "discovery" => CivSim.Sim.Research.ChapterRules.Discovery, "industry" => CivSim.Sim.Research.ChapterRules.Industry, "modern" => CivSim.Sim.Research.ChapterRules.Modern, _ => null }; break;
                 case "--check-m6": check = true; break;
                 case "--check-m10": checkM10 = true; break;
@@ -194,7 +195,8 @@ internal static class AiCommand
             rivalPaceOverride, warlordMaxCampaignOrigin, matchDetails, ffaFirstsAttribution,
             ffaResearchTimeline, ffaRotations, ffaFoodDemographyTimeline, a5DeferBuilderS1FissionUntil64,
             ffaCaseControlTimeline, a5BuilderFertilityDiagnostic,
-            a5GrowerFertilityDiagnostic);
+            a5GrowerFertilityDiagnostic, ffaOutputPath);
+        if (ffaOutputPath is not null) throw new ArgumentException("--ffa-output requires --ffa.");
         if (check) return CheckM6(pack, seeds, minutes, archetype, firstSeed, out _);
         if (checkA7) return CheckA7Only(pack, seeds, minutesGiven ? minutes : 64, archetype, firstSeed);
         if (checkB7 || checkB8) return BronzeAiGates.Run(pack, checkB7, checkB8,
@@ -689,8 +691,24 @@ internal static class AiCommand
         bool ffaFirstsAttribution = false, bool ffaResearchTimeline = false, int[]? ffaRotations = null,
         bool ffaFoodDemographyTimeline = false, bool a5DeferBuilderS1FissionUntil64 = false,
         bool ffaCaseControlTimeline = false, bool a5BuilderFertilityDiagnostic = false,
-        bool a5GrowerFertilityDiagnostic = false)
+        bool a5GrowerFertilityDiagnostic = false, string? ffaOutputPath = null)
     {
+        using StreamWriter? ffaOutput = ffaOutputPath is null ? null : new StreamWriter(ffaOutputPath, append: false);
+        Action<string>? matchCompleted = null;
+        if (ffaOutput is not null)
+        {
+            StreamWriter stream = ffaOutput;
+            stream.WriteLine("# A5_FFA_MATCH rows are written in completion order; seed and rotation identify each match.");
+            stream.Flush();
+            matchCompleted = row =>
+            {
+                lock (stream)
+                {
+                    stream.WriteLine(row);
+                    stream.Flush();
+                }
+            };
+        }
         List<string>? matchRows = matchDetails ? new List<string>() : null;
         List<string>? firstsRows = ffaFirstsAttribution ? new List<string>() : null;
         List<string>? researchRows = ffaResearchTimeline ? new List<string>() : null;
@@ -700,7 +718,7 @@ internal static class AiCommand
             rivalPaceOverride, warlordMaxCampaignOrigin, matchRows, firstsRows, ffaFirstsAttribution,
             researchRows, ffaResearchTimeline, ffaRotations, foodDemographyRows, ffaFoodDemographyTimeline,
             a5DeferBuilderS1FissionUntil64, caseControlRows, ffaCaseControlTimeline,
-            a5BuilderFertilityDiagnostic, a5GrowerFertilityDiagnostic);
+            a5BuilderFertilityDiagnostic, a5GrowerFertilityDiagnostic, matchCompleted);
         Console.WriteLine($"Free-for-all at {level}: win rate per appearance (25% is fair)");
         if (rivalPaceOverride is { } pace) Console.WriteLine($"  diagnostic Warlord rival pace override: {pace.ToDoubleForDisplay():F2}");
         if (warlordMaxCampaignOrigin) Console.WriteLine("  diagnostic Warlord max-force campaign origin enabled");

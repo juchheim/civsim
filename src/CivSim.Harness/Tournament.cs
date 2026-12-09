@@ -3275,12 +3275,12 @@ internal static class Tournament
         List<string>? foodDiagnostics = null, bool captureFoodTimeline = false,
         bool deferA5BuilderS1FissionUntil64 = false, List<string>? caseControlDiagnostics = null,
         bool captureCaseControlTimeline = false, bool a5BuilderFertilityDiagnostic = false,
-        bool a5GrowerFertilityDiagnostic = false)
+        bool a5GrowerFertilityDiagnostic = false, Action<string>? matchCompleted = null)
         => FreeForAll(pack, level, seeds, minutes, out _, firstSeed, rivalPaceOverride, warlordMaxCampaignOrigin,
             matchDiagnostics, firstsDiagnostics, captureFirstsAttribution, researchDiagnostics, captureResearchTimeline,
             selectedRotations, foodDiagnostics, captureFoodTimeline, deferA5BuilderS1FissionUntil64,
             caseControlDiagnostics, captureCaseControlTimeline, a5BuilderFertilityDiagnostic,
-            a5GrowerFertilityDiagnostic);
+            a5GrowerFertilityDiagnostic, matchCompleted);
 
     /// <summary>The free-for-all, also returning every civilization's outcome with its archetype for the per-archetype report.</summary>
     public static (double[] Wins, int[] Appearances) FreeForAll(ContentPack pack, string level, int seeds, int minutes,
@@ -3291,7 +3291,7 @@ internal static class Tournament
         List<string>? foodDiagnostics = null, bool captureFoodTimeline = false,
         bool deferA5BuilderS1FissionUntil64 = false, List<string>? caseControlDiagnostics = null,
         bool captureCaseControlTimeline = false, bool a5BuilderFertilityDiagnostic = false,
-        bool a5GrowerFertilityDiagnostic = false)
+        bool a5GrowerFertilityDiagnostic = false, Action<string>? matchCompleted = null)
     {
         EconomyArchetype[] all = { EconomyArchetype.Builder, EconomyArchetype.Grower, EconomyArchetype.Wanderer, EconomyArchetype.Warlord, EconomyArchetype.Sage };
         var jobs = new List<(ulong Seed, int Rotation)>();
@@ -3300,6 +3300,7 @@ internal static class Tournament
             throw new ArgumentOutOfRangeException(nameof(selectedRotations), "FFA rotations must be unique values from 0 through 4.");
         for (int i = 0; i < seeds; i++) foreach (int rot in rotations) jobs.Add((firstSeed + (ulong)i, rot));
         var outcomes = new (MatchOutcome Outcome, EconomyArchetype[] Seating)[jobs.Count];
+        object matchCompletedLock = new();
         Parallel.For(0, jobs.Count, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 1) }, j =>
         {
             (ulong seed, int rot) = jobs[j];
@@ -3309,7 +3310,7 @@ internal static class Tournament
             for (int k = 0; k < 4; k++) seating[(k + shift) % 4] = all[(rot + 1 + k) % 5];
             var seats = new Player[4];
             for (int s = 0; s < 4; s++) seats[s] = Player.Parse(level, seating[s]);
-            outcomes[j] = (Play(pack, seed, seats, seating, minutes, rivalPaceOverride: rivalPaceOverride,
+            MatchOutcome outcome = Play(pack, seed, seats, seating, minutes, rivalPaceOverride: rivalPaceOverride,
                 warlordMaxCampaignOrigin: warlordMaxCampaignOrigin,
                 captureFfaFirstsDiagnostic: captureFirstsAttribution,
                 captureFfaResearchTimeline: captureResearchTimeline, ffaRotation: rot,
@@ -3318,7 +3319,13 @@ internal static class Tournament
                 a5GrowerFertilityDiagnostic: a5GrowerFertilityDiagnostic,
                 deferFissionSettlementUntilSeasonForDiagnostics: deferA5BuilderS1FissionUntil64 &&
                     seed == 20261025 && rot == 4 && seating[1] == EconomyArchetype.Builder ? 64 : null,
-                captureFfaCaseControlTimeline: captureCaseControlTimeline), seating);
+                captureFfaCaseControlTimeline: captureCaseControlTimeline);
+            outcomes[j] = (outcome, seating);
+            if (matchCompleted is not null)
+            {
+                string row = FormatFfaMatchDetail(seed, rot, seating, outcome.Civs);
+                lock (matchCompletedLock) matchCompleted(row);
+            }
         });
         var wins = new double[5];
         var apps = new int[5];

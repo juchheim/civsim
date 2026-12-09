@@ -400,7 +400,7 @@ These are cost and behavior levers that go through existing terms (the diffusion
 | M-T5 | **Climate stress:** shared, bounded, from emissions only; event frequency follows the stated curve; deaths from it within the 09 §10.5 bound | Per-cause attribution |
 | M-T6 | **Soft claim:** never flips a tile alone | Seeded cases |
 | M-T7 | **Blocs and assembly:** votes, pacts and embargoes by their rules; leaving costs as stated | Replay cases |
-| M-T8 | **Charters:** each Charter's win share in four-AI free-for-alls within the A5 band (no Charter above 30% more wins than its share) | `civsim-harness ai --ffa warlord --mode modern --seeds 24 --minutes 240` (120 rotated matches); compare Charter win share to appearance share |
+| M-T8 | **Charters:** each Charter's win share in four-AI free-for-alls within the A5 band (no Charter above 30% more wins than its share) | `civsim-harness ai --ffa warlord --mode modern --seeds 24 --minutes 240 --ffa-output FILE` (120 rotated matches; output streams completed matches); compare Charter win share to appearance share |
 | M-T9 | **War:** trenches, tanks, air, radar and bomber interception on the force tables; retaliation in the war value | Seeded live trench/tank, air-raid/radar and nuclear bomber/radar fixtures pass; full force-table fit and retaliation valuation remain open |
 | M-T10 | Apex readiness at KEY-9: how many of the 14 Apex-prep rows each archetype has done | Diagnostic for E9 |
 | M-T11 | **Nuclear restraint and rules:** first use in at most 1 four-AI match of 10; no first strike at a second-strike holder unless facing elimination; every strike's deaths, destruction, fallout, world harvest loss, climate pulse and penalties follow [43 §6.5](43-information-age.md) and replay identically | Seeded legality/first-use, replay/treaty, and radar-interception fixtures pass; full consequence coverage, AI restraint tournament and replay acceptance remain open |
@@ -416,6 +416,8 @@ Generic kit ([08 §13](08-ui-and-world-display.md)). The read of E8 ([08](08-ui-
 Own worktree and branch (`civsim-e8`, `codex/e8-modern`), started only when E7's mode plumbing exists. Rows change new files or additive lines.
 
 For long `modern-match` diagnostics, `--stream-csv-per-seed` writes the CSV header at start and appends a completed seed's rows before the next seed begins; without the flag, CSV output remains end-of-run.
+
+For long Charter tournaments, `ai --ffa ... --ffa-output FILE` flushes one `A5_FFA_MATCH` record as each match completes. Rows are written in completion order and carry both seed and rotation, so partial tournament output can be audited while the remaining matches run.
 
 | WP | Deliverable | Exit gate | Size | Parallel with |
 |---|---|---|---|---|
