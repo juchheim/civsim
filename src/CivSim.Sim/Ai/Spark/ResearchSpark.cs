@@ -676,7 +676,7 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
         }
     }
 
-    /// <summary>When Modern towns are food-insecure, give refrigeration its own urgency before the longer supermarket route.</summary>
+    /// <summary>When Modern towns are food-insecure, value refrigeration alongside the full supermarket route.</summary>
     private void MarkModernColdStoragePath()
     {
         Array.Clear(_modernColdStoragePath);

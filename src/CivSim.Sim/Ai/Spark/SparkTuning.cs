@@ -84,8 +84,8 @@ public static class SparkTuning
     public static readonly Fix64 FoodNeedBonus = Fix64.FromInt(10);
     /// <summary>Modern urgency for the FOD-13 supermarket prerequisite path while settlements remain food insecure.</summary>
     public static readonly Fix64 ModernFoodPathBonus = Fix64.FromInt(12);
-    /// <summary>Extra Modern urgency for refrigeration's prerequisite path before the full supermarket route is available.</summary>
-    public static readonly Fix64 ModernColdStoragePathBonus = Fix64.FromInt(24);
+    /// <summary>Modern urgency for refrigeration's prerequisite path, matched to the full supermarket route.</summary>
+    public static readonly Fix64 ModernColdStoragePathBonus = Fix64.FromInt(12);
     /// <summary>Modern urgency for the LRN-12/MEC-13/INQ-18 path that unlocks the lab and computing-center route.</summary>
     public static readonly Fix64 ModernElectronicsPathBonus = Fix64.FromInt(12);
     /// <summary>Modern urgency for the oil, hydro and nuclear routes that sustain grid and transport fuel.</summary>
