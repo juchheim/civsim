@@ -231,10 +231,11 @@ public sealed partial class LivingEconomyModel
     /// GOV-04 Tribute & Redistribution (docs/MVP/23 §16) retains two seasons of food before a normal donation. Modern supermarket
     /// transfers retain one season, use powered rail or fueled trucks, and are also called after the annual harvest before cap trimming.
     /// </summary>
-    private void RedistributeFood()
+    private void RedistributeFood(int onlyCiv = -1)
     {
         for (int civ = 0; civ < _completedProjects.Length; civ++)
         {
+            if (onlyCiv >= 0 && civ != onlyCiv) continue;
             bool modernSupermarkets = ModernChain && Done(civ, "FOD-13") && Done(civ, "TRN-13");
             if (!CivInBronze(civ) || !HasProject(civ, "GOV-04") && !modernSupermarkets) continue;
             int reach = modernSupermarkets ? int.MaxValue : ShareReach(civ);

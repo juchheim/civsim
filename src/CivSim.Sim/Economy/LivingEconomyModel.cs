@@ -3185,8 +3185,10 @@ public sealed partial class LivingEconomyModel : ISimModel
         if (HasProject(settlement.Civilization, "BLD-05"))
             settlement.Stores[(int)Good.Straw] += yield;
         settlement.FarmWorkThisYear = Fix64.Zero;
-        if (ModernChain && Done(settlement.Civilization, "FOD-13") && Done(settlement.Civilization, "TRN-13"))
-            RedistributeFood(); // Move the fresh annual harvest before local store-cap trimming can discard its surplus.
+        bool govFoodSharing = ModernChain && HasProject(settlement.Civilization, "GOV-04");
+        bool modernSupermarkets = ModernChain && Done(settlement.Civilization, "FOD-13") && Done(settlement.Civilization, "TRN-13");
+        if (govFoodSharing || modernSupermarkets)
+            RedistributeFood(settlement.Civilization); // Move the fresh annual harvest before local store-cap trimming can discard its surplus.
     }
 
     /// <summary>The E0–E2 craft step; returns the craft work it left unused, which the Bronze craft step may take.</summary>
