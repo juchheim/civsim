@@ -4,6 +4,7 @@ using CivSim.Sim.Core;
 using CivSim.Sim.Economy;
 using CivSim.Sim.Politics;
 using CivSim.Sim.Research;
+using CivSim.Sim.View;
 using CivSim.Sim.World;
 
 namespace CivSim.Tests;
@@ -67,6 +68,46 @@ public sealed class ModernWorldOrderTests
         Assert.False(match.Politics.Embargoes(2, 1, TradeGood.Salt));
         Assert.False(match.Politics.Embargoes(3, 1, TradeGood.Salt));
         Assert.Contains(match.Politics.Events, e => e.Kind == PoliticsEventKind.AssemblyVoteResolved && e.Other == 1);
+    }
+
+    [Fact]
+    public void Concord_offensive_war_needs_and_consumes_an_assembly_authorization()
+    {
+        const ulong seed = 20261219;
+        CivControl[] controls =
+        {
+            CivControl.Council,
+            CivControl.Ai(Difficulty.Warlord, Seats[1]),
+            CivControl.Ai(Difficulty.Warlord, Seats[2]),
+            CivControl.Ai(Difficulty.Warlord, Seats[3]),
+        };
+        MatchModel match = MatchModel.Create(seed, TestPack.WithNumeric("GOV-17"), WorldGenerator.Generate(seed),
+            Seats, controls, playerCouncil: false, rules: ChapterRules.Modern);
+        match.Research.DiagnosticDraftProjectGrantsEnabled = true;
+        var runner = new SimRunner(match);
+        GrantEverySeat(match, runner, "KEY-8", "DIP-12");
+        Grant(match, runner, 0, "GOV-17");
+        runner.Submit(PlayerCommands.ChooseWorldCharter(runner.Tick, 0, WorldCharter.Concord));
+        runner.Advance(1);
+
+        for (int civ = 0; civ < 4; civ++)
+            if (civ != 1) match.Politics.ForceContact(1, civ);
+        match.Politics.Diplomacy.Set(2, 1, -30);
+        match.Politics.Diplomacy.Set(3, 1, -30);
+
+        Assert.Equal(WorldCharter.Concord, match.Politics.CharterOf(0));
+        Assert.False(match.Politics.OrderWar(0, 1));
+        Assert.True(match.Politics.OrderAssemblyWarAuthorization(0, 1));
+
+        int seasons = 0;
+        while (match.Politics.PendingAssemblyMotion is not null && seasons++ < 8)
+            runner.Advance(ResearchSystem.SeasonTicks);
+
+        Assert.Null(match.Politics.PendingAssemblyMotion);
+        Assert.True(match.Politics.HasAssemblyWarAuthorization(0, 1));
+        Assert.True(match.Politics.OrderWar(0, 1));
+        Assert.True(match.Politics.Diplomacy.AtWar(0, 1));
+        Assert.False(match.Politics.HasAssemblyWarAuthorization(0, 1));
     }
 
     [Fact]
