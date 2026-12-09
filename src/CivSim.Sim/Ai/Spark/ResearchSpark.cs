@@ -77,7 +77,7 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
     private int[] _depth = Array.Empty<int>();
     private readonly List<int> _critical = new();
     private bool _lateClosureCatchup;
-    private int _met03 = -1, _met04 = -1, _met05 = -1, _min04 = -1, _trn05 = -1, _sea05 = -1, _gov02 = -1, _fod12 = -1;
+    private int _met03 = -1, _met04 = -1, _met05 = -1, _min04 = -1, _trn05 = -1, _sea05 = -1, _gov02 = -1, _fod12 = -1, _fod13 = -1;
     private int[] _frontierDecisionPrerequisites = Array.Empty<int>();
     private Fix64[] _frontierDecisionPreviousProgress = Array.Empty<Fix64>();
     private bool _frontierDecisionProgressCaptured;
@@ -248,7 +248,7 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
             _modernApexPreparation[project] = catalog.IsModernApexPreparation(project);
         _met03 = catalog.IndexOf("MET-03"); _met04 = catalog.IndexOf("MET-04"); _met05 = catalog.IndexOf("MET-05");
         _min04 = catalog.IndexOf("MIN-04"); _trn05 = catalog.IndexOf("TRN-05"); _sea05 = catalog.IndexOf("SEA-05");
-        _gov02 = catalog.IndexOf("GOV-02"); _fod12 = catalog.IndexOf("FOD-12");
+        _gov02 = catalog.IndexOf("GOV-02"); _fod12 = catalog.IndexOf("FOD-12"); _fod13 = catalog.IndexOf("FOD-13");
         _frontierDecisionPrerequisites = new int[FrontierDecisionPrerequisiteIds.Length];
         for (int i = 0; i < _frontierDecisionPrerequisites.Length; i++)
             _frontierDecisionPrerequisites[i] = catalog.IndexOf(FrontierDecisionPrerequisiteIds[i]);
@@ -630,14 +630,15 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
         }
     }
 
-    /// <summary>When Modern towns are food-insecure, value the prerequisite path to FOD-12's three-season stores.</summary>
+    /// <summary>When Modern towns are food-insecure, value the complete prerequisite path to FOD-13's supermarket redistribution.</summary>
     private void MarkModernFoodPath()
     {
         Array.Clear(_modernFoodPath);
-        if (_fod12 < 0 || _start.Done[_fod12]) return;
+        int target = _fod13 >= 0 ? _fod13 : _fod12;
+        if (target < 0 || _start.Done[target]) return;
         ForecastCatalog fc = _fc!;
         var pending = new Stack<int>();
-        pending.Push(_fod12);
+        pending.Push(target);
         while (pending.Count > 0)
         {
             int p = pending.Pop();

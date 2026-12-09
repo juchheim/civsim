@@ -82,7 +82,7 @@ public static class SparkTuning
     public static readonly Fix64 LegendPostureUnlockBonus = Fix64.FromInt(80);
     /// <summary>Modest value for food and lean-season capabilities while settlements are food insecure.</summary>
     public static readonly Fix64 FoodNeedBonus = Fix64.FromInt(10);
-    /// <summary>Modern urgency for FOD-12's prerequisite path while settlements remain food insecure.</summary>
+    /// <summary>Modern urgency for the FOD-13 supermarket prerequisite path while settlements remain food insecure.</summary>
     public static readonly Fix64 ModernFoodPathBonus = Fix64.FromInt(12);
     public static readonly Fix64 LeanNeedBonus = Fix64.FromInt(12);
     /// <summary>Modest value for cohesion effects while a settlement is strained.</summary>
