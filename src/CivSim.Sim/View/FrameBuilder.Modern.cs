@@ -48,8 +48,11 @@ public sealed partial class FrameBuilder
         modern.AssemblyMotionType = 0;
         modern.AssemblyGood = 0;
         modern.AssemblyMeetingSeason = -1;
+        modern.OwnCollectiveSecurityPact = false;
+        modern.OwnCollectiveSecurityMemberCount = 0;
         modern.EnsureCivs(target.CivCount);
         Array.Clear(modern.AssemblyWarMandate, 0, target.CivCount);
+        Array.Clear(modern.OwnCollectiveSecurityMemberCiv, 0, target.CivCount);
         modern.GridCoveragePercent = 0;
         modern.GridLoadDemandRaw = 0;
         modern.GridAvailableCapacityRaw = 0;
@@ -169,6 +172,18 @@ public sealed partial class FrameBuilder
             byte warFlags = match.Politics.HasAssemblyWarAuthorization(_viewer, targetCiv) ? (byte)1 : (byte)0;
             if (match.Politics.CanEnterCollectiveDefense(_viewer, targetCiv)) warFlags |= 2;
             modern.AssemblyWarMandate[targetCiv] = warFlags;
+        }
+        int viewerLeague = match.Politics.LeagueOf(_viewer);
+        if (viewerLeague >= 0 && match.Politics.InCollectiveSecurityPact(_viewer))
+        {
+            var members = match.Politics.Leagues[viewerLeague].Members;
+            modern.OwnCollectiveSecurityPact = true;
+            foreach (int member in members)
+            {
+                if ((uint)member >= (uint)target.CivCount) continue;
+                int memberRow = modern.OwnCollectiveSecurityMemberCount++;
+                modern.OwnCollectiveSecurityMemberCiv[memberRow] = (byte)member;
+            }
         }
         int gov17 = research.Catalog.IndexOf("GOV-17");
         modern.CharterPending = modern.Charter == 0 && gov17 >= 0 && research.IsDone(_viewer, gov17);

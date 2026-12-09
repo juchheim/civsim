@@ -74,6 +74,11 @@ public sealed class ModernFrame
     public int AssemblyMeetingSeason = -1;
     /// <summary>Per-target war flags for the viewer: bit 0 a one-use Concord mandate, bit 1 a defensive pact entry is available.</summary>
     public byte[] AssemblyWarMandate = Array.Empty<byte>();
+    /// <summary>Whether the viewer belongs to a live Modern collective-security pact.</summary>
+    public bool OwnCollectiveSecurityPact;
+    /// <summary>Member civilization ids in the viewer's live Modern collective-security pact, including the viewer.</summary>
+    public int OwnCollectiveSecurityMemberCount;
+    public byte[] OwnCollectiveSecurityMemberCiv = Array.Empty<byte>();
     /// <summary>Viewer's population-weighted share with any grid coverage, 0–100 percent.</summary>
     public int GridCoveragePercent;
     /// <summary>Viewer's last-season grid demand in raw Q32.32 power units.</summary>
@@ -138,9 +143,10 @@ public sealed class ModernFrame
 
     internal void EnsureCivs(int count)
     {
-        if (AssemblyWarMandate.Length >= count) return;
+        if (AssemblyWarMandate.Length >= count && OwnCollectiveSecurityMemberCiv.Length >= count) return;
         int size = Math.Max(count, Math.Max(4, AssemblyWarMandate.Length * 2));
         AssemblyWarMandate = new byte[size];
+        if (OwnCollectiveSecurityMemberCiv.Length < size) OwnCollectiveSecurityMemberCiv = new byte[size];
     }
 
     internal void EnsureSettlements(int count)
