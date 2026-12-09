@@ -2576,6 +2576,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     internal bool FixtureFrontierGuarded(int tile, int owner, int challenger) => FrontierGuarded(tile, owner, challenger);
 
     internal Defenses FixtureDefensesOf(int settlement) => DefensesOf(settlement);
+    internal Defenses FixtureDefensesOf(int settlement, int challenger) => DefensesOf(settlement, challenger);
 
     internal List<ClaimSource> FixtureCampClaimSources() { var list = new List<ClaimSource>(); BuildSeasonalCampClaimSources(list); return list; }
 
