@@ -413,6 +413,8 @@ Generic kit ([08 §13](08-ui-and-world-display.md)). The read of E8 ([08](08-ui-
 
 Own worktree and branch (`civsim-e8`, `codex/e8-modern`), started only when E7's mode plumbing exists. Rows change new files or additive lines.
 
+For long `modern-match` diagnostics, `--stream-csv-per-seed` writes the CSV header at start and appends a completed seed's rows before the next seed begins; without the flag, CSV output remains end-of-run.
+
 | WP | Deliverable | Exit gate | Size | Parallel with |
 |---|---|---|---|---|
 | **WP-E8-0 Scope** | This doc; owner answers to §8.6 and D1 to D9 | **Owner decisions recorded 2026-12-03** | S | — |
