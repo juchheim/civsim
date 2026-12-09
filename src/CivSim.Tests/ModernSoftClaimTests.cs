@@ -27,12 +27,12 @@ public sealed class ModernSoftClaimTests
         int sourceTile = match.Economy.SettlementLite(source).SiteTile;
         int targetTile = Enumerable.Range(0, match.Economy.FixtureWorldTileCount).First(tile =>
             tile != sourceTile && match.Economy.FixtureIsHabitableSite(tile) &&
-            HexGrid.Distance(sourceTile, tile, match.Economy.FixtureWorldWidth) <= 9 &&
+            HexGrid.Distance(sourceTile, tile, match.Economy.FixtureWorldWidth) is >= 7 and <= 9 &&
             !Enumerable.Range(0, match.Economy.SettlementCount)
                 .Any(settlement => match.Economy.SettlementLite(settlement).SiteTile == tile));
         match.Economy.FixtureMoveSite(target, targetTile);
-        var ownership = new SingleOwnedTile(targetTile, 1);
-        match.Economy.TileOwnership = ownership;
+        runner.Advance(ResearchSystem.SeasonTicks * 2);
+        Assert.Equal(1, match.Politics.Territory.OwnerOf(targetTile));
 
         int cohesionBefore = match.Economy.FixtureCohesionTarget(target);
         Assert.Equal(0u, match.Economy.ModernSoftClaimProjectorsAtTile(1, targetTile));
@@ -48,20 +48,15 @@ public sealed class ModernSoftClaimTests
         Assert.Equal(5, match.Economy.ModernSoftClaimPressureAtTile(1, targetTile));
         Assert.True(match.Economy.ModernSoftClaimPressuresCiv(0, 1));
         Assert.Equal(cohesionBefore - 5, match.Economy.FixtureCohesionTarget(target));
-        Assert.Equal(1, ownership.OwnerOf(targetTile));
+        Assert.Equal(1, match.Politics.Territory.OwnerOf(targetTile));
 
         runner.Advance(ResearchSystem.SeasonTicks * 8);
 
-        Assert.Equal(1, ownership.OwnerOf(targetTile));
+        Assert.Equal(1, match.Politics.Territory.OwnerOf(targetTile));
         Assert.Equal(5, match.Economy.ModernSoftClaimPressureAtTile(1, targetTile));
     }
 
     private static int Home(MatchModel match, int civ)
         => Enumerable.Range(0, match.Economy.SettlementCount)
             .First(settlement => match.Economy.SettlementLite(settlement).Civilization == civ);
-
-    private sealed class SingleOwnedTile(int tile, int owner) : ITileOwnership
-    {
-        public int OwnerOf(int queriedTile) => queriedTile == tile ? owner : -1;
-    }
 }
