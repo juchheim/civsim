@@ -4,7 +4,8 @@
 Usage: python3 e8_trace_report.py TRACE.csv [TRACE.csv ...]
 
 Reports KEY-8-relative oil, fuel, laboratory, computing-center and transistor
-milestones, plus research-post staffing, food, population-cap and grid observations.
+milestones, including the complete 24-season oil access-to-station-transfer route,
+plus research-post staffing, food, population-cap and grid observations.
 Grant-E8 traces are identified in the output and should not be treated as
 research-paced acceptance evidence. Each seed/civ pair must come from one
 complete trace file; overlapping replays are rejected instead of merged.
@@ -79,6 +80,18 @@ def redistribution_value(row: dict[str, str], key: str) -> float | None:
     return None
 
 
+def diagnostic_number(row: dict[str, str], field: str, key: str) -> int | None:
+    """Read one integer key from a semicolon-delimited diagnostic such as oilReach."""
+    for item in row.get(field, "").split(";"):
+        name, separator, value = item.partition("=")
+        if separator and name == key:
+            try:
+                return int(value)
+            except ValueError:
+                return None
+    return None
+
+
 def read_traces(paths: list[Path]) -> tuple[dict[tuple[str, str], list[dict[str, str]]], set[str]]:
     seats: dict[tuple[str, str], list[dict[str, str]]] = {}
     seat_sources: dict[tuple[str, str], Path] = {}
@@ -132,7 +145,38 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
     redistribution = [row for row in post24 if row.get("foodRedistributionState", "").startswith("reach=")]
 
     def event(field: str) -> int | None:
+        if not rows or field not in rows[0]:
+            return None
         return first_lag(rows, key8_season, lambda row: number(row, field) > 0)
+
+    def oil_access_lag() -> int | None:
+        if not rows or "oilReach" not in rows[0]:
+            return None
+        return first_lag(rows, key8_season,
+                         lambda row: (diagnostic_number(row, "oilReach", "reachableOwned") or 0) > 0)
+
+    oil_access = oil_access_lag()
+    oil_well = first_lag(rows, key8_season, lambda row: number(row, "oilWells") > 0)
+    crude = event("crudePumpedThisSeason")
+    refined = event("fuelRefinedThisSeason")
+    station_fuel = event("stationFuelTransferredThisSeason")
+    motor_fuel = event("motorFuelUsedThisSeason")
+
+    def within24(lag: int | None) -> bool:
+        return lag is not None and 0 <= lag < 24
+
+    oil_window_complete = len(post24) == 24
+    oil_fields = {
+        "oil_access_lag": "oilReach",
+        "oil_well": "oilWells",
+        "crude": "crudePumpedThisSeason",
+        "refined": "fuelRefinedThisSeason",
+        "station_fuel": "stationFuelTransferredThisSeason",
+    }
+    oil_measurements = {f"{name}_measured": bool(rows and field in rows[0]) for name, field in oil_fields.items()}
+    oil_chain_measured = all(oil_measurements.values())
+    oil_chain_within24 = (oil_window_complete and all(within24(lag) for lag in
+        (oil_access, oil_well, crude, refined, station_fuel))) if oil_chain_measured else None
 
     def import_lag(good: str) -> int | None:
         return first_lag(rows, key8_season, lambda row: any(item[0] == good and item[3] > 0 for item in material_imports(row)))
@@ -191,11 +235,16 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
         "center_staff_before_key9": any(flag(row, "computingCenterStaffed") for row in before_key9) if key9_season is not None else None,
         "transistor_before_key9": any(number(row, "transistorsMadeThisSeason") > 0 for row in before_key9) if key9_season is not None else None,
         "oil_reach_at_key8": key8_row.get("oilReach", ""),
+        "oil_access_lag": oil_access,
         "oil_tech": first_lag(rows, key8_season, lambda row: "tech=True" in row.get("oilReach", "")),
-        "oil_well": first_lag(rows, key8_season, lambda row: number(row, "oilWells") > 0),
-        "crude": event("crudePumpedThisSeason"),
-        "refined": event("fuelRefinedThisSeason"),
-        "station_fuel": event("stationFuelTransferredThisSeason"),
+        "oil_well": oil_well,
+        "crude": crude,
+        "refined": refined,
+        "station_fuel": station_fuel,
+        "motor_fuel": motor_fuel,
+        "oil_24_window_complete": oil_window_complete,
+        "oil_chain_within24": oil_chain_within24,
+        **oil_measurements,
         "coal_burn": event("gridCoalFuelUsed"),
         "refined_fuel_burn": event("gridRefinedFuelUsed"),
         "grid_capacity": first_lag(rows, key8_season, lambda row: number(row, "gridAvailableCapacity") > 0),
@@ -209,7 +258,6 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
         "other_coal_key9": sampled_number(key9_row, "otherCoalStock"),
         "capital_fuel_key9": sampled_number(key9_row, "capitalFuelStock"),
         "other_fuel_key9": sampled_number(key9_row, "otherFuelStock"),
-        "motor_fuel": event("motorFuelUsedThisSeason"),
         "bauxite": event("bauxiteMinedThisSeason"),
         "aluminium": event("aluminiumSmeltedThisSeason"),
         "alloy": event("alloyMadeThisSeason"),
@@ -296,7 +344,8 @@ def main() -> int:
     print("Lag columns are seasons after KEY-8. Fuel, Compact-import, and power-source fields may be absent in older CSV versions.")
     columns = ("seed", "archetype", "key8", "key8_insight_per_year", "insight_24_seasons_later", "insight_24_season_growth",
                "researcher_heads_at_key8", "researcher_heads_at_plus24", "researcher_posts_at_key8", "researcher_posts_at_plus24",
-               "key9", "key9_lag", "lab", "lab_before_key9", "oil_reach_at_key8", "oil_tech", "oil_well", "crude", "refined", "station_fuel",
+               "key9", "key9_lag", "lab", "lab_before_key9", "oil_reach_at_key8", "oil_access_lag", "oil_tech", "oil_well", "crude", "refined", "station_fuel",
+               "oil_24_window_complete", "oil_chain_within24",
                "coal_burn", "refined_fuel_burn", "grid_capacity", "grid_output", "grid_energized",
                "capital_coal_key8", "other_coal_key8", "capital_fuel_key8", "other_fuel_key8",
                "capital_coal_key9", "other_coal_key9", "capital_fuel_key9", "other_fuel_key9", "motor_fuel",
@@ -331,6 +380,25 @@ def main() -> int:
         print(f"  KEY-8 Insight/year: {len(insight)}/{len(results)}; mean {statistics.mean(insight):.1f}, median {statistics.median(insight):.1f}, range {min(insight):.1f}–{max(insight):.1f}")
     if growth:
         print(f"  KEY-8 to +24-season Insight ratio: {len(growth)}/{len(results)}; mean {statistics.mean(growth):.3f}, median {statistics.median(growth):.3f}")
+    complete_oil_windows = [row for row in results if row.get("oil_24_window_complete") is True]
+    if complete_oil_windows:
+        label = "Grant-E8 diagnostic" if granted else "research-paced sample"
+        measured_routes = [row for row in complete_oil_windows if row.get("oil_chain_within24") is not None]
+        if measured_routes:
+            passed = sum(row.get("oil_chain_within24") is True for row in measured_routes)
+            print(f"  M-T2 24-season oil access→well→crude→refined fuel→station transfer ({label}): "
+                  f"{passed}/{len(measured_routes)} measured complete post-KEY-8 windows "
+                  f"({len(complete_oil_windows)} complete windows total)")
+        else:
+            print(f"  M-T2 24-season oil route ({label}): required milestone columns unavailable")
+        milestone_names = ("oil_access_lag", "oil_well", "crude", "refined", "station_fuel")
+        for milestone in milestone_names:
+            measured = [row for row in complete_oil_windows if row.get(f"{milestone}_measured") is True]
+            if not measured:
+                print(f"    {milestone} within 24 seasons: unavailable")
+                continue
+            count = sum(isinstance(row.get(milestone), int) and 0 <= row[milestone] < 24 for row in measured)
+            print(f"    {milestone} within 24 seasons: {count}/{len(measured)} measured windows")
     return 0
 
 
