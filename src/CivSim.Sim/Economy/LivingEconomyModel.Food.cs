@@ -243,8 +243,9 @@ public sealed partial class LivingEconomyModel
             {
                 SettlementState receiver = _settlements[r];
                 if (!IsMember(receiver, civ) || receiver.Civic is null) continue;
-                Fix64 need = FoodNeed(receiver, false);
-                Fix64 deficit = need - FoodStores(receiver);
+                // Modern refrigerated transfers can use FOD-12's expanded local reserve instead of stopping after one season.
+                Fix64 target = modernSupermarkets ? FoodStorageCapacity(receiver) : FoodNeed(receiver, false);
+                Fix64 deficit = target - FoodStores(receiver);
                 for (int d = 0; d < _settlements.Count && deficit > Fix64.Zero; d++)
                 {
                     SettlementState donor = _settlements[d];
@@ -274,7 +275,7 @@ public sealed partial class LivingEconomyModel
         }
     }
 
-    /// <summary>Shares only the current town's fresh Modern harvest under GOV-04, before its local store cap is applied.</summary>
+    /// <summary>Shares the current town's fresh Modern harvest under GOV-04 up to nearby towns' available storage, before cap trimming.</summary>
     private void RedistributeModernGov04Harvest(SettlementState donor)
     {
         int civ = donor.Civilization;
@@ -289,7 +290,7 @@ public sealed partial class LivingEconomyModel
             SettlementState receiver = _settlements[r];
             if (receiver.Id == donor.Id || !IsMember(receiver, civ) || receiver.Civic is null ||
                 HexGrid.Distance(donor.SiteTile, receiver.SiteTile, _world.Width) > reach) continue;
-            Fix64 deficit = FoodNeed(receiver, false) - FoodStores(receiver);
+            Fix64 deficit = FoodStorageCapacity(receiver) - FoodStores(receiver);
             if (deficit <= Fix64.Zero) continue;
             Fix64 move = Fix64.Min(deficit, surplus);
             if (move <= Fix64.Zero) continue;
