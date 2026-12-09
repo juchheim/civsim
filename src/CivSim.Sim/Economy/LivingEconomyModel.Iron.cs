@@ -2943,22 +2943,36 @@ public sealed partial class LivingEconomyModel
                 m.IronWait = 0;
             }
         }
-        // Reserve the first well and its refinery as soon as an eligible town can take the project. Waiting
-        // for an older active build to complete made some civilizations miss the 24-season oil window.
+        // Reserve a fuel-capable first power station, then the first well/refinery pair. Waiting for an older
+        // active build to complete made some civilizations miss the 24-season oil window.
         if (!focused && ModernChain)
         {
             int priority = -1;
-            if (CivModernStructureSlotsInUse(civ, IronStructure.OilWell) == 0)
+            // If this civilization can fuel a coal/refined-fuel station now, establish the first source before
+            // committing its only queue to the oil pair. A live grid helps the lab and electronics chain scale;
+            // oil remains first when no station can pass its fuel gate.
+            bool noGeneratingSource = CivWorksCount(civ, IronStructure.PowerStation) == 0 &&
+                CivWorksCount(civ, IronStructure.HydroelectricDam) == 0 &&
+                CivWorksCount(civ, IronStructure.NuclearReactor) == 0;
+            if (noGeneratingSource && CivModernStructureSlotsInUse(civ, IronStructure.PowerStation) == 0 &&
+                ModernPowerStationWanted(civ) &&
+                m.IronBuildKind != (int)IronStructure.OilWell &&
+                m.IronBuildKind != (int)IronStructure.Refinery)
+            {
+                int powerStation = (int)IronStructure.PowerStation;
+                if (IronKindOpen(s, m, civ, powerStation, passShelved: false)) priority = powerStation;
+            }
+            if (priority < 0 && CivModernStructureSlotsInUse(civ, IronStructure.OilWell) == 0)
             {
                 int oilWell = (int)IronStructure.OilWell;
                 if (IronKindOpen(s, m, civ, oilWell, passShelved: false)) priority = oilWell;
             }
-            else if (CivModernStructureSlotsInUse(civ, IronStructure.Refinery) == 0)
+            else if (priority < 0 && CivModernStructureSlotsInUse(civ, IronStructure.Refinery) == 0)
             {
                 int refinery = (int)IronStructure.Refinery;
                 if (IronKindOpen(s, m, civ, refinery, passShelved: false)) priority = refinery;
             }
-            else if (CivWorksCount(civ, IronStructure.OilWell) > 0 &&
+            else if (priority < 0 && CivWorksCount(civ, IronStructure.OilWell) > 0 &&
                      CivWorksCount(civ, IronStructure.Refinery) > 0 &&
                      CivWorksCount(civ, IronStructure.PowerStation) == 0 &&
                      ModernGridProjectedCapacity(civ) <= Fix64.Zero)
@@ -2968,7 +2982,7 @@ public sealed partial class LivingEconomyModel
                 int powerStation = (int)IronStructure.PowerStation;
                 if (IronKindOpen(s, m, civ, powerStation, passShelved: false)) priority = powerStation;
             }
-            else if (CivModernComputingCenterSlotsInUse(civ) == 0 &&
+            else if (priority < 0 && CivModernComputingCenterSlotsInUse(civ) == 0 &&
                      (ModernTransistorNeedRemaining(civ) <= Fix64.Zero || ModernPoweredSilicaProducerAvailable(civ)) &&
                      m.IronBuildKind != (int)IronStructure.OilWell &&
                      m.IronBuildKind != (int)IronStructure.Refinery)
@@ -3181,6 +3195,16 @@ public sealed partial class LivingEconomyModel
         // proceed in another eligible town without interrupting an active well/refinery project.
         if (ModernChain && CivWorksCount(civ, IronStructure.OilWell) == 0)
         {
+            if (CivWorksCount(civ, IronStructure.PowerStation) == 0 &&
+                CivWorksCount(civ, IronStructure.HydroelectricDam) == 0 &&
+                CivWorksCount(civ, IronStructure.NuclearReactor) == 0 &&
+                CivModernStructureSlotsInUse(civ, IronStructure.PowerStation) == 0 &&
+                ModernPowerStationWanted(civ))
+            {
+                int firstPowerStation = (int)IronStructure.PowerStation;
+                if (firstPowerStation != skip && IronKindOpen(s, m, civ, firstPowerStation, passShelved))
+                    return firstPowerStation;
+            }
             int firstOilWell = (int)IronStructure.OilWell;
             if (firstOilWell != skip && IronKindOpen(s, m, civ, firstOilWell, passShelved)) return firstOilWell;
         }
