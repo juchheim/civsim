@@ -172,11 +172,14 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
         "crude": "crudePumpedThisSeason",
         "refined": "fuelRefinedThisSeason",
         "station_fuel": "stationFuelTransferredThisSeason",
+        "motor_fuel": "motorFuelUsedThisSeason",
     }
     oil_measurements = {f"{name}_measured": bool(rows and field in rows[0]) for name, field in oil_fields.items()}
-    oil_chain_measured = all(oil_measurements.values())
-    oil_chain_within24 = (oil_window_complete and all(within24(lag) for lag in
-        (oil_access, oil_well, crude, refined, station_fuel))) if oil_chain_measured else None
+    station_route_measured = all(oil_measurements[f"{name}_measured"] for name in
+        ("oil_access_lag", "oil_well", "crude", "refined", "station_fuel"))
+    oil_station_route_within24 = (oil_window_complete and all(within24(lag) for lag in
+        (oil_access, oil_well, crude, refined, station_fuel))) if station_route_measured else None
+    oil_motor_fuel_within24 = oil_window_complete and within24(motor_fuel) if oil_measurements["motor_fuel_measured"] else None
 
     def import_lag(good: str) -> int | None:
         return first_lag(rows, key8_season, lambda row: any(item[0] == good and item[3] > 0 for item in material_imports(row)))
@@ -243,7 +246,8 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
         "station_fuel": station_fuel,
         "motor_fuel": motor_fuel,
         "oil_24_window_complete": oil_window_complete,
-        "oil_chain_within24": oil_chain_within24,
+        "oil_station_route_within24": oil_station_route_within24,
+        "oil_motor_fuel_within24": oil_motor_fuel_within24,
         **oil_measurements,
         "coal_burn": event("gridCoalFuelUsed"),
         "refined_fuel_burn": event("gridRefinedFuelUsed"),
@@ -345,7 +349,7 @@ def main() -> int:
     columns = ("seed", "archetype", "key8", "key8_insight_per_year", "insight_24_seasons_later", "insight_24_season_growth",
                "researcher_heads_at_key8", "researcher_heads_at_plus24", "researcher_posts_at_key8", "researcher_posts_at_plus24",
                "key9", "key9_lag", "lab", "lab_before_key9", "oil_reach_at_key8", "oil_access_lag", "oil_tech", "oil_well", "crude", "refined", "station_fuel",
-               "oil_24_window_complete", "oil_chain_within24",
+               "oil_24_window_complete", "oil_station_route_within24", "oil_motor_fuel_within24",
                "coal_burn", "refined_fuel_burn", "grid_capacity", "grid_output", "grid_energized",
                "capital_coal_key8", "other_coal_key8", "capital_fuel_key8", "other_fuel_key8",
                "capital_coal_key9", "other_coal_key9", "capital_fuel_key9", "other_fuel_key9", "motor_fuel",
@@ -383,15 +387,21 @@ def main() -> int:
     complete_oil_windows = [row for row in results if row.get("oil_24_window_complete") is True]
     if complete_oil_windows:
         label = "Grant-E8 diagnostic" if granted else "research-paced sample"
-        measured_routes = [row for row in complete_oil_windows if row.get("oil_chain_within24") is not None]
+        measured_routes = [row for row in complete_oil_windows if row.get("oil_station_route_within24") is not None]
         if measured_routes:
-            passed = sum(row.get("oil_chain_within24") is True for row in measured_routes)
-            print(f"  M-T2 24-season oil access→well→crude→refined fuel→station transfer ({label}): "
+            passed = sum(row.get("oil_station_route_within24") is True for row in measured_routes)
+            print(f"  24-season owned oil access→well→crude→refined fuel→capital station transfer ({label}): "
                   f"{passed}/{len(measured_routes)} measured complete post-KEY-8 windows "
                   f"({len(complete_oil_windows)} complete windows total)")
         else:
-            print(f"  M-T2 24-season oil route ({label}): required milestone columns unavailable")
-        milestone_names = ("oil_access_lag", "oil_well", "crude", "refined", "station_fuel")
+            print(f"  24-season capital station route ({label}): required milestone columns unavailable")
+        measured_motor = [row for row in complete_oil_windows if row.get("motor_fuel_measured") is True]
+        if measured_motor:
+            passed = sum(row.get("oil_motor_fuel_within24") is True for row in measured_motor)
+            print(f"  24-season motor-fuel use ({label}): {passed}/{len(measured_motor)} measured complete post-KEY-8 windows")
+        else:
+            print(f"  24-season motor-fuel use ({label}): unavailable")
+        milestone_names = ("oil_access_lag", "oil_well", "crude", "refined", "station_fuel", "motor_fuel")
         for milestone in milestone_names:
             measured = [row for row in complete_oil_windows if row.get(f"{milestone}_measured") is True]
             if not measured:
