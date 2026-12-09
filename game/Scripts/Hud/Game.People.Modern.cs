@@ -63,13 +63,15 @@ public partial class Game
             bool hasGridFuel = i < d.SettlementGridFuelUsedRaw.Length;
             bool hasSilicon = i < d.SettlementSiliconStockRaw.Length;
             bool hasTransistor = i < d.SettlementTransistorStockRaw.Length;
+            bool hasEmissions = i < d.SettlementEmissions.Length;
             bool hasOperations = i < d.SettlementOperatingFlags.Length;
-            if (!hasCoverage || !hasCrude || !hasFuel || !hasGridFuel || !hasSilicon || !hasTransistor || !hasOperations) continue;
+            if (!hasCoverage || !hasCrude || !hasFuel || !hasGridFuel || !hasSilicon || !hasTransistor || !hasEmissions || !hasOperations) continue;
 
             bool center = (d.SettlementOperatingFlags[i] & ModernFrame.OperatingComputingCenter) != 0;
             if (center) staffedCenters++;
             if (d.SettlementGridCoveragePercent[i] == 0 && d.SettlementCrudeOilLitres[i] == 0 && d.SettlementRefinedFuelLitres[i] == 0 &&
-                d.SettlementGridFuelUsedRaw[i] == 0 && d.SettlementSiliconStockRaw[i] == 0 && d.SettlementTransistorStockRaw[i] == 0 && !center) continue;
+                d.SettlementGridFuelUsedRaw[i] == 0 && d.SettlementSiliconStockRaw[i] == 0 && d.SettlementTransistorStockRaw[i] == 0 &&
+                d.SettlementEmissions[i] == 0 && !center) continue;
 
             if (towns.Length > 0) towns.Append('\n');
             towns.Append(SettlementLabel(frame.SettlementIndex[i]))
@@ -77,7 +79,8 @@ public partial class Game
                 .Append(" · oil ").Append(d.SettlementCrudeOilLitres[i].ToString("N0")).Append(" L crude / ")
                 .Append(d.SettlementRefinedFuelLitres[i].ToString("N0")).Append(" L refined")
                 .Append(" · silicon ").Append(FormatFixed(d.SettlementSiliconStockRaw[i]))
-                .Append(" · transistors ").Append(FormatFixed(d.SettlementTransistorStockRaw[i]));
+                .Append(" · transistors ").Append(FormatFixed(d.SettlementTransistorStockRaw[i]))
+                .Append(" · emissions ").Append(d.SettlementEmissions[i].ToString("N0")).Append("/season");
             if (center) towns.Append(" · computing center staffed");
             shown++;
         }
