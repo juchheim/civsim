@@ -57,7 +57,8 @@ public sealed class ModernSoftClaimTests
         Assert.Equal(1, match.Politics.Territory.OwnerOf(targetTile));
         AssertClose(emissionScaleWithoutSoftClaim, ClaimEmissionScale(match, target));
 
-        runner.Advance(ResearchSystem.SeasonTicks * 8);
+        for (int season = 0; season < 8; season++)
+            match.Economy.FixtureCivicSeasonEnd(season);
 
         Fix64 actualCohesion = match.Economy.SettlementCohesion(target);
         Fix64 territoryCohesion = match.Economy.FixtureTerritoryCohesion(target);
@@ -66,6 +67,7 @@ public sealed class ModernSoftClaimTests
         Assert.True(actualCohesion < territoryCohesion,
             $"The broadcast should lower Cohesion while claims keep the no-broadcast trajectory (live={cohesionStatus.Live}, points={cohesionStatus.Points}, target={match.Economy.FixtureCohesionTarget(target)}, actual={actualCohesion.Raw}, claim={territoryCohesion.Raw}).");
         Assert.Equal(1, match.Politics.Territory.OwnerOf(targetTile));
+        AssertClose(emissionScaleWithoutSoftClaim, ClaimEmissionScale(match, target));
 
         Fix64 cadastre = match.Economy.CivHasProject(1, "TER-12") ? Fix64.FromRatio(12, 10) : Fix64.One;
         Fix64 noSoftClaimEmission = Fix64.Sqrt(Fix64.FromInt(Math.Max(1, match.Economy.Population(target)))) *
@@ -93,6 +95,10 @@ public sealed class ModernSoftClaimTests
         Assert.True(match.Economy.ModernSoftClaimPressuresCiv(0, 1));
         Assert.Equal(1, match.Politics.Territory.OwnerOf(targetTile));
         Assert.Equal(5, match.Economy.ModernSoftClaimPressureAtTile(1, targetTile));
+
+        runner.Advance(ResearchSystem.SeasonTicks * 8);
+
+        Assert.Equal(1, match.Politics.Territory.OwnerOf(targetTile));
     }
 
     [Fact]
