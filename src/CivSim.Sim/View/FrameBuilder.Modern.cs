@@ -53,11 +53,15 @@ public sealed partial class FrameBuilder
         modern.GridCoveragePercent = 0;
         modern.CrudeOilLitres = 0;
         modern.RefinedFuelLitres = 0;
+        modern.SiliconStockRaw = 0;
+        modern.TransistorStockRaw = 0;
         int settlementRows = target.SettlementCount;
         modern.EnsureSettlements(settlementRows);
         Array.Clear(modern.SettlementGridCoveragePercent, 0, settlementRows);
         Array.Clear(modern.SettlementCrudeOilLitres, 0, settlementRows);
         Array.Clear(modern.SettlementRefinedFuelLitres, 0, settlementRows);
+        Array.Clear(modern.SettlementSiliconStockRaw, 0, settlementRows);
+        Array.Clear(modern.SettlementTransistorStockRaw, 0, settlementRows);
         Array.Clear(modern.SettlementEmissions, 0, settlementRows);
         Array.Clear(modern.SettlementOperatingFlags, 0, settlementRows);
         Array.Clear(modern.SettlementSkylineFlags, 0, settlementRows);
@@ -163,12 +167,14 @@ public sealed partial class FrameBuilder
         modern.ClimateActive = _economy.ModernClimateActive;
         modern.ClimateStressPercent = (_economy.ModernClimateStress * Fix64.FromInt(100)).RoundToInt();
         Fix64 population = Fix64.Zero, coveredPopulation = Fix64.Zero;
-        Fix64 crude = Fix64.Zero, refinedFuel = Fix64.Zero;
+        Fix64 crude = Fix64.Zero, refinedFuel = Fix64.Zero, silicon = Fix64.Zero, transistors = Fix64.Zero;
         for (int settlement = 0; settlement < _economy.SettlementCount; settlement++)
         {
             if (_economy.SettlementLite(settlement).Civilization != _viewer) continue;
             crude += _economy.CrudeOilLitres(settlement);
             refinedFuel += _economy.RefinedFuelLitres(settlement);
+            silicon += _economy.GoodStock(settlement, "G-SILICON");
+            transistors += _economy.GoodStock(settlement, "G-TRANSISTOR");
             int residents = _economy.Population(settlement);
             if (residents <= 0) continue;
             population += Fix64.FromInt(residents);
@@ -178,6 +184,8 @@ public sealed partial class FrameBuilder
             modern.GridCoveragePercent = (coveredPopulation * Fix64.FromInt(100) / population).RoundToInt();
         modern.CrudeOilLitres = crude.RoundToInt();
         modern.RefinedFuelLitres = refinedFuel.RoundToInt();
+        modern.SiliconStockRaw = silicon.Raw;
+        modern.TransistorStockRaw = transistors.Raw;
 
         int capital = _economy.Capital(_viewer);
         int capitalTile = capital >= 0 ? _economy.SettlementLite(capital).SiteTile : -1;
@@ -220,6 +228,8 @@ public sealed partial class FrameBuilder
             modern.SettlementGridCoveragePercent[row] = (byte)Math.Clamp((_economy.ModernGridAt(settlement).Coverage * Fix64.FromInt(100)).RoundToInt(), 0, 100);
             modern.SettlementCrudeOilLitres[row] = _economy.CrudeOilLitres(settlement).RoundToInt();
             modern.SettlementRefinedFuelLitres[row] = _economy.RefinedFuelLitres(settlement).RoundToInt();
+            modern.SettlementSiliconStockRaw[row] = _economy.GoodStock(settlement, "G-SILICON").Raw;
+            modern.SettlementTransistorStockRaw[row] = _economy.GoodStock(settlement, "G-TRANSISTOR").Raw;
             modern.SettlementEmissions[row] = _economy.ModernSettlementEmissions(settlement).RoundToInt();
         }
 

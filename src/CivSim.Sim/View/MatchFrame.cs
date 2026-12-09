@@ -33,7 +33,7 @@ public sealed class MatchFrame
     public readonly DominionFrame Dominion = new();
     /// <summary>The Industry-only read model (smoke, strikes, lines, lamps, institutes); inactive in every other chapter.</summary>
     public readonly IndustryFrame Industry = new();
-    /// <summary>The Modern-only read model (viewer-owned Apex preparation progress); inactive outside Modern.</summary>
+    /// <summary>The Modern-only read model (viewer-owned E8 progress and economy readouts); inactive outside Modern.</summary>
     public readonly ModernFrame Modern = new();
 
     // ---- header -------------------------------------------------------------------------------

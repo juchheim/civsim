@@ -13,6 +13,8 @@ public sealed class ModernFrame
     public const byte SkylineBroadcastMast = 1 << 4;
     public const byte SkylineReactor = 1 << 5;
     public const byte SkylineLitGrid = 1 << 6;
+    /// <summary>Bit in <see cref="SettlementOperatingFlags"/> for a staffed computing center; own live towns only.</summary>
+    public const ushort OperatingComputingCenter = 1 << 13;
 
     public bool Active;
     /// <summary>Whether the viewer has a staffed WAR-19 service; its private intelligence readouts are then populated in MatchFrame.</summary>
@@ -78,15 +80,23 @@ public sealed class ModernFrame
     public int CrudeOilLitres;
     /// <summary>Total refined-fuel stock in the viewer's settlements, rounded to litres.</summary>
     public int RefinedFuelLitres;
+    /// <summary>Total silicon stock in the viewer's settlements, in raw Q32.32 units.</summary>
+    public long SiliconStockRaw;
+    /// <summary>Total transistor stock in the viewer's settlements, in raw Q32.32 units.</summary>
+    public long TransistorStockRaw;
     /// <summary>Per-settlement grid coverage for the viewer's own live towns, aligned with the MatchFrame settlement block.</summary>
     public byte[] SettlementGridCoveragePercent = Array.Empty<byte>();
     /// <summary>Per-settlement crude-oil stock for the viewer's own live towns, rounded to litres and aligned with the MatchFrame settlement block.</summary>
     public int[] SettlementCrudeOilLitres = Array.Empty<int>();
     /// <summary>Per-settlement refined-fuel stock for the viewer's own live towns, rounded to litres and aligned with the MatchFrame settlement block.</summary>
     public int[] SettlementRefinedFuelLitres = Array.Empty<int>();
+    /// <summary>Per-settlement silicon stock for the viewer's own live towns, raw Q32.32 units and aligned with the MatchFrame settlement block.</summary>
+    public long[] SettlementSiliconStockRaw = Array.Empty<long>();
+    /// <summary>Per-settlement transistor stock for the viewer's own live towns, raw Q32.32 units and aligned with the MatchFrame settlement block.</summary>
+    public long[] SettlementTransistorStockRaw = Array.Empty<long>();
     /// <summary>Per-season site emissions by the viewer's own live towns, aligned with the MatchFrame settlement block.</summary>
     public int[] SettlementEmissions = Array.Empty<int>();
-    /// <summary>Operational state for the viewer's live works plus public radar tells in currently visible towns.</summary>
+    /// <summary>Operational state for the viewer's live works plus public radar tells in currently visible towns; see <see cref="OperatingComputingCenter"/>.</summary>
     public ushort[] SettlementOperatingFlags = Array.Empty<ushort>();
     /// <summary>Coarse public skyline cues for the viewer's live towns and currently visible towns; contains no counts or stocks.</summary>
     public byte[] SettlementSkylineFlags = Array.Empty<byte>();
@@ -115,11 +125,14 @@ public sealed class ModernFrame
 
     internal void EnsureSettlements(int count)
     {
-        if (SettlementGridCoveragePercent.Length >= count && SettlementOperatingFlags.Length >= count && SettlementSkylineFlags.Length >= count) return;
+        if (SettlementGridCoveragePercent.Length >= count && SettlementOperatingFlags.Length >= count && SettlementSkylineFlags.Length >= count &&
+            SettlementSiliconStockRaw.Length >= count && SettlementTransistorStockRaw.Length >= count) return;
         int size = Math.Max(count, Math.Max(4, SettlementGridCoveragePercent.Length * 2));
         SettlementGridCoveragePercent = new byte[size];
         SettlementCrudeOilLitres = new int[size];
         SettlementRefinedFuelLitres = new int[size];
+        SettlementSiliconStockRaw = new long[size];
+        SettlementTransistorStockRaw = new long[size];
         SettlementEmissions = new int[size];
         SettlementOperatingFlags = new ushort[size];
         SettlementSkylineFlags = new byte[size];

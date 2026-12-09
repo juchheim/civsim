@@ -48,6 +48,7 @@ public sealed partial class LivingEconomyModel
     internal const ushort ModernWorkRadar = 1 << 10;
     internal const ushort ModernWorkIntelligence = 1 << 11;
     internal const ushort ModernWorkArcFurnace = 1 << 12;
+    internal const ushort ModernWorkComputingCenter = 1 << 13; // ModernFrame.OperatingComputingCenter
     private const int MaxModernPowerStations = 4;
     private const int MaxModernHydroDams = 3;
     private const int MaxModernReactors = 1;
@@ -263,9 +264,17 @@ public sealed partial class LivingEconomyModel
     {
         if (!ModernChain) return false;
         foreach (SettlementState s in _settlements)
-            if (s.Civilization == civ && IronWorksCount(s, IronStructure.ComputingCenter) > 0 &&
-                ResearcherHeadsAt(s.Id) > ResearchLaboratoryCount(s)) return true;
+            if (s.Civilization == civ && ModernComputingCenterStaffedAt(s.Id)) return true;
         return false;
+    }
+
+    /// <summary>Whether a settlement's Modern computing center has its researcher post filled.</summary>
+    internal bool ModernComputingCenterStaffedAt(int settlementIndex)
+    {
+        if (!ModernChain || (uint)settlementIndex >= (uint)_settlements.Count) return false;
+        SettlementState s = _settlements[settlementIndex];
+        return IronWorksCount(s, IronStructure.ComputingCenter) > 0 &&
+               ResearcherHeadsAt(s.Id) > ResearchLaboratoryCount(s);
     }
 
     /// <summary>Per-site center researcher staffing, adult availability, and operator demand for the Modern harness.</summary>
@@ -480,6 +489,7 @@ public sealed partial class LivingEconomyModel
         if (AirfieldCount(s) > 0 && ModernAirfieldOperational(s)) flags |= ModernWorkAirfield;
         if (BroadcastStudioCount(s) > 0 && StaffedBroadcastStudioCount(s) > 0) flags |= ModernWorkStudio;
         if (ResearchLaboratoryCount(s) > 0 && ResearcherHeadsAt(s.Id) > 0) flags |= ModernWorkLaboratory;
+        if (ModernComputingCenterStaffedAt(s.Id)) flags |= ModernWorkComputingCenter;
         if (EnrichmentWorksCount(s) > 0 && ModernEnrichmentWorksStaffed(s) && s.ModernGridCoverage > Fix64.Zero) flags |= ModernWorkEnrichment;
         if (IntelligenceServiceCount(s) > 0 && ModernIntelligenceServiceStaffedAt(s)) flags |= ModernWorkIntelligence;
         if (ModernArcFurnaceCount(s) > 0 && ModernArcFurnaceRunning(s)) flags |= ModernWorkArcFurnace;
