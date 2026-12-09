@@ -161,10 +161,13 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
     refined = event("fuelRefinedThisSeason")
     station_fuel = event("stationFuelTransferredThisSeason")
     motor_fuel = event("motorFuelUsedThisSeason")
+    key8_capital_fuel_stock = number(key8_row, "capitalFuelStock")
+    refined_season = key8_season + refined if refined is not None else None
     capital_fuel = first_lag(rows, key8_season, lambda row:
-        number(row, "capitalFuelStock") > 0 or
-        number(row, "stationFuelTransferredThisSeason") > 0 or
-        number(row, "gridRefinedFuelUsed") > 0)
+        refined_season is not None and int(number(row, "season", -1)) >= refined_season and (
+            number(row, "capitalFuelStock") > key8_capital_fuel_stock or
+            number(row, "stationFuelTransferredThisSeason") > 0 or
+            number(row, "gridRefinedFuelUsed") > 0))
 
     def within24(lag: int | None) -> bool:
         return lag is not None and 0 <= lag < 24
