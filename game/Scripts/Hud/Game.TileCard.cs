@@ -308,7 +308,7 @@ public partial class Game
                     {
                         extra += $"\nModern · grid {frame.Modern.SettlementGridCoveragePercent[s]}% · oil {frame.Modern.SettlementCrudeOilLitres[s]:N0} L crude / {frame.Modern.SettlementRefinedFuelLitres[s]:N0} L refined fuel · emissions {frame.Modern.SettlementEmissions[s]:N0}/season";
                         bool computingCenterStaffed = (frame.Modern.SettlementOperatingFlags[s] & ModernFrame.OperatingComputingCenter) != 0;
-                        extra += $"\nElectronics · silicon {FormatFixed(frame.Modern.SettlementSiliconStockRaw[s])} · transistors {FormatFixed(frame.Modern.SettlementTransistorStockRaw[s])} · computing center {(computingCenterStaffed ? "staffed" : "unfilled")}";
+                        extra += $"\nElectronics · silicon {FormatFixed(frame.Modern.SettlementSiliconStockRaw[s])} · transistors {FormatFixed(frame.Modern.SettlementTransistorStockRaw[s])} · computing center {(computingCenterStaffed ? "staffed" : "not staffed")}";
                         if (frame.Modern.ClimateActive) extra += $"\nShared climate stress: {frame.Modern.ClimateStressPercent}%";
                     }
                     if (own && (frame.SettlementOverreach[s] != 0 || frame.SettlementSpanPenalty[s] != 0))
