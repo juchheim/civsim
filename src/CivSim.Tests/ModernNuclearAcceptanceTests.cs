@@ -16,6 +16,51 @@ public sealed class ModernNuclearAcceptanceTests
         { EconomyArchetype.Builder, EconomyArchetype.Grower, EconomyArchetype.Warlord, EconomyArchetype.Sage };
 
     [Fact]
+    public void Radar_intercepts_a_seeded_bomber_strike_without_nuclear_casualties()
+    {
+        const ulong seed = 20261219;
+        MatchModel match = NewMatch(seed);
+        var runner = new SimRunner(match);
+        GrantEverySeat(match, runner, "KEY-8", "WAR-16");
+        Grant(match, runner, 0, "WAR-15", "TRN-15");
+        Grant(match, runner, 1, "DEF-13");
+
+        int launch = SettlementOf(match, 0);
+        int target = SettlementOf(match, 1);
+        int targetTile = match.Economy.SettlementLite(target).SiteTile;
+        int launchTile = Enumerable.Range(0, match.Economy.FixtureWorldTileCount)
+            .Where(tile => tile != targetTile && match.Economy.FixtureIsHabitableSite(tile) &&
+                HexGrid.Distance(targetTile, tile, match.Economy.FixtureWorldWidth) is > 0 and <= 25 &&
+                !Enumerable.Range(0, match.Economy.SettlementCount)
+                    .Any(settlement => match.Economy.SettlementLite(settlement).SiteTile == tile))
+            .OrderBy(tile => HexGrid.Distance(targetTile, tile, match.Economy.FixtureWorldWidth))
+            .ThenBy(tile => tile)
+            .First();
+        match.Economy.FixtureMoveSite(launch, launchTile);
+        match.Economy.FixtureSetIronWork(launch, "enrichment_works", 1);
+        match.Economy.FixtureSetIronWork(launch, "airfield", 1);
+        match.Economy.FixtureSetOperatorRoles(launch, 1);
+        match.Economy.FixtureStock(launch, "G-WARHEAD", Fix64.One);
+        match.Economy.FixtureStock(launch, "G-FUEL", Fix64.One);
+        match.Economy.FixtureSetIronWork(target, "radar_station", 1);
+        match.Economy.FixtureAddPeople(target, 100, age: 30);
+
+        match.Politics.ForceContact(0, 1);
+        match.Politics.FixtureReveal(0, targetTile);
+        Assert.True(match.Politics.OrderWar(0, 1));
+        Assert.True(match.Economy.ModernRadarCoversTile(1, targetTile));
+        Assert.True(match.Economy.ModernAirfieldCanRaid(0, launch));
+
+        Assert.True(match.Politics.OrderModernStrikeFromAi(0, target, (int)NuclearDelivery.Bomber, launch));
+        Assert.Equal(Fix64.Zero, match.Politics.NuclearWarheadCount(0));
+        runner.Advance(ResearchSystem.SeasonTicks);
+
+        Assert.Equal(0, match.Economy.LastDeathEventCountByCause(EconomyDeathCause.NuclearStrike));
+        Assert.Contains(match.Politics.Events, e => e.Kind == PoliticsEventKind.NuclearStrikeIntercepted && e.Civ == 0 && e.Other == 1);
+        Assert.DoesNotContain(match.Politics.Events, e => e.Kind == PoliticsEventKind.NuclearStrikeResolved && e.Civ == 0 && e.Other == 1);
+    }
+
+    [Fact]
     public void Rocket_strike_requires_war_and_resolves_deterministic_first_use_casualties()
     {
         const ulong seed = 20261219;
