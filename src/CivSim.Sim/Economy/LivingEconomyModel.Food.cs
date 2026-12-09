@@ -278,7 +278,8 @@ public sealed partial class LivingEconomyModel
     private void RedistributeModernGov04Harvest(SettlementState donor)
     {
         int civ = donor.Civilization;
-        if (!ModernChain || !HasProject(civ, "GOV-04") || !CivInBronze(civ) || donor.Civic is null || !IsMember(donor, civ)) return;
+        if (!ModernChain || !Done(civ, "KEY-8") || !HasProject(civ, "GOV-04") || !CivInBronze(civ) ||
+            donor.Civic is null || !IsMember(donor, civ)) return;
         Fix64 surplus = FoodStores(donor) - FoodNeed(donor, false) * Fix64.FromInt(2);
         if (surplus <= Fix64.Zero) return;
 

@@ -3185,8 +3185,9 @@ public sealed partial class LivingEconomyModel : ISimModel
         if (HasProject(settlement.Civilization, "BLD-05"))
             settlement.Stores[(int)Good.Straw] += yield;
         settlement.FarmWorkThisYear = Fix64.Zero;
-        bool govFoodSharing = ModernChain && HasProject(settlement.Civilization, "GOV-04");
-        bool modernSupermarkets = ModernChain && Done(settlement.Civilization, "FOD-13") && Done(settlement.Civilization, "TRN-13");
+        bool afterKey8 = ModernChain && Done(settlement.Civilization, "KEY-8");
+        bool govFoodSharing = afterKey8 && HasProject(settlement.Civilization, "GOV-04");
+        bool modernSupermarkets = afterKey8 && Done(settlement.Civilization, "FOD-13") && Done(settlement.Civilization, "TRN-13");
         if (modernSupermarkets)
             RedistributeFood(settlement.Civilization); // Move the fresh annual harvest before local store-cap trimming can discard its surplus.
         else if (govFoodSharing)
