@@ -303,9 +303,12 @@ public partial class Game
                     extra += $"\nCohesion: {CohesionName(frame.SettlementCohesion[s])}";
                     if (own && frame.Modern.Active && s < frame.Modern.SettlementGridCoveragePercent.Length &&
                         s < frame.Modern.SettlementCrudeOilLitres.Length && s < frame.Modern.SettlementRefinedFuelLitres.Length &&
-                        s < frame.Modern.SettlementEmissions.Length)
+                        s < frame.Modern.SettlementEmissions.Length && s < frame.Modern.SettlementSiliconStockRaw.Length &&
+                        s < frame.Modern.SettlementTransistorStockRaw.Length && s < frame.Modern.SettlementOperatingFlags.Length)
                     {
                         extra += $"\nModern · grid {frame.Modern.SettlementGridCoveragePercent[s]}% · oil {frame.Modern.SettlementCrudeOilLitres[s]:N0} L crude / {frame.Modern.SettlementRefinedFuelLitres[s]:N0} L refined fuel · emissions {frame.Modern.SettlementEmissions[s]:N0}/season";
+                        bool computingCenterStaffed = (frame.Modern.SettlementOperatingFlags[s] & ModernFrame.OperatingComputingCenter) != 0;
+                        extra += $"\nElectronics · silicon {FormatFixed(frame.Modern.SettlementSiliconStockRaw[s])} · transistors {FormatFixed(frame.Modern.SettlementTransistorStockRaw[s])} · computing center {(computingCenterStaffed ? "staffed" : "unfilled")}";
                         if (frame.Modern.ClimateActive) extra += $"\nShared climate stress: {frame.Modern.ClimateStressPercent}%";
                     }
                     if (own && (frame.SettlementOverreach[s] != 0 || frame.SettlementSpanPenalty[s] != 0))
