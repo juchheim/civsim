@@ -38,7 +38,7 @@ internal static class ModernMatchCommand
         "towns80Plus,smelterTowns,smelters,seasonsSinceKey8,researcherHeads,researcherPosts,staffedResearcherPosts,labs,computingCenters,computingCenterStaffed,computingCenterStaffing,operatorHeads,factories,poweredFactories,transistorProducer,activeModernBuilds,computingCenterSites," +
         "oilWells,refineries,powerStations,hydroDams,reactors,gridLines,launchSites,orbitalLaunches,intelligenceServices,intelligenceServiceStaffed,intelligenceOddsFactor,way13EffectiveCost,oilReach,gridCoverage,climateActive,climateStress,climateAnnualEmissions,droughtChancePermille,floodChancePermille,droughtRegionsThisYear,eligibleDroughtRegionsThisYear,expectedDroughtRegionsThisYear,floodedRiverSystemsThisYear,eligibleRiverSystemsThisYear,expectedFloodedRiverSystemsThisYear,charter,charterBenefitsVoided,collectiveSecurityPact,pactMembers,softClaimedSettlements,maxSoftClaimPressure,assemblyMotionKind,assemblyProposer,assemblyTarget,assemblyMeetingSeason,legacy,crudeLitres,fuelLitres,crudePumpedThisSeason,fuelRefinedThisSeason,stationFuelTransferredThisSeason,motorFuelUsedThisSeason," +
         "siliconStock,transistorStock,siliconGrownThisSeason,transistorsMadeThisSeason,glassStock,steelStock,blockStock,aluminiumStock,bauxiteStock,bauxiteAccessibleDeposits,bauxiteRivalHeldDeposits,bauxitePoweredFactorySites,bauxiteMinedThisSeason,aluminiumSmeltedThisSeason,alloyStock,alloyMadeThisSeason,shareReach," +
-        "modernMaterialTransfers,modernMaterialStores,modernMaterialRoutes,modernMaterialImports,glassInputSites,e8Granted," +
+        "modernMaterialTransfers,foodTransferredThisSeason,foodTransfers,modernMaterialStores,modernMaterialRoutes,modernMaterialImports,glassInputSites,e8Granted," +
         "populationWindowSeasons,births,fertileWomanYears,birthsPerFertileWomanYear,childPersonYears,adultPersonYears,elderPersonYears," +
         "childNaturalDeaths,adultNaturalDeaths,elderNaturalDeaths,childNaturalDeathsPerPersonYear,adultNaturalDeathsPerPersonYear,elderNaturalDeathsPerPersonYear," +
         "deathsEndemic,deathsEpidemic,deathsStarvation,deathsExposure,deathsInjury,deathsPredators,deathsViolence,deathsSenescence,deathsNuclearStrike,deathsNuclearFallout," +
@@ -347,10 +347,19 @@ internal static class ModernMatchCommand
             var bauxiteAccess = economy.ModernBauxiteAccessFor(civ);
             string oilReach = economy.ModernOilReachFor(civ);
             var modernMaterialTransfers = new List<string>();
+            var foodTransfers = new List<string>();
+            Fix64 foodTransferredThisSeason = Fix64.Zero;
             foreach (SettlementSupplyTransfer transfer in economy.SupplyTransfers)
             {
                 SettlementView destination = economy.Settlement(transfer.ToSettlement);
-                if (destination.Civilization != civ || transfer.GoodId is not ("G-STONE" or "G-BLOCK" or "G-ASHLAR" or "G-GLASS" or "G-COPPER" or "G-STEEL" or "G-CEMENT" or "G-ALLOY" or "G-TRANSISTOR" or "G-ALUMINIUM" or "G-COAL" or "G-FUEL")) continue;
+                if (destination.Civilization != civ) continue;
+                if (transfer.GoodId == "G-FOOD")
+                {
+                    foodTransferredThisSeason += transfer.Quantity;
+                    foodTransfers.Add($"{transfer.FromSettlement}>{transfer.ToSettlement}:{Display(transfer.Quantity)}");
+                    continue;
+                }
+                if (transfer.GoodId is not ("G-STONE" or "G-BLOCK" or "G-ASHLAR" or "G-GLASS" or "G-COPPER" or "G-STEEL" or "G-CEMENT" or "G-ALLOY" or "G-TRANSISTOR" or "G-ALUMINIUM" or "G-COAL" or "G-FUEL")) continue;
                 modernMaterialTransfers.Add($"{transfer.FromSettlement}>{transfer.ToSettlement}:{transfer.GoodId}:{Display(transfer.Quantity)}");
             }
             int shareReach = economy.SettlementCount > 0 ? economy.FixtureSharing(civ, 0, 0).Reach : -1;
@@ -455,6 +464,8 @@ internal static class ModernMatchCommand
                 .Append(Display(flow.AlloyMade)).Append(',')
                 .Append(shareReach.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append('"').Append(string.Join("|", modernMaterialTransfers).Replace("\"", "\"\"")).Append('"').Append(',')
+                .Append(Display(foodTransferredThisSeason)).Append(',')
+                .Append('"').Append(string.Join("|", foodTransfers).Replace("\"", "\"\"")).Append('"').Append(',')
                 .Append('"').Append(string.Join("|", modernMaterialStores).Replace("\"", "\"\"")).Append('"').Append(',')
                 .Append('"').Append(materialRoutes.Replace("\"", "\"\"")).Append('"').Append(',')
                 .Append('"').Append(materialImports.Replace("\"", "\"\"")).Append('"').Append(',')
