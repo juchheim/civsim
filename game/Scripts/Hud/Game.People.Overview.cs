@@ -136,6 +136,7 @@ public partial class Game
         content.AddChild(body);
         content.AddChild(BuildDiscoverySection().Panel);
         content.AddChild(BuildIndustrySection().Panel);
+        content.AddChild(BuildModernSection().Panel);
         content.AddChild(BuildLegendsSection().Panel);
 
         PeopleSection table = NewPeopleSection("Your settlements", "SettlementsTable");
@@ -301,6 +302,7 @@ public partial class Game
         RefreshWellbeing(frame);
         RefreshDiscoverySection(frame);
         RefreshIndustrySection(frame);
+        RefreshModernSection(frame);
         RefreshLegendsSection(frame);
         RefreshSettlementsTable(frame);
     }
