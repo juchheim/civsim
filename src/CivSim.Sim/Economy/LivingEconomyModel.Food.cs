@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using CivSim.Sim.Core;
 using CivSim.Sim.Numerics;
 using CivSim.Sim.World;
@@ -239,40 +240,82 @@ public sealed partial class LivingEconomyModel
             bool modernSupermarkets = ModernChain && Done(civ, "FOD-13") && Done(civ, "TRN-13");
             if (!CivInBronze(civ) || !HasProject(civ, "GOV-04") && !modernSupermarkets) continue;
             int reach = modernSupermarkets ? int.MaxValue : ShareReach(civ);
-            for (int r = 0; r < _settlements.Count; r++)
+            int passes = modernSupermarkets ? 3 : 1;
+            for (int pass = 0; pass < passes; pass++)
             {
-                SettlementState receiver = _settlements[r];
-                if (!IsMember(receiver, civ) || receiver.Civic is null) continue;
-                // Modern refrigerated transfers can use FOD-12's expanded local reserve instead of stopping after one season.
-                Fix64 target = modernSupermarkets ? FoodStorageCapacity(receiver) : FoodNeed(receiver, false);
-                Fix64 deficit = target - FoodStores(receiver);
-                for (int d = 0; d < _settlements.Count && deficit > Fix64.Zero; d++)
+                int[]? prioritizedReceivers = modernSupermarkets ? ModernFoodReceiverOrder(civ) : null;
+                int receiverCount = prioritizedReceivers?.Length ?? _settlements.Count;
+                for (int receiverOrder = 0; receiverOrder < receiverCount; receiverOrder++)
                 {
-                    SettlementState donor = _settlements[d];
-                    if (d == r || !IsMember(donor, civ) || donor.Civic is null ||
-                        HexGrid.Distance(donor.SiteTile, receiver.SiteTile, _world.Width) > reach) continue;
-                    Fix64 reserveSeasons = modernSupermarkets ? Fix64.One : Fix64.FromInt(2);
-                    Fix64 surplus = FoodStores(donor) - FoodNeed(donor, false) * reserveSeasons;
-                    if (surplus <= Fix64.Zero) continue;
-                    Fix64 truckFuelPerRation = Fix64.Zero;
-                    if (modernSupermarkets && !ModernFreshFoodRoute(donor, receiver, out truckFuelPerRation)) continue;
-                    Fix64 move = Fix64.Min(deficit, surplus);
-                    if (truckFuelPerRation > Fix64.Zero)
-                        move = Fix64.Min(move, ModernStock(donor, ModernGood.Fuel) / truckFuelPerRation);
-                    if (move <= Fix64.Zero) continue;
-                    ConsumeStoredFoodValue(donor, move);
-                    GiveGoods(r, move);
-                    if (truckFuelPerRation > Fix64.Zero)
+                    int r = prioritizedReceivers is null ? receiverOrder : prioritizedReceivers[receiverOrder];
+                    SettlementState receiver = _settlements[r];
+                    if (!IsMember(receiver, civ) || receiver.Civic is null) continue;
+                    Fix64 target;
+                    if (modernSupermarkets)
                     {
-                        Fix64 fuelUsed = move * truckFuelPerRation;
-                        AddStock(donor, ModernSlot(ModernGood.Fuel), -fuelUsed);
-                        RecordModernMotorFuelUse(donor, fuelUsed);
+                        Fix64 need = FoodNeed(receiver, false);
+                        Fix64 capacity = FoodStorageCapacity(receiver);
+                        target = pass switch
+                        {
+                            0 => Fix64.Min(capacity, need),
+                            1 => Fix64.Min(capacity, need * Fix64.FromInt(2)),
+                            _ => capacity,
+                        };
                     }
-                    RecordSupplyTransfer(donor.Id, receiver.Id, "G-FOOD", move);
-                    deficit -= move;
+                    else
+                    {
+                        target = FoodNeed(receiver, false);
+                    }
+                    Fix64 deficit = target - FoodStores(receiver);
+                    for (int d = 0; d < _settlements.Count && deficit > Fix64.Zero; d++)
+                    {
+                        SettlementState donor = _settlements[d];
+                        if (d == r || !IsMember(donor, civ) || donor.Civic is null ||
+                            HexGrid.Distance(donor.SiteTile, receiver.SiteTile, _world.Width) > reach) continue;
+                        Fix64 reserveSeasons = modernSupermarkets ? Fix64.One : Fix64.FromInt(2);
+                        Fix64 surplus = FoodStores(donor) - FoodNeed(donor, false) * reserveSeasons;
+                        if (surplus <= Fix64.Zero) continue;
+                        Fix64 truckFuelPerRation = Fix64.Zero;
+                        if (modernSupermarkets && !ModernFreshFoodRoute(donor, receiver, out truckFuelPerRation)) continue;
+                        Fix64 move = Fix64.Min(deficit, surplus);
+                        if (truckFuelPerRation > Fix64.Zero)
+                            move = Fix64.Min(move, ModernStock(donor, ModernGood.Fuel) / truckFuelPerRation);
+                        if (move <= Fix64.Zero) continue;
+                        ConsumeStoredFoodValue(donor, move);
+                        GiveGoods(r, move);
+                        if (truckFuelPerRation > Fix64.Zero)
+                        {
+                            Fix64 fuelUsed = move * truckFuelPerRation;
+                            AddStock(donor, ModernSlot(ModernGood.Fuel), -fuelUsed);
+                            RecordModernMotorFuelUse(donor, fuelUsed);
+                        }
+                        RecordSupplyTransfer(donor.Id, receiver.Id, "G-FOOD", move);
+                        deficit -= move;
+                    }
                 }
             }
         }
+    }
+
+    /// <summary>Modern transfers serve the lowest food-per-need towns first, with stable settlement-id tie breaking.</summary>
+    private int[] ModernFoodReceiverOrder(int civ)
+    {
+        var receivers = new List<int>();
+        for (int i = 0; i < _settlements.Count; i++)
+        {
+            SettlementState settlement = _settlements[i];
+            if (IsMember(settlement, civ) && settlement.Civic is not null) receivers.Add(i);
+        }
+        receivers.Sort((left, right) =>
+        {
+            SettlementState a = _settlements[left];
+            SettlementState b = _settlements[right];
+            Fix64 aNeed = Fix64.Max(Fix64.One, FoodNeed(a, false));
+            Fix64 bNeed = Fix64.Max(Fix64.One, FoodNeed(b, false));
+            int ratioOrder = (FoodStores(a) / aNeed).CompareTo(FoodStores(b) / bNeed);
+            return ratioOrder != 0 ? ratioOrder : left.CompareTo(right);
+        });
+        return receivers.ToArray();
     }
 
     /// <summary>Shares the current town's fresh Modern harvest under GOV-04 up to nearby towns' available storage, before cap trimming.</summary>
@@ -285,19 +328,31 @@ public sealed partial class LivingEconomyModel
         if (surplus <= Fix64.Zero) return;
 
         int reach = ShareReach(civ);
-        for (int r = 0; r < _settlements.Count && surplus > Fix64.Zero; r++)
+        for (int pass = 0; pass < 3 && surplus > Fix64.Zero; pass++)
         {
-            SettlementState receiver = _settlements[r];
-            if (receiver.Id == donor.Id || !IsMember(receiver, civ) || receiver.Civic is null ||
-                HexGrid.Distance(donor.SiteTile, receiver.SiteTile, _world.Width) > reach) continue;
-            Fix64 deficit = FoodStorageCapacity(receiver) - FoodStores(receiver);
-            if (deficit <= Fix64.Zero) continue;
-            Fix64 move = Fix64.Min(deficit, surplus);
-            if (move <= Fix64.Zero) continue;
-            ConsumeStoredFoodValue(donor, move);
-            GiveGoods(r, move);
-            RecordSupplyTransfer(donor.Id, receiver.Id, "G-FOOD", move);
-            surplus -= move;
+            foreach (int r in ModernFoodReceiverOrder(civ))
+            {
+                SettlementState receiver = _settlements[r];
+                if (receiver.Id == donor.Id ||
+                    HexGrid.Distance(donor.SiteTile, receiver.SiteTile, _world.Width) > reach) continue;
+                Fix64 need = FoodNeed(receiver, false);
+                Fix64 capacity = FoodStorageCapacity(receiver);
+                Fix64 target = pass switch
+                {
+                    0 => Fix64.Min(capacity, need),
+                    1 => Fix64.Min(capacity, need * Fix64.FromInt(2)),
+                    _ => capacity,
+                };
+                Fix64 deficit = target - FoodStores(receiver);
+                if (deficit <= Fix64.Zero) continue;
+                Fix64 move = Fix64.Min(deficit, surplus);
+                if (move <= Fix64.Zero) continue;
+                ConsumeStoredFoodValue(donor, move);
+                GiveGoods(r, move);
+                RecordSupplyTransfer(donor.Id, receiver.Id, "G-FOOD", move);
+                surplus -= move;
+                if (surplus <= Fix64.Zero) break;
+            }
         }
     }
 
