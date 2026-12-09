@@ -38,7 +38,7 @@ internal static class ModernMatchCommand
         "towns80Plus,smelterTowns,smelters,seasonsSinceKey8,researcherHeads,researcherPosts,staffedResearcherPosts,labs,computingCenters,computingCenterStaffed,computingCenterStaffing,operatorHeads,factories,poweredFactories,transistorProducer,activeModernBuilds,computingCenterSites," +
         "oilWells,refineries,powerStations,hydroDams,reactors,gridLines,launchSites,orbitalLaunches,intelligenceServices,intelligenceServiceStaffed,intelligenceOddsFactor,way13EffectiveCost,oilReach,gridCoverage,climateActive,climateStress,climateAnnualEmissions,droughtChancePermille,floodChancePermille,droughtRegionsThisYear,eligibleDroughtRegionsThisYear,expectedDroughtRegionsThisYear,floodedRiverSystemsThisYear,eligibleRiverSystemsThisYear,expectedFloodedRiverSystemsThisYear,charter,charterBenefitsVoided,collectiveSecurityPact,pactMembers,softClaimedSettlements,maxSoftClaimPressure,assemblyMotionKind,assemblyProposer,assemblyTarget,assemblyMeetingSeason,legacy,crudeLitres,fuelLitres,crudePumpedThisSeason,fuelRefinedThisSeason,stationFuelTransferredThisSeason,motorFuelUsedThisSeason," +
         "siliconStock,transistorStock,siliconGrownThisSeason,transistorsMadeThisSeason,glassStock,steelStock,blockStock,aluminiumStock,bauxiteStock,bauxiteAccessibleDeposits,bauxiteRivalHeldDeposits,bauxitePoweredFactorySites,bauxiteMinedThisSeason,aluminiumSmeltedThisSeason,alloyStock,alloyMadeThisSeason,shareReach," +
-        "modernMaterialTransfers,foodTransferredThisSeason,foodTransfers,modernMaterialStores,modernMaterialRoutes,modernMaterialImports,glassInputSites,e8Granted," +
+        "modernMaterialTransfers,foodTransferredThisSeason,foodTransfers,foodGov04,foodFod12,foodFod13,foodTrn13,modernMaterialStores,modernMaterialRoutes,modernMaterialImports,glassInputSites,e8Granted," +
         "populationWindowSeasons,births,fertileWomanYears,birthsPerFertileWomanYear,childPersonYears,adultPersonYears,elderPersonYears," +
         "childNaturalDeaths,adultNaturalDeaths,elderNaturalDeaths,childNaturalDeathsPerPersonYear,adultNaturalDeathsPerPersonYear,elderNaturalDeathsPerPersonYear," +
         "deathsEndemic,deathsEpidemic,deathsStarvation,deathsExposure,deathsInjury,deathsPredators,deathsViolence,deathsSenescence,deathsNuclearStrike,deathsNuclearFallout," +
@@ -181,6 +181,10 @@ internal static class ModernMatchCommand
         ResearchSystem research = match.Research;
         int season = checked((int)(tick / TicksPerSeason));
         int way13 = research.Catalog.IndexOf("WAY-13");
+        int foodGov04 = research.Catalog.IndexOf("GOV-04");
+        int foodFod12 = research.Catalog.IndexOf("FOD-12");
+        int foodFod13 = research.Catalog.IndexOf("FOD-13");
+        int foodTrn13 = research.Catalog.IndexOf("TRN-13");
         for (int civ = 0; civ < research.CivCount; civ++)
         {
             if (ledgerOnly)
@@ -466,6 +470,10 @@ internal static class ModernMatchCommand
                 .Append('"').Append(string.Join("|", modernMaterialTransfers).Replace("\"", "\"\"")).Append('"').Append(',')
                 .Append(Display(foodTransferredThisSeason)).Append(',')
                 .Append('"').Append(string.Join("|", foodTransfers).Replace("\"", "\"\"")).Append('"').Append(',')
+                .Append(foodGov04 >= 0 && research.IsDone(civ, foodGov04) ? "true" : "false").Append(',')
+                .Append(foodFod12 >= 0 && research.IsDone(civ, foodFod12) ? "true" : "false").Append(',')
+                .Append(foodFod13 >= 0 && research.IsDone(civ, foodFod13) ? "true" : "false").Append(',')
+                .Append(foodTrn13 >= 0 && research.IsDone(civ, foodTrn13) ? "true" : "false").Append(',')
                 .Append('"').Append(string.Join("|", modernMaterialStores).Replace("\"", "\"\"")).Append('"').Append(',')
                 .Append('"').Append(materialRoutes.Replace("\"", "\"\"")).Append('"').Append(',')
                 .Append('"').Append(materialImports.Replace("\"", "\"\"")).Append('"').Append(',')
