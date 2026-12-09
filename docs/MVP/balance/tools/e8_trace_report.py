@@ -61,6 +61,24 @@ def sampled_number(row: dict[str, str] | None, field: str) -> float | None:
     return number(row, field)
 
 
+def first_flag_lag(rows: list[dict[str, str]], key8_season: int, field: str) -> int | None:
+    if not rows or field not in rows[0]:
+        return None
+    return first_lag(rows, key8_season, lambda row: flag(row, field))
+
+
+def redistribution_value(row: dict[str, str], key: str) -> float | None:
+    """Read one numeric key from the compact foodRedistributionState diagnostic."""
+    for item in row.get("foodRedistributionState", "").split(";"):
+        name, separator, value = item.partition("=")
+        if separator and name == key:
+            try:
+                return float(value)
+            except ValueError:
+                return None
+    return None
+
+
 def read_traces(paths: list[Path]) -> tuple[dict[tuple[str, str], list[dict[str, str]]], set[str]]:
     seats: dict[tuple[str, str], list[dict[str, str]]] = {}
     seat_sources: dict[tuple[str, str], Path] = {}
@@ -111,6 +129,7 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
     before_key9 = [row for row in after if key9_season is not None and int(number(row, "season", -1)) <= key9_season]
     pre24 = [row for row in rows if key8_season - 24 <= int(number(row, "season", -1)) < key8_season]
     post24 = [row for row in rows if key8_season <= int(number(row, "season", -1)) < key8_season + 24]
+    redistribution = [row for row in post24 if row.get("foodRedistributionState", "").startswith("reach=")]
 
     def event(field: str) -> int | None:
         return first_lag(rows, key8_season, lambda row: number(row, field) > 0)
@@ -228,6 +247,20 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
         "elder_death_rate_pre24": ratio(pre24, "elderNaturalDeaths", "elderPersonYears"),
         "elder_death_rate_post24": ratio(post24, "elderNaturalDeaths", "elderPersonYears"),
         "food_security_post24": mean(post24, "populationWeightedFoodSecurity"),
+        "food_transferred_post24": total(post24, "foodTransferredThisSeason"),
+        "food_transfer_seasons_post24": sum(number(row, "foodTransferredThisSeason") > 0 for row in post24),
+        "gov04_at_key8": flag(key8_row, "foodGov04") if "foodGov04" in key8_row else None,
+        "fod12_at_key8": flag(key8_row, "foodFod12") if "foodFod12" in key8_row else None,
+        "fod13_at_key8": flag(key8_row, "foodFod13") if "foodFod13" in key8_row else None,
+        "trn13_at_key8": flag(key8_row, "foodTrn13") if "foodTrn13" in key8_row else None,
+        "fod12": first_flag_lag(rows, key8_season, "foodFod12"),
+        "fod13": first_flag_lag(rows, key8_season, "foodFod13"),
+        "trn13": first_flag_lag(rows, key8_season, "foodTrn13"),
+        "gov04_donor_seasons_post24": sum((redistribution_value(row, "donors") or 0) > 0 for row in redistribution),
+        "gov04_headroom_max_post24": max((redistribution_value(row, "surplus") or 0 for row in redistribution), default=None),
+        "gov04_hungry_towns_max_post24": max((redistribution_value(row, "hungry") or 0 for row in redistribution), default=None),
+        "gov04_route_pairs_max_post24": max((redistribution_value(row, "pairs") or 0 for row in redistribution), default=None),
+        "gov04_transfer_potential_max_post24": max((redistribution_value(row, "potential") or 0 for row in redistribution), default=None),
         "food_gathered_post24": total(post24, "foodGatheredThisSeason"),
         "food_eaten_post24": total(post24, "foodEatenThisSeason"),
         "food_lost_to_cap_post24": total(post24, "foodLostToCapThisSeason"),
@@ -274,6 +307,9 @@ def main() -> int:
                "food_below_80_share", "grid_coverage_mean", "pre24_seasons", "post24_seasons", "birth_rate_pre24", "birth_rate_post24",
                "child_death_rate_pre24", "child_death_rate_post24", "adult_death_rate_pre24", "adult_death_rate_post24",
                "elder_death_rate_pre24", "elder_death_rate_post24", "food_security_post24", "food_gathered_post24", "food_eaten_post24",
+               "food_transferred_post24", "food_transfer_seasons_post24", "gov04_at_key8", "fod12_at_key8", "fod13_at_key8", "trn13_at_key8",
+               "fod12", "fod13", "trn13", "gov04_donor_seasons_post24", "gov04_headroom_max_post24", "gov04_hungry_towns_max_post24",
+               "gov04_route_pairs_max_post24", "gov04_transfer_potential_max_post24",
                "food_lost_to_cap_post24", "food_need_post24", "late_winter_post24", "food_below_80_post24",
                "grid_coverage_post24", "cap_exceed_post24", "starvation_deaths_post24",
                "starvation_deaths_last_window", "birth_rate_last_window")
