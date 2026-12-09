@@ -235,7 +235,8 @@ public sealed partial class LivingEconomyModel : ISimModel
     private const int ModernPreFalloutMortalitySnapshotVersion = 65;
     private const int ModernPreAquacultureSnapshotVersion = 66;
     private const int ModernPreArcFurnaceSnapshotVersion = 67;
-    private const int ModernSnapshotVersion = 68;
+    private const int ModernPreTerritoryCohesionSnapshotVersion = 68;
+    private const int ModernSnapshotVersion = 69;
     internal int FiefSnapshotVersionForRestore { get; private set; } = FiefSnapshotVersion;
     private bool _fiefCraftNeedsMigration;
     private bool _toolWorkTailPresent;
@@ -455,6 +456,8 @@ public sealed partial class LivingEconomyModel : ISimModel
         public int LastFissionSeason = -1000;
         public int LastIronHolderShareSeason = -1000;
         public Fix64 Cohesion = Fix64.One;
+        /// <summary>Counterfactual Cohesion used for territory claims, without Modern soft-claim pressure.</summary>
+        public Fix64 TerritoryCohesion = Fix64.One;
         public Fix64 DomesticSmallStock;
         public Fix64 DomesticCattle;
         public Fix64 DomesticPigs;
@@ -1188,8 +1191,7 @@ public sealed partial class LivingEconomyModel : ISimModel
             Fix64 change = value / Fix64.FromInt(100);
             for (int i = 0; i < _settlements.Count; i++)
                 if (_settlements[i].Civilization == civ)
-                    _settlements[i].Cohesion = Fix64.Clamp(_settlements[i].Cohesion + change,
-                        Fix64.Parse("0.6"), Fix64.Parse("1.2"));
+                    AdjustBothCohesions(_settlements[i], change);
         }
     }
 
@@ -3637,7 +3639,7 @@ public sealed partial class LivingEconomyModel : ISimModel
     private static readonly Fix64 PotterySpoilage = Fix64.Parse("0.8");
 
     private void NudgeCohesion(SettlementState s, Fix64 change)
-        => s.Cohesion = Fix64.Clamp(s.Cohesion + change, Fix64.Parse("0.6"), Fix64.Parse("1.2"));
+        => AdjustBothCohesions(s, change);
 
     // Before KEY-3 the stored factor is the Cohesion; from then on the target model takes over and the nudge washes out (the same rule as the E0-E2 research effects).
     private void NudgeCohesionNear(SettlementState shrine, int reach, Fix64 change)
@@ -4310,7 +4312,7 @@ public sealed partial class LivingEconomyModel : ISimModel
                 // Firedamp (docs/MVP/41 §5.1): a crew member struck this season dies of injury whatever the ordinary roll says.
                 RecordDeath(figure, EconomyDeathCause.Injury, hazards, season);
                 deadIds.Add(figure.Id);
-                settlement.Cohesion = Fix64.Max(Fix64.Parse("0.6"), settlement.Cohesion - Fix64.Parse("0.002"));
+                AdjustBothCohesions(settlement, -Fix64.Parse("0.002"));
                 continue;
             }
             if (mortality.NextFix01() < Fix64.Clamp(hazards.Total, Fix64.Zero, Fix64.One))
@@ -4322,7 +4324,7 @@ public sealed partial class LivingEconomyModel : ISimModel
                     if (figure.PregnancySeasons > 0) pregnantWomenDeaths++;
                 }
                 deadIds.Add(figure.Id);
-                settlement.Cohesion = Fix64.Max(Fix64.Parse("0.6"), settlement.Cohesion - Fix64.Parse("0.002"));
+                AdjustBothCohesions(settlement, -Fix64.Parse("0.002"));
                 continue;
             }
 
@@ -5194,7 +5196,7 @@ public sealed partial class LivingEconomyModel : ISimModel
             daughter.LateWinterForecast = Fix64.One;
             daughter.LateWinterFoodShare = Fix64.One;
             daughter.FarmWorkThisYear = Fix64.Zero;
-            daughter.Cohesion = Fix64.One;
+            SetBothCohesions(daughter, Fix64.One);
             daughter.LastIronHolderShareSeason = -1000;
             daughter.UnattendedFireTicks = 0;
             daughter.LedgerValid = false;
@@ -5294,7 +5296,7 @@ public sealed partial class LivingEconomyModel : ISimModel
         parent.Fissions++;
         parent.LastFissionSeason = season;
         parent.FissionPending = false;
-        parent.Cohesion = Fix64.Max(Fix64.Parse("0.6"), parent.Cohesion - Fix64.Parse("0.05"));
+        AdjustBothCohesions(parent, -Fix64.Parse("0.05"));
         daughter.FireLit = parent.FireLit;
         parent.FireKeeperId = FindFireKeeper(parent);
         daughter.FireKeeperId = daughter.FireLit ? FindFireKeeper(daughter) : -1;
@@ -7355,7 +7357,9 @@ public sealed partial class LivingEconomyModel : ISimModel
             hash.Add(s.BuildProgress); hash.Add(s.DryingMudbrick); hash.Add(buildTarget); hash.Add(s.Fissions); hash.Add(s.LastFissionSeason);
             if (s.LastIronHolderShareSeason != -1000)
             { hash.Add(0x49524F4E53484152UL); hash.Add(s.LastIronHolderShareSeason); }
-            hash.Add(s.Cohesion); hash.Add(s.Stores);
+            hash.Add(s.Cohesion);
+            if (ModernChain) hash.Add(s.TerritoryCohesion);
+            hash.Add(s.Stores);
             if (HasProject(s.Civilization, "MIN-01")) { hash.Add(0x535552464F434852UL); hash.Add(s.SurfaceOchre); }
             int hashedStructures = _bronzeActive ? StructureKindsFirst : (int)Structure.Hillfort;
             for (int structure = 0; structure < hashedStructures; structure++) hash.Add(s.Structures[structure]);
@@ -7540,6 +7544,7 @@ public sealed partial class LivingEconomyModel : ISimModel
         WriteModernOpenPitScars(writer);
         WriteModernNuclearWorld(writer);
         WriteModernFalloutMortality(writer);
+        if (ModernChain) WriteModernTerritoryCohesion(writer);
     }
 
     public void ReadSnapshot(BinaryReader reader)
@@ -7554,7 +7559,7 @@ public sealed partial class LivingEconomyModel : ISimModel
     {
         int magic = reader.ReadInt32();
         int version = reader.ReadInt32();
-        if (magic != 0x45434F4E || (FiefChain ? version != ModernSnapshotVersion && version != ModernPreArcFurnaceSnapshotVersion && version != ModernPreAquacultureSnapshotVersion && version != ModernPreFalloutMortalitySnapshotVersion && version != ModernPreBauxiteReserveSnapshotVersion && version != ModernPreLaunchSnapshotVersion && version != 62 && version != ModernAirfieldSnapshotVersion && version != ModernMaterialsSnapshotVersion && version != ModernTransportSnapshotVersion && version != ModernReactorSnapshotVersion && version != ModernPreviousSnapshotVersion && version != ModernPreOpenPitSnapshotVersion && version != ModernResearchLabSnapshotVersion && version != ModernOilSnapshotVersion && version != 52 && version != ModernGridSnapshotVersion && version != FiefSnapshotVersion && version != 49 && version != 48 && version != 47 && version != 46 && version != 45 && version != 44 && version != 43 && version != 42 && version != 41 && version != 40 && version != 61 : version != SnapshotVersion && version != IronSnapshotVersion)) // a Bronze economy may read an Iron save's Bronze prefix (tested); MatchModel rejects the cross-mode save
+        if (magic != 0x45434F4E || (FiefChain ? version != ModernSnapshotVersion && version != ModernPreTerritoryCohesionSnapshotVersion && version != ModernPreArcFurnaceSnapshotVersion && version != ModernPreAquacultureSnapshotVersion && version != ModernPreFalloutMortalitySnapshotVersion && version != ModernPreBauxiteReserveSnapshotVersion && version != ModernPreLaunchSnapshotVersion && version != 62 && version != ModernAirfieldSnapshotVersion && version != ModernMaterialsSnapshotVersion && version != ModernTransportSnapshotVersion && version != ModernReactorSnapshotVersion && version != ModernPreviousSnapshotVersion && version != ModernPreOpenPitSnapshotVersion && version != ModernResearchLabSnapshotVersion && version != ModernOilSnapshotVersion && version != 52 && version != ModernGridSnapshotVersion && version != FiefSnapshotVersion && version != 49 && version != 48 && version != 47 && version != 46 && version != 45 && version != 44 && version != 43 && version != 42 && version != 41 && version != 40 && version != 61 : version != SnapshotVersion && version != IronSnapshotVersion)) // a Bronze economy may read an Iron save's Bronze prefix (tested); MatchModel rejects the cross-mode save
             throw new InvalidDataException("Unsupported living-economy snapshot.");
         if (FiefChain) FiefSnapshotVersionForRestore = version;
         _toolWorkTailPresent = FiefChain ? version >= 49 : IronChain && version >= IronSnapshotVersion;
@@ -7631,7 +7636,7 @@ public sealed partial class LivingEconomyModel : ISimModel
             s.LateWinterFoodShare = Fix64.FromRaw(reader.ReadInt64()); s.FarmWorkThisYear = Fix64.FromRaw(reader.ReadInt64());
             s.BuildProgress = Fix64.FromRaw(reader.ReadInt64()); s.DryingMudbrick = Fix64.FromRaw(reader.ReadInt64());
             s.BuildTarget = (Structure)reader.ReadByte();
-            s.Fissions = reader.ReadInt32(); s.LastFissionSeason = reader.ReadInt32(); s.Cohesion = Fix64.FromRaw(reader.ReadInt64());
+            s.Fissions = reader.ReadInt32(); s.LastFissionSeason = reader.ReadInt32(); s.Cohesion = Fix64.FromRaw(reader.ReadInt64()); s.TerritoryCohesion = s.Cohesion;
             s.FissionPending = reader.ReadBoolean();
             s.LastIronHolderShareSeason = reader.ReadInt32();
             s.DomesticSmallStock = Fix64.FromRaw(reader.ReadInt64());
@@ -7733,6 +7738,7 @@ public sealed partial class LivingEconomyModel : ISimModel
         if (ModernChain && version >= ModernPreviousSnapshotVersion) ReadModernOpenPitScars(reader);
         if (ModernChain && version >= ModernNuclearWorldSnapshotVersion) ReadModernNuclearWorld(reader);
         if (ModernChain && version >= ModernPreAquacultureSnapshotVersion) ReadModernFalloutMortality(reader);
+        if (ModernChain && version >= ModernSnapshotVersion) ReadModernTerritoryCohesion(reader);
         RefreshBronzeActive();
         RebuildWeirOwnership();
         ValidateSnapshotState();
@@ -7796,6 +7802,7 @@ public sealed partial class LivingEconomyModel : ISimModel
                 s.LateWinterForecast < Fix64.Zero || s.LateWinterForecast > Fix64.One ||
                 s.LateWinterFoodShare < Fix64.Zero || s.LateWinterFoodShare > Fix64.One ||
                 s.Cohesion < Fix64.Parse("0.6") || s.Cohesion > Fix64.Parse("1.2") ||
+                s.TerritoryCohesion < Fix64.Parse("0.6") || s.TerritoryCohesion > Fix64.Parse("1.2") ||
                 (uint)s.BuildTarget > (uint)Structure.Count || s.FireKeeperId < -1 || s.UnattendedFireTicks > 10)
                 throw new InvalidDataException("Snapshot contains invalid settlement state.");
             if (s.DomesticSmallStock < Fix64.Zero || s.DomesticSmallStock > DomesticSmallStockCapacity(s) ||
@@ -8057,6 +8064,7 @@ public sealed partial class LivingEconomyModel : ISimModel
             LastFissionSeason = source.LastFissionSeason,
             LastIronHolderShareSeason = source.LastIronHolderShareSeason,
             Cohesion = source.Cohesion,
+            TerritoryCohesion = source.TerritoryCohesion,
             DomesticSmallStock = source.DomesticSmallStock,
             DomesticCattle = source.DomesticCattle,
             DomesticPigs = source.DomesticPigs,

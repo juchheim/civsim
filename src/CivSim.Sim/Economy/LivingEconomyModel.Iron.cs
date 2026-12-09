@@ -1414,6 +1414,8 @@ public sealed partial class LivingEconomyModel
 
     private int SnapshotIronStructureCount => ModernChain && FiefSnapshotVersionForRestore == ModernSnapshotVersion
         ? (int)IronStructure.Count
+        : ModernChain && FiefSnapshotVersionForRestore == ModernPreTerritoryCohesionSnapshotVersion
+            ? (int)IronStructure.Count
         : ModernChain && FiefSnapshotVersionForRestore == ModernPreArcFurnaceSnapshotVersion
             ? (int)IronStructure.ElectricArcFurnace
         : ModernChain && FiefSnapshotVersionForRestore == ModernPreAquacultureSnapshotVersion

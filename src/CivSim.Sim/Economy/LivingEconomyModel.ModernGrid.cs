@@ -53,6 +53,7 @@ public sealed partial class LivingEconomyModel
     private const int MaxModernHydroDams = 3;
     private const int MaxModernReactors = 1;
     private const uint ModernGridSnapshotMagic = 0x4449_5247; // "GRID" little-endian
+    private const uint ModernTerritoryCohesionSnapshotMagic = 0x4843_544D; // "MTCH" little-endian
     private const ulong ModernGridHashTag = 0x4D4F_4447_5249_4431; // "MODGRID1"
     private const ulong ModernReactorStream = 0x4D4F_4452_4541_4354;
     private static readonly Fix64 ModernStationPowerUnits = Fix64.FromInt(30);
@@ -808,6 +809,30 @@ public sealed partial class LivingEconomyModel
                 throw new InvalidDataException("Modern grid snapshot contains invalid coverage or fuel use.");
             _settlements[i].ModernGridCoverage = coverage;
             _settlements[i].ModernGridFuelUsed = fuelUsed;
+        }
+    }
+
+    private void WriteModernTerritoryCohesion(BinaryWriter writer)
+    {
+        if (!ModernChain) return;
+        writer.Write(ModernTerritoryCohesionSnapshotMagic);
+        writer.Write(_settlements.Count);
+        foreach (SettlementState settlement in _settlements) writer.Write(settlement.TerritoryCohesion.Raw);
+    }
+
+    private void ReadModernTerritoryCohesion(BinaryReader reader)
+    {
+        if (!ModernChain) return;
+        if (reader.ReadUInt32() != ModernTerritoryCohesionSnapshotMagic)
+            throw new InvalidDataException("Modern snapshot has no territory-cohesion tail.");
+        int count = reader.ReadInt32();
+        if (count != _settlements.Count) throw new InvalidDataException("Modern territory-cohesion settlement count differs.");
+        for (int i = 0; i < count; i++)
+        {
+            Fix64 cohesion = Fix64.FromRaw(reader.ReadInt64());
+            if (cohesion < Fix64.Parse("0.6") || cohesion > Fix64.Parse("1.2"))
+                throw new InvalidDataException("Modern snapshot contains invalid territory Cohesion.");
+            _settlements[i].TerritoryCohesion = cohesion;
         }
     }
 }

@@ -1025,7 +1025,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     private Fix64 EmissionOf(int settlement)
     {
         int civ = _sCiv[settlement];
-        Fix64 cohesion = _economy.SettlementCohesion(settlement);
+        Fix64 cohesion = _economy.SettlementClaimCohesion(settlement);
         return Fix64.Sqrt(Fix64.FromInt(Math.Max(1, _sPop[settlement]))) * _eraClaimMult[Math.Min(_research.Era(civ), _eraClaimMult.Length - 1)] * cohesion * CadastreFactor(civ);
     }
 

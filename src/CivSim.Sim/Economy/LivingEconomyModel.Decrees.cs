@@ -142,7 +142,7 @@ public sealed partial class LivingEconomyModel
         SettlementState? daughter = SplitSettlement(parent, siteTile, daughterCount, season, cohort.DaughterFigures, out _);
         if (daughter is null) return -1;
         // C = (F − 0.6) ÷ 0.006 (docs/MVP/22 §8.3), so C 60 is F 0.96.
-        daughter.Cohesion = Fix64.Clamp(Fix64.Parse("0.6") + Fix64.FromRatio(6, 1000) * startCohesion, Fix64.Parse("0.6"), Fix64.Parse("1.2"));
+        SetBothCohesions(daughter, Fix64.Clamp(Fix64.Parse("0.6") + Fix64.FromRatio(6, 1000) * startCohesion, Fix64.Parse("0.6"), Fix64.Parse("1.2")));
         return daughter.Id;
     }
 

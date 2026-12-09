@@ -282,7 +282,8 @@ public sealed partial class LivingEconomyModel
         foreach (FigureState figure in _figures)
             if (figure.SettlementId == settlementIndex) figure.Civilization = civ;
     }
-    internal void FixtureSetStoredCohesion(int settlementIndex, Fix64 value) => _settlements[settlementIndex].Cohesion = value;
+    internal void FixtureSetStoredCohesion(int settlementIndex, Fix64 value) => SetBothCohesions(_settlements[settlementIndex], value);
+    internal Fix64 FixtureTerritoryCohesion(int settlementIndex) => _settlements[settlementIndex].TerritoryCohesion;
     internal void FixtureSetCivicWorkMult(int settlementIndex, Fix64 value)
         => EnsureCivic(_settlements[settlementIndex]).WorkMult = value;
     internal void FixtureSetCareWork(int figureIndex, byte roles, Fix64 careWork, Fix64 totalWork)
@@ -1110,7 +1111,7 @@ public sealed partial class LivingEconomyModel
     internal void FixtureCohesion(int settlementIndex, int cohesion, int conqueredTerm = 0)
     {
         SettlementState s = _settlements[settlementIndex];
-        s.Cohesion = CohesionFactor(cohesion);
+        SetBothCohesions(s, CohesionFactor(cohesion));
         EnsureCivic(s).ConqueredTerm = Math.Min(0, conqueredTerm);
     }
 

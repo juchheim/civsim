@@ -269,11 +269,15 @@ public sealed partial class LivingEconomyModel
 
     public Fix64 SettlementCohesion(int settlementIndex) => _settlements[settlementIndex].Cohesion;
 
+    /// <summary>Cohesion used by territorial emissions, tracked without Modern broadcast pressure.</summary>
+    internal Fix64 SettlementClaimCohesion(int settlementIndex)
+        => ModernChain ? _settlements[settlementIndex].TerritoryCohesion : _settlements[settlementIndex].Cohesion;
+
     /// <summary>Changes a settlement's Cohesion factor within its 0.6 to 1.2 range.</summary>
     public void AdjustCohesion(int settlementIndex, Fix64 delta)
     {
         SettlementState s = _settlements[settlementIndex];
-        s.Cohesion = Fix64.Clamp(s.Cohesion + delta, Fix64.Parse("0.6"), Fix64.Parse("1.2"));
+        AdjustBothCohesions(s, delta);
     }
 
     /// <summary>Count of a defensive structure the settlement has: thorn barriers and lookout posts.</summary>

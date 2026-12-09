@@ -268,6 +268,19 @@ public sealed partial class LivingEconomyModel
 
     private static Fix64 CohesionFactor(int c) => CohesionFloor + CohesionPerPoint * Math.Clamp(c, 0, 100);
 
+    private static void SetBothCohesions(SettlementState s, Fix64 value)
+    {
+        value = Fix64.Clamp(value, CohesionFloor, Fix64.Parse("1.2"));
+        s.Cohesion = value;
+        s.TerritoryCohesion = value;
+    }
+
+    private static void AdjustBothCohesions(SettlementState s, Fix64 delta)
+    {
+        s.Cohesion = Fix64.Clamp(s.Cohesion + delta, CohesionFloor, Fix64.Parse("1.2"));
+        s.TerritoryCohesion = Fix64.Clamp(s.TerritoryCohesion + delta, CohesionFloor, Fix64.Parse("1.2"));
+    }
+
     private static int Count(CivicState c, CivicBuild b) => b switch
     {
         CivicBuild.Market => c.Markets, CivicBuild.Temple => c.Temples, CivicBuild.Palace => c.Palaces,
@@ -1248,6 +1261,7 @@ public sealed partial class LivingEconomyModel
             }
             if (!CohesionLive(s)) continue;
             int target = CohesionTarget(s, c, pop);
+            int territoryTarget = ModernChain ? CohesionTarget(s, c, pop, includeModernSoftClaim: false) : target;
             c.Target = target;
             int now = CohesionPoints(s.Cohesion);
             int diff = target - now;
@@ -1258,6 +1272,16 @@ public sealed partial class LivingEconomyModel
             if (step == 0 && diff != 0) step = Math.Sign(diff);
             now = Math.Clamp(now + step, 0, 100);
             s.Cohesion = CohesionFactor(now);
+            if (ModernChain)
+            {
+                int territoryNow = CohesionPoints(s.TerritoryCohesion);
+                int territoryDiff = territoryTarget - territoryNow;
+                int territoryStep = (Fix64.FromInt(territoryDiff) * stepShare).FloorToInt();
+                if (territoryDiff < 0) territoryStep = -((Fix64.FromInt(-territoryDiff) * stepShare).FloorToInt());
+                if (territoryStep == 0 && territoryDiff != 0) territoryStep = Math.Sign(territoryDiff);
+                s.TerritoryCohesion = CohesionFactor(Math.Clamp(territoryNow + territoryStep, 0, 100));
+            }
+            else s.TerritoryCohesion = s.Cohesion;
             if (c.ConqueredTerm < 0) c.ConqueredTerm = Math.Min(0, c.ConqueredTerm + _civic.ConqueredRecovery);
             c.LowSeasons = now < _civic.SecessionBelow || StrikeFeedsSecession(s, now, season) ? (byte)Math.Min(255, c.LowSeasons + 1) : (byte)0;
             if (c.LowSeasons >= _civic.SecessionSeasons && CapitalOf(s.Civilization) != s.Id) Secede(s, c);
@@ -1286,7 +1310,7 @@ public sealed partial class LivingEconomyModel
     /// feast, shrine, GOV-03) unless conquered, luxuries, every E3 `cohesion` effect in its scope, the Megalith, and the
     /// strains: last winter's hunger, deaths, raids, crowding, Overreach and the Admin span.
     /// </summary>
-    private int CohesionTarget(SettlementState s, CivicState c, int pop)
+    private int CohesionTarget(SettlementState s, CivicState c, int pop, bool includeModernSoftClaim = true)
     {
         int civ = s.Civilization;
         bool conquered = c.ConqueredTerm < 0;
@@ -1369,7 +1393,7 @@ public sealed partial class LivingEconomyModel
         if (IndustryChain) t -= Fix64.FromInt(FactoryDrainOf(s)); // factory work wears on a town (SOC-13 halves it)
         if (ModernChain)
         {
-            t -= Fix64.FromInt(ModernSoftClaimPressureAt(s.Civilization, s.SiteTile));
+            if (includeModernSoftClaim) t -= Fix64.FromInt(ModernSoftClaimPressureAt(s.Civilization, s.SiteTile));
             if (ModernConsumerGoodsProsperity(s)) t += ModernConsumerGoodsCohesion;
             // The E8 broadcast rows each raise national Cohesion by 10%; keep this as a target multiplier so the ordinary
             // seasonal Cohesion response and its 0–100 cap still govern the change. Their soft-claim effects are separate.
@@ -1484,7 +1508,7 @@ public sealed partial class LivingEconomyModel
         c.ConqueredTerm = _civic.Conquered;
         c.LowSeasons = 0;
         c.Tier = Math.Min(c.Tier, (byte)1);
-        s.Cohesion = CohesionFactor(_civic.ConqueredStart);
+        SetBothCohesions(s, CohesionFactor(_civic.ConqueredStart));
         foreach (FigureState f in Residents(s.Id)) f.Role = Role.None;
         return true;
     }
