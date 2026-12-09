@@ -21,7 +21,7 @@ public enum CompactVariant : byte { Goods = 0, Invite = 1, Pact = 2, Treaty = 3 
 public enum DecreeOrigin : byte { Command = 0, Strategist = 1, Council = 2 }
 
 /// <summary>Why a compact ended (docs/MVP/22 §6.2).</summary>
-public enum CompactEndReason : byte { None = 0, Relations = 1, War = 2, Embargo = 3, Blocked = 4, PartyGone = 5, Joined = 6 }
+public enum CompactEndReason : byte { None = 0, Relations = 1, War = 2, Embargo = 3, Blocked = 4, PartyGone = 5, Joined = 6, NoSupply = 7 }
 
 /// <summary>
 /// Packing of the Decree arguments (docs/MVP/22 §4.5: B = target tile, settlement or civilization; C = packed extra). A Compact's

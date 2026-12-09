@@ -14,6 +14,8 @@ namespace CivSim.Sim.Politics;
 /// </summary>
 public sealed partial class PoliticsSystem : ITradeRouteSource
 {
+    private const int ModernMaterialCompactProbeSeasons = 16;
+
     private sealed class TradeRules
     {
         public Fix64 Gain, GainNum04, ClampLow, ClampHigh, FolkDefense;
@@ -519,6 +521,12 @@ public sealed partial class PoliticsSystem : ITradeRouteSource
             if (folk >= 0 && FolkTieOf(civ, folk, create: true) is { } tie) tie.CompactSeasons++;
             bool onRoad = false;
             foreach (Expedition e in _expeditions) if (e.Kind == ExpeditionKind.Caravan && e.CompactId == c.Id) { onRoad = true; break; }
+            if (!onRoad && _economy.ModernChain && (c.Good is TradeGood.Aluminium or TradeGood.Alloy) &&
+                c.Delivered <= Fix64.Zero && _season - c.SinceSeason >= ModernMaterialCompactProbeSeasons)
+            {
+                EndCompact(c, CompactEndReason.NoSupply);
+                continue;
+            }
             if (!onRoad) SendCaravan(c);
         }
     }
