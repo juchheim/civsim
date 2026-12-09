@@ -38,7 +38,7 @@ internal static class ModernMatchCommand
         "towns80Plus,smelterTowns,smelters,seasonsSinceKey8,researcherHeads,researcherPosts,staffedResearcherPosts,labs,computingCenters,computingCenterStaffed,computingCenterStaffing,operatorHeads,factories,poweredFactories,transistorProducer,activeModernBuilds,computingCenterSites," +
         "oilWells,refineries,powerStations,hydroDams,reactors,gridLines,launchSites,orbitalLaunches,intelligenceServices,intelligenceServiceStaffed,intelligenceOddsFactor,way13EffectiveCost,oilReach,gridCoverage,climateActive,climateStress,climateAnnualEmissions,droughtChancePermille,floodChancePermille,droughtRegionsThisYear,eligibleDroughtRegionsThisYear,expectedDroughtRegionsThisYear,floodedRiverSystemsThisYear,eligibleRiverSystemsThisYear,expectedFloodedRiverSystemsThisYear,charter,charterBenefitsVoided,collectiveSecurityPact,pactMembers,softClaimedSettlements,maxSoftClaimPressure,assemblyMotionKind,assemblyProposer,assemblyTarget,assemblyMeetingSeason,legacy,crudeLitres,fuelLitres,crudePumpedThisSeason,fuelRefinedThisSeason,stationFuelTransferredThisSeason,motorFuelUsedThisSeason," +
         "siliconStock,transistorStock,siliconGrownThisSeason,transistorsMadeThisSeason,glassStock,steelStock,blockStock,aluminiumStock,bauxiteStock,bauxiteAccessibleDeposits,bauxiteRivalHeldDeposits,bauxitePoweredFactorySites,bauxiteMinedThisSeason,aluminiumSmeltedThisSeason,alloyStock,alloyMadeThisSeason,shareReach," +
-        "modernMaterialTransfers,foodTransferredThisSeason,foodTransfers,foodGov04,foodFod12,foodFod13,foodTrn13,modernMaterialStores,modernMaterialRoutes,modernMaterialImports,glassInputSites,e8Granted," +
+        "modernMaterialTransfers,foodTransferredThisSeason,foodTransfers,foodGov04,foodFod12,foodFod13,foodTrn13,foodRedistributionState,modernMaterialStores,modernMaterialRoutes,modernMaterialImports,glassInputSites,e8Granted," +
         "populationWindowSeasons,births,fertileWomanYears,birthsPerFertileWomanYear,childPersonYears,adultPersonYears,elderPersonYears," +
         "childNaturalDeaths,adultNaturalDeaths,elderNaturalDeaths,childNaturalDeathsPerPersonYear,adultNaturalDeathsPerPersonYear,elderNaturalDeathsPerPersonYear," +
         "deathsEndemic,deathsEpidemic,deathsStarvation,deathsExposure,deathsInjury,deathsPredators,deathsViolence,deathsSenescence,deathsNuclearStrike,deathsNuclearFallout," +
@@ -367,6 +367,12 @@ internal static class ModernMatchCommand
                 modernMaterialTransfers.Add($"{transfer.FromSettlement}>{transfer.ToSettlement}:{transfer.GoodId}:{Display(transfer.Quantity)}");
             }
             int shareReach = economy.SettlementCount > 0 ? economy.FixtureSharing(civ, 0, 0).Reach : -1;
+            bool hasFoodGov04 = foodGov04 >= 0 && research.IsDone(civ, foodGov04);
+            bool hasFoodSupermarket = foodFod13 >= 0 && foodTrn13 >= 0 &&
+                research.IsDone(civ, foodFod13) && research.IsDone(civ, foodTrn13);
+            string foodRedistributionState = key8Season[civ] >= 0 && season >= key8Season[civ] && season < key8Season[civ] + 24
+                ? FoodRedistributionState(economy, civ, hasFoodGov04, hasFoodSupermarket)
+                : string.Empty;
             int league = match.Politics.LeagueOf(civ);
             int pactMembers = league >= 0 && match.Politics.InCollectiveSecurityPact(civ)
                 ? match.Politics.Leagues[league].Members.Count
@@ -474,6 +480,7 @@ internal static class ModernMatchCommand
                 .Append(foodFod12 >= 0 && research.IsDone(civ, foodFod12) ? "true" : "false").Append(',')
                 .Append(foodFod13 >= 0 && research.IsDone(civ, foodFod13) ? "true" : "false").Append(',')
                 .Append(foodTrn13 >= 0 && research.IsDone(civ, foodTrn13) ? "true" : "false").Append(',')
+                .Append('"').Append(foodRedistributionState.Replace("\"", "\"\"")).Append('"').Append(',')
                 .Append('"').Append(string.Join("|", modernMaterialStores).Replace("\"", "\"\"")).Append('"').Append(',')
                 .Append('"').Append(materialRoutes.Replace("\"", "\"\"")).Append('"').Append(',')
                 .Append('"').Append(materialImports.Replace("\"", "\"\"")).Append('"').Append(',')
@@ -534,6 +541,63 @@ internal static class ModernMatchCommand
                 .Append(Display(gridFuelStocks.CapitalFuel)).Append(',')
                 .Append(Display(gridFuelStocks.OtherFuel)).Append('\n');
         }
+    }
+
+    /// <summary>Reports whether the current GOV-04 stock/reserve/reach rules could move food after this season.</summary>
+    private static string FoodRedistributionState(LivingEconomyModel economy, int civ, bool hasGov04, bool hasModernSupermarkets)
+    {
+        if (!hasGov04 && !hasModernSupermarkets) return "inactive";
+        if (hasModernSupermarkets) return "modern-supermarket-route-needs-live-transport-check";
+
+        int first = -1;
+        var surplus = new Dictionary<int, Fix64>();
+        var deficits = new Dictionary<int, Fix64>();
+        Fix64 totalSurplus = Fix64.Zero;
+        Fix64 totalDeficit = Fix64.Zero;
+        foreach (SettlementView settlement in Enumerable.Range(0, economy.SettlementCount).Select(economy.Settlement))
+        {
+            if (settlement.Civilization != civ || settlement.Population <= 0) continue;
+            first = first < 0 ? settlement.Id : first;
+            Fix64 need = economy.TradeNeed(settlement.Id, "G-FOOD", 1);
+            Fix64 stores = economy.FoodStoresAt(settlement.Id);
+            Fix64 reserveSurplus = stores - need * Fix64.FromInt(2);
+            Fix64 deficit = need - stores;
+            if (reserveSurplus > Fix64.Zero)
+            {
+                surplus[settlement.Id] = reserveSurplus;
+                totalSurplus += reserveSurplus;
+            }
+            if (deficit > Fix64.Zero)
+            {
+                deficits[settlement.Id] = deficit;
+                totalDeficit += deficit;
+            }
+        }
+        if (first < 0) return "no-populated-towns";
+
+        int reach = economy.FixtureSharing(civ, first, first).Reach;
+        var remainingSurplus = new Dictionary<int, Fix64>(surplus);
+        Fix64 potential = Fix64.Zero;
+        int eligiblePairs = 0;
+        foreach (KeyValuePair<int, Fix64> receiver in deficits)
+        {
+            Fix64 remainingDeficit = receiver.Value;
+            foreach (KeyValuePair<int, Fix64> donor in surplus)
+            {
+                if (remainingDeficit <= Fix64.Zero) break;
+                if (receiver.Key == donor.Key || remainingSurplus[donor.Key] <= Fix64.Zero) continue;
+                (int _, int distance) = economy.FixtureSharing(civ, donor.Key, receiver.Key);
+                if (distance > reach) continue;
+                eligiblePairs++;
+                Fix64 move = Fix64.Min(remainingDeficit, remainingSurplus[donor.Key]);
+                remainingSurplus[donor.Key] -= move;
+                remainingDeficit -= move;
+                potential += move;
+            }
+        }
+
+        return $"reach={reach};donors={surplus.Count};surplus={Display(totalSurplus)};" +
+            $"hungry={deficits.Count};deficit={Display(totalDeficit)};pairs={eligiblePairs};potential={Display(potential)}";
     }
 
     private static string Display(Fix64 value) => value.ToDoubleForDisplay().ToString("F2", CultureInfo.InvariantCulture);
