@@ -149,6 +149,9 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
         values = [number(row, field) for row in window if row.get(field)]
         return statistics.mean(values) if values else None
 
+    def total(window: list[dict[str, str]], field: str) -> float:
+        return sum(number(row, field) for row in window)
+
     return {
         "seed": seed,
         "civ": civ,
@@ -225,6 +228,10 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
         "elder_death_rate_pre24": ratio(pre24, "elderNaturalDeaths", "elderPersonYears"),
         "elder_death_rate_post24": ratio(post24, "elderNaturalDeaths", "elderPersonYears"),
         "food_security_post24": mean(post24, "populationWeightedFoodSecurity"),
+        "food_gathered_post24": total(post24, "foodGatheredThisSeason"),
+        "food_eaten_post24": total(post24, "foodEatenThisSeason"),
+        "food_lost_to_cap_post24": total(post24, "foodLostToCapThisSeason"),
+        "food_need_post24": total(post24, "foodNeedThisSeason"),
         "late_winter_post24": mean(post24, "populationWeightedLateWinterSecurity"),
         "food_below_80_post24": sum(number(row, "populationWeightedFoodSecurity") < 0.8 for row in post24) / len(post24) if post24 else None,
         "grid_coverage_post24": mean(post24, "gridCoverage"),
@@ -266,7 +273,8 @@ def main() -> int:
                "transistors_end_stock", "population_start", "population_end", "peak_cap_ratio", "cap_exceed_share", "food_below_100_share",
                "food_below_80_share", "grid_coverage_mean", "pre24_seasons", "post24_seasons", "birth_rate_pre24", "birth_rate_post24",
                "child_death_rate_pre24", "child_death_rate_post24", "adult_death_rate_pre24", "adult_death_rate_post24",
-               "elder_death_rate_pre24", "elder_death_rate_post24", "food_security_post24", "late_winter_post24", "food_below_80_post24",
+               "elder_death_rate_pre24", "elder_death_rate_post24", "food_security_post24", "food_gathered_post24", "food_eaten_post24",
+               "food_lost_to_cap_post24", "food_need_post24", "late_winter_post24", "food_below_80_post24",
                "grid_coverage_post24", "cap_exceed_post24", "starvation_deaths_post24",
                "starvation_deaths_last_window", "birth_rate_last_window")
     print("\t".join(columns))
