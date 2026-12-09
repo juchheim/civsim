@@ -161,6 +161,10 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
     refined = event("fuelRefinedThisSeason")
     station_fuel = event("stationFuelTransferredThisSeason")
     motor_fuel = event("motorFuelUsedThisSeason")
+    capital_fuel = first_lag(rows, key8_season, lambda row:
+        number(row, "capitalFuelStock") > 0 or
+        number(row, "stationFuelTransferredThisSeason") > 0 or
+        number(row, "gridRefinedFuelUsed") > 0)
 
     def within24(lag: int | None) -> bool:
         return lag is not None and 0 <= lag < 24
@@ -175,10 +179,11 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
         "motor_fuel": "motorFuelUsedThisSeason",
     }
     oil_measurements = {f"{name}_measured": bool(rows and field in rows[0]) for name, field in oil_fields.items()}
-    station_route_measured = all(oil_measurements[f"{name}_measured"] for name in
-        ("oil_access_lag", "oil_well", "crude", "refined", "station_fuel"))
-    oil_station_route_within24 = (oil_window_complete and all(within24(lag) for lag in
-        (oil_access, oil_well, crude, refined, station_fuel))) if station_route_measured else None
+    capital_fuel_measured = bool(rows and ("stationFuelTransferredThisSeason" in rows[0] or "gridRefinedFuelUsed" in rows[0]))
+    oil_fields_measured = all(oil_measurements[f"{name}_measured"] for name in
+        ("oil_access_lag", "oil_well", "crude", "refined"))
+    oil_capital_route_within24 = (oil_window_complete and all(within24(lag) for lag in
+        (oil_access, oil_well, crude, refined, capital_fuel))) if oil_fields_measured and capital_fuel_measured else None
     oil_motor_fuel_within24 = oil_window_complete and within24(motor_fuel) if oil_measurements["motor_fuel_measured"] else None
 
     def import_lag(good: str) -> int | None:
@@ -245,9 +250,11 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
         "refined": refined,
         "station_fuel": station_fuel,
         "motor_fuel": motor_fuel,
+        "capital_fuel_lag": capital_fuel,
         "oil_24_window_complete": oil_window_complete,
-        "oil_station_route_within24": oil_station_route_within24,
+        "oil_capital_route_within24": oil_capital_route_within24,
         "oil_motor_fuel_within24": oil_motor_fuel_within24,
+        "capital_fuel_measured": capital_fuel_measured,
         **oil_measurements,
         "coal_burn": event("gridCoalFuelUsed"),
         "refined_fuel_burn": event("gridRefinedFuelUsed"),
@@ -348,8 +355,8 @@ def main() -> int:
     print("Lag columns are seasons after KEY-8. Fuel, Compact-import, and power-source fields may be absent in older CSV versions.")
     columns = ("seed", "archetype", "key8", "key8_insight_per_year", "insight_24_seasons_later", "insight_24_season_growth",
                "researcher_heads_at_key8", "researcher_heads_at_plus24", "researcher_posts_at_key8", "researcher_posts_at_plus24",
-               "key9", "key9_lag", "lab", "lab_before_key9", "oil_reach_at_key8", "oil_access_lag", "oil_tech", "oil_well", "crude", "refined", "station_fuel",
-               "oil_24_window_complete", "oil_station_route_within24", "oil_motor_fuel_within24",
+               "key9", "key9_lag", "lab", "lab_before_key9", "oil_reach_at_key8", "oil_access_lag", "oil_tech", "oil_well", "crude", "refined", "capital_fuel_lag", "station_fuel",
+               "oil_24_window_complete", "oil_capital_route_within24", "oil_motor_fuel_within24",
                "coal_burn", "refined_fuel_burn", "grid_capacity", "grid_output", "grid_energized",
                "capital_coal_key8", "other_coal_key8", "capital_fuel_key8", "other_fuel_key8",
                "capital_coal_key9", "other_coal_key9", "capital_fuel_key9", "other_fuel_key9", "motor_fuel",
@@ -387,23 +394,24 @@ def main() -> int:
     complete_oil_windows = [row for row in results if row.get("oil_24_window_complete") is True]
     if complete_oil_windows:
         label = "Grant-E8 diagnostic" if granted else "research-paced sample"
-        measured_routes = [row for row in complete_oil_windows if row.get("oil_station_route_within24") is not None]
+        measured_routes = [row for row in complete_oil_windows if row.get("oil_capital_route_within24") is not None]
         if measured_routes:
-            passed = sum(row.get("oil_station_route_within24") is True for row in measured_routes)
-            print(f"  24-season owned oil access→well→crude→refined fuel→capital station transfer ({label}): "
+            passed = sum(row.get("oil_capital_route_within24") is True for row in measured_routes)
+            print(f"  24-season owned oil access→well→crude→refined fuel→capital fuel supply ({label}): "
                   f"{passed}/{len(measured_routes)} measured complete post-KEY-8 windows "
                   f"({len(complete_oil_windows)} complete windows total)")
         else:
-            print(f"  24-season capital station route ({label}): required milestone columns unavailable")
+            print(f"  24-season capital fuel route ({label}): required milestone columns unavailable")
         measured_motor = [row for row in complete_oil_windows if row.get("motor_fuel_measured") is True]
         if measured_motor:
             passed = sum(row.get("oil_motor_fuel_within24") is True for row in measured_motor)
             print(f"  24-season motor-fuel use ({label}): {passed}/{len(measured_motor)} measured complete post-KEY-8 windows")
         else:
             print(f"  24-season motor-fuel use ({label}): unavailable")
-        milestone_names = ("oil_access_lag", "oil_well", "crude", "refined", "station_fuel", "motor_fuel")
+        milestone_names = ("oil_access_lag", "oil_well", "crude", "refined", "capital_fuel_lag", "station_fuel", "motor_fuel")
         for milestone in milestone_names:
-            measured = [row for row in complete_oil_windows if row.get(f"{milestone}_measured") is True]
+            measurement_key = "capital_fuel_measured" if milestone == "capital_fuel_lag" else f"{milestone}_measured"
+            measured = [row for row in complete_oil_windows if row.get(measurement_key) is True]
             if not measured:
                 print(f"    {milestone} within 24 seasons: unavailable")
                 continue
