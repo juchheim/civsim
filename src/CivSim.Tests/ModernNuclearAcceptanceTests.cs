@@ -1,0 +1,122 @@
+using System.Linq;
+using CivSim.Sim.Ai;
+using CivSim.Sim.Core;
+using CivSim.Sim.Economy;
+using CivSim.Sim.Numerics;
+using CivSim.Sim.Politics;
+using CivSim.Sim.Research;
+using CivSim.Sim.World;
+
+namespace CivSim.Tests;
+
+/// <summary>Seeded E8 strike and treaty acceptance slices (docs/MVP/42 M-T11, docs/MVP/43 §6.5).</summary>
+public sealed class ModernNuclearAcceptanceTests
+{
+    private static readonly EconomyArchetype[] Seats =
+        { EconomyArchetype.Builder, EconomyArchetype.Grower, EconomyArchetype.Warlord, EconomyArchetype.Sage };
+
+    [Fact]
+    public void Rocket_strike_requires_war_and_resolves_deterministic_first_use_casualties()
+    {
+        const ulong seed = 20261219;
+        (ulong Checksum, int Population, int NuclearDeaths) first = RunRocketStrike(seed);
+        (ulong Checksum, int Population, int NuclearDeaths) replay = RunRocketStrike(seed);
+
+        Assert.Equal(first, replay);
+    }
+
+    private static (ulong Checksum, int Population, int NuclearDeaths) RunRocketStrike(ulong seed)
+    {
+        MatchModel match = NewMatch(seed);
+        var runner = new SimRunner(match);
+        GrantEverySeat(match, runner, "KEY-8", "WAR-16");
+        Grant(match, runner, 0, "INQ-17");
+
+        int launch = SettlementOf(match, 0);
+        int target = SettlementOf(match, 1);
+        match.Economy.FixtureSetIronWork(launch, "enrichment_works", 1);
+        match.Economy.FixtureStock(launch, "G-WARHEAD", Fix64.One);
+        match.Economy.FixtureStock(launch, "G-ALLOY", Fix64.FromInt(10));
+        match.Economy.FixtureStock(launch, "G-FUEL", Fix64.FromInt(10));
+        match.Economy.FixtureAddPeople(target, 100, age: 30);
+        match.Politics.ForceContact(0, 1);
+        match.Politics.FixtureReveal(0, match.Economy.SettlementLite(target).SiteTile);
+
+        Assert.False(match.Politics.OrderModernStrikeFromAi(0, target, (int)NuclearDelivery.Rocket, launch));
+        Assert.Equal(Fix64.One, match.Politics.NuclearWarheadCount(0));
+
+        Assert.True(match.Politics.OrderWar(0, 1));
+        Assert.True(match.Politics.OrderModernStrikeFromAi(0, target, (int)NuclearDelivery.Rocket, launch));
+        Assert.Equal(Fix64.Zero, match.Politics.NuclearWarheadCount(0));
+        Assert.Equal(1, match.Politics.NuclearFirstUseStrikeCount(0));
+
+        int populationBeforeResolution = match.Economy.Population(target);
+        int expectedSurvivors = (Fix64.FromInt(populationBeforeResolution) * Fix64.FromRatio(2, 5) + Fix64.Half).FloorToInt();
+        runner.Advance(ResearchSystem.SeasonTicks);
+
+        Assert.True(match.Politics.NuclearAggressorOf(0));
+        Assert.InRange(match.Economy.Population(target), 0, populationBeforeResolution - 1);
+        Assert.Equal(populationBeforeResolution - expectedSurvivors,
+            match.Economy.LastDeathEventCountByCause(EconomyDeathCause.NuclearStrike));
+        Assert.Contains(match.Politics.Events, e => e.Kind == PoliticsEventKind.NuclearStrikeResolved && e.Civ == 0);
+        return (match.ComputeChecksum(), match.Economy.Population(target),
+            match.Economy.LastDeathEventCountByCause(EconomyDeathCause.NuclearStrike));
+    }
+
+    [Fact]
+    public void Arms_control_requires_contact_and_honors_three_warhead_cap()
+    {
+        const ulong seed = 20261220;
+        MatchModel match = NewMatch(seed);
+        var runner = new SimRunner(match);
+        GrantEverySeat(match, runner, "KEY-8", "WAR-16", "DIP-13");
+        int first = SettlementOf(match, 0);
+        int second = SettlementOf(match, 1);
+        match.Economy.FixtureStock(first, "G-WARHEAD", Fix64.FromInt(4));
+        match.Economy.FixtureStock(second, "G-WARHEAD", Fix64.FromInt(3));
+
+        runner.Submit(new Command(runner.Tick, 0, CommandKind.SignArmsControlTreaty, 1, 0, 0));
+        runner.Advance(1);
+        Assert.Equal(-1, match.Politics.ArmsControlPartnerOf(0));
+
+        match.Politics.ForceContact(0, 1);
+        match.Politics.Diplomacy.Set(0, 1, 10);
+        runner.Submit(new Command(runner.Tick, 0, CommandKind.SignArmsControlTreaty, 1, 0, 0));
+        runner.Advance(1);
+        Assert.Equal(-1, match.Politics.ArmsControlPartnerOf(0));
+
+        match.Economy.FixtureStock(first, "G-WARHEAD", Fix64.FromInt(-1));
+        runner.Submit(new Command(runner.Tick, 0, CommandKind.SignArmsControlTreaty, 1, 0, 0));
+        runner.Advance(1);
+
+        Assert.Equal(1, match.Politics.ArmsControlPartnerOf(0));
+        Assert.Equal(0, match.Politics.ArmsControlPartnerOf(1));
+        Assert.Equal(Fix64.FromRatio(4, 5), match.Politics.ModernWarheadUpkeepFactor(0));
+    }
+
+    private static MatchModel NewMatch(ulong seed)
+    {
+        CivControl[] controls = Enumerable.Repeat(CivControl.Council, Seats.Length).ToArray();
+        MatchModel match = MatchModel.Create(seed, TestPack.Pack, WorldGenerator.Generate(seed), Seats, controls,
+            rules: ChapterRules.Modern);
+        match.Research.DiagnosticDraftProjectGrantsEnabled = true;
+        return match;
+    }
+
+    private static int SettlementOf(MatchModel match, int civ)
+        => Enumerable.Range(0, match.Economy.SettlementCount)
+            .First(settlement => match.Economy.SettlementLite(settlement).Civilization == civ);
+
+    private static void GrantEverySeat(MatchModel match, SimRunner runner, params string[] projects)
+    {
+        for (int civ = 0; civ < Seats.Length; civ++) Grant(match, runner, civ, projects);
+    }
+
+    private static void Grant(MatchModel match, SimRunner runner, int civ, params string[] projects)
+    {
+        foreach (string project in projects)
+            runner.Submit(new Command(runner.Tick, (byte)civ, CommandKind.CompleteProject,
+                match.Research.Catalog.IndexOf(project), 0, 0));
+        runner.Advance(1);
+    }
+}
