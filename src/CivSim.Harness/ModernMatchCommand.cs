@@ -24,6 +24,7 @@ namespace CivSim.Harness;
 /// so its live-economy windows are not censored by an early victory. <c>--continue-after-end</c> keeps ordinary research pacing
 /// while extending a diagnostic trace past a declared match end. <c>--baseline-climate</c> preserves emission/stress accounting
 /// while forcing drought/flood chances to their pre-KEY-8 rates for a same-seed mortality comparison.
+/// <c>--stream-csv-per-seed</c> writes each completed seed's rows to the CSV immediately, leaving a valid partial file while later seeds run.
 /// </summary>
 internal static class ModernMatchCommand
 {
@@ -62,7 +63,7 @@ internal static class ModernMatchCommand
         ulong firstSeed = 20261204;
         int seeds = 1, minutes = 220;
         int metalDebugSettlement = -1, metalDebugFrom = int.MinValue, metalDebugThrough = int.MaxValue;
-        bool grantE8 = false, seasonSamples = false, continueAfterEnd = false, baselineClimate = false;
+        bool grantE8 = false, seasonSamples = false, continueAfterEnd = false, baselineClimate = false, streamCsvPerSeed = false;
         for (int i = 0; i < args.Length; i++)
         {
             switch (args[i])
@@ -75,6 +76,7 @@ internal static class ModernMatchCommand
                 case "--continue-after-end": continueAfterEnd = true; break;
                 case "--baseline-climate": baselineClimate = true; break;
                 case "--season-samples": seasonSamples = true; break;
+                case "--stream-csv-per-seed": streamCsvPerSeed = true; break;
                 case "--csv": csvPath = Next(args, ref i); break;
                 case "--metal-debug-file": metalDebugPath = Next(args, ref i); break;
                 case "--metal-debug-settlement": metalDebugSettlement = int.Parse(Next(args, ref i), CultureInfo.InvariantCulture); break;
@@ -86,15 +88,25 @@ internal static class ModernMatchCommand
         if (packPath is null) throw new ArgumentException("modern-match needs --pack FILE.");
         if (seeds < 1) throw new ArgumentOutOfRangeException(nameof(seeds), "The seed count must be positive.");
         if (minutes < 1) throw new ArgumentOutOfRangeException(nameof(minutes), "The match horizon must be positive.");
+        if (streamCsvPerSeed && csvPath is null) throw new ArgumentException("--stream-csv-per-seed needs --csv FILE.");
         _ = checked(firstSeed + (ulong)(seeds - 1));
 
         ContentPack pack = ContentPack.Load(File.ReadAllBytes(packPath));
         var report = new StringBuilder(ledgerOnly ? LedgerHeader : Header).Append('\n');
+        int flushedCharacters = report.Length;
+        if (streamCsvPerSeed) File.WriteAllText(csvPath!, report.ToString());
         for (int i = 0; i < seeds; i++)
+        {
             Play(firstSeed + (ulong)i, pack, minutes, grantE8, continueAfterEnd, baselineClimate, ledgerOnly, seasonSamples, report,
                 metalDebugPath, metalDebugSettlement, metalDebugFrom, metalDebugThrough);
+            if (streamCsvPerSeed)
+            {
+                File.AppendAllText(csvPath!, report.ToString(flushedCharacters, report.Length - flushedCharacters));
+                flushedCharacters = report.Length;
+            }
+        }
         if (csvPath is null) Console.Write(report);
-        else File.WriteAllText(csvPath, report.ToString());
+        else if (!streamCsvPerSeed) File.WriteAllText(csvPath, report.ToString());
         return 0;
     }
 

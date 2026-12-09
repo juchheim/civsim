@@ -89,8 +89,8 @@ public static class Program
         Console.Error.WriteLine("       civsim-harness e6-audit [--first N] [--seeds N] [--threads N] [--csv FILE]");
         Console.Error.WriteLine("       civsim-harness e7-audit [--first N] [--seeds N] [--threads N] [--csv FILE]");
         Console.Error.WriteLine("       civsim-harness e8-audit [--first N] [--seeds N] [--threads N] [--csv FILE]");
-        Console.Error.WriteLine("       civsim-harness modern-match --pack FILE [--seed N] [--seeds N] [--minutes N] [--grant-e8] [--continue-after-end] [--baseline-climate] [--season-samples] [--csv FILE]");
-        Console.Error.WriteLine("       civsim-harness modern-power-ledger --pack FILE [--seed N] [--seeds N] [--minutes N] [--grant-e8] [--season-samples] [--csv FILE]");
+        Console.Error.WriteLine("       civsim-harness modern-match --pack FILE [--seed N] [--seeds N] [--minutes N] [--grant-e8] [--continue-after-end] [--baseline-climate] [--season-samples] [--stream-csv-per-seed] [--csv FILE]");
+        Console.Error.WriteLine("       civsim-harness modern-power-ledger --pack FILE [--seed N] [--seeds N] [--minutes N] [--grant-e8] [--season-samples] [--stream-csv-per-seed] [--csv FILE]");
         Console.Error.WriteLine("       civsim-harness e7-probe --pack FILE [--seed N] [--seeds N] [--minutes N]");
         Console.Error.WriteLine("       civsim-harness iron-live --pack FILE [--seed N] [--seeds N] [--minutes N]");
         Console.Error.WriteLine("       civsim-harness iron-match --pack FILE [--seed N] [--seeds N] [--minutes N]");
