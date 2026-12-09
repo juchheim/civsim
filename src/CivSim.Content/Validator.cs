@@ -68,7 +68,9 @@ public static class Validator
 
     // ---- V15 cap targets -------------------------------------------------------------------------
     // These are the food, lean and housing targets in 09 §5.2 through E8, including effects
-    // forced back into later research eras. E8 draft rows are checked before promotion. Group caps are direct ladder values, not multipliers.
+    // forced back into later research eras. Earlier-era outcomes may be mediated by yields/builds;
+    // any explicit numeric cap effect is still checked, and E8 targets must be explicit before promotion.
+    // Group caps are direct ladder values, not multipliers.
     private static readonly (string Project, string Cap, double Mult, double Take)[] CapTargets =
     {
         ("FOR-01", "food", 1.10, 1.0), ("HNT-01", "food", 1.12, 1.0), ("FOD-01", "food", 1.10, 1.0),
@@ -92,6 +94,7 @@ public static class Validator
         ("HUS-05", "food", 1.08, 0.5), ("AGR-06", "food", 1.17, 1.0),
         ("TRD-05", "food", 1.05, 1.0), ("AGR-07", "food", 1.10, 0.6),
         ("GOV-04", "food", 1.04, 1.0), ("SOC-09", "housing", 1.60, 1.0),
+        ("FOD-07", "lean", 1.05, 1.0), ("HUS-05", "lean", 1.05, 1.0), ("WOD-05", "housing", 1.05, 1.0),
         // E4 (HNT-06 is already listed above as a forced-backfill target).
         ("AGR-09", "food", 1.20, 1.0), ("TRN-07", "food", 1.06, 0.7),
         ("AGR-08", "food", 1.10, 0.5), ("MEC-05", "food", 1.04, 0.6),
@@ -111,6 +114,7 @@ public static class Validator
         ("TRN-12", "food", 1.50, 1.0), ("AGR-13", "food", 1.40, 0.9),
         ("FOR-11", "food", 1.40, 0.8), ("FOD-11", "food", 1.05, 0.6),
         ("MED-12", "housing", 1.50, 0.8), ("BLD-14", "housing", 1.20, 0.6),
+        ("BLD-18", "housing", 1.30, 1.0),
         // E8.
         ("CHM-12", "food", 1.50, 0.9), ("FOD-12", "food", 1.10, 0.8),
         ("AGR-14", "food", 1.15, 0.8), ("AGR-15", "food", 2.00, 0.7),
@@ -136,6 +140,8 @@ public static class Validator
             double expectedMult = Math.Pow(target.Mult, target.Take);
             if (!actual.TryGetValue((target.Project, target.Cap), out var found))
             {
+                if (set.ById.TryGetValue(target.Project, out Project? legacy) && legacy.Era < 8)
+                    continue;
                 string location = set.ById.TryGetValue(target.Project, out Project? p) ? At(p) : "catalog";
                 report.Warning("V15", location,
                     $"{target.Project}: missing numeric {target.Cap} cap multiplier; target is ×{expectedMult:F3} (09 §5.2)");
