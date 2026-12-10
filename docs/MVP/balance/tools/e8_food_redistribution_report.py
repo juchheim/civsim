@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Summarize opt-in Modern food redistribution diagnostics from match CSVs."""
+"""Summarize opt-in Modern food redistribution diagnostics from match CSVs.
+
+Pair requests and pair counts accumulate across repeated phases, passes, and
+seasons. They are not unique unmet demand or transferable volume. At-trim
+room-eligible counts only require positive receiver headroom; they do not sum
+that headroom or prove that the transfer method could move the donor's excess.
+"""
 from __future__ import annotations
 
 import argparse
@@ -222,7 +228,7 @@ def print_report(samples: list[DonorSample], total_rows: int, rows_with_diagnost
             snapshot.room_eligible_pairs or 0 for _, snapshot in trim_snapshots
         )
         print(
-            "Exact-at-trim observations: "
+            "At-trim observations: "
             f"{len(trim_snapshots):,}; with cap loss, positive pre-trim excess and surplus, and a route-eligible hungry receiver "
             "with positive storage headroom: "
             f"{len(exact_trim_opportunities):,}; legacy snapshots without headroom data: {legacy_room_snapshots:,}."
@@ -232,7 +238,7 @@ def print_report(samples: list[DonorSample], total_rows: int, rows_with_diagnost
             f"{sum(snapshot.hungry_pairs for _, snapshot in trim_snapshots):,} / "
             f"{sum(snapshot.reachable_pairs for _, snapshot in trim_snapshots):,} / "
             f"{sum(snapshot.eligible_pairs for _, snapshot in trim_snapshots):,} / "
-            f"{known_room_eligible_pairs:,}; eligible one-season deficit "
+            f"{known_room_eligible_pairs:,}; one-season need at route-eligible pairs (not headroom-bounded) "
             f"{sum(snapshot.eligible_deficit for _, snapshot in trim_snapshots):,.1f}; rail / truck routes "
             f"{sum(snapshot.rail_eligible_pairs for _, snapshot in trim_snapshots):,} / "
             f"{sum(snapshot.truck_eligible_pairs for _, snapshot in trim_snapshots):,}; truck food-capacity sum "
@@ -255,7 +261,7 @@ def print_report(samples: list[DonorSample], total_rows: int, rows_with_diagnost
         f"{sum(sample.one_season_deficit for sample in samples):,.1f}."
     )
     print(
-        "Requested / eligible-requested / moved food: "
+        "Cumulative pair-check requested / eligible-requested / moved food (not unique unmet demand): "
         f"{total(0, 'transfers'):,.1f} / {total(1, 'transfers'):,.1f} / {total(2, 'transfers'):,.1f}."
     )
     print(
