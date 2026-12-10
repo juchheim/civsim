@@ -2968,6 +2968,8 @@ func _modern_power_lines() -> void:
 		var tint := Color(0.58, 0.91, 1.0, 0.82 if int(grid.get("grid", 0)) > 0 else 0.44)
 		var d := 1.4
 		var end := total - 1.0
+		var powered := int(grid.get("grid", 0)) > 0
+		var pulse_path: Array = []
 		while d < end:
 			var here_at: Array = _along_line(line, d)
 			var next_at: Array = _along_line(line, minf(d + SPAN_STEP, end))
@@ -2979,7 +2981,14 @@ func _modern_power_lines() -> void:
 			if w.is_land(w.tile_at(here)) and span.length() > 0.2:
 				var xf := Transform3D(Basis(Vector3.UP, atan2(span.x, span.y)) * Basis.from_scale(Vector3(1.0, 1.0, span.length() / SPAN_STEP)), Vector3(here.x, maxf(w.height_at(here), 0.0) + 0.035, here.y))
 				props.add("pylon_span", xf, tint)
+				if powered:
+					pulse_path.append(Vector3(here.x, maxf(w.height_at(here), 0.0) + 0.035, here.y))
 			d += SPAN_STEP
+		if powered and pulse_path.size() >= 2:
+			var last_at: Array = _along_line(line, end)
+			var last_p: Vector2 = last_at[0] + Vector2(-last_at[1].y, last_at[1].x) * 0.22
+			pulse_path.append(Vector3(last_p.x, maxf(w.height_at(last_p), 0.0) + 0.035, last_p.y))
+			modern_works.append({"kind": "grid_pulse", "path": pulse_path, "state": "work", "seed": "grid%d" % town_tile})
 
 ## E8 highways and aircraft use only connected/operational links supplied for the viewer by ModernFrame.
 func _modern_transport_routes() -> void:

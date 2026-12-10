@@ -312,15 +312,72 @@ public sealed partial class LivingEconomyModel
     {
         int capital = CapitalOf(s.Civilization);
         if (capital < 0 || capital == s.Id) return false;
-        HexGrid.Coordinates(_settlements[capital].SiteTile, _world.Width, out int fx, out int fy);
-        HexGrid.Coordinates(s.SiteTile, _world.Width, out int tx, out int ty);
-        int steps = Math.Max(1, HexGrid.Distance(_settlements[capital].SiteTile, s.SiteTile, _world.Width));
-        for (int k = 0; k <= steps; k++)
-        {
-            int tile = HexGrid.Index(fx + (tx - fx) * k / steps, fy + (ty - fy) * k / steps, _world.Width, _world.Height);
-            if (IsRivalTile(s.Civilization, tile)) return true;
-        }
+        var path = new ModernGridLinePath(_settlements[capital].SiteTile, s.SiteTile, _world.Width, _world.Height);
+        for (int k = 0; k <= path.Steps; k++)
+            if (IsRivalTile(s.Civilization, path.TileAt(k))) return true;
         return false;
+    }
+
+    /// <summary>Deterministic straight capital link in odd-r hex coordinates, sampled once per crossed tile.</summary>
+    private readonly struct ModernGridLinePath
+    {
+        private readonly int _fromQ, _fromRow, _steps, _width, _height;
+        private readonly long _dq, _dr;
+
+        public ModernGridLinePath(int fromTile, int toTile, int width, int height)
+        {
+            HexGrid.Coordinates(fromTile, width, out int fromX, out int fromY);
+            HexGrid.Coordinates(toTile, width, out int toX, out int toY);
+            _fromQ = fromX - (fromY - (fromY & 1)) / 2;
+            int toQ = toX - (toY - (toY & 1)) / 2;
+            _fromRow = fromY;
+            _steps = Math.Max(1, HexGrid.Distance(fromTile, toTile, width));
+            _dq = toQ - _fromQ;
+            _dr = toY - fromY;
+            _width = width;
+            _height = height;
+        }
+
+        public int Steps => _steps;
+
+        public int TileAt(int index)
+        {
+            long qNumerator = (long)_fromQ * _steps + _dq * index;
+            long rNumerator = (long)_fromRow * _steps + _dr * index;
+            long yNumerator = -qNumerator - rNumerator;
+            long q = RoundGridLineCoordinate(qNumerator, _steps);
+            long cubeY = RoundGridLineCoordinate(yNumerator, _steps);
+            long r = RoundGridLineCoordinate(rNumerator, _steps);
+            long qError = Math.Abs(q * _steps - qNumerator);
+            long yError = Math.Abs(cubeY * _steps - yNumerator);
+            long rError = Math.Abs(r * _steps - rNumerator);
+            if (qError >= yError && qError >= rError) q = -cubeY - r;
+            else if (yError >= rError) cubeY = -q - r;
+            else r = -q - cubeY;
+
+            int row = checked((int)r);
+            int column = checked((int)(q + (row - (row & 1)) / 2));
+            return HexGrid.Index(column, row, _width, _height);
+        }
+    }
+
+    private static long RoundGridLineCoordinate(long numerator, int denominator)
+    {
+        long half = denominator / 2;
+        return numerator >= 0
+            ? (numerator + half) / denominator
+            : -((-numerator + half) / denominator);
+    }
+
+    private int ModernGridRiversOnLink(SettlementState s)
+    {
+        int capital = CapitalOf(s.Civilization);
+        if (capital < 0 || capital == s.Id) return 0;
+        int rivers = 0;
+        var path = new ModernGridLinePath(_settlements[capital].SiteTile, s.SiteTile, _world.Width, _world.Height);
+        for (int k = 0; k <= path.Steps; k++)
+            if (_world.Tile(path.TileAt(k)).River) rivers++;
+        return rivers;
     }
 
     private bool ModernGridConnected(SettlementState s)
@@ -330,7 +387,7 @@ public sealed partial class LivingEconomyModel
         if (capital < 0) return false;
         if (capital == s.Id) return true;
         return GridLineCount(s) > 0 && LandConnected(_settlements[capital].SiteTile, s.SiteTile) &&
-               (RiversOnLink(s) == 0 || IronWorksCount(s, IronStructure.Bridge) > 0) && !GridLineCut(s);
+               (ModernGridRiversOnLink(s) == 0 || IronWorksCount(s, IronStructure.Bridge) > 0) && !GridLineCut(s);
     }
 
     private bool ModernHighwayConnected(SettlementState s)
@@ -645,7 +702,7 @@ public sealed partial class LivingEconomyModel
         foreach (SettlementState town in _settlements)
         {
             if (town.Civilization != civ || town.Id == capital || !IsMember(town, civ) || GridLineCount(town) > 0 || Population(town.Id) == 0) continue;
-            if (LandConnected(source.SiteTile, town.SiteTile) && (RiversOnLink(town) == 0 || IronWorksCount(town, IronStructure.Bridge) > 0) && !GridLineCut(town))
+            if (LandConnected(source.SiteTile, town.SiteTile) && (ModernGridRiversOnLink(town) == 0 || IronWorksCount(town, IronStructure.Bridge) > 0) && !GridLineCut(town))
                 return false; // expand the network while current capacity still has headroom
         }
         return false;

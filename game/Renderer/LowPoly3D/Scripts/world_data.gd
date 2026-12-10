@@ -122,6 +122,7 @@ const MODERN_WORK_STUDIO := 128
 const MODERN_WORK_LABORATORY := 256
 const MODERN_WORK_ENRICHMENT := 512
 const MODERN_WORK_RADAR := 1024
+const MODERN_WORK_INTELLIGENCE := 2048
 const MODERN_WORK_ARC_FURNACE := 4096
 const MODERN_SKYLINE_STATION_WORKING := 1
 const MODERN_SKYLINE_REFINERY_FLARE := 2
@@ -130,6 +131,7 @@ const MODERN_SKYLINE_AIRFIELD := 8
 const MODERN_SKYLINE_BROADCAST_MAST := 16
 const MODERN_SKYLINE_REACTOR := 32
 const MODERN_SKYLINE_LIT_GRID := 64
+const MODERN_SKYLINE_SUBURB := 128
 var road_meta := PackedInt32Array()      # stride 4: settlement index, start, length, bridged (paved roads to the capital, TRN-07)
 var road_tiles := PackedInt32Array()     # flat tile list, -1 = a tile of someone else's road that is not in sight
 var legends := {}                       # figure id (low 30 bits) -> plate text, for the viewer's living Legends (docs/MVP/40)

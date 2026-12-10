@@ -529,7 +529,7 @@ public sealed partial class LivingEconomyModel
                 int capital = CapitalOf(civ);
                 if (capital < 0 || capital == s.Id) return Stop(BuildCause.Site, BuildWhy.IsCapital);
                 if (!LandConnected(_settlements[capital].SiteTile, s.SiteTile)) return Stop(BuildCause.Site, BuildWhy.NoLandRoute);
-                if (RiversOnLink(s) > 0 && IronWorksCount(s, IronStructure.Bridge) == 0) return Stop(BuildCause.Requires, BuildWhy.NeedsBridge);
+                if (ModernGridRiversOnLink(s) > 0 && IronWorksCount(s, IronStructure.Bridge) == 0) return Stop(BuildCause.Requires, BuildWhy.NeedsBridge);
                 if (includeAppetite && !ModernGridLineWanted(s)) return Stop(BuildCause.NotNeeded, BuildWhy.GridLineNotNeeded);
                 return BuildGate.Pass;
             }

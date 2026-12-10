@@ -17,6 +17,7 @@ public sealed partial class FrameBuilder
     }
 
     private static readonly int AirfieldKind = ModernIronWorkIndex("airfield");
+    private static readonly int TerraceBlockKind = ModernIronWorkIndex("terrace_block");
 
     private void FillModern(MatchModel match, MatchFrame target)
     {
@@ -122,6 +123,7 @@ public sealed partial class FrameBuilder
         ResearchSystem research = match.Research;
         modern.IntelligenceStaffed = _viewer >= 0 && match.Economy.HasStaffedModernIntelligenceService(_viewer);
         int skyscraperProject = research.Catalog.IndexOf("BLD-15");
+        int suburbProject = research.Catalog.IndexOf("TER-13");
         for (int row = 0; row < settlementRows; row++)
         {
             SettlementViewFlags flags = (SettlementViewFlags)target.SettlementFlags[row];
@@ -144,6 +146,9 @@ public sealed partial class FrameBuilder
             int civ = target.SettlementCiv[row];
             if ((uint)civ < (uint)target.CivCount && skyscraperProject >= 0 && research.IsDone(civ, skyscraperProject) && _economy.CivicTier(settlement) >= 2)
                 skyline |= ModernFrame.SkylineSkyscraper;
+            if ((uint)civ < (uint)target.CivCount && suburbProject >= 0 && research.IsDone(civ, suburbProject) &&
+                _economy.CivicTier(settlement) >= 2 && TerraceBlockKind >= 0 && _economy.IronWorkAt(settlement, TerraceBlockKind) > 0)
+                skyline |= ModernFrame.SkylineSuburb;
             if (AirfieldKind >= 0 && _economy.IronWorkAt(settlement, AirfieldKind) > 0) skyline |= ModernFrame.SkylineAirfield;
             if ((operations & LivingEconomyModel.ModernWorkStudio) != 0) skyline |= ModernFrame.SkylineBroadcastMast;
             if ((operations & LivingEconomyModel.ModernWorkReactor) != 0) skyline |= ModernFrame.SkylineReactor;

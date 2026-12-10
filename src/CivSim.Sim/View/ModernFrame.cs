@@ -13,6 +13,8 @@ public sealed class ModernFrame
     public const byte SkylineBroadcastMast = 1 << 4;
     public const byte SkylineReactor = 1 << 5;
     public const byte SkylineLitGrid = 1 << 6;
+    /// <summary>Visible Modern city has TER-13 suburbs replacing its terrace blocks.</summary>
+    public const byte SkylineSuburb = 1 << 7;
     /// <summary>Bit in <see cref="SettlementOperatingFlags"/> for a staffed computing center; own live towns only.</summary>
     public const ushort OperatingComputingCenter = 1 << 13;
 

@@ -33,9 +33,12 @@ const LAUNCH_END := 11.5            # seconds into a launch when the rocket has 
 const RADAR_PERIOD := 5.0           # seconds per turn of a radar's dish
 const MAST_BLINK_PERIOD := 1.2      # seconds per blink of the mast's warning lamp
 const MAST_PULSE_PERIOD := 2.6      # seconds per radio pulse ring, a second ring half a period behind
+const GRID_PULSE_SPEED := 0.65      # world units per second along a powered line
+const GRID_PULSE_SIDE := 0.04       # offset from the span axis onto one of the upper wires
+const GRID_PULSE_HEIGHT := 0.262    # upper wire above the pylon base (the wire sags slightly between pylons)
 const GLOW_SIZE := 1.05             # a city glow's billboard size at strength 100
 const Discovery := preload("res://Renderer/LowPoly3D/Scripts/discovery_rig.gd")   # its smoke recipes (soot, steam) are shared
-const MODERN_KINDS := ["power_coal", "power_oil", "oil_well", "refinery", "assembly_hall", "fertilizer_works", "aluminium_works", "arc_furnace", "broadcast_mast", "reactor", "enrichment_works_own", "radar", "launch", "glow", "traffic", "air"]
+const MODERN_KINDS := ["power_coal", "power_oil", "oil_well", "refinery", "assembly_hall", "fertilizer_works", "aluminium_works", "arc_furnace", "broadcast_mast", "reactor", "enrichment_works_own", "radar", "launch", "glow", "traffic", "air", "grid_pulse"]
 
 var b                              # the M7WorldBuilder
 var parent: Node3D
@@ -48,6 +51,7 @@ var launches: Array = []           # {rocket, flame, ground, trail, pos, rot, sc
 var dishes: Array = []             # {node, pos, rot, scale, phase}: a working radar's dish turning about its pivot
 var masts: Array = []              # {lamp, rings, pos, rot, scale, phase}: a working broadcast mast's blinking lamp and its two radio pulse rings
 var glows: Array = []              # {node}: a city's night glow, a soft additive billboard over a lit town; visible only at night
+var grid_pulses: Array = []        # {node, path, length, phase}: a light travelling on a powered grid wire; visible only at night
 var flights: Array = []            # {node, path, length, alt, items}: instanced aircraft shuttling over an air route; items = [{index, phase, speed}]
 var columns: Array = []            # {smoke}
 var vehicles := 0                  # vehicles instanced so far this sync, against MAX_VEHICLES
@@ -57,6 +61,8 @@ var steam_material: ShaderMaterial # and white
 var launch_clock := -1.0           # a capture holds every launch at this time (>= 0)
 var night := false                 # the dev night look (and the KEY-8 and KEY-9 Moments) is on: city glows show
 var glow_texture: GradientTexture2D # the soft radial falloff every glow shares
+var grid_pulse_material: StandardMaterial3D
+var grid_pulse_mesh: SphereMesh
 var demo := false                  # the gallery drives the rig from the wall clock, the game from the render tick
 var signature := -1
 
@@ -85,6 +91,7 @@ func _clear() -> void:
 	dishes.clear()
 	launches.clear()
 	glows.clear()
+	grid_pulses.clear()
 	roads.clear()
 	flights.clear()
 	columns.clear()
@@ -168,6 +175,8 @@ func sync(works: Array) -> void:
 				_add_launch(pos, rot, scale, float(w.get("t0", 0.0)), float(w.get("loop", 0.0)))
 			"glow":
 				_add_glow(pos, float(w.get("strength", 60)))
+			"grid_pulse":
+				_add_grid_pulse(w, working, phase)
 			"traffic":
 				_add_road(w, working)
 			"air":
@@ -288,6 +297,40 @@ func set_night(on: bool) -> void:
 	night = on
 	for g in glows:
 		(g.node as MeshInstance3D).visible = on
+	for pulse in grid_pulses:
+		(pulse.node as MeshInstance3D).visible = on
+
+## One small emissive bead follows the merged pylon span's upper wire. The data path is added only for a viewer-owned link with positive delivered grid coverage.
+func _add_grid_pulse(w: Dictionary, working: bool, phase: float) -> void:
+	var pts: Array = w.get("path", [])
+	if not working or pts.size() < 2:
+		return
+	var length := 0.0
+	for i in pts.size() - 1:
+		length += (pts[i + 1] as Vector3).distance_to(pts[i] as Vector3)
+	if length < 0.3:
+		return
+	if grid_pulse_material == null:
+		grid_pulse_material = StandardMaterial3D.new()
+		grid_pulse_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		grid_pulse_material.emission_enabled = true
+		grid_pulse_material.albedo_color = Color("#9af4ff")
+		grid_pulse_material.emission = Color("#46dfff")
+		grid_pulse_material.emission_energy_multiplier = 1.8
+		grid_pulse_material.disable_receive_shadows = true
+	if grid_pulse_mesh == null:
+		grid_pulse_mesh = SphereMesh.new()
+		grid_pulse_mesh.radius = 0.018
+		grid_pulse_mesh.height = 0.036
+		grid_pulse_mesh.radial_segments = 8
+		grid_pulse_mesh.rings = 4
+		grid_pulse_mesh.material = grid_pulse_material
+	var node := MeshInstance3D.new()
+	node.mesh = grid_pulse_mesh
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.visible = night
+	holder.add_child(node)
+	grid_pulses.append({"node": node, "path": pts, "length": length, "phase": phase})
 
 ## Aircraft over an air route: one MultiMesh, each aircraft shuttling end to end on the route's ground track, climbing from one airfield and descending into the other along a sine arc.
 func _add_flight(w: Dictionary, working: bool) -> void:
@@ -422,6 +465,13 @@ func update(seconds: float) -> void:
 		var wide := 1.0 - 0.14 * sin(seconds * 8.0 + ph) + 0.08 * sin(seconds * 15.0 + ph)
 		var rot3: Basis = fl.rot
 		(fl.node as MeshInstance3D).transform = Transform3D(rot3 * Basis.from_scale(Vector3(wide, tall, wide) * fs), (fl.pos as Vector3) + rot3 * (Oil.FLARE_POINT * fs))
+	for pulse in grid_pulses:
+		var distance := fposmod(seconds * GRID_PULSE_SPEED + float(pulse.phase) * float(pulse.length), float(pulse.length))
+		var at: Array = _along(pulse.path, distance)
+		var direction: Vector3 = at[1]
+		var side := direction.cross(Vector3.UP).normalized()
+		var shimmer := 0.004 * sin(seconds * 7.0 + float(pulse.phase) * TAU)
+		(pulse.node as MeshInstance3D).position = (at[0] as Vector3) + side * GRID_PULSE_SIDE + Vector3(0.0, GRID_PULSE_HEIGHT + shimmer, 0.0)
 	for fl2 in flights:
 		for it in fl2.items:
 			# out and back: u runs 0 to 2, the second half the return leg; the height is one sine arc over each leg

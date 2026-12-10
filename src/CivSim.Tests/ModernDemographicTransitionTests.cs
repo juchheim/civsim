@@ -27,6 +27,6 @@ public sealed class ModernDemographicTransitionTests
         Fix64 afterKey8 = match.Economy.FixtureFertilityMultiplier(0);
 
         Assert.Equal(Fix64.One, beforeKey8);
-        Assert.True(Fix64.Abs(afterKey8 - Fix64.Parse("0.715")) < Fix64.FromRatio(1, 1_000_000));
+        Assert.True(Fix64.Abs(afterKey8 - Fix64.Parse("0.55")) < Fix64.FromRatio(1, 1_000_000));
     }
 }

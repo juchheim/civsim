@@ -205,8 +205,13 @@ func _sync_ocean_lanes() -> void:
 		var volume := clampf(float(flat[i + 3]) / 1000.0, 0.15, 1.0)
 		var lane_index := lanes.size()
 		lanes.append({"from": world.tile_center(int(flat[i])), "to": world.tile_center(int(flat[i + 1])), "civ": int(flat[i + 2]), "volume": volume, "age": 0, "bulge": 0.8})
-		# SEA-14 (docs/MVP/46): a realm that holds steamships sails them on its lanes
-		var ship := "steamship" if world.industry_active and world.has_iron_look(int(flat[i + 2]), M7WorldData.IRON_STEAM) else "caravel"
+		# SEA-15 freighters supersede steamships in Modern; SEA-14 steamships supersede caravels in Industry.
+		var civ := int(flat[i + 2])
+		var ship := "caravel"
+		if world.modern_active and world.has_iron_look(civ, M7WorldData.IRON_STEEL_HULLS):
+			ship = "steel_freighter"
+		elif world.industry_active and world.has_iron_look(civ, M7WorldData.IRON_STEAM):
+			ship = "steamship"
 		tokens.append({"lane": lane_index, "phase": fposmod(0.37 * lane_index, 1.0), "dir": 1, "kind": ship})
 		if volume > 0.6:
 			tokens.append({"lane": lane_index, "phase": fposmod(0.37 * lane_index + 0.5, 1.0), "dir": -1, "kind": ship})

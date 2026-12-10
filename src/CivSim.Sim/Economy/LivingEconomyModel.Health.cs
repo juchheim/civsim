@@ -195,6 +195,9 @@ public sealed partial class LivingEconomyModel
         // Deaths fall 1.5× on children and 2× on elders relative to adults (09 §10.3), keeping the settlement's mean at the CFR.
         if (figure.Age < 14) h *= Fix64.FromRatio(3, 2);
         else if (figure.Age >= 45) h *= Fix64.FromInt(2);
+        // Child-survival effects apply to the complete child hazard, including discrete outbreak deaths.
+        // SeasonalHazards applies this modifier before the discrete outbreak component is added.
+        if (figure.Age < 14) h *= CauseModifier(figure.Civilization, "child");
         h *= c.CfrScale;
         h *= CauseModifier(figure.Civilization, "epidemic");
         h *= GermTheoryFactor(figure.Civilization);

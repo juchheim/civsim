@@ -1825,8 +1825,11 @@ func _outer(s: Dictionary, si: int, st: Array, decor: Array, aqueduct_at) -> voi
 				if w.modern_active and iwork == "polytechnic" and w.iron_works(s, "research_laboratory") > 0:
 					continue # the Modern laboratory replaces the polytechnic in the Learning district
 				var alive := bool(iw[4]) and not (on_strike and iwork in ["watt_engine", "puddling_mill", "bessemer_converter", "generator_house"])
+				var work_mesh := String(iw[1]) if alive else String(iw[2])
+				if w.modern_active and iwork == "terrace_block" and w.modern_skyline(w.modern_settlement(s), M7WorldData.MODERN_SKYLINE_SUBURB):
+					work_mesh = "suburb_block" # TER-13 replaces the visible E7 terrace blocks with the merged Modern suburb mesh.
 				for rep in mini(held, 2 if iwork == "terrace_block" else 1):
-					var iplaced = _outfall_site(outer_fief_sites, taken, float(iw[3]), tint) if iwork == "sewer_system" else _fief_outer_site(outer_fief_sites, taken, iwork, String(iw[1]) if alive else String(iw[2]), float(iw[3]), tint)
+					var iplaced = _outfall_site(outer_fief_sites, taken, float(iw[3]), tint) if iwork == "sewer_system" else _fief_outer_site(outer_fief_sites, taken, iwork, work_mesh, float(iw[3]), tint)
 					if iplaced != null:
 						taken[int(iplaced[0])] = true
 						var ip: Vector2 = iplaced[1]
@@ -1884,6 +1887,7 @@ func _outer(s: Dictionary, si: int, st: Array, decor: Array, aqueduct_at) -> voi
 				["airfield", "airfield", "airfield_idle", 1.0, "", M7WorldData.MODERN_WORK_AIRFIELD],
 				["broadcast_studio", "studio", "studio_idle", 0.8, "", M7WorldData.MODERN_WORK_STUDIO],
 				["enrichment_works", "enrichment_works_own", "enrichment_works_own_idle", 1.0, "enrichment_works_own", M7WorldData.MODERN_WORK_ENRICHMENT],
+				["intelligence_service", "intelligence_office", "intelligence_office_idle", 0.8, "", M7WorldData.MODERN_WORK_INTELLIGENCE],
 				["radar_station", "radar_mast", "radar_mast_idle", 0.8, "radar", M7WorldData.MODERN_WORK_RADAR],
 			]
 			for mw in modern_defs:
@@ -1895,7 +1899,9 @@ func _outer(s: Dictionary, si: int, st: Array, decor: Array, aqueduct_at) -> voi
 					var idle_mesh := String(mw[2])
 					var rig_kind := String(mw[4])
 					if public_rival:
-						if modern_id == "power_station":
+						if modern_id == "intelligence_service":
+							continue # WAR-19 service and staffing are private; never reveal a rival intelligence office.
+						elif modern_id == "power_station":
 							working = w.modern_skyline(modern, M7WorldData.MODERN_SKYLINE_STATION_WORKING)
 							active_mesh = "power_station_generic"
 							idle_mesh = "power_station_generic_idle"
@@ -1938,6 +1944,23 @@ func _outer(s: Dictionary, si: int, st: Array, decor: Array, aqueduct_at) -> voi
 					var mast_yaw := atan2((_c0 - mast_pos).x, (_c0 - mast_pos).y)
 					wb.modern_works.append({"kind": "broadcast_mast", "pos": Vector3(mast_pos.x, w.height_at(mast_pos), mast_pos.y), "yaw": mast_yaw, "scale": 0.8,
 						"state": "work" if mast_working else "idle", "seed": "broadcast_mast%d" % si})
+			# The launch site is the levelled pad; Orbital Launch grows it through four stages.
+			# A rival's unfinished launch is private, but the completed Wonder is public.
+			var launch_site_held := w.iron_works(s, "launch_site") > 0
+			var launch_wonder_held := w.iron_works(s, "orbital_launch") > 0
+			var owns_launch := w.viewer_civ < 0 or int(s.get("civ", -1)) == w.viewer_civ
+			var launch_site_building := owns_launch and build_id == "launch_site" and build_pm > 0
+			var launch_wonder_building := owns_launch and build_id == "orbital_launch" and build_pm > 0
+			if launch_wonder_held or (owns_launch and (launch_site_held or launch_site_building or launch_wonder_building)):
+				var launch_stage := 4 if launch_wonder_held else 1
+				if launch_wonder_building:
+					launch_stage = clampi(1 + build_pm * 3 / 1000, 1, 4)
+				var launch_mesh := "launch_pad_%d" % launch_stage
+				var launch_pad = _whole([Q.WONDER_A, Q.WONDER_B, Q.WONDER_C] + big, "orbital_launch", launch_mesh, 0.9)
+				if launch_pad != null and launch_wonder_building:
+					_door_figures("person_master_mason", launch_pad[1], 2, 0.34)
+					wb.kit.ensure_discovery()
+					_door_figures("person_engineer", launch_pad[1], 2, 0.31)
 		var build_k := int(s.get("ironBuildKind", -1))
 		var build_id := String(w.iron_work_ids[build_k]) if build_k >= 0 and build_k < w.iron_work_ids.size() else ""
 		if w.iron_works(s, "monastery") > 0:

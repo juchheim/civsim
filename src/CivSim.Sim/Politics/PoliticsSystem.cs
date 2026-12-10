@@ -842,6 +842,10 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     private void SetWorldCharter(int civ, WorldCharter charter)
     {
         _worldCharters[civ] = (byte)charter;
+        // Nuclear first use can precede GOV-17. CharterBenefitsVoided already treats a later Concord choice as void,
+        // so its collective-security pact must also dissolve at the moment that Concord choice is recorded.
+        if (charter == WorldCharter.Concord && NuclearAggressorOf(civ))
+            DissolveCollectiveSecurityPactForNuclearUse(civ);
     }
 
     /// <summary>Expand lowers the threshold 20% before E3 and 17% in Bronze; Prosper raises it 20% (docs/MVP/05 §6.2; 07d B17).</summary>

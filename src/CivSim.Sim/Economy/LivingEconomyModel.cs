@@ -4792,11 +4792,27 @@ public sealed partial class LivingEconomyModel : ISimModel
     private Fix64 FertilityMultiplier(int civ)
     {
         int era = CurrentEra(civ);
+        if (ModernChain)
+        {
+            // Modern follows 09 §3.3's era row: Industry/E7 remains at 1.0 until this
+            // civilization completes KEY-8, then E8 is 0.55. Keep this branch local to
+            // Modern so earlier chapter checksums and fertility pacing remain unchanged.
+            Fix64 modernEraMultiplier = era switch
+            {
+                0 => Fix64.One,
+                1 => Fix64.Parse("1.15"),
+                2 => Fix64.Parse("1.3"),
+                3 => Fix64.Parse("1.25"),
+                4 => Fix64.Parse("1.2"),
+                5 or 6 => Fix64.Parse("1.1"),
+                _ => Fix64.One,
+            };
+            if (Done(civ, "KEY-8")) modernEraMultiplier = Fix64.Parse("0.55");
+            return modernEraMultiplier * Profile(civ).Fertility;
+        }
+
         Fix64 eraMultiplier = era switch { 0 => Fix64.One, 1 => Fix64.Parse("1.15"), _ => Fix64.Parse("1.3") };
-        // A Modern match contains Industry until this civilization completes KEY-8 (docs/MVP/42 §6).
-        // Do not apply the demographic transition merely because the match was created in Modern mode.
-        Fix64 modernTransition = ModernChain && Done(civ, "KEY-8") ? Fix64.Parse("0.55") : Fix64.One;
-        return eraMultiplier * modernTransition * Profile(civ).Fertility;
+        return eraMultiplier * Profile(civ).Fertility;
     }
 
     // Grower fertility 1.12 to 1.03 and food capacity 1.11 to 1.03, Sage fertility 1.05 to 1.0 and adult mortality 0.95 to 1.0 (docs/MVP/28 §14): with Firsts paying

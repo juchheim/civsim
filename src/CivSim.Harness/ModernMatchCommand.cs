@@ -47,7 +47,8 @@ internal static class ModernMatchCommand
         "foodStoresTotal,foodStorageCapacityTotal,populationWeightedFoodSecurity,populationWeightedLateWinterSecurity,foodSecurityBelow100Settlements,foodSecurityBelow80Settlements," +
         "foodGatheredThisSeason,foodEatenThisSeason,foodSpoiledThisSeason,foodLostToCapThisSeason,foodNeedThisSeason,foodWorkThisSeason,farmWorkThisSeason,farmFoodThisSeason," +
         "gridAvailableCapacity,gridHydroOutput,gridReactorOutput,gridFossilOutput,gridCoalFuelUsed,gridRefinedFuelUsed,capitalCoalStock,otherCoalStock,capitalFuelStock,otherFuelStock," +
-        "expectedHazardEndemic,expectedHazardEpidemic,expectedHazardStarvation,expectedHazardExposure,expectedHazardInjury,expectedHazardPredators,expectedHazardViolence,expectedHazardSenescence,expectedHazardNuclearFallout,expectedHazardAllCause";
+        "expectedHazardEndemic,expectedHazardEpidemic,expectedHazardStarvation,expectedHazardExposure,expectedHazardInjury,expectedHazardPredators,expectedHazardViolence,expectedHazardSenescence,expectedHazardNuclearFallout,expectedHazardAllCause," +
+        "overCapSettlements,populationOverCap,populationCapOverruns";
     private const string LedgerHeader = "seed,civ,tick,season,loadDemand,sourceDemand,availableCapacity,hydroOutput,reactorOutput,fossilOutput," +
         "deliveredPower,lineLoss,fuelUsed,conservationError,coverage,connectedSettlements,connectedLines,cutLines," +
         "loadDemandRaw,sourceDemandRaw,availableCapacityRaw,hydroOutputRaw,reactorOutputRaw,fossilOutputRaw," +
@@ -262,12 +263,15 @@ internal static class ModernMatchCommand
             Fix64 weightedGrid = Fix64.Zero, crude = Fix64.Zero, fuel = Fix64.Zero, silicon = Fix64.Zero, transistors = Fix64.Zero;
             Fix64 glass = Fix64.Zero, steel = Fix64.Zero, blocks = Fix64.Zero, aluminium = Fix64.Zero, bauxite = Fix64.Zero, alloy = Fix64.Zero;
             Fix64 foodCapTotal = Fix64.Zero, housingCapTotal = Fix64.Zero, groupCapTotal = Fix64.Zero, effectivePopCapTotal = Fix64.Zero;
+            Fix64 populationOverCap = Fix64.Zero;
             Fix64 foodStoresTotal = Fix64.Zero, foodStorageCapacityTotal = Fix64.Zero;
             Fix64 populationWeightedFoodSecurity = Fix64.Zero, populationWeightedLateWinterSecurity = Fix64.Zero;
             Fix64 foodGatheredThisSeason = Fix64.Zero, foodEatenThisSeason = Fix64.Zero, foodSpoiledThisSeason = Fix64.Zero;
             Fix64 foodLostToCapThisSeason = Fix64.Zero, foodNeedThisSeason = Fix64.Zero, foodWorkThisSeason = Fix64.Zero;
             Fix64 farmWorkThisSeason = Fix64.Zero, farmFoodThisSeason = Fix64.Zero;
             int foodBoundSettlements = 0, housingBoundSettlements = 0, groupBoundSettlements = 0;
+            int overCapSettlements = 0;
+            var populationCapOverruns = new List<string>();
             int foodSecurityBelow100Settlements = 0, foodSecurityBelow80Settlements = 0;
             var foodLedger = new Fix64[LivingEconomyModel.FoodLedgerLineCount];
             var laborLedger = new Fix64[LivingEconomyModel.LaborLineCount];
@@ -312,6 +316,25 @@ internal static class ModernMatchCommand
                 if (settlement.FoodCap == settlement.EffectivePopulationCap) foodBoundSettlements++;
                 if (settlement.HousingCap == settlement.EffectivePopulationCap) housingBoundSettlements++;
                 if (settlement.GroupCap == settlement.EffectivePopulationCap) groupBoundSettlements++;
+                Fix64 localPopulation = Fix64.FromInt(settlement.Population);
+                if (localPopulation > settlement.EffectivePopulationCap)
+                {
+                    Fix64 excess = localPopulation - settlement.EffectivePopulationCap;
+                    overCapSettlements++;
+                    populationOverCap += excess;
+                    string bindingCap = economy.PopulationLimiter(i) switch
+                    {
+                        0 => "food",
+                        1 => "housing",
+                        2 => "group",
+                        _ => "unknown",
+                    };
+                    populationCapOverruns.Add(string.Concat(
+                        settlement.Id.ToString(CultureInfo.InvariantCulture), ":",
+                        settlement.Population.ToString(CultureInfo.InvariantCulture), ":",
+                        DisplayPrecise(settlement.EffectivePopulationCap), ":",
+                        DisplayPrecise(excess), ":", bindingCap));
+                }
                 if (settlement.Population >= 80) towns80Plus++;
                 int localSmelters = economy.FixtureSettlementSmelterCount(i);
                 smelters += localSmelters;
@@ -603,7 +626,10 @@ internal static class ModernMatchCommand
                 .Append(Display(expectedHazardViolence)).Append(',')
                 .Append(Display(expectedHazardSenescence)).Append(',')
                 .Append(Display(expectedHazardNuclearFallout)).Append(',')
-                .Append(Display(expectedHazardAllCause)).Append('\n');
+                .Append(Display(expectedHazardAllCause)).Append(',')
+                .Append(overCapSettlements.ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(DisplayPrecise(populationOverCap)).Append(',')
+                .Append('"').Append(string.Join("|", populationCapOverruns).Replace("\"", "\"\"")).Append('"').Append('\n');
         }
     }
 
@@ -683,6 +709,7 @@ internal static class ModernMatchCommand
     }
 
     private static string Display(Fix64 value) => value.ToDoubleForDisplay().ToString("F2", CultureInfo.InvariantCulture);
+    private static string DisplayPrecise(Fix64 value) => value.ToDoubleForDisplay().ToString("F8", CultureInfo.InvariantCulture);
 
     private static string Next(string[] args, ref int i)
     {
