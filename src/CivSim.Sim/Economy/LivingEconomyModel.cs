@@ -1422,7 +1422,12 @@ public sealed partial class LivingEconomyModel : ISimModel
         for (int s = 0; s < _settlements.Count; s++)
             TryFission(_settlements[s], season);
         if (ModernChain) AdvanceModernReactorMeltdowns(season);
-        if (ModernChain) PrepareModernGrid();
+        if (ModernChain)
+        {
+            // Coal is pooled after local engine/rail/steam/heating use so it remains available for this season's grid dispatch.
+            for (int civ = 0; civ < CivilizationCount; civ++) ShareModernStationCoal(civ);
+            PrepareModernGrid();
+        }
         AdvanceModernClimate(season);
         RotateMetalOutputSeason();
     }

@@ -776,7 +776,6 @@ public sealed partial class LivingEconomyModel
         {
             if (ModernChain)
             {
-                ShareModernStationCoal(civ);
                 ShareModernStationFuel(civ);
             }
             int reach = ShareReach(civ);
