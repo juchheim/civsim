@@ -3236,17 +3236,17 @@ func _deposits() -> void:
 			p = w.tile_center(t)
 			yaw = 0.0
 		if w.modern_active and kind == BAUXITE_KIND and w.is_land(t) and (g & MINE_WORKED) != 0:
-			var pit_p := w.tile_center(t) + Vector2(cos(a), sin(a)) * 0.2
-			var pit_placement := _deposit_visual_placement(t, pit_p)
-			if not pit_placement.is_empty():
+			var bauxite_pit_p := w.tile_center(t) + Vector2(cos(a), sin(a)) * 0.2
+			var bauxite_pit_placement := _deposit_visual_placement(t, bauxite_pit_p)
+			if not bauxite_pit_placement.is_empty():
 				kit.ensure_modern()
-				pit_p = pit_placement[0]
-				var pit_scale := 0.9 * float(pit_placement[1])
-				var mine_civ := int(w.owner[t]) if t < w.owner.size() else -1
-				var mine_color := M7MeshBuilder.lin(M7WorldData.civ_color(mine_civ) if mine_civ >= 0 else Color("#9c8466"), 0.5)
-				var pit_mesh := "open_pit_idle" if (g & MINE_EXHAUSTED) != 0 else "open_pit"
-				props.add(pit_mesh, _xf(pit_p, w.height_at(pit_p), yaw, pit_scale), Color(mine_color.r, mine_color.g, mine_color.b, seed))
-				_record_visual_occupancy(pit_p, 0.22 * pit_scale)
+				bauxite_pit_p = bauxite_pit_placement[0]
+				var bauxite_pit_scale := 0.9 * float(bauxite_pit_placement[1])
+				var bauxite_mine_civ := int(w.owner[t]) if t < w.owner.size() else -1
+				var bauxite_mine_color := M7MeshBuilder.lin(M7WorldData.civ_color(bauxite_mine_civ) if bauxite_mine_civ >= 0 else Color("#9c8466"), 0.5)
+				var bauxite_pit_mesh := "open_pit_idle" if (g & MINE_EXHAUSTED) != 0 else "open_pit"
+				props.add(bauxite_pit_mesh, _xf(bauxite_pit_p, w.height_at(bauxite_pit_p), yaw, bauxite_pit_scale), Color(bauxite_mine_color.r, bauxite_mine_color.g, bauxite_mine_color.b, seed))
+				_record_visual_occupancy(bauxite_pit_p, 0.22 * bauxite_pit_scale)
 			continue
 		if kind <= 0 or not w.is_land(t) or not kit.meshes.has("deposit%d" % kind):
 			continue

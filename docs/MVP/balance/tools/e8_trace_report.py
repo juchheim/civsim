@@ -218,6 +218,7 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
     alloy_imports = [item for item in final_imports if item[0] == "G-ALLOY"]
     material_imports_measured = bool(rows and "modernMaterialImports" in rows[0])
     bauxite_access_measured = bool(rows and "bauxiteAccessibleDeposits" in rows[0])
+    bauxite_survey_measured = bool(rows and "bauxiteSurveyDone" in rows[0])
     aluminium_compact_delivery = import_lag("G-ALUMINIUM")
     alloy_compact_delivery = import_lag("G-ALLOY")
 
@@ -318,6 +319,9 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
         "aluminium": event("aluminiumSmeltedThisSeason"),
         "alloy": event("alloyMadeThisSeason"),
         "bauxite_access_measured": bauxite_access_measured,
+        "bauxite_survey_done_measured": bauxite_survey_measured,
+        "bauxite_survey_done_key8": flag(key8_row, "bauxiteSurveyDone") if bauxite_survey_measured else None,
+        "bauxite_survey_done_plus24": flag(insight_plus24_row, "bauxiteSurveyDone") if bauxite_survey_measured and insight_plus24_row is not None else None,
         "bauxite_accessible_key8": sampled_integer(key8_row, "bauxiteAccessibleDeposits"),
         "bauxite_accessible_plus24": sampled_integer(insight_plus24_row, "bauxiteAccessibleDeposits"),
         "bauxite_rival_held_key8": sampled_integer(key8_row, "bauxiteRivalHeldDeposits"),
@@ -415,7 +419,8 @@ def main() -> int:
                "grid_capacity", "grid_output", "grid_energized",
                "capital_coal_key8", "other_coal_key8", "capital_fuel_key8", "other_fuel_key8",
                "capital_coal_key9", "other_coal_key9", "capital_fuel_key9", "other_fuel_key9", "motor_fuel",
-               "bauxite", "aluminium", "alloy", "bauxite_access_measured", "bauxite_accessible_key8", "bauxite_accessible_plus24", "bauxite_rival_held_key8",
+               "bauxite", "aluminium", "alloy", "bauxite_access_measured", "bauxite_survey_done_measured", "bauxite_survey_done_key8", "bauxite_survey_done_plus24",
+               "bauxite_accessible_key8", "bauxite_accessible_plus24", "bauxite_rival_held_key8",
                "bauxite_powered_factory_sites_key8", "bauxite_powered_factory_sites_plus24",
                "aluminium_compact_active", "aluminium_compact_delivery", "aluminium_compact_delivery_within24", "aluminium_compact_delivered", "aluminium_compact_deliveries",
                "alloy_compact_active", "alloy_compact_delivery", "alloy_compact_delivery_within24", "alloy_compact_delivered", "alloy_compact_deliveries", "center", "center_staff", "transistor", "center_before_key9", "center_staff_before_key9",
