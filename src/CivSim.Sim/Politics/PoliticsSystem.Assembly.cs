@@ -81,7 +81,7 @@ public sealed partial class PoliticsSystem
         }
 
         bool charterBlocked = CharterOf(motion.Proposer) == WorldCharter.Ascendancy &&
-                              ConcordCharterActive(motion.Target);
+                              CharterOf(motion.Target) == WorldCharter.Concord;
         bool passed = yesWeight > noWeight && !charterBlocked;
         PublishAssemblyBallots(motion, ballots);
         PublishAssemblyEvent(observer => new PoliticsEvent(_tick, (byte)observer, PoliticsEventKind.AssemblyVoteResolved,
