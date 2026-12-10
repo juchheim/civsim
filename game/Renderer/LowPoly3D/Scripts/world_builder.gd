@@ -3199,6 +3199,7 @@ static func mine_mesh_name(kind: int, g: int, camp_head: bool) -> String:
 
 const M7_MINED_KINDS := [6, 7, 8, 9, 10, 11, 12]
 const COAL_KIND := 13       # DepositKind.Coal (a Discovery pit, see _deposits)
+const BAUXITE_KIND := 17    # DepositKind.Bauxite (the Modern open pit stands on its mined tile)
 const CANE_KIND := 21       # DepositKind.Sugarcane (a Discovery cane field when the realm holds FOD-10)
 var _cane_tiles: Array = []   # the cane tiles drawn as fields by the last `_deposits` pass, so the digest can see an owner change
 
@@ -3227,16 +3228,29 @@ func _deposits() -> void:
 		var a := M7WorldData.hash01(t, 17) * TAU
 		var p := w.tile_center(t) + Vector2(cos(a), sin(a)) * 0.2
 		var yaw := M7WorldData.hash01(t, 19) * TAU
+		var seed := M7WorldData.hash01(t, 23)
 		if gallery.has(t):
 			kind = int(gallery[t][0])
 			g = int(gallery[t][1])
 			camp_head = bool(gallery[t][2])
 			p = w.tile_center(t)
 			yaw = 0.0
+		if w.modern_active and kind == BAUXITE_KIND and w.is_land(t) and (g & MINE_WORKED) != 0:
+			var pit_p := w.tile_center(t) + Vector2(cos(a), sin(a)) * 0.2
+			var pit_placement := _deposit_visual_placement(t, pit_p)
+			if not pit_placement.is_empty():
+				kit.ensure_modern()
+				pit_p = pit_placement[0]
+				var pit_scale := 0.9 * float(pit_placement[1])
+				var mine_civ := int(w.owner[t]) if t < w.owner.size() else -1
+				var mine_color := M7MeshBuilder.lin(M7WorldData.civ_color(mine_civ) if mine_civ >= 0 else Color("#9c8466"), 0.5)
+				var pit_mesh := "open_pit_idle" if (g & MINE_EXHAUSTED) != 0 else "open_pit"
+				props.add(pit_mesh, _xf(pit_p, w.height_at(pit_p), yaw, pit_scale), Color(mine_color.r, mine_color.g, mine_color.b, seed))
+				_record_visual_occupancy(pit_p, 0.22 * pit_scale)
+			continue
 		if kind <= 0 or not w.is_land(t) or not kit.meshes.has("deposit%d" % kind):
 			continue
 		var tall := "_tall" if w.biome[t] >= M7WorldData.Biome.MOUNTAIN else ""
-		var seed := M7WorldData.hash01(t, 23)
 		if w.discovery_active and kind == COAL_KIND and (g & MINE_WORKED) != 0 and not gallery.has(t):
 			# MIN-09 (docs/MVP/39 §4.1): a dug coal seam is a headframe pit, not a marker. Working turns its wheel (the rig); spent is the still, shuttered pit.
 			var spent := (g & MINE_EXHAUSTED) != 0
@@ -3370,6 +3384,7 @@ func _navigation_canals() -> void:
 ## What the deposit props depend on: the e3 overlay (kind, worked bit) and each mining camp's tile, civilization and mine head.
 func _deposit_digest() -> int:
 	var h := hash(w.e3_overlay_bytes) * 31 + deposit_placement_signature
+	h = h * 31 + (1 if w.modern_active else 0)
 	if w.discovery_active:
 		for sd in w.settlements:
 			h = h * 31 + (1 if bool(w.discovery_settlement(sd).get("canal", false)) else 0)
