@@ -1420,13 +1420,16 @@ public partial class Game
             case ViewEventKind.NuclearStrikeLaunched:
             {
                 bool targetIsUs = SettlementOwner(frame, item.Settlement) == viewer;
+                bool witnessedByUs = item.A != 0;
                 string delivery = item.B == (int)NuclearDelivery.Rocket ? "rocket" : "bomber";
                 string town = SettlementLabel(item.Settlement);
                 string text = targetIsUs
                     ? $"{OtherName(item)} launched a nuclear {delivery} strike against {town}. Your forces may still retaliate this season."
-                    : $"Your civilization launched a nuclear {delivery} strike against {OtherName(item)} at {town}.";
+                    : witnessedByUs
+                        ? $"{OtherName(item)} launched a nuclear {delivery} strike at {town}."
+                        : $"Your civilization launched a nuclear {delivery} strike against {OtherName(item)} at {town}.";
                 AddChronicle(item, text, ChronicleClass.Danger, targetIsUs);
-                ShowAlert(targetIsUs ? "Incoming nuclear strike" : "Nuclear strike launched", ToastKind.Critical,
+                ShowAlert(targetIsUs ? "Incoming nuclear strike" : witnessedByUs ? "Nuclear strike observed" : "Nuclear strike launched", ToastKind.Critical,
                     text, item.Tile, key: $"nuclear-launch-{item.Sequence}");
                 _chronicleUnseenCritical |= !_chronicleOpen;
                 break;

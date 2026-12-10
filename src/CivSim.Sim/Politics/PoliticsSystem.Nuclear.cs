@@ -399,10 +399,18 @@ public sealed partial class PoliticsSystem
     {
         int tile = _economy.SettlementLite(strike.TargetSettlement).SiteTile;
         int originTile = _economy.SettlementLite(strike.LaunchSettlement).SiteTile;
-        _events.Add(new PoliticsEvent(_tick, (byte)strike.Attacker, kind, strike.Defender,
-            strike.TargetSettlement, (int)strike.Delivery, tile, OriginTile: originTile));
-        _events.Add(new PoliticsEvent(_tick, (byte)strike.Defender, kind, strike.Attacker,
-            strike.TargetSettlement, (int)strike.Delivery, tile, OriginTile: originTile));
+        for (int observer = 0; observer < _civs; observer++)
+        {
+            bool involved = observer == strike.Attacker || observer == strike.Defender;
+            bool witnessed = !involved && (KnowsTile(observer, originTile) || KnowsTile(observer, tile));
+            if (!involved && !witnessed) continue;
+
+            // PoliticsEvent.Civ is the record's audience. For a witness, Other identifies the launcher;
+            // Fight marks the third-party launch record for the view/HUD.
+            int other = observer == strike.Attacker ? strike.Defender : strike.Attacker;
+            _events.Add(new PoliticsEvent(_tick, (byte)observer, kind, other,
+                strike.TargetSettlement, (int)strike.Delivery, tile, Fight: witnessed ? 1 : 0, OriginTile: originTile));
+        }
     }
 
     private void AddNuclearStrikeResolutionEvents(ModernNuclearStrike strike, bool intercepted, int casualties)

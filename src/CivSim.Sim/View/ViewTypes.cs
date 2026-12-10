@@ -342,7 +342,7 @@ public enum ViewEventKind : ushort
     AssemblyVoteCast = 85,
     /// <summary>A public result. A = TradeGood, B = weighted yes votes, C packs weighted no votes, Charter block and motion kind.</summary>
     AssemblyVoteResolved = 86,
-    /// <summary>A nuclear weapon launched at Settlement; Tile is the target. B = delivery route.</summary>
+    /// <summary>A nuclear weapon launched at Settlement; Tile is the target. A = 1 for a witnessed launch, B = delivery route.</summary>
     NuclearStrikeLaunched = 87,
     /// <summary>A target's radar intercepted the nuclear weapon. Settlement and Tile identify the target.</summary>
     NuclearStrikeIntercepted = 88,

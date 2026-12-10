@@ -112,7 +112,7 @@ public enum PoliticsEventKind : byte
     AssemblyVoteCast,
     /// <summary>A public result. Other = target, A packs TradeGood and motion kind, B packs weighted yes/no totals and a Charter block flag.</summary>
     AssemblyVoteResolved,
-    /// <summary>A nuclear weapon was launched at a settlement. Other = target civ, A = settlement, B = delivery, Tile = target.</summary>
+    /// <summary>A nuclear weapon was launched. Civ is the audience; Other is the opposing civ for a participant, or the launcher for a witness. A = target settlement, B = delivery, Tile = target, Fight = 1 for a third-party witness.</summary>
     NuclearStrikeLaunched,
     /// <summary>A nuclear strike was intercepted by the target's radar. Other = opposing civ, A = settlement, B = delivery, Tile = target.</summary>
     NuclearStrikeIntercepted,

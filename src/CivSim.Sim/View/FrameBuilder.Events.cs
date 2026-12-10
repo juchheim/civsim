@@ -480,7 +480,7 @@ public sealed partial class FrameBuilder
                     break;
                 case PoliticsEventKind.NuclearStrikeLaunched:
                     e.Kind = ViewEventKind.NuclearStrikeLaunched; e.Text = ChronicleKey.NuclearStrikeLaunched; e.Tier = ViewEventTier.Critical;
-                    e.Settlement = p.A; e.Tile = p.Tile; e.B = p.B; e.C = p.OriginTile;
+                    e.A = p.Fight; e.Settlement = p.A; e.Tile = p.Tile; e.B = p.B; e.C = p.OriginTile;
                     break;
                 case PoliticsEventKind.NuclearStrikeIntercepted:
                     e.Kind = ViewEventKind.NuclearStrikeIntercepted; e.Text = ChronicleKey.NuclearStrikeIntercepted; e.Tier = ViewEventTier.Critical;
