@@ -3369,8 +3369,11 @@ internal static class Tournament
         static string Score(EconomyArchetype archetype, int civ, CivOutcome outcome) =>
             $"{archetype}/c{civ}:L{outcome.Legacy:F1}(D{outcome.Dominion:F1},M{outcome.Mastery:F1},F{outcome.Firsts:F1},W{outcome.Wonders:F1})";
         string scores = string.Join(';', Enumerable.Range(0, civs.Length).Select(s => Score(seating[s], s, civs[s])));
+        string charters = string.Join(';', Enumerable.Range(0, civs.Length)
+            .Select(s => $"{seating[s]}/c{s}:{civs[s].Charter}"));
         return $"A5_FFA_MATCH seed={seed} rotation={rotation} winner={seating[winner]}/c{winner} L={civs[winner].Legacy:F1} " +
-            $"runnerUp={seating[runnerUp]}/c{runnerUp} L={civs[runnerUp].Legacy:F1} margin={civs[winner].Legacy - civs[runnerUp].Legacy:F1} scores=[{scores}]";
+            $"runnerUp={seating[runnerUp]}/c{runnerUp} L={civs[runnerUp].Legacy:F1} margin={civs[winner].Legacy - civs[runnerUp].Legacy:F1} " +
+            $"scores=[{scores}] charters=[{charters}]";
     }
 
 
