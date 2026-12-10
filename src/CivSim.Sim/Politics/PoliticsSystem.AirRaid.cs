@@ -26,7 +26,8 @@ public sealed partial class PoliticsSystem
             _economy.Population(targetSettlement) <= 0)
             return false;
 
-        if (!SightedRecently(civ, targetSettlement) || HexGrid.Distance(launch.SiteTile, target.SiteTile, _width) > 25) return false;
+        bool targetVisible = SightedRecently(civ, targetSettlement) || ModernAirSurveySeesTile(civ, target.SiteTile);
+        if (!targetVisible || HexGrid.Distance(launch.SiteTile, target.SiteTile, _width) > 25) return false;
         if (!_dip.AtWar(civ, defender) || !_economy.ModernAirfieldCanRaid(civ, launchSettlement)) return false;
 
         int population = _economy.Population(targetSettlement);
@@ -39,5 +40,19 @@ public sealed partial class PoliticsSystem
         _events.Add(new PoliticsEvent(_tick, (byte)civ, PoliticsEventKind.AirRaidResolved, defender, targetSettlement, casualties, tile, radar ? 1 : 0));
         _events.Add(new PoliticsEvent(_tick, (byte)defender, PoliticsEventKind.AirRaidResolved, civ, targetSettlement, casualties, tile, radar ? 1 : 0));
         return true;
+    }
+
+    /// <summary>Whether a live, operational WAY-12 airfield currently exposes this tile to the raiding civilization.</summary>
+    private bool ModernAirSurveySeesTile(int civ, int tile)
+    {
+        int radius = _economy.ModernAirSurveyRadiusFor(civ);
+        if (radius <= 0) return false;
+        for (int settlement = 0; settlement < _sCount; settlement++)
+        {
+            if (_sCiv[settlement] != civ || _free[settlement] || _sPop[settlement] <= 0 ||
+                !_economy.ModernAirfieldSurveyOperationalAtSettlement(civ, settlement)) continue;
+            if (HexGrid.Distance(_sTile[settlement], tile, _width) <= radius) return true;
+        }
+        return false;
     }
 }

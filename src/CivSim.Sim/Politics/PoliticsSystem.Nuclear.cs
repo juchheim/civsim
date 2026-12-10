@@ -59,7 +59,7 @@ public sealed partial class PoliticsSystem
             if (reportFailure) Refused(command, targetSettlement, OrderRefusalReason.InvalidTarget);
             return false;
         }
-        if (!SightedRecently(civ, targetSettlement))
+        if (!SightedRecently(civ, targetSettlement) && !ModernAirSurveySeesTile(civ, target.SiteTile))
         {
             if (reportFailure) Refused(command, targetSettlement, OrderRefusalReason.OutOfReach);
             return false;
@@ -316,7 +316,7 @@ public sealed partial class PoliticsSystem
             {
                 var candidate = _economy.SettlementLite(settlement);
                 if (candidate.Civilization != incoming.Attacker || _economy.IsFreeFolkSettlement(settlement) ||
-                    !SightedRecently(defender, settlement)) continue;
+                    (!SightedRecently(defender, settlement) && !ModernAirSurveySeesTile(defender, candidate.SiteTile))) continue;
                 targets.Add(settlement);
             }
             // Do not rank retaliation targets using the enemy's exact population. A stale sighting remains a legal target
