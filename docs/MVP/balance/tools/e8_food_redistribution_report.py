@@ -27,6 +27,7 @@ class TrimSnapshot:
     truck_food_capacity_sum: float
     fuel_rejected_pairs: int
     food_lost_to_cap: float
+    room_eligible_pairs: int | None
 
 
 @dataclass
@@ -104,7 +105,7 @@ def parse_entry(seed: str, civ: str, season: str, text: str) -> DonorSample:
     if "at" in fields:
         for snapshot_text in fields["at"].split(";"):
             snapshot = _numbers(snapshot_text)
-            if len(snapshot) != 16:
+            if len(snapshot) not in (16, 17):
                 raise ValueError(f"at-trim snapshot has an unexpected field width: {text!r}")
             trim_snapshots.append(TrimSnapshot(
                 stock=snapshot[0],
@@ -123,6 +124,7 @@ def parse_entry(seed: str, civ: str, season: str, text: str) -> DonorSample:
                 truck_food_capacity_sum=snapshot[13],
                 fuel_rejected_pairs=int(snapshot[14]),
                 food_lost_to_cap=snapshot[15],
+                room_eligible_pairs=int(snapshot[16]) if len(snapshot) == 17 else None,
             ))
 
     return DonorSample(
@@ -193,6 +195,7 @@ def print_report(samples: list[DonorSample], total_rows: int, rows_with_diagnost
         (sample, snapshot) for sample, snapshot in trim_snapshots
         if snapshot.food_lost_to_cap > 0 and snapshot.excess > 0 and snapshot.surplus > 0
         and snapshot.eligible_pairs > 0 and snapshot.eligible_deficit > 0
+        and snapshot.room_eligible_pairs is not None and snapshot.room_eligible_pairs > 0
     ]
     surplus_samples = sum(sample.donor_had_surplus for sample in samples)
     eligible_samples = sum(sample.eligible_hungry_receiver for sample in samples)
@@ -214,16 +217,22 @@ def print_report(samples: list[DonorSample], total_rows: int, rows_with_diagnost
         f"{sum(sample.cap_loss for sample in cooccurring):,.1f}."
     )
     if trim_snapshots:
-        print(
-            "Exact-at-trim observations: "
-            f"{len(trim_snapshots):,}; with cap loss, positive pre-trim excess and surplus, and a route-eligible hungry receiver: "
-            f"{len(exact_trim_opportunities):,}."
+        legacy_room_snapshots = sum(snapshot.room_eligible_pairs is None for _, snapshot in trim_snapshots)
+        known_room_eligible_pairs = sum(
+            snapshot.room_eligible_pairs or 0 for _, snapshot in trim_snapshots
         )
         print(
-            "At-trim hungry / reachable / route-eligible receiver pairs: "
+            "Exact-at-trim observations: "
+            f"{len(trim_snapshots):,}; with cap loss, positive pre-trim excess and surplus, and a route-eligible hungry receiver "
+            "with positive storage headroom: "
+            f"{len(exact_trim_opportunities):,}; legacy snapshots without headroom data: {legacy_room_snapshots:,}."
+        )
+        print(
+            "At-trim hungry / reachable / route-eligible / known room-eligible receiver pairs: "
             f"{sum(snapshot.hungry_pairs for _, snapshot in trim_snapshots):,} / "
             f"{sum(snapshot.reachable_pairs for _, snapshot in trim_snapshots):,} / "
-            f"{sum(snapshot.eligible_pairs for _, snapshot in trim_snapshots):,}; eligible one-season deficit "
+            f"{sum(snapshot.eligible_pairs for _, snapshot in trim_snapshots):,} / "
+            f"{known_room_eligible_pairs:,}; eligible one-season deficit "
             f"{sum(snapshot.eligible_deficit for _, snapshot in trim_snapshots):,.1f}; rail / truck routes "
             f"{sum(snapshot.rail_eligible_pairs for _, snapshot in trim_snapshots):,} / "
             f"{sum(snapshot.truck_eligible_pairs for _, snapshot in trim_snapshots):,}; truck food-capacity sum "

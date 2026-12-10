@@ -23,7 +23,7 @@ public sealed partial class LivingEconomyModel
     private sealed class ModernFoodTrimSnapshot
     {
         public Fix64 Stock, Need, Reserve, Capacity, Excess, Surplus, EligibleDeficit, FuelAvailable, TruckFoodCapacity, FoodLostToCap;
-        public int HungryPairs, ReachablePairs, EligiblePairs, RailEligiblePairs, TruckEligiblePairs, FuelRejectedPairs;
+        public int HungryPairs, ReachablePairs, EligiblePairs, RailEligiblePairs, TruckEligiblePairs, FuelRejectedPairs, RoomEligiblePairs;
     }
 
     // Diagnostic-only Modern food-transfer ledger. It is deliberately absent from hashing/snapshots and is never read by food decisions.
@@ -155,7 +155,7 @@ public sealed partial class LivingEconomyModel
         Fix64 stock, Fix64 need, Fix64 reserve, Fix64 capacity, Fix64 excess)
     {
         Fix64 surplus = Fix64.Max(Fix64.Zero, stock - reserve);
-        int hungry = 0, reachable = 0, eligible = 0, railEligible = 0, truckEligible = 0;
+        int hungry = 0, reachable = 0, eligible = 0, railEligible = 0, truckEligible = 0, roomEligible = 0;
         int fuelRejected = 0;
         Fix64 eligibleDeficit = Fix64.Zero, truckFoodCapacity = Fix64.Zero;
         bool supermarkets = Done(donor.Civilization, "FOD-13") && Done(donor.Civilization, "TRN-13");
@@ -168,7 +168,8 @@ public sealed partial class LivingEconomyModel
             SettlementState receiver = _settlements[i];
             if (receiver.Id == donor.Id || !IsMember(receiver, donor.Civilization) || receiver.Civic is null) continue;
             Fix64 receiverNeed = FoodNeed(receiver, false);
-            Fix64 oneSeasonDeficit = Fix64.Max(Fix64.Zero, receiverNeed - FoodStores(receiver));
+            Fix64 receiverStock = FoodStores(receiver);
+            Fix64 oneSeasonDeficit = Fix64.Max(Fix64.Zero, receiverNeed - receiverStock);
             if (oneSeasonDeficit <= Fix64.Zero) continue;
             hungry++;
 
@@ -181,6 +182,7 @@ public sealed partial class LivingEconomyModel
                 {
                     eligible++;
                     eligibleDeficit += oneSeasonDeficit;
+                    if (FoodStorageCapacity(receiver) - receiverStock > Fix64.Zero) roomEligible++;
                     if (fuelPerRation > Fix64.Zero)
                     {
                         truckEligible++;
@@ -205,6 +207,7 @@ public sealed partial class LivingEconomyModel
                     reachable++;
                     eligible++;
                     eligibleDeficit += oneSeasonDeficit;
+                    if (FoodStorageCapacity(receiver) - receiverStock > Fix64.Zero) roomEligible++;
                 }
             }
         }
@@ -231,6 +234,7 @@ public sealed partial class LivingEconomyModel
             FuelAvailable = fuelAvailable,
             TruckFoodCapacity = truckFoodCapacity,
             FuelRejectedPairs = fuelRejected,
+            RoomEligiblePairs = roomEligible,
         };
         (diagnostic.TrimSnapshots ??= new List<ModernFoodTrimSnapshot>()).Add(snapshot);
         return snapshot;
@@ -246,7 +250,7 @@ public sealed partial class LivingEconomyModel
             snapshot.RailEligiblePairs.ToString(CultureInfo.InvariantCulture),
             snapshot.TruckEligiblePairs.ToString(CultureInfo.InvariantCulture), FoodDiag(snapshot.FuelAvailable),
             FoodDiag(snapshot.TruckFoodCapacity), snapshot.FuelRejectedPairs.ToString(CultureInfo.InvariantCulture),
-            FoodDiag(snapshot.FoodLostToCap));
+            FoodDiag(snapshot.FoodLostToCap), snapshot.RoomEligiblePairs.ToString(CultureInfo.InvariantCulture));
 
     private void RecordModernFoodShareDecision(ModernFoodShareDiagnostic? d, SettlementState receiver,
         Fix64 receiverStock, Fix64 receiverNeed, Fix64 capacity, Fix64 deficit, Fix64 oneSeasonDeficit, int distance, Fix64 donorSurplus,
