@@ -37,7 +37,7 @@ internal static class ModernMatchCommand
 
     private const string Header = "seed,civ,tick,season,era,key8,key9,apexPreparationDone,apexPreparationTotal,e8ProjectsDone,insightPerYear,settlements,population," +
         "towns80Plus,smelterTowns,smelters,seasonsSinceKey8,researcherHeads,researcherPosts,staffedResearcherPosts,labs,computingCenters,computingCenterStaffed,computingCenterStaffing,operatorHeads,factories,poweredFactories,transistorProducer,activeModernBuilds,computingCenterSites," +
-        "oilWells,refineries,powerStations,hydroDams,reactors,gridLines,launchSites,orbitalLaunches,intelligenceServices,intelligenceServiceStaffed,intelligenceOddsFactor,way13EffectiveCost,oilReach,gridCoverage,climateActive,climateStress,climateAnnualEmissions,droughtChancePermille,floodChancePermille,droughtRegionsThisYear,eligibleDroughtRegionsThisYear,expectedDroughtRegionsThisYear,floodedRiverSystemsThisYear,eligibleRiverSystemsThisYear,expectedFloodedRiverSystemsThisYear,charter,charterBenefitsVoided,collectiveSecurityPact,pactMembers,softClaimedSettlements,maxSoftClaimPressure,assemblyMotionKind,assemblyProposer,assemblyTarget,assemblyMeetingSeason,legacy,crudeLitres,fuelLitres,crudePumpedThisSeason,fuelRefinedThisSeason,stationFuelTransferredThisSeason,motorFuelUsedThisSeason," +
+        "oilWells,refineries,powerStations,hydroDams,reactors,gridLines,launchSites,orbitalLaunches,intelligenceServices,intelligenceServiceStaffed,intelligenceOddsFactor,way13EffectiveCost,oilReach,min13State,min13SeepSeen,min13SeenBlocked,min13Progress,gridCoverage,climateActive,climateStress,climateAnnualEmissions,droughtChancePermille,floodChancePermille,droughtRegionsThisYear,eligibleDroughtRegionsThisYear,expectedDroughtRegionsThisYear,floodedRiverSystemsThisYear,eligibleRiverSystemsThisYear,expectedFloodedRiverSystemsThisYear,charter,charterBenefitsVoided,collectiveSecurityPact,pactMembers,softClaimedSettlements,maxSoftClaimPressure,assemblyMotionKind,assemblyProposer,assemblyTarget,assemblyMeetingSeason,legacy,crudeLitres,fuelLitres,crudePumpedThisSeason,fuelRefinedThisSeason,stationFuelTransferredThisSeason,motorFuelUsedThisSeason," +
         "siliconStock,transistorStock,siliconGrownThisSeason,transistorsMadeThisSeason,glassStock,steelStock,blockStock,aluminiumStock,bauxiteStock,bauxiteAccessibleDeposits,bauxiteRivalHeldDeposits,bauxitePoweredFactorySites,bauxiteMinedThisSeason,aluminiumSmeltedThisSeason,alloyStock,alloyMadeThisSeason,shareReach," +
         "modernMaterialTransfers,foodTransferredThisSeason,foodTransfers,foodGov04,foodFod12,foodFod13,foodTrn13,researchAgr14,researchAgr15,researchLrn12,researchMec13,researchInq18,foodRedistributionState,foodRedistributionDiag,modernMaterialStores,modernMaterialRoutes,modernMaterialImports,glassInputSites,e8Granted," +
         "populationWindowSeasons,births,fertileWomanYears,birthsPerFertileWomanYear,childPersonYears,adultPersonYears,elderPersonYears," +
@@ -216,6 +216,8 @@ internal static class ModernMatchCommand
         int electronicsLrn12 = research.Catalog.IndexOf("LRN-12");
         int electronicsMec13 = research.Catalog.IndexOf("MEC-13");
         int electronicsInq18 = research.Catalog.IndexOf("INQ-18");
+        int min13 = research.Catalog.IndexOf("MIN-13");
+        int oilSeepGate = research.Catalog.GateTargetIndex("Oil seep");
         for (int civ = 0; civ < research.CivCount; civ++)
         {
             if (ledgerOnly)
@@ -370,7 +372,7 @@ internal static class ModernMatchCommand
                     string needs = string.Join(";", computingCenter.Needs.Select(need =>
                         $"{LivingEconomyModel.StoreSlotId(need.Slot)}:{Display(need.Have)}/{Display(need.Need)}"));
                     computingCenterSites.Add($"{settlement.Id}:{computingCenter.Status}:{computingCenter.Gate.Cause}/{computingCenter.Gate.Why}:" +
-                        $"{Display(computingCenter.Progress)}/{Display(computingCenter.Labor)}:{needs}");
+                        $"{computingCenter.Verdict}:{Display(computingCenter.Progress)}/{Display(computingCenter.Labor)}:{needs}");
                 }
             }
             Fix64 gridCoverage = population > 0 ? weightedGrid / Fix64.FromInt(population) : Fix64.Zero;
@@ -381,6 +383,13 @@ internal static class ModernMatchCommand
             ModernEconomyFlowSnapshot flow = economy.ModernEconomyFlowFor(civ);
             var bauxiteAccess = economy.ModernBauxiteAccessFor(civ);
             string oilReach = economy.ModernOilReachFor(civ);
+            ProjectState min13State = min13 >= 0 ? research.State(civ, min13) : ProjectState.Hidden;
+            ulong seenMask = research.SeenMask(civ);
+            bool min13SeepSeen = oilSeepGate >= 0 && (seenMask & (1UL << oilSeepGate)) != 0;
+            bool min13HasSeepGate = min13 >= 0 && oilSeepGate >= 0 &&
+                research.Catalog.Projects[min13].Gates.Any(gate => gate.Kind == GateKind.Seen && gate.Target == oilSeepGate);
+            bool min13SeenBlocked = min13HasSeepGate && !research.IsDone(civ, min13) &&
+                min13State == ProjectState.Hidden && !min13SeepSeen;
             var modernMaterialTransfers = new List<string>();
             var foodTransfers = new List<string>();
             Fix64 foodTransferredThisSeason = Fix64.Zero;
@@ -459,6 +468,10 @@ internal static class ModernMatchCommand
                 .Append(economy.ModernSabotageOddsFactor(civ).ToDoubleForDisplay().ToString("F2", CultureInfo.InvariantCulture)).Append(',')
                 .Append(way13 >= 0 ? Display(research.EffectiveCost(civ, way13)) : "0").Append(',')
                 .Append('"').Append(oilReach.Replace("\"", "\"\"")).Append('"').Append(',')
+                .Append(min13 >= 0 ? min13State.ToString() : "N/A").Append(',')
+                .Append(min13SeepSeen ? "true" : "false").Append(',')
+                .Append(min13SeenBlocked ? "true" : "false").Append(',')
+                .Append(min13 >= 0 ? Display(research.Progress(civ, min13)) : "0").Append(',')
                 .Append(gridCoverage.ToDoubleForDisplay().ToString("F4", CultureInfo.InvariantCulture)).Append(',')
                 .Append(economy.ModernClimateActive ? "true" : "false").Append(',')
                 .Append(Display(economy.ModernClimateStress)).Append(',')

@@ -3,8 +3,8 @@
 
 Usage: python3 e8_trace_report.py TRACE.csv [TRACE.csv ...]
 
-Reports KEY-8-relative oil, fuel, food-production research, electronics research,
-laboratory, computing-center and transistor
+Reports KEY-8-relative oil, fuel, MIN-13 seen-gate, food-production research,
+electronics research, laboratory, computing-center and transistor
 milestones, KEY-9 Apex-preparation readiness by archetype, the complete
 24-season oil access-to-capital-fuel-supply route and separate inter-settlement
 transfers, plus research-post staffing, food, population-cap and grid observations.
@@ -164,6 +164,15 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
         return first_lag(rows, key8_season,
                          lambda row: (diagnostic_number(row, "oilReach", "reachableOwned") or 0) > 0)
 
+    def min13_state_lag(states: set[str]) -> int | None:
+        if not rows or "min13State" not in rows[0]:
+            return None
+        return first_lag(rows, key8_season, lambda row: row.get("min13State", "") in states)
+
+    min13_seen_open_lag = None
+    if rows and "min13SeenBlocked" in rows[0]:
+        min13_seen_open_lag = first_lag(rows, key8_season, lambda row: not flag(row, "min13SeenBlocked"))
+
     oil_access = oil_access_lag()
     oil_well = first_lag(rows, key8_season, lambda row: number(row, "oilWells") > 0)
     crude = event("crudePumpedThisSeason")
@@ -266,6 +275,12 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
         "oil_reach_at_key8": key8_row.get("oilReach", ""),
         "oil_access_lag": oil_access,
         "oil_tech": first_lag(rows, key8_season, lambda row: "tech=True" in row.get("oilReach", "")),
+        "min13_state_at_key8": key8_row.get("min13State") or None,
+        "min13_state_at_key9": key9_row.get("min13State") if key9_row is not None else None,
+        "min13_seen_blocked_at_key8": flag(key8_row, "min13SeenBlocked") if "min13SeenBlocked" in key8_row else None,
+        "min13_seen_open_lag": min13_seen_open_lag,
+        "min13_available_lag": min13_state_lag({"Available", "Slotted"}),
+        "min13_done_lag": min13_state_lag({"Completed", "Dormant"}),
         "oil_well": oil_well,
         "crude": crude,
         "refined": refined,
@@ -382,7 +397,7 @@ def main() -> int:
     columns = ("seed", "archetype", "key8", "key8_insight_per_year", "insight_24_seasons_later", "insight_24_season_growth",
                "researcher_heads_at_key8", "researcher_heads_at_plus24", "researcher_posts_at_key8", "researcher_posts_at_plus24",
                "key9", "key9_lag", "apex_preparation_done_at_key9", "apex_preparation_total_at_key9", "apex_preparation_share_at_key9",
-               "lab", "agr14_lag", "agr15_lag", "lrn12_lag", "mec13_lag", "inq18_lag", "lab_before_key9", "oil_reach_at_key8", "oil_access_lag", "oil_tech", "oil_well", "crude", "refined", "capital_fuel_lag", "station_fuel",
+               "lab", "agr14_lag", "agr15_lag", "lrn12_lag", "mec13_lag", "inq18_lag", "lab_before_key9", "oil_reach_at_key8", "oil_access_lag", "oil_tech", "min13_state_at_key8", "min13_state_at_key9", "min13_seen_blocked_at_key8", "min13_seen_open_lag", "min13_available_lag", "min13_done_lag", "oil_well", "crude", "refined", "capital_fuel_lag", "station_fuel",
                "oil_24_window_complete", "oil_capital_route_within24", "oil_motor_fuel_within24",
                "coal_burn", "refined_fuel_burn", "power_source", "power_station", "grid_line", "powered_factory",
                "grid_capacity", "grid_output", "grid_energized",
@@ -406,7 +421,7 @@ def main() -> int:
         print("\t".join(fmt(row.get(column)) for column in columns))
 
     print("\nMilestone lag coverage (seats reaching the milestone; median KEY-8-relative seasons):")
-    for field in ("oil_tech", "oil_well", "crude", "refined", "station_fuel", "coal_burn", "refined_fuel_burn",
+    for field in ("oil_tech", "min13_seen_open_lag", "min13_available_lag", "min13_done_lag", "oil_well", "crude", "refined", "station_fuel", "coal_burn", "refined_fuel_burn",
                   "agr14_lag", "agr15_lag", "lrn12_lag", "mec13_lag", "inq18_lag",
                   "power_source", "power_station", "grid_line", "powered_factory",
                   "grid_capacity", "grid_output", "grid_energized", "motor_fuel", "bauxite", "aluminium", "alloy", "lab",

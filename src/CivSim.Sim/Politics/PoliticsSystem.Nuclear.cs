@@ -88,7 +88,7 @@ public sealed partial class PoliticsSystem
         if (firstUse)
         {
             if (_modernNuclearFirstUseStrikes[civ] < ushort.MaxValue) _modernNuclearFirstUseStrikes[civ]++;
-            ApplyModernNuclearFirstUse(civ);
+            ApplyModernNuclearFirstUse(strike);
         }
         else if (retaliationAgainstFirstUser)
         {
@@ -160,8 +160,9 @@ public sealed partial class PoliticsSystem
         }
     }
 
-    private void ApplyModernNuclearFirstUse(int aggressor)
+    private void ApplyModernNuclearFirstUse(ModernNuclearStrike strike)
     {
+        int aggressor = strike.Attacker;
         for (int settlement = 0; settlement < _economy.SettlementCount; settlement++)
         {
             var town = _economy.SettlementLite(settlement);
@@ -171,7 +172,7 @@ public sealed partial class PoliticsSystem
 
         for (int other = 0; other < _civs; other++)
         {
-            if (other == aggressor) continue;
+            if (other == aggressor || !NuclearStrikeVisibleTo(other, strike)) continue;
             _dip.MarkAware(aggressor, other);
             _dip.BreakAlliance(aggressor, other);
             _dip.Shift(aggressor, other, -60);
@@ -184,8 +185,11 @@ public sealed partial class PoliticsSystem
         ScheduleNuclearEmbargo();
         int penaltyPercent = ((Fix64.One - NuclearLegacyFactor(aggressor)) * Fix64.FromInt(100)).RoundToInt();
         for (int observer = 0; observer < _civs; observer++)
+        {
+            if (!NuclearStrikeVisibleTo(observer, strike)) continue;
             _events.Add(new PoliticsEvent(_tick, (byte)observer, PoliticsEventKind.NuclearFirstUse,
                 aggressor, _modernNuclearFirstUseStrikes[aggressor], penaltyPercent));
+        }
     }
 
     private void ApplyModernNuclearStrikeCohesion(int defender, int targetSettlement, int hits)
@@ -402,8 +406,8 @@ public sealed partial class PoliticsSystem
         for (int observer = 0; observer < _civs; observer++)
         {
             bool involved = observer == strike.Attacker || observer == strike.Defender;
-            bool witnessed = !involved && (KnowsTile(observer, originTile) || KnowsTile(observer, tile));
-            if (!involved && !witnessed) continue;
+            if (!NuclearStrikeVisibleTo(observer, strike.Attacker, strike.Defender, originTile, tile)) continue;
+            bool witnessed = !involved;
 
             // PoliticsEvent.Civ is the record's audience. For a witness, Other identifies the launcher;
             // Fight marks the third-party launch record for the view/HUD.
@@ -412,6 +416,19 @@ public sealed partial class PoliticsSystem
                 strike.TargetSettlement, (int)strike.Delivery, tile, Fight: witnessed ? 1 : 0, OriginTile: originTile));
         }
     }
+
+    /// <summary>Whether a civilization learns of a strike from involvement or knowledge of its launch or target tile (docs/MVP/43 §6.5.2, §6.5.5).</summary>
+    private bool NuclearStrikeVisibleTo(int observer, ModernNuclearStrike strike)
+    {
+        if ((uint)observer >= (uint)_civs) return false;
+        int targetTile = _economy.SettlementLite(strike.TargetSettlement).SiteTile;
+        int originTile = _economy.SettlementLite(strike.LaunchSettlement).SiteTile;
+        return NuclearStrikeVisibleTo(observer, strike.Attacker, strike.Defender, originTile, targetTile);
+    }
+
+    private bool NuclearStrikeVisibleTo(int observer, int attacker, int defender, int originTile, int targetTile)
+        => (uint)observer < (uint)_civs && (observer == attacker || observer == defender ||
+           KnowsTile(observer, originTile) || KnowsTile(observer, targetTile));
 
     private void AddNuclearStrikeResolutionEvents(ModernNuclearStrike strike, bool intercepted, int casualties)
     {
