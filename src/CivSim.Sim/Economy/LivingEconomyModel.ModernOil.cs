@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using CivSim.Sim.Core;
 using CivSim.Sim.Numerics;
@@ -219,6 +220,45 @@ public sealed partial class LivingEconomyModel
         if (!ModernChain || (uint)civ >= (uint)CivilizationCount) return -1;
         RefreshModernTransistorTarget(civ);
         return _modernTransistorProducerSettlement[civ];
+    }
+
+    /// <summary>Stable, read-only explanation of the transistor target selector for diagnostic traces.</summary>
+    internal string ModernTransistorTargetDiagnostic(int civ)
+    {
+        if (!ModernChain) return "chain_off";
+        if ((uint)civ >= (uint)CivilizationCount) return "invalid_civ";
+        if (!Done(civ, "MEC-13")) return "needs_MEC-13";
+        if (!Done(civ, "INQ-18")) return "needs_INQ-18";
+        if (CivWorksCount(civ, IronStructure.ComputingCenter) > 0) return "center_exists";
+        // The trace queries ModernTransistorProducerFor first; do not refresh from diagnostics, which must not mutate simulation state.
+        bool sharedStone = false;
+        foreach (SettlementState settlement in _settlements)
+            if (settlement.Civilization == civ && !IsFreeFolk(settlement) &&
+                (Stock(settlement, (int)Good.Stone) > Fix64.Zero || ModernSilicaStoneInReach(settlement)))
+            {
+                sharedStone = true;
+                break;
+            }
+        if (_modernTransistorReceiverSettlement[civ] < 0) return "no_transistor_build_target";
+        var reasons = new List<string>();
+        foreach (SettlementState s in _settlements)
+        {
+            if (s.Civilization != civ || IsFreeFolk(s)) continue;
+            int pop = Population(s.Id);
+            int factories = FactoryCount(s);
+            Fix64 coverage = FactoryCoverage(s);
+            bool localStone = Stock(s, (int)Good.Stone) > Fix64.Zero;
+            bool reachableStone = ModernSilicaStoneInReach(s);
+            var blocked = new List<string>();
+            if (pop == 0) blocked.Add("empty");
+            if (factories == 0) blocked.Add("no_factory");
+            if (coverage <= Fix64.Zero) blocked.Add("unpowered");
+            if (!localStone && !reachableStone && !sharedStone) blocked.Add("no_silica_stone_in_civ");
+            reasons.Add($"{s.Id}:{(blocked.Count == 0 ? "eligible" : string.Join("+", blocked))}:p{pop}:f{factories}:g{coverage.ToDoubleForDisplay().ToString("F3", CultureInfo.InvariantCulture)}:stone{Stock(s, (int)Good.Stone).ToDoubleForDisplay().ToString("F2", CultureInfo.InvariantCulture)}");
+        }
+        return _modernTransistorProducerSettlement[civ] >= 0
+            ? $"producer={_modernTransistorProducerSettlement[civ]};receiver={_modernTransistorReceiverSettlement[civ]}"
+            : $"no_producer;receiver={_modernTransistorReceiverSettlement[civ]};candidates={string.Join("|", reasons)}";
     }
 
     private bool ModernTransistorInputsWanted(SettlementState s)
@@ -812,15 +852,15 @@ public sealed partial class LivingEconomyModel
     }
 
     /// <summary>Coal a non-capital settlement must retain for its own existing engines, heating and industrial works.</summary>
-    private Fix64 ModernStationCoalLocalReserve(SettlementState settlement)
+    private Fix64 ModernStationCoalLocalReserve(SettlementState settlement, int reserveSeasons)
     {
         int engines = EngineCount(settlement);
         Fix64 reserve = Fix64.Zero;
         if (engines > 0 && Done(settlement.Civilization, "NRG-06"))
             reserve += WattCount(settlement) == 0
-                ? Fix64.FromInt(engines * EngineUnitsPerEngine * 2) * EngineCoalPerUnit
-                : EngineCoalFor(settlement, AtmosphericCount(settlement), WattCount(settlement)) * 2;
-        reserve += CoalHeatNeed(settlement, winter: true) * 2;
+                ? Fix64.FromInt(engines * EngineUnitsPerEngine * reserveSeasons) * EngineCoalPerUnit
+                : EngineCoalFor(settlement, AtmosphericCount(settlement), WattCount(settlement)) * reserveSeasons;
+        reserve += CoalHeatNeed(settlement, winter: true) * reserveSeasons;
 
         if (IndustryChain)
         {
@@ -835,26 +875,39 @@ public sealed partial class LivingEconomyModel
         return reserve;
     }
 
-    /// <summary>Pool surplus coal into the capital's existing two-season power-station buffer.</summary>
+    /// <summary>Pool surplus coal into the capital's two-season buffer for staffed, grid-connected power stations.</summary>
     private Fix64 ShareModernStationCoal(int civ)
     {
         if (!ModernChain || (uint)civ >= (uint)CivilizationCount) return Fix64.Zero;
         int capital = CapitalOf(civ);
         if (capital < 0) return Fix64.Zero;
-        int stations = CivWorksCount(civ, IronStructure.PowerStation);
-        if (stations <= 0) return Fix64.Zero;
-
         SettlementState receiver = _settlements[capital];
+        int staffedStations = 0;
+        foreach (SettlementState settlement in _settlements)
+        {
+            if (settlement.Civilization != civ || !ModernGridConnected(settlement)) continue;
+            staffedStations += Math.Min(PowerStationCount(settlement), OperatorsHeld(settlement));
+        }
+        if (staffedStations <= 0) return Fix64.Zero;
         int slot = DiscoverySlot(DiscoveryGood.Coal);
-        Fix64 target = ModernStationCoalPerSeason * Fix64.FromInt(stations * 2);
-        Fix64 need = Fix64.Max(Fix64.Zero, target - Stock(receiver, slot));
+        Fix64 target = ModernStationCoalPerSeason * Fix64.FromInt(staffedStations * 2);
+        Fix64 oneSeasonStationFuel = ModernStationCoalPerSeason * Fix64.FromInt(staffedStations);
+        Fix64 capitalStationFuel = Stock(receiver, slot) + ModernStock(receiver, ModernGood.Fuel);
+        bool emergencyBuffer = staffedStations > 0 &&
+            ModernGridDemandAtSource(civ) > Fix64.Zero && capitalStationFuel < oneSeasonStationFuel &&
+            receiver.ModernGridCoverage < Fix64.One;
+        Fix64 need = Fix64.Max(Fix64.Zero, target - Stock(receiver, slot) -
+            (emergencyBuffer ? ModernStock(receiver, ModernGood.Fuel) : Fix64.Zero));
+        // When a staffed, undercovered grid is about to run dry, relax only local heating/engine buffers from two seasons to one.
+        // The industrial reserve below remains unchanged; existing capital fuel counts toward this emergency coal top-up.
+        int localReserveSeasons = emergencyBuffer ? 1 : 2;
         Fix64 moved = Fix64.Zero;
         for (int i = 0; i < _settlements.Count && need > Fix64.Zero; i++)
         {
             SettlementState donor = _settlements[i];
             if (donor.Id == capital || donor.Civilization != civ || IsFreeFolk(donor)) continue;
             Fix64 surplus = Fix64.Max(Fix64.Zero,
-                Stock(donor, slot) - ModernStationCoalLocalReserve(donor));
+                Stock(donor, slot) - ModernStationCoalLocalReserve(donor, localReserveSeasons));
             Fix64 take = Fix64.Min(need, surplus);
             if (take <= Fix64.Zero) continue;
             AddStock(donor, slot, -take);
