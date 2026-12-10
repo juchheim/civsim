@@ -37,6 +37,8 @@ public sealed class PairView
     public bool Aware, Contacted, AtWar, Allied, InTruce, NonAggressionPact, TinEmbargoed;
     /// <summary>Known DIP-16 bloc membership, public after the observer contacts any member of that bloc.</summary>
     public bool CollectiveSecurityPartner;
+    /// <summary>Known collective-security bloc identity, or -1 when membership is unknown or absent.</summary>
+    public int CollectiveSecurityPactId = -1;
     public bool AssemblyWarAuthorized;
     /// <summary>Public standings marker for nuclear first use.</summary>
     public bool NuclearAggressor;
@@ -300,6 +302,7 @@ internal static class OwnViewBuilder
             p.Charter = p.Contacted ? politics.CharterOf(o) : WorldCharter.None;
             int rivalLeague = politics.LeagueOf(o);
             bool knownCollectiveSecurity = rivalLeague >= 0 && politics.Leagues[rivalLeague].CollectiveSecurity && knownCollectivePacts[rivalLeague];
+            p.CollectiveSecurityPactId = knownCollectiveSecurity ? rivalLeague : -1;
             p.CollectiveSecurityPactSize = knownCollectiveSecurity
                 ? politics.Leagues[rivalLeague].Members.Count : 0;
             p.CollectiveSecurityPartner = knownCollectiveSecurity && politics.AreCollectiveSecurityPartners(civ, o);

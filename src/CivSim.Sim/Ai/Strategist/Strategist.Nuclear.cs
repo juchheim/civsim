@@ -136,11 +136,36 @@ public sealed partial class Strategist
     private static Fix64 ExpectedConventionalWarReplyCost(StrategistView v, SeasonRead s, RivalMemory memory,
         PairView pair, RivalBelief rival, int war15, int trn15, int inq17)
     {
+        Fix64 expectedCost = ConventionalWarReplyCost(v, s, memory, pair, rival, directDefender: true, war15, trn15, inq17);
+        if (pair.CollectiveSecurityPactId < 0) return expectedCost;
+
+        int def14 = v.Catalog.IndexOf("DEF-14");
+        if (def14 < 0) return expectedCost;
+        foreach (PairView member in v.Own.Others)
+        {
+            if (member.Civ == pair.Civ || member.CollectiveSecurityPactId != pair.CollectiveSecurityPactId ||
+                member.Charter != WorldCharter.Concord || member.NuclearAggressor ||
+                (uint)member.Civ >= (uint)v.Belief.Rivals.Length) continue;
+
+            RivalBelief memberBelief = v.Belief.Rivals[member.Civ];
+            if (!Believed(memberBelief, def14)) continue;
+            Fix64 umbrellaCost = ConventionalWarReplyCost(v, s, memory, member, memberBelief, directDefender: false, war15, trn15, inq17);
+            expectedCost = Fix64.Max(expectedCost, umbrellaCost);
+        }
+        return expectedCost;
+    }
+
+    private static Fix64 ConventionalWarReplyCost(StrategistView v, SeasonRead s, RivalMemory memory,
+        PairView pair, RivalBelief rival, bool directDefender, int war15, int trn15, int inq17)
+    {
         Fix64 replyLoss = ExpectedNuclearReplyLoss(v, pair, rival, war15, trn15, inq17, s.LifeLegacy);
         if (replyLoss <= Fix64.Zero) return Fix64.Zero;
 
+        // The pact member's first nuclear strike is not caused by this conventional campaign; use the ordinary
+        // conventional-war chance unless it has already demonstrated nuclear use. Direct defenders also reach 0.8
+        // after losing a city in this war.
         Fix64 answerChance = pair.NuclearHasStruck ? Fix64.One
-            : memory.WarCaptures > 0 ? Fix64.FromRatio(8, 10)
+            : directDefender && memory.WarCaptures > 0 ? Fix64.FromRatio(8, 10)
             : Fix64.FromRatio(3, 10);
         // Ascendancy's declared first-use doctrine raises rivals' retaliation estimate by half.
         if (pair.Charter == WorldCharter.Ascendancy) answerChance = Fix64.Min(Fix64.One, answerChance * Fix64.FromRatio(3, 2));
