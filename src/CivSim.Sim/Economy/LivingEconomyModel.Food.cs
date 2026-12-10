@@ -708,11 +708,10 @@ public sealed partial class LivingEconomyModel
                         if (diagnostic is not null)
                         {
                             landConnected = LandConnected(donor.SiteTile, receiver.SiteTile);
-                            int capital = CapitalOf(civ);
-                            railEligible = landConnected &&
-                                (donor.Id == capital || RailRunning(donor)) && (receiver.Id == capital || RailRunning(receiver));
-                            truckActive = landConnected && ModernFoodTrucksRunning(donor);
                             fuelAvailable = ModernStock(donor, ModernGood.Fuel);
+                            bool freshFoodRoute = ModernFreshFoodRoute(donor, receiver, out Fix64 routeFuelPerRation);
+                            railEligible = freshFoodRoute && routeFuelPerRation <= Fix64.Zero;
+                            truckActive = routeFuelPerRation > Fix64.Zero;
                         }
                         bool truckEligible = truckActive && fuelAvailable > Fix64.Zero;
                         if (distance > reach)
@@ -828,11 +827,10 @@ public sealed partial class LivingEconomyModel
         if (diagnostic is not null)
         {
             landConnected = LandConnected(donor.SiteTile, receiver.SiteTile);
-            int capital = CapitalOf(civ);
-            railEligible = landConnected &&
-                (donor.Id == capital || RailRunning(donor)) && (receiver.Id == capital || RailRunning(receiver));
             fuelAvailable = ModernStock(donor, ModernGood.Fuel);
-            truckEligible = landConnected && ModernFoodTrucksRunning(donor) && fuelAvailable > Fix64.Zero;
+            bool freshFoodRoute = ModernFreshFoodRoute(donor, receiver, out Fix64 routeFuelPerRation);
+            railEligible = freshFoodRoute && routeFuelPerRation <= Fix64.Zero;
+            truckEligible = freshFoodRoute && routeFuelPerRation > Fix64.Zero && fuelAvailable > Fix64.Zero;
         }
                 if (distance > reach)
                 {
