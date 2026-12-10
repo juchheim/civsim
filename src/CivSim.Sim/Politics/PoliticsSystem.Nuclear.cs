@@ -115,6 +115,26 @@ public sealed partial class PoliticsSystem
         return true;
     }
 
+    /// <summary>Apply the diplomatic consequence of a public WAR-16 test to non-partners who know the tester.</summary>
+    private void ApplyModernNuclearTestConsequences(long tick)
+    {
+        if (!_research.Rules.IsModern) return;
+        int war16 = _catalog.IndexOf("WAR-16");
+        if (war16 < 0) return;
+
+        for (int tester = 0; tester < _civs; tester++)
+        {
+            if (!Done(tester, war16) || _research.CompletedTick(tester, war16) != tick) continue;
+            for (int other = 0; other < _civs; other++)
+            {
+                if (other == tester || !_dip.Contacted(other, tester)) continue;
+                bool partner = _dip.Allied(other, tester) || AreCollectiveSecurityPartners(other, tester) ||
+                               ArmsControlPartnerOf(other) == tester || HasPact(other, tester);
+                if (!partner) _dip.Shift(other, tester, -10);
+            }
+        }
+    }
+
     private void CheckModernArmsControlCaps()
     {
         if (!_research.Rules.IsModern) return;

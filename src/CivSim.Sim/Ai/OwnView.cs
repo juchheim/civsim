@@ -35,7 +35,9 @@ public sealed class PairView
 {
     public int Civ;
     public bool Aware, Contacted, AtWar, Allied, InTruce, NonAggressionPact, TinEmbargoed;
-    public bool CollectiveSecurityPartner, AssemblyWarAuthorized;
+    /// <summary>Known DIP-16 bloc membership, public after the observer contacts any member of that bloc.</summary>
+    public bool CollectiveSecurityPartner;
+    public bool AssemblyWarAuthorized;
     /// <summary>Public standings marker for nuclear first use.</summary>
     public bool NuclearAggressor;
     /// <summary>Public record that the rival has launched a nuclear strike.</summary>
@@ -48,7 +50,7 @@ public sealed class PairView
     public int Relations, Reputation;
     /// <summary>Public after contact: the rival's irreversible Modern commitment.</summary>
     public WorldCharter Charter;
-    /// <summary>Known DIP-16 membership count; zero when the rival is not in a security pact.</summary>
+    /// <summary>Known DIP-16 membership count; visible after contact with any pact member, zero when unknown or not in a pact.</summary>
     public int CollectiveSecurityPactSize;
     public int LastGiftSeason, LastBarterSeason, LastRaidOnThemSeason, LastRaidOnUsSeason;
     /// <summary>Public end-screen Legacy score, including Dominion and Modern nuclear penalties.</summary>
@@ -273,6 +275,15 @@ internal static class OwnViewBuilder
         int civs = research.CivCount;
         if (view.Others.Length != civs) view.Others = new PairView[civs];
         Diplomacy d = politics.Diplomacy;
+        // The Modern rules make the full bloc membership public after any member is contacted. Keep this separate from
+        // bilateral contact: the AI may know that an uncontacted civilization belongs to a known pact without having met it.
+        bool[] knownCollectivePacts = new bool[politics.Leagues.Count];
+        for (int member = 0; member < civs; member++)
+        {
+            if (!d.Contacted(civ, member)) continue;
+            int league = politics.LeagueOf(member);
+            if (league >= 0 && politics.Leagues[league].CollectiveSecurity) knownCollectivePacts[league] = true;
+        }
         for (int o = 0; o < civs; o++)
         {
             PairView p = view.Others[o] ??= new PairView();
@@ -287,10 +298,11 @@ internal static class OwnViewBuilder
             p.NonAggressionPact = politics.HasPact(civ, o);
             p.TinEmbargoed = politics.Embargoes(civ, o, TradeGood.Tin);
             p.Charter = p.Contacted ? politics.CharterOf(o) : WorldCharter.None;
-            int rivalLeague = p.Contacted ? politics.LeagueOf(o) : -1;
-            p.CollectiveSecurityPactSize = rivalLeague >= 0 && politics.Leagues[rivalLeague].CollectiveSecurity
+            int rivalLeague = politics.LeagueOf(o);
+            bool knownCollectiveSecurity = rivalLeague >= 0 && politics.Leagues[rivalLeague].CollectiveSecurity && knownCollectivePacts[rivalLeague];
+            p.CollectiveSecurityPactSize = knownCollectiveSecurity
                 ? politics.Leagues[rivalLeague].Members.Count : 0;
-            p.CollectiveSecurityPartner = p.Contacted && politics.AreCollectiveSecurityPartners(civ, o);
+            p.CollectiveSecurityPartner = knownCollectiveSecurity && politics.AreCollectiveSecurityPartners(civ, o);
             p.AssemblyWarAuthorized = p.Contacted && politics.HasAssemblyWarAuthorization(civ, o);
             p.NuclearAggressor = politics.NuclearAggressorOf(o);
             p.NuclearHasStruck = p.Contacted && politics.NuclearHasStruckOf(o);

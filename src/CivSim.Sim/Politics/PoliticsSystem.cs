@@ -572,6 +572,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     {
         _tick = tick;
         CheckModernArmsControlCaps();
+        ApplyModernNuclearTestConsequences(tick);
         DrainIndustryNotes(); // what the economy noted last tick (a strike began, firedamp): told to the Chronicle (Industry)
         foreach (Command command in commands)
         {
