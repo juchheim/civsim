@@ -1,0 +1,139 @@
+using System;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using CivSim.Sim.Ai;
+using CivSim.Sim.Content;
+using CivSim.Sim.Core;
+using CivSim.Sim.Economy;
+using CivSim.Sim.Numerics;
+using CivSim.Sim.Politics;
+using CivSim.Sim.Research;
+using CivSim.Sim.World;
+
+namespace CivSim.Harness;
+
+/// <summary>Reproducible live-territory M-T6 check for the three-projector pressure cap and ownership invariant.</summary>
+internal static class ModernSoftClaimCommand
+{
+    private const ulong DefaultSeed = 20261207;
+    private static readonly EconomyArchetype[] Archetypes =
+        { EconomyArchetype.Builder, EconomyArchetype.Grower, EconomyArchetype.Warlord, EconomyArchetype.Sage };
+
+    public static int Run(string[] args)
+    {
+        string? packPath = null;
+        ulong seed = DefaultSeed;
+        for (int i = 0; i < args.Length; i++)
+        {
+            switch (args[i])
+            {
+                case "--pack": packPath = Next(args, ref i); break;
+                case "--seed": seed = ulong.Parse(Next(args, ref i), CultureInfo.InvariantCulture); break;
+                default: throw new ArgumentException($"Unknown modern-soft-claim option '{args[i]}'.");
+            }
+        }
+        if (packPath is null) throw new ArgumentException("modern-soft-claim requires --pack FILE.");
+
+        ContentPack pack = ContentPack.Load(File.ReadAllBytes(packPath));
+        GeneratedWorld world = WorldGenerator.Generate(seed);
+        CivControl[] controls = { CivControl.Council, CivControl.Council, CivControl.Council, CivControl.Council };
+        MatchModel match = MatchModel.Create(seed, pack, world, Archetypes, controls, playerCouncil: false,
+            rules: ChapterRules.Modern);
+        var runner = new SimRunner(match);
+        runner.Advance(5);
+
+        int target = Home(match, 1), source0 = Home(match, 0), source2 = Home(match, 2), source3 = Home(match, 3);
+        int sourceTile = match.Economy.SettlementLite(source0).SiteTile;
+        int targetTile = Enumerable.Range(0, match.Economy.FixtureWorldTileCount).FirstOrDefault(tile =>
+            tile != sourceTile && match.Economy.FixtureIsHabitableSite(tile) &&
+            HexGrid.Distance(sourceTile, tile, match.Economy.FixtureWorldWidth) is >= 7 and <= 9 &&
+            !Enumerable.Range(0, match.Economy.SettlementCount)
+                .Any(settlement => match.Economy.SettlementLite(settlement).SiteTile == tile), -1);
+        if (targetTile < 0) throw new InvalidOperationException("No unoccupied habitable target tile is in the seeded 7–9 tile range.");
+        match.Economy.FixtureMoveSite(target, targetTile);
+        AdvanceSeasons(runner, 2);
+        if (match.Politics.Territory.OwnerOf(targetTile) != 1)
+            throw new InvalidOperationException($"Setup failed: target tile {targetTile} is not civ 1 owned before broadcasts.");
+
+        MoveSourceNearTarget(match, source2, 2, targetTile, seed);
+        MoveSourceNearTarget(match, source3, 3, targetTile, seed);
+        AdvanceSeasons(runner, 2);
+        int ownerBefore = match.Politics.Territory.OwnerOf(targetTile);
+        if (ownerBefore != 1) throw new InvalidOperationException($"Setup failed: target tile {targetTile} changed owner before broadcasts (owner={ownerBefore}).");
+
+        Fix64 claimEmissionBefore = match.Politics.FixtureEmissionOf(target);
+        int cohesionTargetBefore = match.Economy.FixtureCohesionTarget(target);
+        foreach ((int civ, int settlement) in new[] { (0, source0), (2, source2), (3, source3) })
+        {
+            match.Economy.FixtureAddPeople(settlement, 2, age: 20);
+            match.Economy.FixtureComplete(civ, "ART-12", "COM-14");
+            match.Economy.FixtureSetIronWork(settlement, "broadcast_studio", 1);
+            match.Economy.FixtureSetOperatorRoles(settlement, 1);
+        }
+
+        uint projectorMask = match.Economy.ModernSoftClaimProjectorsAtTile(1, targetTile);
+        int pressure = match.Economy.ModernSoftClaimPressureAtTile(1, targetTile);
+        int cohesionTargetAfter = match.Economy.FixtureCohesionTarget(target);
+        Fix64 claimEmissionAfter = match.Politics.FixtureEmissionOf(target);
+        bool capPassed = projectorMask == 0b1101 && pressure == 15 && cohesionTargetAfter == cohesionTargetBefore - 15;
+        bool claimChannelPassed = claimEmissionAfter == claimEmissionBefore;
+        int ownerAfterSetup = match.Politics.Territory.OwnerOf(targetTile);
+
+        AdvanceSeasons(runner, 8);
+        int ownerAfterEightSeasons = match.Politics.Territory.OwnerOf(targetTile);
+        bool ownerPassed = ownerBefore == 1 && ownerAfterSetup == 1 && ownerAfterEightSeasons == 1;
+        bool passed = capPassed && claimChannelPassed && ownerPassed;
+
+        Console.WriteLine($"M-T6 three-projector diagnostic: {(passed ? "PASS" : "FAIL")} seed={seed} " +
+                          $"targetTile={targetTile} projectorMask=0x{projectorMask:x} pressure={pressure} " +
+                          $"cohesionTarget={cohesionTargetBefore}→{cohesionTargetAfter} " +
+                          $"claimEmission={claimEmissionBefore.Raw}→{claimEmissionAfter.Raw} " +
+                          $"owner={ownerBefore}→{ownerAfterSetup}→{ownerAfterEightSeasons} seasons=8 " +
+                          $"ticks={runner.Tick} checksum={runner.CurrentChecksum:x16}");
+        return passed ? 0 : 1;
+    }
+
+    private static int Home(MatchModel match, int civ)
+        => Enumerable.Range(0, match.Economy.SettlementCount)
+            .First(settlement => match.Economy.SettlementLite(settlement).Civilization == civ);
+
+    private static void MoveSourceNearTarget(MatchModel match, int settlement, int civ, int targetTile, ulong seed)
+    {
+        int site = Enumerable.Range(0, match.Economy.FixtureWorldTileCount)
+            .Where(tile => tile != targetTile && match.Economy.FixtureIsHabitableSite(tile) &&
+                HexGrid.Distance(targetTile, tile, match.Economy.FixtureWorldWidth) is >= 7 and <= 9 &&
+                !Enumerable.Range(0, match.Economy.SettlementCount)
+                    .Any(other => other != settlement && match.Economy.SettlementLite(other).SiteTile == tile))
+            .OrderBy(tile => Mix(seed, civ, tile))
+            .FirstOrDefault(-1);
+        if (site < 0) throw new InvalidOperationException($"No unoccupied habitable source site for civ {civ} in broadcast range.");
+        match.Economy.FixtureMoveSite(settlement, site);
+    }
+
+    private static uint Mix(ulong seed, int civ, int tile)
+    {
+        ulong value = seed ^ ((ulong)(uint)civ << 32) ^ (uint)tile;
+        value ^= value >> 30;
+        value *= 0xbf58476d1ce4e5b9UL;
+        value ^= value >> 27;
+        value *= 0x94d049bb133111ebUL;
+        value ^= value >> 31;
+        return (uint)value;
+    }
+
+    private static void AdvanceSeasons(SimRunner runner, int seasons)
+    {
+        for (int season = 0; season < seasons; season++)
+        {
+            long remainder = runner.Tick % ResearchSystem.SeasonTicks;
+            runner.Advance(remainder == 0 ? ResearchSystem.SeasonTicks : ResearchSystem.SeasonTicks - remainder);
+        }
+    }
+
+    private static string Next(string[] args, ref int i)
+    {
+        if (++i >= args.Length) throw new ArgumentException($"Missing value after {args[i - 1]}.");
+        return args[i];
+    }
+}
