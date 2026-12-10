@@ -42,6 +42,7 @@ internal sealed class CivOutcome
 {
     public int Civ;
     public WorldCharter Charter;
+    public int NuclearFirstUseStrikes;
     public double Dominion, Mastery, Firsts, Wonders;
     public int Settlements, SettlementsLost, SettlementsCaptured, Projects;
     public int FoundDecrees;
@@ -2369,6 +2370,7 @@ internal static class Tournament
         for (int c = 0; c < civs; c++)
         {
             outcome.Civs[c].Charter = pol.CharterOf(c);
+            outcome.Civs[c].NuclearFirstUseStrikes = pol.NuclearFirstUseStrikeCount(c);
             outcome.Civs[c].OwnedLandShareBasisPoints = pol.Territory.ShareBasisPoints(c);
         }
         if (match.Ai is { } ai)
@@ -3371,9 +3373,11 @@ internal static class Tournament
         string scores = string.Join(';', Enumerable.Range(0, civs.Length).Select(s => Score(seating[s], s, civs[s])));
         string charters = string.Join(';', Enumerable.Range(0, civs.Length)
             .Select(s => $"{seating[s]}/c{s}:{civs[s].Charter}"));
+        string nuclearFirstUseStrikes = string.Join(';', Enumerable.Range(0, civs.Length)
+            .Select(s => $"{seating[s]}/c{s}:{civs[s].NuclearFirstUseStrikes}"));
         return $"A5_FFA_MATCH seed={seed} rotation={rotation} winner={seating[winner]}/c{winner} L={civs[winner].Legacy:F1} " +
             $"runnerUp={seating[runnerUp]}/c{runnerUp} L={civs[runnerUp].Legacy:F1} margin={civs[winner].Legacy - civs[runnerUp].Legacy:F1} " +
-            $"scores=[{scores}] charters=[{charters}]";
+            $"scores=[{scores}] charters=[{charters}] nuclearFirstUseStrikes=[{nuclearFirstUseStrikes}]";
     }
 
 
