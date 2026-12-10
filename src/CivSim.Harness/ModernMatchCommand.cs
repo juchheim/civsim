@@ -36,7 +36,7 @@ internal static class ModernMatchCommand
         { "power_station", "grid_line", "hydroelectric_dam", "oil_well", "refinery", "research_laboratory", "computing_center", "reactor", "highway", "airfield", "broadcast_studio", "enrichment_works", "radar_station", "launch_site", "orbital_launch", "intelligence_service" };
 
     private const string Header = "seed,civ,tick,season,era,key8,key9,apexPreparationDone,apexPreparationTotal,e8ProjectsDone,insightPerYear,settlements,population," +
-        "towns80Plus,smelterTowns,smelters,seasonsSinceKey8,researcherHeads,researcherPosts,staffedResearcherPosts,labs,computingCenters,computingCenterStaffed,computingCenterStaffing,operatorHeads,factories,poweredFactories,transistorProducer,transistorProducerDiagnostic,activeModernBuilds,computingCenterSites," +
+        "towns80Plus,smelterTowns,smelters,seasonsSinceKey8,researcherHeads,researcherPosts,staffedResearcherPosts,labs,computingCenters,computingCenterStaffed,computingCenterStaffing,operatorHeads,factories,poweredFactories,transistorProducer,transistorProducerDiagnostic,activeModernBuilds,computingCenterSites,researchLaboratorySites," +
         "oilWells,refineries,powerStations,hydroDams,reactors,gridLines,launchSites,orbitalLaunches,intelligenceServices,intelligenceServiceStaffed,intelligenceOddsFactor,way13EffectiveCost,oilReach,min13State,min13SeepSeen,min13SeenBlocked,min13Progress,gridCoverage,climateActive,climateStress,climateAnnualEmissions,droughtChancePermille,floodChancePermille,droughtRegionsThisYear,eligibleDroughtRegionsThisYear,expectedDroughtRegionsThisYear,floodedRiverSystemsThisYear,eligibleRiverSystemsThisYear,expectedFloodedRiverSystemsThisYear,charter,charterBenefitsVoided,collectiveSecurityPact,pactMembers,softClaimedSettlements,maxSoftClaimPressure,assemblyMotionKind,assemblyProposer,assemblyTarget,assemblyMeetingSeason,legacy,crudeLitres,fuelLitres,crudePumpedThisSeason,fuelRefinedThisSeason,stationFuelTransferredThisSeason,motorFuelUsedThisSeason," +
         "siliconStock,transistorStock,siliconGrownThisSeason,transistorsMadeThisSeason,glassStock,steelStock,blockStock,aluminiumStock,bauxiteStock,bauxiteSurveyDone,bauxiteAccessibleDeposits,bauxiteRivalHeldDeposits,bauxitePoweredFactorySites,bauxiteMinedThisSeason,aluminiumSmeltedThisSeason,alloyStock,alloyMadeThisSeason,shareReach," +
         "modernMaterialTransfers,foodTransferredThisSeason,foodTransfers,foodGov04,foodFod12,foodFod13,foodTrn13,researchAgr14,researchAgr15,researchLrn12,researchMec13,researchInq18,foodRedistributionState,foodRedistributionDiag,modernMaterialStores,modernMaterialRoutes,modernMaterialImports,glassInputSites,e8Granted," +
@@ -279,6 +279,7 @@ internal static class ModernMatchCommand
             var actionLedger = new Fix64[LivingEconomyModel.ActionLedgerLineCount];
             var activeModernBuilds = new List<string>();
             var computingCenterSites = new List<string>();
+            var researchLaboratorySites = new List<string>();
             var glassInputSites = new List<string>();
             var modernMaterialStores = new List<string>();
             for (int i = 0; i < economy.SettlementCount; i++)
@@ -389,7 +390,8 @@ internal static class ModernMatchCommand
                         activeModernBuilds.Add($"{settlement.Id}:{buildId}:{buildPermille}:{shortages}");
                     }
                 }
-                BuildItem? computingCenter = economy.BuildOutlookFor(i).Items.FirstOrDefault(item =>
+                BuildOutlook buildOutlook = economy.BuildOutlookFor(i);
+                BuildItem? computingCenter = buildOutlook.Items.FirstOrDefault(item =>
                     item.Track == BuildTrack.Iron && item.Id == "computing_center");
                 if (computingCenter is not null)
                 {
@@ -398,6 +400,16 @@ internal static class ModernMatchCommand
                     computingCenterSites.Add($"{settlement.Id}:{computingCenter.Status}:{computingCenter.Gate.Cause}/{computingCenter.Gate.Why}:" +
                         $"{computingCenter.Verdict}:{Display(computingCenter.Progress)}/{Display(computingCenter.Labor)}:{needs}:" +
                         $"copper={Display(localCopper)}/6;steel={Display(localSteel)}/8;transistor={Display(localTransistor)}/4");
+                }
+                BuildItem? researchLaboratory = buildOutlook.Items.FirstOrDefault(item =>
+                    item.Track == BuildTrack.Iron && item.Id == "research_laboratory");
+                if (researchLaboratory is not null)
+                {
+                    string needs = string.Join(";", researchLaboratory.Needs.Select(need =>
+                        $"{LivingEconomyModel.StoreSlotId(need.Slot)}:{Display(need.Have)}/{Display(need.Need)}"));
+                    researchLaboratorySites.Add($"{settlement.Id}:{researchLaboratory.Status}:{researchLaboratory.Gate.Cause}/{researchLaboratory.Gate.Why}:" +
+                        $"{researchLaboratory.Verdict}:{Display(researchLaboratory.Progress)}/{Display(researchLaboratory.Labor)}:{needs}:" +
+                        $"block={Display(economy.FiefStockPublic(i, "G-BLOCK"))}/16;glass={Display(localGlass)}/8;steel={Display(localSteel)}/4");
                 }
             }
             Fix64 gridCoverage = population > 0 ? weightedGrid / Fix64.FromInt(population) : Fix64.Zero;
@@ -481,6 +493,7 @@ internal static class ModernMatchCommand
                 .Append('"').Append(economy.ModernTransistorTargetDiagnostic(civ).Replace("\"", "\"\"")).Append('"').Append(',')
                 .Append('"').Append(string.Join("|", activeModernBuilds).Replace("\"", "\"\"")).Append('"').Append(',')
                 .Append('"').Append(string.Join("|", computingCenterSites).Replace("\"", "\"\"")).Append('"').Append(',')
+                .Append('"').Append(string.Join("|", researchLaboratorySites).Replace("\"", "\"\"")).Append('"').Append(',')
                 .Append(oilWells.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(refineries.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(powerStations.ToString(CultureInfo.InvariantCulture)).Append(',')
