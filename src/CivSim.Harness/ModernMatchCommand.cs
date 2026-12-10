@@ -39,7 +39,7 @@ internal static class ModernMatchCommand
         "towns80Plus,smelterTowns,smelters,seasonsSinceKey8,researcherHeads,researcherPosts,staffedResearcherPosts,labs,computingCenters,computingCenterStaffed,computingCenterStaffing,operatorHeads,factories,poweredFactories,transistorProducer,activeModernBuilds,computingCenterSites," +
         "oilWells,refineries,powerStations,hydroDams,reactors,gridLines,launchSites,orbitalLaunches,intelligenceServices,intelligenceServiceStaffed,intelligenceOddsFactor,way13EffectiveCost,oilReach,gridCoverage,climateActive,climateStress,climateAnnualEmissions,droughtChancePermille,floodChancePermille,droughtRegionsThisYear,eligibleDroughtRegionsThisYear,expectedDroughtRegionsThisYear,floodedRiverSystemsThisYear,eligibleRiverSystemsThisYear,expectedFloodedRiverSystemsThisYear,charter,charterBenefitsVoided,collectiveSecurityPact,pactMembers,softClaimedSettlements,maxSoftClaimPressure,assemblyMotionKind,assemblyProposer,assemblyTarget,assemblyMeetingSeason,legacy,crudeLitres,fuelLitres,crudePumpedThisSeason,fuelRefinedThisSeason,stationFuelTransferredThisSeason,motorFuelUsedThisSeason," +
         "siliconStock,transistorStock,siliconGrownThisSeason,transistorsMadeThisSeason,glassStock,steelStock,blockStock,aluminiumStock,bauxiteStock,bauxiteAccessibleDeposits,bauxiteRivalHeldDeposits,bauxitePoweredFactorySites,bauxiteMinedThisSeason,aluminiumSmeltedThisSeason,alloyStock,alloyMadeThisSeason,shareReach," +
-        "modernMaterialTransfers,foodTransferredThisSeason,foodTransfers,foodGov04,foodFod12,foodFod13,foodTrn13,foodRedistributionState,modernMaterialStores,modernMaterialRoutes,modernMaterialImports,glassInputSites,e8Granted," +
+        "modernMaterialTransfers,foodTransferredThisSeason,foodTransfers,foodGov04,foodFod12,foodFod13,foodTrn13,researchAgr14,researchAgr15,researchLrn12,researchMec13,researchInq18,foodRedistributionState,modernMaterialStores,modernMaterialRoutes,modernMaterialImports,glassInputSites,e8Granted," +
         "populationWindowSeasons,births,fertileWomanYears,birthsPerFertileWomanYear,childPersonYears,adultPersonYears,elderPersonYears," +
         "childNaturalDeaths,adultNaturalDeaths,elderNaturalDeaths,childNaturalDeathsPerPersonYear,adultNaturalDeathsPerPersonYear,elderNaturalDeathsPerPersonYear," +
         "deathsEndemic,deathsEpidemic,deathsStarvation,deathsExposure,deathsInjury,deathsPredators,deathsViolence,deathsSenescence,deathsNuclearStrike,deathsNuclearFallout," +
@@ -210,6 +210,11 @@ internal static class ModernMatchCommand
         int foodFod12 = research.Catalog.IndexOf("FOD-12");
         int foodFod13 = research.Catalog.IndexOf("FOD-13");
         int foodTrn13 = research.Catalog.IndexOf("TRN-13");
+        int foodAgr14 = research.Catalog.IndexOf("AGR-14");
+        int foodAgr15 = research.Catalog.IndexOf("AGR-15");
+        int electronicsLrn12 = research.Catalog.IndexOf("LRN-12");
+        int electronicsMec13 = research.Catalog.IndexOf("MEC-13");
+        int electronicsInq18 = research.Catalog.IndexOf("INQ-18");
         for (int civ = 0; civ < research.CivCount; civ++)
         {
             if (ledgerOnly)
@@ -505,6 +510,11 @@ internal static class ModernMatchCommand
                 .Append(foodFod12 >= 0 && research.IsDone(civ, foodFod12) ? "true" : "false").Append(',')
                 .Append(foodFod13 >= 0 && research.IsDone(civ, foodFod13) ? "true" : "false").Append(',')
                 .Append(foodTrn13 >= 0 && research.IsDone(civ, foodTrn13) ? "true" : "false").Append(',')
+                .Append(foodAgr14 >= 0 && research.IsDone(civ, foodAgr14) ? "true" : "false").Append(',')
+                .Append(foodAgr15 >= 0 && research.IsDone(civ, foodAgr15) ? "true" : "false").Append(',')
+                .Append(electronicsLrn12 >= 0 && research.IsDone(civ, electronicsLrn12) ? "true" : "false").Append(',')
+                .Append(electronicsMec13 >= 0 && research.IsDone(civ, electronicsMec13) ? "true" : "false").Append(',')
+                .Append(electronicsInq18 >= 0 && research.IsDone(civ, electronicsInq18) ? "true" : "false").Append(',')
                 .Append('"').Append(foodRedistributionState.Replace("\"", "\"\"")).Append('"').Append(',')
                 .Append('"').Append(string.Join("|", modernMaterialStores).Replace("\"", "\"\"")).Append('"').Append(',')
                 .Append('"').Append(materialRoutes.Replace("\"", "\"\"")).Append('"').Append(',')
