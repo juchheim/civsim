@@ -69,7 +69,8 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
     private Fix64[] _defenseCapability = Array.Empty<Fix64>(), _reachCapability = Array.Empty<Fix64>();
     private bool[] _militaryPath = Array.Empty<bool>(), _modernFoodPath = Array.Empty<bool>(),
         _modernColdStoragePath = Array.Empty<bool>(), _modernFoodProductionPath = Array.Empty<bool>(),
-        _modernElectronicsPath = Array.Empty<bool>(), _modernLabPath = Array.Empty<bool>(), _modernEnergyPath = Array.Empty<bool>();
+        _modernElectronicsPath = Array.Empty<bool>(), _modernLabPath = Array.Empty<bool>(),
+        _modernEnergyPath = Array.Empty<bool>(), _modernBauxitePath = Array.Empty<bool>();
     private bool[] _modernApexPreparation = Array.Empty<bool>();
     private ProjectState[] _state = Array.Empty<ProjectState>();
     private string[] _lineageCode = Array.Empty<string>();
@@ -81,7 +82,7 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
     private bool _lateClosureCatchup;
     private int _met03 = -1, _met04 = -1, _met05 = -1, _min04 = -1, _trn05 = -1, _sea05 = -1, _gov02 = -1,
         _fod12 = -1, _fod13 = -1, _agr15 = -1, _lrn12 = -1, _mec13 = -1, _inq18 = -1,
-        _min13 = -1, _nrg09 = -1, _nrg10 = -1, _trn13 = -1;
+        _min13 = -1, _nrg09 = -1, _nrg10 = -1, _trn13 = -1, _met16 = -1;
     private int[] _frontierDecisionPrerequisites = Array.Empty<int>();
     private Fix64[] _frontierDecisionPreviousProgress = Array.Empty<Fix64>();
     private bool _frontierDecisionProgressCaptured;
@@ -248,6 +249,7 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
         _modernElectronicsPath = new bool[_fc.Count];
         _modernLabPath = new bool[_fc.Count];
         _modernEnergyPath = new bool[_fc.Count];
+        _modernBauxitePath = new bool[_fc.Count];
         _modernApexPreparation = new bool[_fc.Count];
         _state = new ProjectState[_fc.Count];
         _depth = new int[_fc.Count];
@@ -260,7 +262,7 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
         _gov02 = catalog.IndexOf("GOV-02"); _fod12 = catalog.IndexOf("FOD-12"); _fod13 = catalog.IndexOf("FOD-13"); _agr15 = catalog.IndexOf("AGR-15");
         _lrn12 = catalog.IndexOf("LRN-12"); _mec13 = catalog.IndexOf("MEC-13"); _inq18 = catalog.IndexOf("INQ-18");
         _min13 = catalog.IndexOf("MIN-13"); _nrg09 = catalog.IndexOf("NRG-09");
-        _nrg10 = catalog.IndexOf("NRG-10"); _trn13 = catalog.IndexOf("TRN-13");
+        _nrg10 = catalog.IndexOf("NRG-10"); _trn13 = catalog.IndexOf("TRN-13"); _met16 = catalog.IndexOf("MET-16");
         _frontierDecisionPrerequisites = new int[FrontierDecisionPrerequisiteIds.Length];
         for (int i = 0; i < _frontierDecisionPrerequisites.Length; i++)
             _frontierDecisionPrerequisites[i] = catalog.IndexOf(FrontierDecisionPrerequisiteIds[i]);
@@ -434,6 +436,10 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
             MarkModernEnergyPath();
         else
             Array.Clear(_modernEnergyPath);
+        if (ctx.Research.Rules.IsModern && _start.Era >= 8)
+            MarkModernBauxitePath();
+        else
+            Array.Clear(_modernBauxitePath);
         bool met03Done = IsDone(_met03);
         bool mineReachBoost = IsDone(_trn05);
         bool waterMineReach = IsDone(_sea05);
@@ -475,6 +481,7 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
             if (_modernElectronicsPath[p]) _value.Urgent[p] += SparkTuning.ModernElectronicsPathBonus;
             if (_modernLabPath[p]) _value.Urgent[p] += SparkTuning.ModernLabPathBonus;
             if (_modernEnergyPath[p]) _value.Urgent[p] += SparkTuning.ModernEnergyPathBonus;
+            if (_modernBauxitePath[p]) _value.Urgent[p] += SparkTuning.ModernBauxitePathBonus;
             if (IsSignature(_spec.Archetype, code)) bonus += SparkTuning.SignatureBonus;
             bonus += BronzeForkBonus(p, _met04, _met05, met03Done, IsDone(_min04), tinAccessProbability, arsenicAccess);
             if (p == _gov02 && !_start.Done[p])
@@ -777,6 +784,24 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
             int p = pending.Pop();
             if ((uint)p >= (uint)fc.Count || fc.Era[p] > _start.Era || _start.Done[p] || _modernEnergyPath[p]) continue;
             _modernEnergyPath[p] = true;
+            foreach (int required in fc.Requires[p]) pending.Push(required);
+            foreach (int required in fc.RequiresAny[p]) pending.Push(required);
+        }
+    }
+
+    /// <summary>In Modern, prioritize MET-16 and its prerequisite closure to make the guaranteed finite bauxite reachable.</summary>
+    private void MarkModernBauxitePath()
+    {
+        Array.Clear(_modernBauxitePath);
+        if (_met16 < 0 || _start.Done[_met16]) return;
+        ForecastCatalog fc = _fc!;
+        var pending = new Stack<int>();
+        pending.Push(_met16);
+        while (pending.Count > 0)
+        {
+            int p = pending.Pop();
+            if ((uint)p >= (uint)fc.Count || fc.Era[p] > _start.Era || _start.Done[p] || _modernBauxitePath[p]) continue;
+            _modernBauxitePath[p] = true;
             foreach (int required in fc.Requires[p]) pending.Push(required);
             foreach (int required in fc.RequiresAny[p]) pending.Push(required);
         }

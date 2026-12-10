@@ -94,6 +94,8 @@ public static class SparkTuning
     public static readonly Fix64 ModernLabPathBonus = Fix64.FromInt(12);
     /// <summary>Strong Modern urgency for the grid, oil and motor routes that sustain capacity and transport fuel.</summary>
     public static readonly Fix64 ModernEnergyPathBonus = Fix64.FromInt(24);
+    /// <summary>Additional Modern urgency for MET-16's finite bauxite survey and aluminium feedstock.</summary>
+    public static readonly Fix64 ModernBauxitePathBonus = Fix64.FromInt(24);
     public static readonly Fix64 LeanNeedBonus = Fix64.FromInt(12);
     /// <summary>Modest value for cohesion effects while a settlement is strained.</summary>
     public static readonly Fix64 CohesionNeedBonus = Fix64.FromInt(8);
