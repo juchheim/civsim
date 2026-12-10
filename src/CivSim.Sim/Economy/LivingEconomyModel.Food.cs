@@ -69,14 +69,15 @@ public sealed partial class LivingEconomyModel
         _modernFoodShareDiagnostics.Clear();
     }
 
-    /// <summary>Adjust only the non-hashed food ledger for a Modern transfer made after a town's post-spoil snapshot.</summary>
+    /// <summary>Adjust the food ledger for a transfer against the endpoints' current-season post-spoil snapshots.</summary>
     private static void RecordModernFoodLedgerTransfer(SettlementState donor, SettlementState receiver, Fix64 amount)
     {
         if (amount <= Fix64.Zero) return;
         donor.LedgerModernFoodTransfers -= amount;
-        receiver.LedgerModernFoodTransfers += amount;
         if (donor.LedgerFoodFinalizedThisSeason) donor.LedgerEnd -= amount;
-        if (receiver.LedgerFoodFinalizedThisSeason) receiver.LedgerEnd += amount;
+        if (!receiver.LedgerFoodFinalizedThisSeason) return;
+        receiver.LedgerModernFoodTransfers += amount;
+        receiver.LedgerEnd += amount;
     }
 
     internal string ModernFoodRedistributionDiagnosticFor(int civilization)
