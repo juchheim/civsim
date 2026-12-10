@@ -15,7 +15,7 @@ public enum UiGlyph
     // Expand / collapse a panel to near full screen (research tree).
     Expand, Collapse,
     // Discovery (docs/MVP/39 §8.5): a gear beside a chimney, the Industrial Revolution's mark on the rival banner.
-    Gear,
+    Gear, Broadcast,
 }
 
 /// <summary>Draws every icon the HUD uses with CanvasItem primitives, so no emoji or icon font is needed.</summary>
@@ -173,6 +173,16 @@ public static class UiDraw
                 ci.DrawCircle(hub, Q(0.06f), color);
                 ci.DrawRect(new Rect2(P(0.72f, 0.34f), new Vector2(Q(0.13f), Q(0.5f))), color);        // the chimney
                 ci.DrawArc(P(0.8f, 0.24f), Q(0.07f), 0, Mathf.Tau, 12, color, Math.Max(1f, line * 0.6f), true);   // and its puff
+                break;
+            }
+            case UiGlyph.Broadcast:
+            {
+                Vector2 mast = P(0.5f, 0.66f);
+                ci.DrawArc(P(0.5f, 0.59f), Q(0.2f), Mathf.Pi * 1.24f, Mathf.Pi * 1.76f, 16, color, line, true);
+                ci.DrawArc(P(0.5f, 0.59f), Q(0.36f), Mathf.Pi * 1.24f, Mathf.Pi * 1.76f, 20, color, line, true);
+                ci.DrawCircle(mast, Q(0.06f), color);
+                ci.DrawLine(mast, P(0.5f, 0.86f), color, line);
+                ci.DrawLine(P(0.34f, 0.86f), P(0.66f, 0.86f), color, line);
                 break;
             }
             case UiGlyph.Expand:

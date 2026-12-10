@@ -752,11 +752,12 @@ public partial class Game
 
     private void BuildChronicleDrawer()
     {
+        bool modernBroadcast = _session?.Mode == ChapterMode.Modern;
         _chronicleDrawer = UiKit.Panel("HudPanel", "ChronicleDrawer");
         _chronicleDrawer.Visible = false;
         var column = UiKit.Column(UiTokens.Sp2);
         var header = UiKit.Row(UiTokens.Sp2);
-        header.AddChild(UiKit.Text("Chronicle", "Heading"));
+        header.AddChild(UiKit.Text(modernBroadcast ? "Broadcast Headlines" : "Chronicle", "Heading"));
         header.AddChild(UiKit.Spacer(expand: true));
         header.AddChild(UiKit.IconButton(UiGlyph.Close, "Close (C)", () => ToggleChronicle(false), 36, 16));
         column.AddChild(header);
@@ -772,7 +773,9 @@ public partial class Game
         }
         column.AddChild(chips);
         _chronicleList = UiKit.Column(UiTokens.Sp1);
-        _chronicleEmpty = UiKit.Text("Your people's story will appear here.", "BodySecondary", wrap: true);
+        _chronicleEmpty = UiKit.Text(modernBroadcast
+            ? "The airwaves are quiet; new headlines will appear here."
+            : "Your people's story will appear here.", "BodySecondary", wrap: true);
         _chronicleList.AddChild(_chronicleEmpty);
         ScrollContainer scroll = UiKit.Scroll(_chronicleList);
         scroll.CustomMinimumSize = new Vector2(0, 160);

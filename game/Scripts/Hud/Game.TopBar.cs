@@ -155,7 +155,10 @@ public partial class Game
         _btnDecrees = UiKit.Ghost("Decrees", () => ToggleDecrees(), "Mandate and civic orders", UiGlyph.Lock, UiTokens.ControlM);
         _btnDiplomacy = UiKit.Ghost("Diplomacy", () => ToggleDiplomacy(), "Your neighbours and your orders (O)", UiGlyph.Flags, UiTokens.ControlM);
         _btnDirection = UiKit.Ghost("Direction", ToggleCivilizationDirection, "Set your civilization's direction", UiGlyph.CompassRose, UiTokens.ControlM);
-        _btnChronicle = UiKit.Ghost("Chronicle", () => ToggleChronicle(), "Your people's story (C)", UiGlyph.Scroll, UiTokens.ControlM);
+        bool modernBroadcast = _session?.Mode == ChapterMode.Modern;
+        _btnChronicle = UiKit.Ghost("Chronicle", () => ToggleChronicle(),
+            modernBroadcast ? "Broadcast headlines and your people's story (C)" : "Your people's story (C)",
+            modernBroadcast ? UiGlyph.Broadcast : UiGlyph.Scroll, UiTokens.ControlM);
         _btnMenu = UiKit.Ghost("Menu", () => ToggleGameMenu(), "Save, load, replays and settings (Esc)", UiGlyph.Menu, UiTokens.ControlM);
         _chronicleBadge = UiKit.Panel("BadgePanel", null, UiKit.MouseFilter.Ignore);
         _chronicleBadge.Visible = false;
