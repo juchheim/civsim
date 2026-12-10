@@ -39,7 +39,7 @@ internal static class ModernMatchCommand
         "towns80Plus,smelterTowns,smelters,seasonsSinceKey8,researcherHeads,researcherPosts,staffedResearcherPosts,labs,computingCenters,computingCenterStaffed,computingCenterStaffing,operatorHeads,factories,poweredFactories,transistorProducer,activeModernBuilds,computingCenterSites," +
         "oilWells,refineries,powerStations,hydroDams,reactors,gridLines,launchSites,orbitalLaunches,intelligenceServices,intelligenceServiceStaffed,intelligenceOddsFactor,way13EffectiveCost,oilReach,gridCoverage,climateActive,climateStress,climateAnnualEmissions,droughtChancePermille,floodChancePermille,droughtRegionsThisYear,eligibleDroughtRegionsThisYear,expectedDroughtRegionsThisYear,floodedRiverSystemsThisYear,eligibleRiverSystemsThisYear,expectedFloodedRiverSystemsThisYear,charter,charterBenefitsVoided,collectiveSecurityPact,pactMembers,softClaimedSettlements,maxSoftClaimPressure,assemblyMotionKind,assemblyProposer,assemblyTarget,assemblyMeetingSeason,legacy,crudeLitres,fuelLitres,crudePumpedThisSeason,fuelRefinedThisSeason,stationFuelTransferredThisSeason,motorFuelUsedThisSeason," +
         "siliconStock,transistorStock,siliconGrownThisSeason,transistorsMadeThisSeason,glassStock,steelStock,blockStock,aluminiumStock,bauxiteStock,bauxiteAccessibleDeposits,bauxiteRivalHeldDeposits,bauxitePoweredFactorySites,bauxiteMinedThisSeason,aluminiumSmeltedThisSeason,alloyStock,alloyMadeThisSeason,shareReach," +
-        "modernMaterialTransfers,foodTransferredThisSeason,foodTransfers,foodGov04,foodFod12,foodFod13,foodTrn13,researchAgr14,researchAgr15,researchLrn12,researchMec13,researchInq18,foodRedistributionState,modernMaterialStores,modernMaterialRoutes,modernMaterialImports,glassInputSites,e8Granted," +
+        "modernMaterialTransfers,foodTransferredThisSeason,foodTransfers,foodGov04,foodFod12,foodFod13,foodTrn13,researchAgr14,researchAgr15,researchLrn12,researchMec13,researchInq18,foodRedistributionState,foodRedistributionDiag,modernMaterialStores,modernMaterialRoutes,modernMaterialImports,glassInputSites,e8Granted," +
         "populationWindowSeasons,births,fertileWomanYears,birthsPerFertileWomanYear,childPersonYears,adultPersonYears,elderPersonYears," +
         "childNaturalDeaths,adultNaturalDeaths,elderNaturalDeaths,childNaturalDeathsPerPersonYear,adultNaturalDeathsPerPersonYear,elderNaturalDeathsPerPersonYear," +
         "deathsEndemic,deathsEpidemic,deathsStarvation,deathsExposure,deathsInjury,deathsPredators,deathsViolence,deathsSenescence,deathsNuclearStrike,deathsNuclearFallout," +
@@ -122,6 +122,7 @@ internal static class ModernMatchCommand
             CivControl.Ai(Difficulty.Warlord, Archetypes[3]),
         };
         MatchModel match = MatchModel.Create(seed, pack, world, Archetypes, controls, playerCouncil: true, rules: ChapterRules.Modern);
+        match.Economy.ModernFoodRedistributionDiagnosticsEnabled = seasonSamples && !ledgerOnly;
         match.Economy.DiagnosticClimateEventsAtBaseline = baselineClimate;
         StringBuilder? metalDebug = metalDebugPath is null ? null : new StringBuilder();
         if (metalDebug is not null)
@@ -403,6 +404,7 @@ internal static class ModernMatchCommand
             string foodRedistributionState = key8Season[civ] >= 0 && season >= key8Season[civ] && season < key8Season[civ] + 24
                 ? FoodRedistributionState(economy, civ, hasFoodGov04, hasFoodSupermarket)
                 : string.Empty;
+            string foodRedistributionDiag = economy.ModernFoodRedistributionDiagnosticFor(civ);
             int league = match.Politics.LeagueOf(civ);
             int pactMembers = league >= 0 && match.Politics.InCollectiveSecurityPact(civ)
                 ? match.Politics.Leagues[league].Members.Count
@@ -516,6 +518,7 @@ internal static class ModernMatchCommand
                 .Append(electronicsMec13 >= 0 && research.IsDone(civ, electronicsMec13) ? "true" : "false").Append(',')
                 .Append(electronicsInq18 >= 0 && research.IsDone(civ, electronicsInq18) ? "true" : "false").Append(',')
                 .Append('"').Append(foodRedistributionState.Replace("\"", "\"\"")).Append('"').Append(',')
+                .Append('"').Append(foodRedistributionDiag.Replace("\"", "\"\"")).Append('"').Append(',')
                 .Append('"').Append(string.Join("|", modernMaterialStores).Replace("\"", "\"\"")).Append('"').Append(',')
                 .Append('"').Append(materialRoutes.Replace("\"", "\"\"")).Append('"').Append(',')
                 .Append('"').Append(materialImports.Replace("\"", "\"\"")).Append('"').Append(',')

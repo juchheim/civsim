@@ -406,6 +406,7 @@ public sealed partial class LivingEconomyModel
 
     private void CivicSeasonStart(int season)
     {
+        BeginModernFoodShareDiagnostics(season);
         for (int i = 0; i < _settlements.Count; i++)
         {
             SettlementState s = _settlements[i];

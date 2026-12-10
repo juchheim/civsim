@@ -4216,6 +4216,9 @@ public sealed partial class LivingEconomyModel : ISimModel
 
     private void TrimFoodToCapacity(SettlementState settlement, Fix64 capacity)
     {
+        bool captureFoodShareLoss = ModernChain && ModernFoodRedistributionDiagnosticsEnabled && _modernFoodShareDiagnosticSeason >= 0 &&
+            _modernFoodShareDiagnostics.ContainsKey((settlement.Civilization, settlement.Id));
+        Fix64 beforeTrim = captureFoodShareLoss ? FoodStores(settlement) : Fix64.Zero;
         Fix64 excess = FoodStores(settlement) - capacity;
         Good[] order = { Good.Plant, Good.Fruit, Good.Meat, Good.Fish, Good.WildGrain, Good.Grain, Good.Roots, Good.Nuts, Good.DriedFood };
         for (int i = 0; i < order.Length && excess > Fix64.Zero; i++)
@@ -4227,6 +4230,8 @@ public sealed partial class LivingEconomyModel : ISimModel
             settlement.Stores[good] -= discard;
             excess -= discard * value;
         }
+        if (captureFoodShareLoss && _modernFoodShareDiagnostics.TryGetValue((settlement.Civilization, settlement.Id), out ModernFoodShareDiagnostic? diagnostic))
+            diagnostic.FoodLostToCap += Fix64.Max(Fix64.Zero, beforeTrim - FoodStores(settlement));
     }
 
     private void UpdateNeedsAndPopulation(SettlementState settlement, int season, bool winter,
