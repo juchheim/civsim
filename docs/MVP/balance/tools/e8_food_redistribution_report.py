@@ -36,6 +36,17 @@ class TrimSnapshot:
     room_eligible_pairs: int | None
     feasible_movable: float | None
     feasible_cap_loss_overlap: float | None
+    feasibility_gate_mask: int | None
+    transfer_mode_mask: int | None
+    receiver_not_member_pairs: int | None
+    receiver_no_civic_pairs: int | None
+    receiver_no_headroom_pairs: int | None
+    gov04_distance_rejected_pairs: int | None
+    fresh_food_route_rejected_pairs: int | None
+    rail_route_pairs: int | None
+    truck_route_pairs: int | None
+    truck_no_fuel_pairs: int | None
+    truck_fuel_available_pairs: int | None
 
 
 @dataclass
@@ -113,7 +124,7 @@ def parse_entry(seed: str, civ: str, season: str, text: str) -> DonorSample:
     if "at" in fields:
         for snapshot_text in fields["at"].split(";"):
             snapshot = _numbers(snapshot_text)
-            if len(snapshot) not in (16, 17, 19):
+            if len(snapshot) not in (16, 17, 19, 30):
                 raise ValueError(f"at-trim snapshot has an unexpected field width: {text!r}")
             trim_snapshots.append(TrimSnapshot(
                 stock=snapshot[0],
@@ -133,8 +144,19 @@ def parse_entry(seed: str, civ: str, season: str, text: str) -> DonorSample:
                 fuel_rejected_pairs=int(snapshot[14]),
                 food_lost_to_cap=snapshot[15],
                 room_eligible_pairs=int(snapshot[16]) if len(snapshot) >= 17 else None,
-                feasible_movable=snapshot[17] if len(snapshot) == 19 else None,
-                feasible_cap_loss_overlap=snapshot[18] if len(snapshot) == 19 else None,
+                feasible_movable=snapshot[17] if len(snapshot) >= 19 else None,
+                feasible_cap_loss_overlap=snapshot[18] if len(snapshot) >= 19 else None,
+                feasibility_gate_mask=int(snapshot[19]) if len(snapshot) == 30 else None,
+                transfer_mode_mask=int(snapshot[20]) if len(snapshot) == 30 else None,
+                receiver_not_member_pairs=int(snapshot[21]) if len(snapshot) == 30 else None,
+                receiver_no_civic_pairs=int(snapshot[22]) if len(snapshot) == 30 else None,
+                receiver_no_headroom_pairs=int(snapshot[23]) if len(snapshot) == 30 else None,
+                gov04_distance_rejected_pairs=int(snapshot[24]) if len(snapshot) == 30 else None,
+                fresh_food_route_rejected_pairs=int(snapshot[25]) if len(snapshot) == 30 else None,
+                rail_route_pairs=int(snapshot[26]) if len(snapshot) == 30 else None,
+                truck_route_pairs=int(snapshot[27]) if len(snapshot) == 30 else None,
+                truck_no_fuel_pairs=int(snapshot[28]) if len(snapshot) == 30 else None,
+                truck_fuel_available_pairs=int(snapshot[29]) if len(snapshot) == 30 else None,
             ))
 
     return DonorSample(
@@ -263,6 +285,38 @@ def print_report(samples: list[DonorSample], total_rows: int, rows_with_diagnost
             )
         else:
             print("At-trim shared-budget feasible capacity / cap-loss overlap: unavailable (legacy 16/17-value snapshots).")
+        reason_snapshots = [snapshot for _, snapshot in trim_snapshots if snapshot.feasibility_gate_mask is not None]
+        if reason_snapshots:
+            gate_names = (
+                "noSurplus", "nonModern", "missingKEY8", "outsideBronze", "noDonorCivic", "donorNotMember",
+                "noGOV04OrSupermarkets",
+            )
+            gate_counts = [
+                sum(bool(snapshot.feasibility_gate_mask & (1 << bit)) for snapshot in reason_snapshots)
+                for bit in range(len(gate_names))
+            ]
+            gov04_mode = sum(bool(snapshot.transfer_mode_mask & 1) for snapshot in reason_snapshots)
+            supermarket_mode = sum(bool(snapshot.transfer_mode_mask & 2) for snapshot in reason_snapshots)
+            def reason_total(attribute: str) -> int:
+                return sum(getattr(snapshot, attribute) or 0 for snapshot in reason_snapshots)
+
+            print(
+                "At-trim estimator gate snapshots (bits may overlap): "
+                + ", ".join(f"{name}={count:,}" for name, count in zip(gate_names, gate_counts))
+                + f"; transfer modes GOV04={gov04_mode:,}, supermarkets={supermarket_mode:,}."
+            )
+            print(
+                "At-trim receiver rejection / route pair-observations (repeated across snapshots): "
+                f"notMember={reason_total('receiver_not_member_pairs'):,}, "
+                f"noCivic={reason_total('receiver_no_civic_pairs'):,}, "
+                f"noHeadroom={reason_total('receiver_no_headroom_pairs'):,}, "
+                f"GOV04Distance={reason_total('gov04_distance_rejected_pairs'):,}, "
+                f"freshFoodRoute={reason_total('fresh_food_route_rejected_pairs'):,}, "
+                f"railNoFuel={reason_total('rail_route_pairs'):,}, "
+                f"truckRoute={reason_total('truck_route_pairs'):,}, "
+                f"truckNoFuel={reason_total('truck_no_fuel_pairs'):,}, "
+                f"truckWithFuel={reason_total('truck_fuel_available_pairs'):,}."
+            )
     else:
         print("Exact-at-trim observations: none (older traces do not include the optional at= field).")
     print(

@@ -25,7 +25,21 @@ public sealed partial class LivingEconomyModel
         public Fix64 Stock, Need, Reserve, Capacity, Excess, Surplus, EligibleDeficit, FuelAvailable, TruckFoodCapacity,
             FeasibleMovable, FeasibleCapLossOverlap, FoodLostToCap;
         public int HungryPairs, ReachablePairs, EligiblePairs, RailEligiblePairs, TruckEligiblePairs, FuelRejectedPairs, RoomEligiblePairs;
+        public int FeasibilityGateMask, TransferModeMask, ReceiverNotMemberPairs, ReceiverNoCivicPairs, ReceiverNoHeadroomPairs;
+        public int Gov04DistanceRejectedPairs, FreshFoodRouteRejectedPairs, RailRoutePairs, TruckRoutePairs;
+        public int TruckNoFuelPairs, TruckFuelAvailablePairs;
     }
+
+    private sealed class ModernFoodTrimFeasibilityReasons
+    {
+        public int GateMask, TransferModeMask, ReceiverNotMemberPairs, ReceiverNoCivicPairs, ReceiverNoHeadroomPairs;
+        public int Gov04DistanceRejectedPairs, FreshFoodRouteRejectedPairs, RailRoutePairs, TruckRoutePairs;
+        public int TruckNoFuelPairs, TruckFuelAvailablePairs;
+    }
+
+    // At-trim diagnostic bit meanings: gate bits 0..6 are no donor surplus, non-Modern mode, missing KEY-8,
+    // outside Bronze, missing donor Civic, donor not a member, and neither GOV-04 nor supermarkets. Transfer-mode bits
+    // 0 and 1 indicate GOV-04 and supermarkets respectively. These are telemetry only and never affect food decisions.
 
     // Diagnostic-only Modern food-transfer ledger. It is deliberately absent from hashing/snapshots and is never read by food decisions.
     private sealed class ModernFoodShareDiagnostic
@@ -218,7 +232,8 @@ public sealed partial class LivingEconomyModel
         diagnostic.Reserve = reserve;
         diagnostic.Surplus = surplus;
         diagnostic.MaxSurplus = Fix64.Max(diagnostic.MaxSurplus, surplus);
-        Fix64 feasibleMovable = ModernFoodTrimFeasibleCapacity(donor, surplus, fuelAvailable, supermarkets, gov04, gov04Reach);
+        Fix64 feasibleMovable = ModernFoodTrimFeasibleCapacity(donor, surplus, fuelAvailable, supermarkets, gov04, gov04Reach,
+            out ModernFoodTrimFeasibilityReasons feasibilityReasons);
         var snapshot = new ModernFoodTrimSnapshot
         {
             Stock = stock,
@@ -238,6 +253,17 @@ public sealed partial class LivingEconomyModel
             FeasibleMovable = feasibleMovable,
             FuelRejectedPairs = fuelRejected,
             RoomEligiblePairs = roomEligible,
+            FeasibilityGateMask = feasibilityReasons.GateMask,
+            TransferModeMask = feasibilityReasons.TransferModeMask,
+            ReceiverNotMemberPairs = feasibilityReasons.ReceiverNotMemberPairs,
+            ReceiverNoCivicPairs = feasibilityReasons.ReceiverNoCivicPairs,
+            ReceiverNoHeadroomPairs = feasibilityReasons.ReceiverNoHeadroomPairs,
+            Gov04DistanceRejectedPairs = feasibilityReasons.Gov04DistanceRejectedPairs,
+            FreshFoodRouteRejectedPairs = feasibilityReasons.FreshFoodRouteRejectedPairs,
+            RailRoutePairs = feasibilityReasons.RailRoutePairs,
+            TruckRoutePairs = feasibilityReasons.TruckRoutePairs,
+            TruckNoFuelPairs = feasibilityReasons.TruckNoFuelPairs,
+            TruckFuelAvailablePairs = feasibilityReasons.TruckFuelAvailablePairs,
         };
         (diagnostic.TrimSnapshots ??= new List<ModernFoodTrimSnapshot>()).Add(snapshot);
         return snapshot;
@@ -249,32 +275,83 @@ public sealed partial class LivingEconomyModel
     /// fuel per ration to most fuel per ration; this maximizes movable rations and is an evidence ceiling, not transfer behavior.
     /// </summary>
     private Fix64 ModernFoodTrimFeasibleCapacity(SettlementState donor, Fix64 donorSurplus, Fix64 fuelAvailable,
-        bool supermarkets, bool gov04, int gov04Reach)
+        bool supermarkets, bool gov04, int gov04Reach, out ModernFoodTrimFeasibilityReasons reasons)
     {
         int civ = donor.Civilization;
-        if (donorSurplus <= Fix64.Zero || !ModernChain || !Done(civ, "KEY-8") || !CivInBronze(civ) ||
-            donor.Civic is null || !IsMember(donor, civ) || !supermarkets && !gov04) return Fix64.Zero;
+        reasons = new ModernFoodTrimFeasibilityReasons();
+        if (gov04) reasons.TransferModeMask |= 1;
+        if (supermarkets) reasons.TransferModeMask |= 2;
+        if (donorSurplus <= Fix64.Zero) reasons.GateMask |= 1 << 0;
+        if (!ModernChain) reasons.GateMask |= 1 << 1;
+        if (!Done(civ, "KEY-8")) reasons.GateMask |= 1 << 2;
+        if (!CivInBronze(civ)) reasons.GateMask |= 1 << 3;
+        if (donor.Civic is null) reasons.GateMask |= 1 << 4;
+        if (!IsMember(donor, civ)) reasons.GateMask |= 1 << 5;
+        if (!supermarkets && !gov04) reasons.GateMask |= 1 << 6;
 
         Fix64 noFuelCapacity = Fix64.Zero;
         var truckRoutes = new List<(Fix64 Headroom, Fix64 FuelPerRation)>();
         for (int i = 0; i < _settlements.Count; i++)
         {
             SettlementState receiver = _settlements[i];
-            if (receiver.Id == donor.Id || !IsMember(receiver, donor.Civilization) || receiver.Civic is null) continue;
+            if (receiver.Id == donor.Id) continue;
+            if (!IsMember(receiver, donor.Civilization))
+            {
+                reasons.ReceiverNotMemberPairs++;
+                continue;
+            }
+            if (receiver.Civic is null)
+            {
+                reasons.ReceiverNoCivicPairs++;
+                continue;
+            }
             Fix64 headroom = FoodStorageCapacity(receiver) - FoodStores(receiver);
-            if (headroom <= Fix64.Zero) continue;
+            if (headroom <= Fix64.Zero)
+            {
+                reasons.ReceiverNoHeadroomPairs++;
+                continue;
+            }
 
             if (supermarkets)
             {
-                if (!ModernFreshFoodRoute(donor, receiver, out Fix64 fuelPerRation)) continue;
-                if (fuelPerRation <= Fix64.Zero) noFuelCapacity += headroom;
-                else truckRoutes.Add((headroom, fuelPerRation));
+                if (!ModernFreshFoodRoute(donor, receiver, out Fix64 fuelPerRation))
+                {
+                    if (fuelPerRation > Fix64.Zero)
+                    {
+                        reasons.TruckRoutePairs++;
+                        if (fuelAvailable <= Fix64.Zero) reasons.TruckNoFuelPairs++;
+                        else reasons.TruckFuelAvailablePairs++;
+                    }
+                    else
+                    {
+                        reasons.FreshFoodRouteRejectedPairs++;
+                    }
+                    continue;
+                }
+                if (fuelPerRation <= Fix64.Zero)
+                {
+                    reasons.RailRoutePairs++;
+                    noFuelCapacity += headroom;
+                }
+                else
+                {
+                    reasons.TruckRoutePairs++;
+                    if (fuelAvailable <= Fix64.Zero) reasons.TruckNoFuelPairs++;
+                    else reasons.TruckFuelAvailablePairs++;
+                    truckRoutes.Add((headroom, fuelPerRation));
+                }
             }
-            else if (gov04 && HexGrid.Distance(donor.SiteTile, receiver.SiteTile, _world.Width) <= gov04Reach)
+            else if (gov04)
             {
-                noFuelCapacity += headroom;
+                if (HexGrid.Distance(donor.SiteTile, receiver.SiteTile, _world.Width) <= gov04Reach)
+                    noFuelCapacity += headroom;
+                else
+                    reasons.Gov04DistanceRejectedPairs++;
             }
         }
+
+        // Continue measuring route reasons even when an upstream donor or technology gate rejects capacity.
+        if (reasons.GateMask != 0) return Fix64.Zero;
 
         Fix64 remainingDonor = donorSurplus;
         Fix64 moved = Fix64.Min(remainingDonor, noFuelCapacity);
@@ -304,7 +381,18 @@ public sealed partial class LivingEconomyModel
             snapshot.TruckEligiblePairs.ToString(CultureInfo.InvariantCulture), FoodDiag(snapshot.FuelAvailable),
             FoodDiag(snapshot.TruckFoodCapacity), snapshot.FuelRejectedPairs.ToString(CultureInfo.InvariantCulture),
             FoodDiag(snapshot.FoodLostToCap), snapshot.RoomEligiblePairs.ToString(CultureInfo.InvariantCulture),
-            FoodDiag(snapshot.FeasibleMovable), FoodDiag(snapshot.FeasibleCapLossOverlap));
+            FoodDiag(snapshot.FeasibleMovable), FoodDiag(snapshot.FeasibleCapLossOverlap),
+            snapshot.FeasibilityGateMask.ToString(CultureInfo.InvariantCulture),
+            snapshot.TransferModeMask.ToString(CultureInfo.InvariantCulture),
+            snapshot.ReceiverNotMemberPairs.ToString(CultureInfo.InvariantCulture),
+            snapshot.ReceiverNoCivicPairs.ToString(CultureInfo.InvariantCulture),
+            snapshot.ReceiverNoHeadroomPairs.ToString(CultureInfo.InvariantCulture),
+            snapshot.Gov04DistanceRejectedPairs.ToString(CultureInfo.InvariantCulture),
+            snapshot.FreshFoodRouteRejectedPairs.ToString(CultureInfo.InvariantCulture),
+            snapshot.RailRoutePairs.ToString(CultureInfo.InvariantCulture),
+            snapshot.TruckRoutePairs.ToString(CultureInfo.InvariantCulture),
+            snapshot.TruckNoFuelPairs.ToString(CultureInfo.InvariantCulture),
+            snapshot.TruckFuelAvailablePairs.ToString(CultureInfo.InvariantCulture));
 
     private void RecordModernFoodShareDecision(ModernFoodShareDiagnostic? d, SettlementState receiver,
         Fix64 receiverStock, Fix64 receiverNeed, Fix64 capacity, Fix64 deficit, Fix64 oneSeasonDeficit, int distance, Fix64 donorSurplus,
