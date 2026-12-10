@@ -69,7 +69,7 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
     private Fix64[] _defenseCapability = Array.Empty<Fix64>(), _reachCapability = Array.Empty<Fix64>();
     private bool[] _militaryPath = Array.Empty<bool>(), _modernFoodPath = Array.Empty<bool>(),
         _modernColdStoragePath = Array.Empty<bool>(), _modernFoodProductionPath = Array.Empty<bool>(),
-        _modernElectronicsPath = Array.Empty<bool>(), _modernEnergyPath = Array.Empty<bool>();
+        _modernElectronicsPath = Array.Empty<bool>(), _modernLabPath = Array.Empty<bool>(), _modernEnergyPath = Array.Empty<bool>();
     private bool[] _modernApexPreparation = Array.Empty<bool>();
     private ProjectState[] _state = Array.Empty<ProjectState>();
     private string[] _lineageCode = Array.Empty<string>();
@@ -81,7 +81,7 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
     private bool _lateClosureCatchup;
     private int _met03 = -1, _met04 = -1, _met05 = -1, _min04 = -1, _trn05 = -1, _sea05 = -1, _gov02 = -1,
         _fod12 = -1, _fod13 = -1, _agr15 = -1, _lrn12 = -1, _mec13 = -1, _inq18 = -1,
-        _min13 = -1, _nrg10 = -1, _nrg11 = -1, _nrg12 = -1, _trn13 = -1;
+        _min13 = -1, _nrg09 = -1, _nrg10 = -1, _trn13 = -1;
     private int[] _frontierDecisionPrerequisites = Array.Empty<int>();
     private Fix64[] _frontierDecisionPreviousProgress = Array.Empty<Fix64>();
     private bool _frontierDecisionProgressCaptured;
@@ -246,6 +246,7 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
         _modernColdStoragePath = new bool[_fc.Count];
         _modernFoodProductionPath = new bool[_fc.Count];
         _modernElectronicsPath = new bool[_fc.Count];
+        _modernLabPath = new bool[_fc.Count];
         _modernEnergyPath = new bool[_fc.Count];
         _modernApexPreparation = new bool[_fc.Count];
         _state = new ProjectState[_fc.Count];
@@ -258,8 +259,8 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
         _min04 = catalog.IndexOf("MIN-04"); _trn05 = catalog.IndexOf("TRN-05"); _sea05 = catalog.IndexOf("SEA-05");
         _gov02 = catalog.IndexOf("GOV-02"); _fod12 = catalog.IndexOf("FOD-12"); _fod13 = catalog.IndexOf("FOD-13"); _agr15 = catalog.IndexOf("AGR-15");
         _lrn12 = catalog.IndexOf("LRN-12"); _mec13 = catalog.IndexOf("MEC-13"); _inq18 = catalog.IndexOf("INQ-18");
-        _min13 = catalog.IndexOf("MIN-13"); _nrg10 = catalog.IndexOf("NRG-10"); _nrg11 = catalog.IndexOf("NRG-11");
-        _nrg12 = catalog.IndexOf("NRG-12"); _trn13 = catalog.IndexOf("TRN-13");
+        _min13 = catalog.IndexOf("MIN-13"); _nrg09 = catalog.IndexOf("NRG-09");
+        _nrg10 = catalog.IndexOf("NRG-10"); _trn13 = catalog.IndexOf("TRN-13");
         _frontierDecisionPrerequisites = new int[FrontierDecisionPrerequisiteIds.Length];
         for (int i = 0; i < _frontierDecisionPrerequisites.Length; i++)
             _frontierDecisionPrerequisites[i] = catalog.IndexOf(FrontierDecisionPrerequisiteIds[i]);
@@ -420,9 +421,15 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
             Array.Clear(_modernFoodProductionPath);
         }
         if (ctx.Research.Rules.IsModern && _start.Era >= 8)
+        {
             MarkModernElectronicsPath();
+            MarkModernLabPath();
+        }
         else
+        {
             Array.Clear(_modernElectronicsPath);
+            Array.Clear(_modernLabPath);
+        }
         if (ctx.Research.Rules.IsModern && _start.Era >= 8)
             MarkModernEnergyPath();
         else
@@ -466,6 +473,7 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
             if (_modernColdStoragePath[p]) _value.Urgent[p] += foodNeed * SparkTuning.ModernColdStoragePathBonus;
             if (_modernFoodProductionPath[p]) _value.Urgent[p] += foodNeed * SparkTuning.ModernFoodProductionPathBonus;
             if (_modernElectronicsPath[p]) _value.Urgent[p] += SparkTuning.ModernElectronicsPathBonus;
+            if (_modernLabPath[p]) _value.Urgent[p] += SparkTuning.ModernLabPathBonus;
             if (_modernEnergyPath[p]) _value.Urgent[p] += SparkTuning.ModernEnergyPathBonus;
             if (IsSignature(_spec.Archetype, code)) bonus += SparkTuning.SignatureBonus;
             bonus += BronzeForkBonus(p, _met04, _met05, met03Done, IsDone(_min04), tinAccessProbability, arsenicAccess);
@@ -736,16 +744,33 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
         }
     }
 
-    /// <summary>In Modern, value the complete hydro, nuclear and oil route that sustains grid and transport fuel.</summary>
+    /// <summary>Give the laboratory route a smaller extra preference for its staffed Researcher feedback.</summary>
+    private void MarkModernLabPath()
+    {
+        Array.Clear(_modernLabPath);
+        if (_lrn12 < 0 || _start.Done[_lrn12]) return;
+        ForecastCatalog fc = _fc!;
+        var pending = new Stack<int>();
+        pending.Push(_lrn12);
+        while (pending.Count > 0)
+        {
+            int p = pending.Pop();
+            if ((uint)p >= (uint)fc.Count || fc.Era[p] > _start.Era || _start.Done[p] || _modernLabPath[p]) continue;
+            _modernLabPath[p] = true;
+            foreach (int required in fc.Requires[p]) pending.Push(required);
+            foreach (int required in fc.RequiresAny[p]) pending.Push(required);
+        }
+    }
+
+    /// <summary>In Modern, value grid access and the oil/motor path that sustains transport fuel.</summary>
     private void MarkModernEnergyPath()
     {
         Array.Clear(_modernEnergyPath);
         ForecastCatalog fc = _fc!;
         var pending = new Stack<int>();
+        if (_nrg09 >= 0 && !_start.Done[_nrg09]) pending.Push(_nrg09);
         if (_min13 >= 0 && !_start.Done[_min13]) pending.Push(_min13);
         if (_nrg10 >= 0 && !_start.Done[_nrg10]) pending.Push(_nrg10);
-        if (_nrg11 >= 0 && !_start.Done[_nrg11]) pending.Push(_nrg11);
-        if (_nrg12 >= 0 && !_start.Done[_nrg12]) pending.Push(_nrg12);
         if (_trn13 >= 0 && !_start.Done[_trn13]) pending.Push(_trn13);
         while (pending.Count > 0)
         {
