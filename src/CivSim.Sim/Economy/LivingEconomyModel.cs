@@ -1333,6 +1333,9 @@ public sealed partial class LivingEconomyModel : ISimModel
 
     private void EndSeason(int season)
     {
+        // Dam flood mitigation depends on the current Operator assignments. Roles are refreshed at the
+        // season start below, so do not carry the derived river-component cache across this boundary.
+        if (ModernChain) _modernDamRiverComponents = null;
         _supplyTransfers.Clear();
         if (ModernChain) ResetModernSeasonFlows();
         if (FoodWorkAttributionTraceEnabled)
