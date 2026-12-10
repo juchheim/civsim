@@ -208,7 +208,7 @@ public sealed partial class LivingEconomyModel
                         railEligible++;
                     }
                 }
-                else if (landConnected && Done(donor.Civilization, "FOD-12") && ModernTrucksRunning(donor) &&
+                else if (landConnected && Done(donor.Civilization, "FOD-12") && ModernFoodTrucksRunning(donor) &&
                          fuelAvailable <= Fix64.Zero)
                 {
                     fuelRejected++;
@@ -711,7 +711,7 @@ public sealed partial class LivingEconomyModel
                             int capital = CapitalOf(civ);
                             railEligible = landConnected &&
                                 (donor.Id == capital || RailRunning(donor)) && (receiver.Id == capital || RailRunning(receiver));
-                            truckActive = landConnected && ModernTrucksRunning(donor);
+                            truckActive = landConnected && ModernFoodTrucksRunning(donor);
                             fuelAvailable = ModernStock(donor, ModernGood.Fuel);
                         }
                         bool truckEligible = truckActive && fuelAvailable > Fix64.Zero;
@@ -832,7 +832,7 @@ public sealed partial class LivingEconomyModel
             railEligible = landConnected &&
                 (donor.Id == capital || RailRunning(donor)) && (receiver.Id == capital || RailRunning(receiver));
             fuelAvailable = ModernStock(donor, ModernGood.Fuel);
-            truckEligible = landConnected && ModernTrucksRunning(donor) && fuelAvailable > Fix64.Zero;
+            truckEligible = landConnected && ModernFoodTrucksRunning(donor) && fuelAvailable > Fix64.Zero;
         }
                 if (distance > reach)
                 {

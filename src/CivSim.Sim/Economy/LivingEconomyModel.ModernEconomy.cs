@@ -30,13 +30,16 @@ public sealed partial class LivingEconomyModel
         bool donorRail = donor.Id == capital || RailRunning(donor);
         bool receiverRail = receiver.Id == capital || RailRunning(receiver);
         if (donorRail && receiverRail) return true;
-        if (!ModernTrucksRunning(donor)) return false;
+        if (!ModernFoodTrucksRunning(donor)) return false;
         int distance = Math.Max(1, WalkingTiles(donor.SiteTile, receiver.SiteTile));
         // Distribution work has no resident job bucket in the economy model, so the supermarket's 50% handling saving is
         // represented as half the haul input. The transfer still needs real food, a legal route and the return-leg fuel.
         fuelPerRation = ModernTruckFuelPerLitreTile * Fix64.FromInt(distance * 2) * Fix64.Half * ModernLogisticsFuelFactor(donor.Civilization);
         return fuelPerRation > Fix64.Zero && ModernStock(donor, ModernGood.Fuel) > Fix64.Zero;
     }
+
+    /// <summary>TRN-13 trucks cover a supermarket route when rail does not connect both endpoints.</summary>
+    private bool ModernFoodTrucksRunning(SettlementState s) => ModernChain && Done(s.Civilization, "TRN-13");
 
     /// <summary>How much of a settlement's current consumer-goods reserve is being delivered this season.</summary>
     private Fix64 ModernConsumerGoodsDelivery(SettlementState s)
