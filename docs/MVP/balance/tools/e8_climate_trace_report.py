@@ -136,7 +136,7 @@ def report(enabled_paths: list[Path], baseline_paths: list[Path]) -> None:
     hazard_seed_count = 0
     event_sum = [0.0] * 6
     print("E8 climate trace comparison — paired diagnostics, not acceptance by themselves")
-    print("seed\tactive_season\tcommon_end\tdrought obs/exp\tflood obs/exp\tenabled deaths\tbaseline deaths\tdelta\tstarvation enabled/base")
+    print("seed\tactive_season\tcommon_end\tdrought obs/exp\tflood obs/exp\tenabled deaths\tbaseline deaths\tdeath delta\tobserved starvation enabled/base")
     for seed in sorted(enabled, key=int):
         e_rows, b_rows = enabled[seed], baseline[seed]
         e_active = [season for (_, season), row in e_rows.items() if row.get("climateActive", "").lower() == "true"]
@@ -173,14 +173,19 @@ def report(enabled_paths: list[Path], baseline_paths: list[Path]) -> None:
             for name in EXPECTED_HAZARD_FIELDS:
                 enabled_hazards[name] += e_hazards[name]
                 baseline_hazards[name] += b_hazards[name]
-            starvation_delta = e_hazards["expectedHazardStarvation"] - b_hazards["expectedHazardStarvation"]
+            # This paired hazard delta is the climate-attribution estimate. It is
+            # expressed in expected deaths, separate from realized starvation
+            # deaths, and never reclassifies a baseline starvation death.
+            climate_starvation_hazard_increment = (
+                e_hazards["expectedHazardStarvation"] - b_hazards["expectedHazardStarvation"]
+            )
             baseline_all_hazard = b_hazards["expectedHazardAllCause"]
-            share = 100.0 * starvation_delta / baseline_all_hazard if baseline_all_hazard > 0 else 0.0
+            share = 100.0 * climate_starvation_hazard_increment / baseline_all_hazard if baseline_all_hazard > 0 else 0.0
             print(
                 f"  expected hazards: all cause {e_hazards['expectedHazardAllCause']:.2f}/"
                 f"{b_hazards['expectedHazardAllCause']:.2f}; starvation {e_hazards['expectedHazardStarvation']:.2f}/"
-                f"{b_hazards['expectedHazardStarvation']:.2f} (delta {starvation_delta:+.2f}); "
-                f"delta is {share:+.3f}% of baseline all-cause expected hazard"
+                f"{b_hazards['expectedHazardStarvation']:.2f}; modeled climate-attributable expected starvation-hazard "
+                f"increment {climate_starvation_hazard_increment:+.2f} ({share:+.3f}% of baseline all-cause expected hazard)"
             )
 
     if not deltas:
@@ -193,17 +198,20 @@ def report(enabled_paths: list[Path], baseline_paths: list[Path]) -> None:
     print(f"  all-cause deaths enabled/baseline: {enabled_total}/{baseline_total}; paired delta {enabled_total - baseline_total:+d}; per-seed delta median {statistics.median(deltas):+.1f}")
     print(f"  starvation deaths enabled/baseline: {enabled_starvation}/{baseline_starvation}; paired delta {enabled_starvation - baseline_starvation:+d}")
     if hazard_seed_count:
-        starvation_delta = enabled_hazards["expectedHazardStarvation"] - baseline_hazards["expectedHazardStarvation"]
+        climate_starvation_hazard_increment = (
+            enabled_hazards["expectedHazardStarvation"] - baseline_hazards["expectedHazardStarvation"]
+        )
         baseline_all = baseline_hazards["expectedHazardAllCause"]
-        share = 100.0 * starvation_delta / baseline_all if baseline_all > 0 else 0.0
+        share = 100.0 * climate_starvation_hazard_increment / baseline_all if baseline_all > 0 else 0.0
         print(
             f"  paired expected hazards ({hazard_seed_count} seeds): starvation enabled/baseline "
             f"{enabled_hazards['expectedHazardStarvation']:.2f}/{baseline_hazards['expectedHazardStarvation']:.2f}; "
-            f"delta {starvation_delta:+.2f}; all-cause "
+            f"modeled climate-attributable expected starvation-hazard increment {climate_starvation_hazard_increment:+.2f}; all-cause "
             f"{enabled_hazards['expectedHazardAllCause']:.2f}/{baseline_all:.2f}; "
-            f"starvation delta is {share:+.3f}% of baseline all-cause expected hazard"
+            f"increment is {share:+.3f}% of baseline all-cause expected hazard"
         )
-        print("  Starvation-hazard deltas estimate climate-mediated food mortality across paired paths; they are not direct cause labels.")
+        print("  This increment is a paired expected-hazard estimate, not a count of observed deaths or an individual death-cause label. "
+              "Observed deathsStarvation remains unchanged; baseline starvation is not attributed to climate stress.")
     else:
         print("  Expected-hazard columns are unavailable in these traces; rerun with a harness that emits them for the 09 §10.5 review.")
     print("  Interpret mortality differences cautiously: event changes alter the simulation path; use broad paired seeds and the documented hazard bound before acceptance.")
