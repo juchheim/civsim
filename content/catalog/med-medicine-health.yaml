@@ -163,8 +163,8 @@ projects:
     requires: [MED-12, CHM-12]
     effects:
       - {kind: hazard, cause: endemic, mult: 0.2, note: "antibiotics cut infection deaths by 80%"}
-      - {kind: hazard, cause: epidemic, mult: 0.2}
-      - {kind: rule, text: "Infection deaths −80%; life expectancy +10 years."}
+      - {kind: hazard, cause: epidemic, mult: 0.2, scope: flux_plague}
+      - {kind: rule, text: "Endemic infection deaths and Flux/Plague outbreak deaths −80%; life expectancy +10 years."}
   - id: MED-14
     name: "Public Health & Mass Vaccination"
     era: 8

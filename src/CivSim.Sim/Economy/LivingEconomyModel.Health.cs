@@ -198,7 +198,7 @@ public sealed partial class LivingEconomyModel
         h *= c.CfrScale;
         h *= CauseModifier(figure.Civilization, "epidemic");
         h *= GermTheoryFactor(figure.Civilization);
-        if (c.Outbreak == (byte)OutbreakClass.Pox) h *= PoxOutbreakHazardModifier(figure.Civilization);
+        h *= ScopedOutbreakHazardModifier(figure.Civilization, (OutbreakClass)c.Outbreak);
         if (HasProject(figure.Civilization, "MED-01")) h *= CareFor(figure, Fix64.FromRatio(9, 10));
         if (FiefChain && HospitalStaffed(_settlements[figure.SettlementId]))
         {
@@ -214,22 +214,33 @@ public sealed partial class LivingEconomyModel
         return h;
     }
 
-    /// <summary>MED-10's scoped epidemic effect applies only to pox outbreaks, not the continuous epidemic budget.</summary>
-    private Fix64 PoxOutbreakHazardModifier(int civ)
+    /// <summary>Class-scoped vaccine and antibiotic effects apply to their outbreak classes, not the continuous epidemic budget.</summary>
+    private Fix64 ScopedOutbreakHazardModifier(int civ, OutbreakClass outbreakClass)
     {
-        _poxOutbreakHazardModifiers ??= new Fix64[_completedProjects.Length];
-        _poxOutbreakHazardModifierValid ??= new bool[_completedProjects.Length];
-        if (_poxOutbreakHazardModifierValid[civ]) return _poxOutbreakHazardModifiers[civ];
+        string scope = outbreakClass switch
+        {
+            OutbreakClass.Pox => "pox_class",
+            OutbreakClass.Flux or OutbreakClass.Plague => "flux_plague",
+            _ => string.Empty,
+        };
+        if (scope.Length == 0) return Fix64.One;
+
+        _outbreakHazardModifierValues ??= new Fix64[_completedProjects.Length][];
+        _outbreakHazardModifierValid ??= new bool[_completedProjects.Length][];
+        Fix64[] values = _outbreakHazardModifierValues[civ] ??= new Fix64[OutbreakClasses];
+        bool[] valid = _outbreakHazardModifierValid[civ] ??= new bool[OutbreakClasses];
+        int slot = (int)outbreakClass;
+        if (valid[slot]) return values[slot];
 
         Fix64 modifier = Fix64.One;
         foreach (EconomyEffect effect in _content.Effects)
         {
-            if (effect.Kind != "hazard" || effect.Cause != "epidemic" || effect.Scope != "pox_class" ||
+            if (effect.Kind != "hazard" || effect.Cause != "epidemic" || effect.Scope != scope ||
                 effect.Mult is not { } mult || !_completedProjects[civ][effect.ProjectIndex]) continue;
             modifier *= mult;
         }
-        _poxOutbreakHazardModifiers[civ] = modifier;
-        _poxOutbreakHazardModifierValid[civ] = true;
+        values[slot] = modifier;
+        valid[slot] = true;
         return modifier;
     }
 
