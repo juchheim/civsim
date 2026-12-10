@@ -6,16 +6,20 @@ Usage: python3 docs/MVP/balance/tools/e8_sweep.py BASE FIRST_SEED SEEDS MINUTES 
 Copies content into a new scratch directory, promotes the 65 E8 projects and KEY-9 only in that copy, scales explicit late E8 costs with BASE,
 builds a scratch pack, and runs stock-AI Modern matches. The live content and pack are untouched. Unfinished KEY-9 seats are reported, never imputed.
 Each seed is isolated: a failed match is recorded and later seeds still run, while the command exits nonzero after reporting the sweep. Build the CLI and harness in Release first (dotnet build CivSim.slnx -c Release).
+The scratch directory includes manifest.json with source, executable, pack, environment, seed, command, and per-seed output hashes.
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 import math
 import os
 import re
 import shutil
 import statistics
 import subprocess
+from datetime import datetime, timezone
 from pathlib import Path
 
 
@@ -29,6 +33,18 @@ PROJECT_ID = re.compile(r"^  - id:\s*([^\n]+)", re.MULTILINE)
 PROJECT_ERA = re.compile(r"\n    era:\s*8\s*(?:\n|$)")
 PROJECT_COST = re.compile(r"(\n    cost:\s*)(\d+)")
 PROJECT_STATUS = re.compile(r"(\n    status:\s*)draft\b")
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def write_manifest(path: Path, manifest: dict) -> None:
+    path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
 def prepare_scratch_content(content_root: Path, base: int) -> tuple[Path, int]:
@@ -104,6 +120,56 @@ def main() -> int:
          "build-pack-e8-scratch", "--content", str(content_root), "--out", str(pack)],
         check=True, env=env, cwd=ROOT, stdout=subprocess.DEVNULL,
     )
+    harness_dir = ROOT / "src/CivSim.Harness" / "bin" / "Release" / "net10.0"
+    cli_dir = ROOT / "src/CivSim.Cli" / "bin" / "Release" / "net10.0"
+    git_commit = subprocess.run(
+        ["git", "rev-parse", "HEAD"], check=True, cwd=ROOT, capture_output=True, text=True,
+    ).stdout.strip()
+    git_branch = subprocess.run(
+        ["git", "branch", "--show-current"], check=True, cwd=ROOT, capture_output=True, text=True,
+    ).stdout.strip()
+    git_status = subprocess.run(
+        ["git", "status", "--porcelain"], check=True, cwd=ROOT, capture_output=True, text=True,
+    ).stdout
+    manifest = {
+        "started_utc": datetime.now(timezone.utc).isoformat(),
+        "git_commit": git_commit,
+        "git_branch": git_branch,
+        "git_worktree_clean": not git_status.strip(),
+        "git_status_porcelain": git_status,
+        "sweep_script": {"path": str(Path(__file__).resolve()), "sha256": sha256_file(Path(__file__).resolve())},
+        "base": args.base,
+        "live_base_before_scratch_scaling": old_base,
+        "first_seed": args.first_seed,
+        "seed_count": args.seeds,
+        "seed_ids": list(range(args.first_seed, args.first_seed + args.seeds)),
+        "minutes": args.minutes,
+        "pack": {"path": str(pack), "sha256": sha256_file(pack)},
+        "executables": {
+            "harness": {
+                "path": str(harness_dir / "CivSim.Harness.dll"),
+                "sha256": sha256_file(harness_dir / "CivSim.Harness.dll"),
+            },
+            "simulation": {
+                "path": str(harness_dir / "CivSim.Sim.dll"),
+                "sha256": sha256_file(harness_dir / "CivSim.Sim.dll"),
+            },
+            "cli": {
+                "path": str(cli_dir / "civsim.dll"),
+                "sha256": sha256_file(cli_dir / "civsim.dll"),
+            },
+            "content": {
+                "path": str(cli_dir / "CivSim.Content.dll"),
+                "sha256": sha256_file(cli_dir / "CivSim.Content.dll"),
+            },
+        },
+        "dotnet_version": subprocess.run(
+            ["dotnet", "--version"], check=True, cwd=ROOT, capture_output=True, text=True,
+        ).stdout.strip(),
+        "seed_runs": {},
+    }
+    manifest_path = scratch / "manifest.json"
+    write_manifest(manifest_path, manifest)
     all_output: list[str] = []
     rows: list[tuple[int, int, str, int, int, float | None, int | None, int | None]] = []
     failed_seeds: list[int] = []
@@ -116,8 +182,20 @@ def main() -> int:
         )
         seed_output = scratch / f"seed-{seed}.out.txt"
         seed_output.write_text(result.stdout, encoding="utf-8")
+        run_record = {
+            "command": ["discovery-match", "--pack", str(pack), "--mode", "modern", "--minutes", str(args.minutes),
+                        "--seed", str(seed), "--seeds", "1"],
+            "exit_code": result.returncode,
+            "stdout_path": str(seed_output),
+            "stdout_sha256": sha256_file(seed_output),
+        }
         if result.stderr:
-            (scratch / f"seed-{seed}.err.txt").write_text(result.stderr, encoding="utf-8")
+            stderr_output = scratch / f"seed-{seed}.err.txt"
+            stderr_output.write_text(result.stderr, encoding="utf-8")
+            run_record["stderr_path"] = str(stderr_output)
+            run_record["stderr_sha256"] = sha256_file(stderr_output)
+        manifest["seed_runs"][str(seed)] = run_record
+        write_manifest(manifest_path, manifest)
         if result.returncode != 0:
             print(f"seed {seed} failed with exit code {result.returncode}; stdout and stderr saved beside the scratch pack", flush=True)
             if result.stderr:
@@ -145,6 +223,14 @@ def main() -> int:
                              int(ready) if ready is not None else None,
                              int(ready_total) if ready_total is not None else None))
         print(f"completed seed {seed} ({seed - args.first_seed + 1}/{args.seeds}); {len(rows)} seat rows recorded", flush=True)
+
+    combined_output = scratch / "out.txt"
+    if combined_output.exists():
+        manifest["combined_output"] = {
+            "path": str(combined_output),
+            "sha256": sha256_file(combined_output),
+        }
+        write_manifest(manifest_path, manifest)
 
     print(f"E8 scratch sweep: base {args.base:,} (live input {old_base:,}), seeds {args.first_seed}–{args.first_seed + args.seeds - 1}, horizon {args.minutes} min")
     print(f"scratch pack: {pack}")
