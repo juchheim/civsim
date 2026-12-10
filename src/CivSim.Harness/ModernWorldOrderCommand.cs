@@ -8,6 +8,7 @@ using CivSim.Sim.Core;
 using CivSim.Sim.Economy;
 using CivSim.Sim.Politics;
 using CivSim.Sim.Research;
+using CivSim.Sim.View;
 using CivSim.Sim.World;
 
 namespace CivSim.Harness;
@@ -111,8 +112,60 @@ internal static class ModernWorldOrderCommand
                           $"leaveRelations=(c0→c1:{beforeLeaveA}→{afterLeaveA}, c0→c2:{beforeLeaveB}→{afterLeaveB}) " +
                           $"leaveReputation={reputationBeforeLeave}→{reputationAfterLeave} remainingPact=1-2");
 
+        bool pactDefensePassed = RunPactDefenseDiagnostic(pack, seed);
         Console.WriteLine($"diagnostic-run: ticks={runner.Tick} commands={runner.AppliedCommands.Count} checksum={runner.CurrentChecksum:x16}");
-        return assemblyPassed && pactCostsPassed ? 0 : 1;
+        return assemblyPassed && pactCostsPassed && pactDefensePassed ? 0 : 1;
+    }
+
+    private static bool RunPactDefenseDiagnostic(ContentPack pack, ulong seed)
+    {
+        ulong defenseSeed = seed ^ 0x9e3779b97f4a7c15UL;
+        GeneratedWorld world = WorldGenerator.Generate(defenseSeed);
+        CivControl[] controls = Enumerable.Repeat(CivControl.Council, 4).ToArray();
+        MatchModel match = MatchModel.Create(defenseSeed, pack, world, Archetypes, controls, playerCouncil: false,
+            rules: ChapterRules.Modern);
+        match.Research.DiagnosticDraftProjectGrantsEnabled = true;
+        var runner = new SimRunner(match);
+        ulong fingerprint = WorldEconomyInput.FromGeneratedWorld(world).Fingerprint;
+
+        GrantEverySeat(match, runner, "KEY-8", "KEY-3");
+        Grant(match, runner, 0, "GOV-17", "DIP-16");
+        Grant(match, runner, 1, "DIP-16");
+        for (int a = 0; a < 4; a++)
+            for (int b = a + 1; b < 4; b++)
+                match.Politics.ForceContact(a, b);
+
+        runner.Submit(PlayerCommands.ChooseWorldCharter(runner.Tick, 0, WorldCharter.Concord));
+        runner.Advance(1);
+        bool charterSelected = match.Politics.CharterOf(0) == WorldCharter.Concord;
+
+        // The attack predates the pact. Joining the pact must not turn a past attack into automatic war entry.
+        Submit(runner, 3, CommandKind.DeclareWar, 1);
+        bool externalAttack = match.Politics.Diplomacy.AtWar(3, 1);
+        Submit(runner, 0, CommandKind.FormLeague, 1);
+        bool pactFormed = match.Politics.InCollectiveSecurityPact(0) && match.Politics.InCollectiveSecurityPact(1);
+        bool defensiveEntryVisible = match.Politics.CanEnterCollectiveDefense(0, 3) &&
+                                     !match.Politics.Diplomacy.AtWar(0, 3);
+        Submit(runner, 0, CommandKind.DeclareWar, 3);
+        bool concordDefensiveEntry = match.Politics.Diplomacy.AtWar(0, 3) &&
+                                     !match.Politics.HasAssemblyWarAuthorization(0, 3);
+
+        // A pact member's own offensive war is not collective; Concord's defense exception cannot authorize it.
+        Submit(runner, 1, CommandKind.DeclareWar, 2);
+        bool memberOffensiveWar = match.Politics.Diplomacy.AtWar(1, 2);
+        bool memberWarStayedBilateral = match.Politics.Diplomacy.AtWar(1, 2) && !match.Politics.Diplomacy.AtWar(0, 2);
+        Submit(runner, 0, CommandKind.DeclareWar, 2);
+        bool concordOffensiveDenied = !match.Politics.HasAssemblyWarAuthorization(0, 2) &&
+                                      !match.Politics.Diplomacy.AtWar(0, 2);
+
+        bool passed = charterSelected && externalAttack && pactFormed && defensiveEntryVisible && concordDefensiveEntry &&
+                      memberOffensiveWar && memberWarStayedBilateral && concordOffensiveDenied;
+        Console.WriteLine($"M-T7 pact defense: {(passed ? "PASS" : "FAIL")} seed={defenseSeed} world={fingerprint:x16} " +
+                          $"charter={match.Politics.CharterOf(0)} pastAttack={externalAttack} pact={pactFormed} " +
+                          $"defenseVisible={defensiveEntryVisible} concordDefenseEntry={concordDefensiveEntry} " +
+                          $"memberOffense={memberOffensiveWar} partnerDraggedIntoOffense={match.Politics.Diplomacy.AtWar(0, 2)} " +
+                          $"concordOffenseWithoutMandateDenied={concordOffensiveDenied} checksum={runner.CurrentChecksum:x16}");
+        return passed;
     }
 
     private static void GrantEverySeat(MatchModel match, SimRunner runner, params string[] projects)

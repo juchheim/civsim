@@ -22,6 +22,8 @@ namespace CivSim.Harness;
 internal static class E8GeographyAudit
 {
     private const int E8Reach = 80;
+    private const int OilOwnedReach = 4;
+    private const int OilSeepPairReach = 10;
     private const int UplinkSpacing = 15;
     private const int Far = 999;
 
@@ -31,6 +33,7 @@ internal static class E8GeographyAudit
         public int Civ, Continent;
         public int WorldOil, WorldOilSeeps, WorldBauxite, WorldRivers, WorldLand;
         public int OilSeepsReach, OilDepositsReach, OilDepositsSameReach;
+        public int OilPairedFieldsOwnedReach;
         public int OilNearest = Far, OilNearestSame = Far;
         public int BauxiteReach, BauxiteNearest = Far;
         public int RiverSitesReach, RiverNearest = Far;
@@ -39,7 +42,7 @@ internal static class E8GeographyAudit
         public int[] Values() => new[]
         {
             Continent, WorldOil, WorldOilSeeps, WorldBauxite, WorldRivers, WorldLand,
-            OilSeepsReach, OilDepositsReach, OilDepositsSameReach, OilNearest, OilNearestSame,
+            OilSeepsReach, OilDepositsReach, OilDepositsSameReach, OilPairedFieldsOwnedReach, OilNearest, OilNearestSame,
             BauxiteReach, BauxiteNearest, RiverSitesReach, RiverNearest,
             ContinentLand, ContinentCoast, SpacedLandSites, SpacedCoastSites
         };
@@ -48,7 +51,7 @@ internal static class E8GeographyAudit
             string.Join(',', Values().Select(v => v.ToString(CultureInfo.InvariantCulture)));
 
         public const string Header = "seed,civ,continent,worldOil,worldOilSeeps,worldBauxite,worldRivers,worldLand," +
-            "oilSeepsReach,oilDepositsReach,oilDepositsSameReach,oilNearest,oilNearestSame,bauxiteReach,bauxiteNearest," +
+            "oilSeepsReach,oilDepositsReach,oilDepositsSameReach,oilPairedFieldsOwnedReach,oilNearest,oilNearestSame,bauxiteReach,bauxiteNearest," +
             "riverSitesReach,riverNearest,continentLand,continentCoast,spacedLandSites,spacedCoastSites";
     }
 
@@ -117,14 +120,21 @@ internal static class E8GeographyAudit
         var starts = new int[world.Starts.Length];
         for (int civ = 0; civ < starts.Length; civ++) starts[civ] = world.Starts[civ].Tile;
         int worldOil = 0, worldSeeps = 0, worldBauxite = 0, worldRivers = 0, worldLand = 0;
+        var depthThreeOilFields = new List<int>();
+        var barrenOilSeeps = new List<int>();
         for (int tile = 0; tile < tiles.Length; tile++)
         {
             WorldTile t = tiles[tile];
             if (!t.IsLand) continue;
             worldLand++;
-            if (t.Deposit == DepositKind.Oil) worldOil++;
+            if (t.Deposit == DepositKind.Oil)
+            {
+                worldOil++;
+                if (t.DepositDepth == 3) depthThreeOilFields.Add(tile);
+            }
             if (t.Deposit == DepositKind.Bauxite) worldBauxite++;
             if (t.SurfaceEvidence == SurfaceEvidence.OilSeep) worldSeeps++;
+            if (t.SurfaceEvidence == SurfaceEvidence.OilSeep && t.Deposit == DepositKind.None) barrenOilSeeps.Add(tile);
             if ((t.Flags & TileFlags.River) != 0) worldRivers++;
         }
 
@@ -168,6 +178,13 @@ internal static class E8GeographyAudit
                     r.RiverNearest = Math.Min(r.RiverNearest, distance);
                     if (distance <= E8Reach) r.RiverSitesReach++;
                 }
+            }
+            foreach (int oilTile in depthThreeOilFields)
+            {
+                if (HexGrid.Distance(start, oilTile, width) > OilOwnedReach) continue;
+                if (barrenOilSeeps.Any(seepTile =>
+                        HexGrid.Distance(oilTile, seepTile, width) is > 0 and <= OilSeepPairReach))
+                    r.OilPairedFieldsOwnedReach++;
             }
             // Include all deposits within range, even if they lie across a continent boundary; same-continent counts remain separate.
             for (int tile = 0; tile < tiles.Length; tile++)
@@ -245,6 +262,8 @@ internal static class E8GeographyAudit
         L($"starts with an oil-seep clue on own continent within reach: {Has(r => r.OilSeepsReach > 0)}");
         L($"starts with an oil deposit on own continent within reach: {Has(r => r.OilDepositsSameReach > 0)}");
         L($"starts with any oil deposit within reach (including another continent): {Has(r => r.OilDepositsReach > 0)}");
+        L($"starts with a depth-three oil field within owned reach, paired with a barren seep within {OilSeepPairReach} hexes: {Has(r => r.OilPairedFieldsOwnedReach > 0)}");
+        L($"paired depth-three oil fields within owned reach per start: {Dist(all.Select(r => r.OilPairedFieldsOwnedReach))}");
         L($"nearest oil-seep clue on own continent (hex): {Dist(all.Select(r => r.OilNearest))}");
         L($"nearest oil deposit on own continent (hex): {Dist(all.Select(r => r.OilNearestSame))}");
         L($"starts with bauxite on own continent within reach: {Has(r => r.BauxiteReach > 0)}");
