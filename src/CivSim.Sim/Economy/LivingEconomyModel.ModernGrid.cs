@@ -278,6 +278,13 @@ public sealed partial class LivingEconomyModel
                ResearcherHeadsAt(s.Id) > ResearchLaboratoryCount(s);
     }
 
+    /// <summary>Whether a settlement has a built Modern computing center, independent of researcher staffing.</summary>
+    internal bool ModernComputingCenterBuiltAt(int settlementIndex)
+    {
+        if (!ModernChain || (uint)settlementIndex >= (uint)_settlements.Count) return false;
+        return IronWorksCount(_settlements[settlementIndex], IronStructure.ComputingCenter) > 0;
+    }
+
     /// <summary>Per-site center researcher staffing, adult availability, and operator demand for the Modern harness.</summary>
     internal string ModernComputingCenterStaffingDiagnostic(int civ)
     {

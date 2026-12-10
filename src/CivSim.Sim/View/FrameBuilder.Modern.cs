@@ -75,6 +75,7 @@ public sealed partial class FrameBuilder
         Array.Clear(modern.SettlementRefinedFuelLitres, 0, settlementRows);
         Array.Clear(modern.SettlementSiliconStockRaw, 0, settlementRows);
         Array.Clear(modern.SettlementTransistorStockRaw, 0, settlementRows);
+        Array.Clear(modern.SettlementComputingCenterBuilt, 0, settlementRows);
         Array.Clear(modern.SettlementEmissions, 0, settlementRows);
         Array.Clear(modern.SettlementOperatingFlags, 0, settlementRows);
         Array.Clear(modern.SettlementSkylineFlags, 0, settlementRows);
@@ -266,6 +267,7 @@ public sealed partial class FrameBuilder
             modern.SettlementRefinedFuelLitres[row] = _economy.RefinedFuelLitres(settlement).RoundToInt();
             modern.SettlementSiliconStockRaw[row] = _economy.GoodStock(settlement, "G-SILICON").Raw;
             modern.SettlementTransistorStockRaw[row] = _economy.GoodStock(settlement, "G-TRANSISTOR").Raw;
+            modern.SettlementComputingCenterBuilt[row] = _economy.ModernComputingCenterBuiltAt(settlement) ? (byte)1 : (byte)0;
             modern.SettlementEmissions[row] = _economy.ModernSettlementEmissions(settlement).RoundToInt();
         }
 

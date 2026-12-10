@@ -119,6 +119,8 @@ public sealed class ModernFrame
     public long[] SettlementSiliconStockRaw = Array.Empty<long>();
     /// <summary>Per-settlement transistor stock for the viewer's own live towns, raw Q32.32 units and aligned with the MatchFrame settlement block.</summary>
     public long[] SettlementTransistorStockRaw = Array.Empty<long>();
+    /// <summary>Whether each of the viewer's own live towns has a built computing center, whether or not it is staffed.</summary>
+    public byte[] SettlementComputingCenterBuilt = Array.Empty<byte>();
     /// <summary>Per-season site emissions by the viewer's own live towns, aligned with the MatchFrame settlement block.</summary>
     public int[] SettlementEmissions = Array.Empty<int>();
     /// <summary>Operational state for the viewer's live works plus public radar tells in currently visible towns; see <see cref="OperatingComputingCenter"/>.</summary>
@@ -152,7 +154,8 @@ public sealed class ModernFrame
     internal void EnsureSettlements(int count)
     {
         if (SettlementGridCoveragePercent.Length >= count && SettlementOperatingFlags.Length >= count && SettlementSkylineFlags.Length >= count &&
-            SettlementGridFuelUsedRaw.Length >= count && SettlementSiliconStockRaw.Length >= count && SettlementTransistorStockRaw.Length >= count) return;
+            SettlementGridFuelUsedRaw.Length >= count && SettlementSiliconStockRaw.Length >= count && SettlementTransistorStockRaw.Length >= count &&
+            SettlementComputingCenterBuilt.Length >= count) return;
         int size = Math.Max(count, Math.Max(4, SettlementGridCoveragePercent.Length * 2));
         SettlementGridCoveragePercent = new byte[size];
         SettlementGridFuelUsedRaw = new long[size];
@@ -160,6 +163,7 @@ public sealed class ModernFrame
         SettlementRefinedFuelLitres = new int[size];
         SettlementSiliconStockRaw = new long[size];
         SettlementTransistorStockRaw = new long[size];
+        SettlementComputingCenterBuilt = new byte[size];
         SettlementEmissions = new int[size];
         SettlementOperatingFlags = new ushort[size];
         SettlementSkylineFlags = new byte[size];
