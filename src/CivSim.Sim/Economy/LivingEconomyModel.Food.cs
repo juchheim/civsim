@@ -251,7 +251,9 @@ public sealed partial class LivingEconomyModel
     private Fix64 ModernFoodTrimFeasibleCapacity(SettlementState donor, Fix64 donorSurplus, Fix64 fuelAvailable,
         bool supermarkets, bool gov04, int gov04Reach)
     {
-        if (donorSurplus <= Fix64.Zero || !supermarkets && !gov04) return Fix64.Zero;
+        int civ = donor.Civilization;
+        if (donorSurplus <= Fix64.Zero || !ModernChain || !Done(civ, "KEY-8") || !CivInBronze(civ) ||
+            donor.Civic is null || !IsMember(donor, civ) || !supermarkets && !gov04) return Fix64.Zero;
 
         Fix64 noFuelCapacity = Fix64.Zero;
         var truckRoutes = new List<(Fix64 Headroom, Fix64 FuelPerRation)>();
