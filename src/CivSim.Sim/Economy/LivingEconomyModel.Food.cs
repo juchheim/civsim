@@ -392,7 +392,9 @@ public sealed partial class LivingEconomyModel
             snapshot.RailRoutePairs.ToString(CultureInfo.InvariantCulture),
             snapshot.TruckRoutePairs.ToString(CultureInfo.InvariantCulture),
             snapshot.TruckNoFuelPairs.ToString(CultureInfo.InvariantCulture),
-            snapshot.TruckFuelAvailablePairs.ToString(CultureInfo.InvariantCulture));
+            snapshot.TruckFuelAvailablePairs.ToString(CultureInfo.InvariantCulture),
+            snapshot.FeasibleMovable.Raw.ToString(CultureInfo.InvariantCulture),
+            snapshot.FeasibleCapLossOverlap.Raw.ToString(CultureInfo.InvariantCulture));
 
     private void RecordModernFoodShareDecision(ModernFoodShareDiagnostic? d, SettlementState receiver,
         Fix64 receiverStock, Fix64 receiverNeed, Fix64 capacity, Fix64 deficit, Fix64 oneSeasonDeficit, int distance, Fix64 donorSurplus,

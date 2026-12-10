@@ -1352,6 +1352,7 @@ public sealed partial class LivingEconomyModel : ISimModel
         Array.Clear(_lastDeathsByCause);
         Array.Clear(_lastDeathsByCauseAndAgeBand);
         Array.Clear(_lastExpectedHazardsByCauseAndAgeBand);
+        ResetModernExpectedAgeBandHazardsForDiagnostics();
         Array.Clear(_lastExpectedHazardsByExactAgeAndCause);
         Array.Clear(_lastExpectedWinterShortfallByExactAge);
         Array.Clear(_lastNuclearFalloutDeathsByAgeBand);
@@ -4739,6 +4740,7 @@ public sealed partial class LivingEconomyModel : ISimModel
     private void RecordExpectedHazards(FigureState figure, HazardBreakdown hazards)
     {
         int ageBand = figure.Age < 14 ? 0 : figure.Age < 45 ? 1 : 2;
+        RecordModernExpectedAgeBandHazardForDiagnostics(figure, ageBand, hazards);
         int offset = ageBand * DeathCauseCount;
         int exactAgeOffset = figure.Age * DeathCauseCount;
         _lastExpectedHazardsByCauseAndAgeBand[offset + (int)EconomyDeathCause.Endemic] += hazards.Endemic;

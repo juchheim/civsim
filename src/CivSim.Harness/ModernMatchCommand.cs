@@ -48,6 +48,7 @@ internal static class ModernMatchCommand
         "foodGatheredThisSeason,foodEatenThisSeason,foodSpoiledThisSeason,foodLostToCapThisSeason,foodNeedThisSeason,foodWorkThisSeason,farmWorkThisSeason,farmFoodThisSeason," +
         "gridAvailableCapacity,gridHydroOutput,gridReactorOutput,gridFossilOutput,gridCoalFuelUsed,gridRefinedFuelUsed,capitalCoalStock,otherCoalStock,capitalFuelStock,otherFuelStock," +
         "expectedHazardEndemic,expectedHazardEpidemic,expectedHazardStarvation,expectedHazardExposure,expectedHazardInjury,expectedHazardPredators,expectedHazardViolence,expectedHazardSenescence,expectedHazardNuclearFallout,expectedHazardAllCause," +
+        "expectedAllCauseChildByCiv,expectedAllCauseAdultByCiv,expectedAllCauseElderByCiv," +
         "overCapSettlements,populationOverCap,populationCapOverruns";
     private const string LedgerHeader = "seed,civ,tick,season,loadDemand,sourceDemand,availableCapacity,hydroOutput,reactorOutput,fossilOutput," +
         "deliveredPower,lineLoss,fuelUsed,conservationError,coverage,connectedSettlements,connectedLines,cutLines," +
@@ -644,6 +645,11 @@ internal static class ModernMatchCommand
                 .Append(Display(expectedHazardSenescence)).Append(',')
                 .Append(Display(expectedHazardNuclearFallout)).Append(',')
                 .Append(Display(expectedHazardAllCause)).Append(',')
+                // Per-civilization expected hazard sums align with the age-specific person-time columns above.
+                // They are expected events at risk during the just-completed seasonal mortality pass, not realized deaths.
+                .Append(Display(economy.ModernExpectedAllCauseHazardByAgeBandForDiagnostics(civ, 0))).Append(',')
+                .Append(Display(economy.ModernExpectedAllCauseHazardByAgeBandForDiagnostics(civ, 1))).Append(',')
+                .Append(Display(economy.ModernExpectedAllCauseHazardByAgeBandForDiagnostics(civ, 2))).Append(',')
                 .Append(overCapSettlements.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(DisplayPrecise(populationOverCap)).Append(',')
                 .Append('"').Append(string.Join("|", populationCapOverruns).Replace("\"", "\"\"")).Append('"').Append('\n');

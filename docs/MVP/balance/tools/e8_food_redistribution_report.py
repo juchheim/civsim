@@ -47,6 +47,8 @@ class TrimSnapshot:
     truck_route_pairs: int | None
     truck_no_fuel_pairs: int | None
     truck_fuel_available_pairs: int | None
+    feasible_movable_raw: int | None
+    feasible_cap_loss_overlap_raw: int | None
 
 
 @dataclass
@@ -123,9 +125,22 @@ def parse_entry(seed: str, civ: str, season: str, text: str) -> DonorSample:
     trim_snapshots: list[TrimSnapshot] = []
     if "at" in fields:
         for snapshot_text in fields["at"].split(";"):
-            snapshot = _numbers(snapshot_text)
-            if len(snapshot) not in (16, 17, 19, 30):
+            snapshot_parts = snapshot_text.split("/")
+            if len(snapshot_parts) not in (16, 17, 19, 30, 32):
                 raise ValueError(f"at-trim snapshot has an unexpected field width: {text!r}")
+            # The latest format appends exact signed Q32.32 raw values. Parse
+            # them as integers before converting the older display fields to
+            # float, which cannot preserve all 64-bit raw values.
+            display_parts = snapshot_parts[:30] if len(snapshot_parts) == 32 else snapshot_parts
+            snapshot = [float(value) for value in display_parts]
+            feasible_movable_raw = int(snapshot_parts[30]) if len(snapshot_parts) == 32 else None
+            feasible_cap_loss_overlap_raw = int(snapshot_parts[31]) if len(snapshot_parts) == 32 else None
+            feasible_movable = snapshot[17] if len(snapshot) >= 19 else None
+            feasible_cap_loss_overlap = snapshot[18] if len(snapshot) >= 19 else None
+            if feasible_movable_raw is not None:
+                feasible_movable = feasible_movable_raw / (1 << 32)
+            if feasible_cap_loss_overlap_raw is not None:
+                feasible_cap_loss_overlap = feasible_cap_loss_overlap_raw / (1 << 32)
             trim_snapshots.append(TrimSnapshot(
                 stock=snapshot[0],
                 need=snapshot[1],
@@ -144,19 +159,21 @@ def parse_entry(seed: str, civ: str, season: str, text: str) -> DonorSample:
                 fuel_rejected_pairs=int(snapshot[14]),
                 food_lost_to_cap=snapshot[15],
                 room_eligible_pairs=int(snapshot[16]) if len(snapshot) >= 17 else None,
-                feasible_movable=snapshot[17] if len(snapshot) >= 19 else None,
-                feasible_cap_loss_overlap=snapshot[18] if len(snapshot) >= 19 else None,
-                feasibility_gate_mask=int(snapshot[19]) if len(snapshot) == 30 else None,
-                transfer_mode_mask=int(snapshot[20]) if len(snapshot) == 30 else None,
-                receiver_not_member_pairs=int(snapshot[21]) if len(snapshot) == 30 else None,
-                receiver_no_civic_pairs=int(snapshot[22]) if len(snapshot) == 30 else None,
-                receiver_no_headroom_pairs=int(snapshot[23]) if len(snapshot) == 30 else None,
-                gov04_distance_rejected_pairs=int(snapshot[24]) if len(snapshot) == 30 else None,
-                fresh_food_route_rejected_pairs=int(snapshot[25]) if len(snapshot) == 30 else None,
-                rail_route_pairs=int(snapshot[26]) if len(snapshot) == 30 else None,
-                truck_route_pairs=int(snapshot[27]) if len(snapshot) == 30 else None,
-                truck_no_fuel_pairs=int(snapshot[28]) if len(snapshot) == 30 else None,
-                truck_fuel_available_pairs=int(snapshot[29]) if len(snapshot) == 30 else None,
+                feasible_movable=feasible_movable,
+                feasible_cap_loss_overlap=feasible_cap_loss_overlap,
+                feasibility_gate_mask=int(snapshot[19]) if len(snapshot) in (30, 32) else None,
+                transfer_mode_mask=int(snapshot[20]) if len(snapshot) in (30, 32) else None,
+                receiver_not_member_pairs=int(snapshot[21]) if len(snapshot) in (30, 32) else None,
+                receiver_no_civic_pairs=int(snapshot[22]) if len(snapshot) in (30, 32) else None,
+                receiver_no_headroom_pairs=int(snapshot[23]) if len(snapshot) in (30, 32) else None,
+                gov04_distance_rejected_pairs=int(snapshot[24]) if len(snapshot) in (30, 32) else None,
+                fresh_food_route_rejected_pairs=int(snapshot[25]) if len(snapshot) in (30, 32) else None,
+                rail_route_pairs=int(snapshot[26]) if len(snapshot) in (30, 32) else None,
+                truck_route_pairs=int(snapshot[27]) if len(snapshot) in (30, 32) else None,
+                truck_no_fuel_pairs=int(snapshot[28]) if len(snapshot) in (30, 32) else None,
+                truck_fuel_available_pairs=int(snapshot[29]) if len(snapshot) in (30, 32) else None,
+                feasible_movable_raw=feasible_movable_raw,
+                feasible_cap_loss_overlap_raw=feasible_cap_loss_overlap_raw,
             ))
 
     return DonorSample(
