@@ -196,6 +196,9 @@ public sealed partial class LivingEconomyModel
         if (figure.Age < 14) h *= Fix64.FromRatio(3, 2);
         else if (figure.Age >= 45) h *= Fix64.FromInt(2);
         h *= c.CfrScale;
+        h *= CauseModifier(figure.Civilization, "epidemic");
+        h *= GermTheoryFactor(figure.Civilization);
+        if (c.Outbreak == (byte)OutbreakClass.Pox) h *= PoxOutbreakHazardModifier(figure.Civilization);
         if (HasProject(figure.Civilization, "MED-01")) h *= CareFor(figure, Fix64.FromRatio(9, 10));
         if (FiefChain && HospitalStaffed(_settlements[figure.SettlementId]))
         {
@@ -209,6 +212,25 @@ public sealed partial class LivingEconomyModel
         }
         if (FiefChain) h *= FiefDraftEpidemicHazardScale;
         return h;
+    }
+
+    /// <summary>MED-10's scoped epidemic effect applies only to pox outbreaks, not the continuous epidemic budget.</summary>
+    private Fix64 PoxOutbreakHazardModifier(int civ)
+    {
+        _poxOutbreakHazardModifiers ??= new Fix64[_completedProjects.Length];
+        _poxOutbreakHazardModifierValid ??= new bool[_completedProjects.Length];
+        if (_poxOutbreakHazardModifierValid[civ]) return _poxOutbreakHazardModifiers[civ];
+
+        Fix64 modifier = Fix64.One;
+        foreach (EconomyEffect effect in _content.Effects)
+        {
+            if (effect.Kind != "hazard" || effect.Cause != "epidemic" || effect.Scope != "pox_class" ||
+                effect.Mult is not { } mult || !_completedProjects[civ][effect.ProjectIndex]) continue;
+            modifier *= mult;
+        }
+        _poxOutbreakHazardModifiers[civ] = modifier;
+        _poxOutbreakHazardModifierValid[civ] = true;
+        return modifier;
     }
 
     /// <summary>1 ÷ the mean age factor of a settlement's people (children 1.5, adults 1, elders 2).</summary>

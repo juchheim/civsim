@@ -4650,6 +4650,8 @@ public sealed partial class LivingEconomyModel : ISimModel
             if (cause == "exposure") continue;
             if (IndustryChain && _content.Projects[effect.ProjectIndex].Id == "MED-11" && (cause is "endemic" or "epidemic")) continue; // germ theory needs a microscope: applied where held (GermTheoryFactor)
             if (effect.Scope == "waterborne_and_crowding") continue; // MED-16 acts only in a town with a working pump house (WaterworksEndemicFactor)
+            if (cause == "epidemic" && (effect.Scope == "local" || effect.Scope == "pox_class"))
+                continue; // discrete outbreaks apply these scopes by hospital and class below
             // MED catalog hazards are population-average checks. Actual reductions require
             // an assigned provider and paid care for this patient in SeasonalHazards.
             string projectId = _content.Projects[effect.ProjectIndex].Id;
@@ -7027,6 +7029,8 @@ public sealed partial class LivingEconomyModel : ISimModel
     // Injury has a separate adult-exposure slot because hunter effects apply only there.
     private Fix64[][]? _causeModifierValues;
     private bool[][]? _causeModifierValid;
+    private Fix64[]? _poxOutbreakHazardModifiers;
+    private bool[]? _poxOutbreakHazardModifierValid;
 
     private static int CauseModifierSlot(string cause, bool adultExposure)
     {
@@ -7053,6 +7057,7 @@ public sealed partial class LivingEconomyModel : ISimModel
         if (_modifierCounts is not null) _modifierCounts[civ] = 0;
         if (_methodMultCache is not null) _methodMultCache[civ] = null;
         if (_causeModifierValid is not null && _causeModifierValid[civ] is { } causeValid) Array.Clear(causeValid);
+        if (_poxOutbreakHazardModifierValid is not null) _poxOutbreakHazardModifierValid[civ] = false;
     }
 
     private Fix64 Modifier(int civ, string stat)

@@ -122,7 +122,7 @@ projects:
     status: numeric
     requires: [MED-09, LRN-09]
     effects:
-      - {kind: hazard, cause: epidemic, mult: 0.8, scope: pox_class, note: "pox-class outbreaks -80% in a vaccinated settlement (P)"}
+      - {kind: hazard, cause: epidemic, mult: 0.2, scope: pox_class, note: "pox-class outbreaks -80% in a vaccinated settlement (P)"}
       - {kind: rule, text: "Inoculation and vaccination cut smallpox-type epidemics by 80%; other disease is unchanged."}
     practice: [{action: heal, share: 100}]
     flavor: "A small scratch against a great plague."
