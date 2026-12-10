@@ -1,0 +1,152 @@
+using System;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using CivSim.Sim.Ai;
+using CivSim.Sim.Content;
+using CivSim.Sim.Core;
+using CivSim.Sim.Economy;
+using CivSim.Sim.Politics;
+using CivSim.Sim.Research;
+using CivSim.Sim.World;
+
+namespace CivSim.Harness;
+
+/// <summary>Reproducible M-T7 live diagnostic for public assembly resolution and collective-security costs.</summary>
+internal static class ModernWorldOrderCommand
+{
+    private const ulong DefaultSeed = 20261216;
+    private static readonly EconomyArchetype[] Archetypes =
+        { EconomyArchetype.Builder, EconomyArchetype.Grower, EconomyArchetype.Warlord, EconomyArchetype.Sage };
+
+    public static int Run(string[] args)
+    {
+        string? packPath = null;
+        ulong seed = DefaultSeed;
+        for (int i = 0; i < args.Length; i++)
+        {
+            switch (args[i])
+            {
+                case "--pack": packPath = Next(args, ref i); break;
+                case "--seed": seed = ulong.Parse(Next(args, ref i), CultureInfo.InvariantCulture); break;
+                default: throw new ArgumentException($"Unknown modern-world-order option '{args[i]}'.");
+            }
+        }
+        if (packPath is null) throw new ArgumentException("modern-world-order requires --pack FILE.");
+
+        ContentPack pack = ContentPack.Load(File.ReadAllBytes(packPath));
+        GeneratedWorld world = WorldGenerator.Generate(seed);
+        CivControl[] controls = Enumerable.Repeat(CivControl.Council, 4).ToArray();
+        MatchModel match = MatchModel.Create(seed, pack, world, Archetypes, controls, playerCouncil: false,
+            rules: ChapterRules.Modern);
+        match.Research.DiagnosticDraftProjectGrantsEnabled = true;
+        var runner = new SimRunner(match);
+        ulong fingerprint = WorldEconomyInput.FromGeneratedWorld(world).Fingerprint;
+
+        GrantEverySeat(match, runner, "KEY-8", "DIP-12");
+        for (int civ = 0; civ < 4; civ++)
+            if (civ != 1) match.Politics.ForceContact(1, civ);
+        match.Politics.Diplomacy.Set(0, 1, 10);
+        match.Politics.Diplomacy.Set(2, 1, -30);
+        match.Politics.Diplomacy.Set(3, 1, 0);
+
+        Submit(runner, 0, CommandKind.ProposeAssemblyVote, 1, (int)TradeGood.Salt);
+        int seasons = 0;
+        while (match.Politics.PendingAssemblyMotion is not null && seasons++ < 8)
+            AdvanceToNextSeason(runner);
+
+        PoliticsEvent[] resolutions = match.Politics.Events.Where(e => e.Kind == PoliticsEventKind.AssemblyVoteResolved && e.Other == 1)
+            .OrderBy(e => e.Civ).ToArray();
+        PoliticsEvent[] ballots = match.Politics.Events.Where(e => e.Kind == PoliticsEventKind.AssemblyVoteCast && e.Civ == 0 && e.Other == 1).ToArray();
+        int[] resolutionObservers = resolutions.Select(e => (int)e.Civ).Distinct().OrderBy(civ => civ).ToArray();
+        bool samePublicResult = resolutions.Length == 4 && resolutionObservers.SequenceEqual(new[] { 0, 1, 2, 3 }) &&
+                                resolutions.All(e => e.A == resolutions[0].A && e.B == resolutions[0].B);
+        int yesWeight = resolutions.Length == 0 ? 0 : resolutions[0].B & 0x3ff;
+        int noWeight = resolutions.Length == 0 ? 0 : (resolutions[0].B >> 10) & 0x3ff;
+        bool charterBlocked = resolutions.Length > 0 && (resolutions[0].B & (1 << 20)) != 0;
+        bool embargoApplied = new[] { 0, 2, 3 }.All(civ => match.Politics.Embargoes(civ, 1, TradeGood.Salt));
+        bool assemblyPassed = match.Politics.PendingAssemblyMotion is null && samePublicResult && ballots.Length == 3 &&
+                              yesWeight > noWeight && !charterBlocked && embargoApplied;
+        Console.WriteLine($"M-T7 assembly: {(assemblyPassed ? "PASS" : "FAIL")} seed={seed} world={fingerprint:x16} " +
+                          $"meetingSeason={match.Politics.Season} yesWeight={yesWeight} noWeight={noWeight} publicResults={resolutions.Length} " +
+                          $"resultObservers={string.Join(',', resolutionObservers)} ballots={ballots.Length} " +
+                          $"saltEmbargoDelegates={string.Join(',', new[] { 0, 2, 3 }.Where(civ => match.Politics.Embargoes(civ, 1, TradeGood.Salt)))}");
+        foreach (PoliticsEvent ballot in ballots.OrderBy(e => e.A))
+            Console.WriteLine($"  public ballot observer={ballot.Civ} voter={ballot.A} weight={(ballot.B >> 8) & 0xff} yes={((ballot.B & (1 << 16)) != 0)}");
+
+        GrantEverySeat(match, runner, "KEY-3");
+        Grant(match, runner, 0, "DIP-16");
+        Grant(match, runner, 1, "DIP-16");
+        Grant(match, runner, 2, "DIP-16");
+        for (int a = 0; a < 4; a++)
+            for (int b = a + 1; b < 4; b++)
+                match.Politics.ForceContact(a, b);
+
+        match.Politics.Diplomacy.Set(0, 1, 0);
+        match.Politics.Diplomacy.Set(2, 0, 0);
+        match.Politics.Diplomacy.Set(2, 1, 0);
+        Submit(runner, 0, CommandKind.FormLeague, 1);
+        int firstJoin = match.Politics.Diplomacy.Relations(0, 1);
+        match.Politics.Diplomacy.Set(2, 0, 0);
+        match.Politics.Diplomacy.Set(2, 1, 0);
+        Submit(runner, 2, CommandKind.FormLeague, 0);
+        int secondJoinA = match.Politics.Diplomacy.Relations(2, 0);
+        int secondJoinB = match.Politics.Diplomacy.Relations(2, 1);
+        bool pactFormed = match.Politics.InCollectiveSecurityPact(0) && match.Politics.InCollectiveSecurityPact(1) &&
+                          match.Politics.InCollectiveSecurityPact(2) && match.Politics.Leagues[match.Politics.LeagueOf(0)].Members.Count == 3;
+
+        int beforeLeaveA = match.Politics.Diplomacy.Relations(0, 1);
+        int beforeLeaveB = match.Politics.Diplomacy.Relations(0, 2);
+        int reputationBeforeLeave = match.Politics.Diplomacy.Reputation(0);
+        Submit(runner, 0, CommandKind.LeaveCollectiveSecurity);
+        int afterLeaveA = match.Politics.Diplomacy.Relations(0, 1);
+        int afterLeaveB = match.Politics.Diplomacy.Relations(0, 2);
+        int reputationAfterLeave = match.Politics.Diplomacy.Reputation(0);
+        bool pactCostsPassed = pactFormed && firstJoin == -10 && secondJoinA == -10 && secondJoinB == -10 &&
+                               afterLeaveA == beforeLeaveA - 60 && afterLeaveB == beforeLeaveB - 60 &&
+                               reputationAfterLeave == reputationBeforeLeave - 30 && !match.Politics.InCollectiveSecurityPact(0) &&
+                               match.Politics.AreCollectiveSecurityPartners(1, 2);
+        Console.WriteLine($"M-T7 pact costs: {(pactCostsPassed ? "PASS" : "FAIL")} seed={seed} " +
+                          $"joinRelations=(c0→c1:{firstJoin}, c2→c0:{secondJoinA}, c2→c1:{secondJoinB}) " +
+                          $"leaveRelations=(c0→c1:{beforeLeaveA}→{afterLeaveA}, c0→c2:{beforeLeaveB}→{afterLeaveB}) " +
+                          $"leaveReputation={reputationBeforeLeave}→{reputationAfterLeave} remainingPact=1-2");
+
+        Console.WriteLine($"diagnostic-run: ticks={runner.Tick} commands={runner.AppliedCommands.Count} checksum={runner.CurrentChecksum:x16}");
+        return assemblyPassed && pactCostsPassed ? 0 : 1;
+    }
+
+    private static void GrantEverySeat(MatchModel match, SimRunner runner, params string[] projects)
+    {
+        for (int civ = 0; civ < 4; civ++) Grant(match, runner, civ, projects);
+    }
+
+    private static void Grant(MatchModel match, SimRunner runner, int civ, params string[] projects)
+    {
+        foreach (string project in projects)
+        {
+            int projectIndex = match.Research.Catalog.IndexOf(project);
+            if (projectIndex < 0) throw new InvalidDataException($"Content pack is missing {project}.");
+            Submit(runner, civ, CommandKind.CompleteProject, projectIndex);
+            if (!match.Research.IsDone(civ, projectIndex))
+                throw new InvalidOperationException($"Diagnostic project grant did not complete {project} for civ {civ}.");
+        }
+    }
+
+    private static void Submit(SimRunner runner, int civ, CommandKind kind, int a = 0, int b = 0)
+    {
+        runner.Submit(new Command(runner.Tick, checked((byte)civ), kind, a, b, 0));
+        runner.Advance(1);
+    }
+
+    private static void AdvanceToNextSeason(SimRunner runner)
+    {
+        long remainder = runner.Tick % ResearchSystem.SeasonTicks;
+        runner.Advance(remainder == 0 ? ResearchSystem.SeasonTicks : ResearchSystem.SeasonTicks - remainder);
+    }
+
+    private static string Next(string[] args, ref int i)
+    {
+        if (++i >= args.Length) throw new ArgumentException($"Missing value after {args[i - 1]}.");
+        return args[i];
+    }
+}

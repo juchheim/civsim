@@ -59,6 +59,7 @@ public static class Program
                 "e8-audit" => E8GeographyAudit.Run(args[1..]),
                 "modern-match" => ModernMatchCommand.Run(args[1..]),
                 "modern-power-ledger" => ModernMatchCommand.RunLedger(args[1..]),
+                "modern-world-order" => ModernWorldOrderCommand.Run(args[1..]),
                 "e7-probe" => E7Probe.Run(args[1..]),
                 "iron-match" => IronMatchCommand.Run(args[1..]),
                 "fief-match" => IronMatchCommand.RunFief(args[1..]),
@@ -90,6 +91,7 @@ public static class Program
         Console.Error.WriteLine("       civsim-harness e7-audit [--first N] [--seeds N] [--threads N] [--csv FILE]");
         Console.Error.WriteLine("       civsim-harness e8-audit [--first N] [--seeds N] [--threads N] [--csv FILE]");
         Console.Error.WriteLine("       civsim-harness modern-match --pack FILE [--seed N] [--seeds N] [--minutes N] [--grant-e8] [--continue-after-end] [--baseline-climate] [--season-samples] [--stream-csv-per-seed] [--csv FILE]");
+        Console.Error.WriteLine("       civsim-harness modern-world-order --pack FILE [--seed N]  scripted M-T7 assembly and collective-security diagnostic");
         Console.Error.WriteLine("       civsim-harness modern-power-ledger --pack FILE [--seed N] [--seeds N] [--minutes N] [--grant-e8] [--season-samples] [--stream-csv-per-seed] [--csv FILE]");
         Console.Error.WriteLine("       civsim-harness e7-probe --pack FILE [--seed N] [--seeds N] [--minutes N]");
         Console.Error.WriteLine("       civsim-harness iron-live --pack FILE [--seed N] [--seeds N] [--minutes N]");
