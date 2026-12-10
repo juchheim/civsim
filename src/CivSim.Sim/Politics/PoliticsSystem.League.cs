@@ -169,6 +169,7 @@ public sealed partial class PoliticsSystem
             if (a == d || _dip.AtWar(a, d)) continue;
             if (_pacts.Count > 0) BreakPacts(a, d);
             _dip.DeclareWar(a, d);
+            RecordWarInitiator(a, d);
             _warSince[a * _civs + d] = _season;
             _warSince[d * _civs + a] = _season;
             Wars++;

@@ -937,11 +937,16 @@ public sealed partial class PoliticsSystem
         if (war && !_dip.AtWar(a, b))
         {
             _dip.DeclareWar(a, b);
+            RecordWarInitiator(a, b);
             _warSince[a * _civs + b] = _season;
             _warSince[b * _civs + a] = _season;
             Wars++;
         }
-        else if (!war && _dip.AtWar(a, b)) _dip.MakePeace(a, b, _season);
+        else if (!war && _dip.AtWar(a, b))
+        {
+            _dip.MakePeace(a, b, _season);
+            ClearWarInitiator(a, b);
+        }
     }
 
     /// <summary>

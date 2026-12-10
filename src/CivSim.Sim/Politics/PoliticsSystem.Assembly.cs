@@ -154,8 +154,20 @@ public sealed partial class PoliticsSystem
         int[] attackers = PactWarParticipants(civ), defenders = PactWarParticipants(target);
         foreach (int attacker in attackers)
             foreach (int defender in defenders)
-                if (_dip.AtWar(attacker, defender)) return true;
+                if (_dip.AtWar(attacker, defender) && _warInitiator[attacker * _civs + defender] == defender) return true;
         return false;
+    }
+
+    private void RecordWarInitiator(int attacker, int defender)
+    {
+        _warInitiator[attacker * _civs + defender] = attacker;
+        _warInitiator[defender * _civs + attacker] = attacker;
+    }
+
+    private void ClearWarInitiator(int a, int b)
+    {
+        _warInitiator[a * _civs + b] = -1;
+        _warInitiator[b * _civs + a] = -1;
     }
 
     private bool AssemblyWarAuthorizedOrDefensive(int civ, int target)
@@ -169,6 +181,7 @@ public sealed partial class PoliticsSystem
             h.Add(motion.Proposer); h.Add(motion.Target); h.Add((int)motion.Kind); h.Add((int)motion.Good); h.Add(motion.MeetingSeason);
         }
         foreach (bool authorized in _assemblyWarAuthorizations) h.Add(authorized);
+        foreach (int initiator in _warInitiator) h.Add(initiator);
     }
 
     private void WriteWorldAssemblySnapshot(BinaryWriter w)
@@ -180,6 +193,8 @@ public sealed partial class PoliticsSystem
         }
         w.Write(_assemblyWarAuthorizations.Length);
         foreach (bool authorized in _assemblyWarAuthorizations) w.Write(authorized);
+        w.Write(_warInitiator.Length);
+        foreach (int initiator in _warInitiator) w.Write(initiator);
     }
 
     private void ReadWorldAssemblySnapshot(BinaryReader r, int version)
@@ -215,6 +230,17 @@ public sealed partial class PoliticsSystem
             int count = r.ReadInt32();
             if (count != _assemblyWarAuthorizations.Length) throw new InvalidDataException("The Modern World Assembly authorization state is invalid.");
             for (int i = 0; i < count; i++) _assemblyWarAuthorizations[i] = r.ReadBoolean();
+        }
+        if (version >= 12)
+        {
+            int count = r.ReadInt32();
+            if (count != _warInitiator.Length) throw new InvalidDataException("The Modern war-entry state is invalid.");
+            for (int i = 0; i < count; i++)
+            {
+                int initiator = r.ReadInt32();
+                if (initiator < -1 || initiator >= _civs) throw new InvalidDataException("The Modern war-entry state is invalid.");
+                _warInitiator[i] = initiator;
+            }
         }
     }
 }

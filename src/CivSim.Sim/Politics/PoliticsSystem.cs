@@ -249,7 +249,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     private static readonly ulong AssaultStream = Hash64.OfString("politics.assault");
     private static readonly ulong CaptureStream = Hash64.OfString("politics.capture");
     internal const uint ModernCharterSnapshotMagic = 0x52544843; // "CHTR"
-    private const int ModernCharterSnapshotVersion = 11;
+    private const int ModernCharterSnapshotVersion = 12;
     private static readonly Fix64 ModernTankFigureStrength = Fix64.FromInt(9);
 
     /// <summary>Tiles a party covers in a season on foot.</summary>
@@ -296,6 +296,9 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     private readonly List<PoliticsEvent> _events = new();
     private readonly int[] _failedCampaigns;
     private readonly int[] _warSince;
+    // The initiating civilization for each pairwise war. A Modern defensive-entry exemption
+    // must distinguish a pact member joining an outside attack from joining a partner's war.
+    private readonly int[] _warInitiator;
     private readonly byte[] _worldCharters;
     private readonly int _gov17;
     private readonly P _p;
@@ -385,6 +388,8 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         for (int c = 0; c < _civs; c++) _beacons[c] = new List<int>();
         _failedCampaigns = new int[_civs * _civs];
         _warSince = new int[_civs * _civs];
+        _warInitiator = new int[_civs * _civs];
+        Array.Fill(_warInitiator, -1);
 
         _eraReach = new int[ResearchCatalog.EraCount];
         _eraRadius = new int[ResearchCatalog.EraCount];
@@ -2742,6 +2747,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         Array.Fill(_modernArmsControlPartner, -1);
         _modernNuclearCohesionEffects.Clear();
         _modernAutonomousColonyAllies.Clear();
+        Array.Fill(_warInitiator, -1);
         if (!_research.Rules.IsModern || !r.BaseStream.CanSeek || r.BaseStream.Position >= r.BaseStream.Length) return;
         if (r.ReadUInt32() != ModernCharterSnapshotMagic)
             throw new InvalidDataException("The snapshot has an unsupported Modern Charter state.");

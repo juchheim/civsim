@@ -177,6 +177,7 @@ public sealed partial class PoliticsSystem
     {
         if (!_dip.AtWar(a, b) || HasUnresolvedAssault(a, b)) return false;
         _dip.MakePeace(a, b, _season);
+        ClearWarInitiator(a, b);
         return true;
     }
 
