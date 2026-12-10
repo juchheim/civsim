@@ -1,0 +1,19 @@
+# E8 food redistribution diagnostics
+
+ModernMatch can include `foodRedistributionDiag` in season-sample CSVs. The field is opt-in and records a compact per-donor, per-season view of food sharing. To summarize one or more compatible traces:
+
+```sh
+python3 docs/MVP/balance/tools/e8_food_redistribution_report.py TRACE.csv [TRACE.csv ...]
+```
+
+The report counts donor-season entries where three signals co-occur: `maxSurplus > 0`, at least one receiver had eligible unmet one-season need, and `cap > 0`. This narrows the search for food lost to local capacity while a donor and hungry receiver were observed in the same diagnostic season. The report also totals eligible pair counts, requested and moved food, route eligibility, rejection reasons and fuel observations. The largest co-occurring cap-loss entries are listed with their seed, civilization, season, donor settlement and phase set.
+
+Each donor entry uses this compact shape:
+
+```text
+donor{m=phases,d=stock/need/reserve/surplus/maxSurplus,r=receiverStock/need/capacity/deficit,n=hungry/eligible/oneSeasonEligible,one=eligibleOneSeasonDeficit,dist=maxDistance/gov04Reach/networkReach,route=land/rail/truck,rej=reach/surplus/tech/land/vehicle/fuel,q=requested/eligibleRequested/moved,fuel=available/used,fl=fuelLimitedPairs,cap=foodLostToCap}
+```
+
+`m` lists phases seen for the donor: `S` global supermarket sharing, `H` harvest-time sharing, `G` Modern GOV-04 harvest sharing, and `B` the basic GOV-04 pass. The `n` triplet is a count of hungry donor/receiver pair checks; its last count records pairs with positive one-season need. The report uses `maxSurplus` rather than the final `surplus` so a donor whose stock was consumed later in the season still registers as having had available food.
+
+Interpret the co-occurrence as a diagnostic lead, not proof that a specific ration could have moved. Fields aggregate across a donor's phase calls within the season; the surplus, eligible receiver and cap-loss observations are not paired to the same receiver or exact instant. Eligibility depends on the active phase, and route counts/rejections are pair-check totals that can count the same settlement pair more than once. `fuel=available/used` sums observations across those checks and is not a unique seasonal stock balance. Older traces without the column cannot be analyzed; rerun with `modern-match --season-samples` on a build containing the diagnostic.
