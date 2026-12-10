@@ -759,15 +759,21 @@ public sealed partial class LivingEconomyModel
             {
                 SettlementState dam = _settlements[i];
                 if (StaffedHydroDamCount(dam) == 0) continue;
+                int nearestDistance = _civic.CanalRiverDist + 1;
+                int nearestTile = int.MaxValue;
+                int nearestComponent = -1;
                 for (int tile = 0; tile < _world.TileCount; tile++)
                 {
                     int component = _riverComponentByTile[tile];
-                    if (component >= 0 && _world.Tile(tile).River &&
-                        HexGrid.Distance(dam.SiteTile, tile, _world.Width) <= _civic.CanalRiverDist)
-                    {
-                        _modernDamRiverComponents[component] = true;
-                    }
+                    if (component < 0 || !_world.Tile(tile).River) continue;
+                    int distance = HexGrid.Distance(dam.SiteTile, tile, _world.Width);
+                    if (distance > _civic.CanalRiverDist ||
+                        distance > nearestDistance || distance == nearestDistance && tile >= nearestTile) continue;
+                    nearestDistance = distance;
+                    nearestTile = tile;
+                    nearestComponent = component;
                 }
+                if (nearestComponent >= 0) _modernDamRiverComponents[nearestComponent] = true;
             }
         }
         return (uint)riverComponent < (uint)_modernDamRiverComponents.Length && _modernDamRiverComponents[riverComponent];

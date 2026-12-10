@@ -362,6 +362,21 @@ public sealed partial class PoliticsSystem
         if (posture != Posture.Raid && direction != CivilizationDirection.Offensive && _archetypes[c] != EconomyArchetype.Warlord) return;
         // A war of conquest needs the field: one and a half times the rival's strength (13 §8.4).
         if (FieldStrength(c) < FieldStrength(o) * Fix64.FromRatio(15, 10)) return;
+
+        // The built-in Civ Mind can still start wars for Council-controlled seats. Apply the same
+        // Concord assembly rule used by explicit war orders and the Strategist: only a defensive
+        // pact entry is exempt, and every other declaration waits for its one-use mandate.
+        bool defensivePactEntry = IsDefensivePactEntry(c, o);
+        if (CharterOf(c) == WorldCharter.Concord && !defensivePactEntry)
+        {
+            int authorizationIndex = c * _civs + o;
+            if (!_assemblyWarAuthorizations[authorizationIndex])
+            {
+                if (!_assemblyMotion.HasValue) OrderAssemblyWarAuthorization(c, o);
+                return;
+            }
+            _assemblyWarAuthorizations[authorizationIndex] = false;
+        }
         DeclareWarAcrossCollectivePacts(c, o);
     }
 
