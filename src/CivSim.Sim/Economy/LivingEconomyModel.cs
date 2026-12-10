@@ -4259,7 +4259,11 @@ public sealed partial class LivingEconomyModel : ISimModel
         {
             Fix64 foodLostToCap = Fix64.Max(Fix64.Zero, beforeTrim - FoodStores(settlement));
             diagnostic.FoodLostToCap += foodLostToCap;
-            if (trimSnapshot is not null) trimSnapshot.FoodLostToCap = foodLostToCap;
+            if (trimSnapshot is not null)
+            {
+                trimSnapshot.FoodLostToCap = foodLostToCap;
+                trimSnapshot.FeasibleCapLossOverlap = Fix64.Min(trimSnapshot.FeasibleMovable, foodLostToCap);
+            }
         }
     }
 

@@ -34,6 +34,8 @@ class TrimSnapshot:
     fuel_rejected_pairs: int
     food_lost_to_cap: float
     room_eligible_pairs: int | None
+    feasible_movable: float | None
+    feasible_cap_loss_overlap: float | None
 
 
 @dataclass
@@ -111,7 +113,7 @@ def parse_entry(seed: str, civ: str, season: str, text: str) -> DonorSample:
     if "at" in fields:
         for snapshot_text in fields["at"].split(";"):
             snapshot = _numbers(snapshot_text)
-            if len(snapshot) not in (16, 17):
+            if len(snapshot) not in (16, 17, 19):
                 raise ValueError(f"at-trim snapshot has an unexpected field width: {text!r}")
             trim_snapshots.append(TrimSnapshot(
                 stock=snapshot[0],
@@ -130,7 +132,9 @@ def parse_entry(seed: str, civ: str, season: str, text: str) -> DonorSample:
                 truck_food_capacity_sum=snapshot[13],
                 fuel_rejected_pairs=int(snapshot[14]),
                 food_lost_to_cap=snapshot[15],
-                room_eligible_pairs=int(snapshot[16]) if len(snapshot) == 17 else None,
+                room_eligible_pairs=int(snapshot[16]) if len(snapshot) >= 17 else None,
+                feasible_movable=snapshot[17] if len(snapshot) == 19 else None,
+                feasible_cap_loss_overlap=snapshot[18] if len(snapshot) == 19 else None,
             ))
 
     return DonorSample(
@@ -246,6 +250,19 @@ def print_report(samples: list[DonorSample], total_rows: int, rows_with_diagnost
             f"{sum(snapshot.fuel_rejected_pairs for _, snapshot in trim_snapshots):,}; food lost at trim "
             f"{sum(snapshot.food_lost_to_cap for _, snapshot in trim_snapshots):,.1f}."
         )
+        feasible_snapshots = [
+            snapshot for _, snapshot in trim_snapshots if snapshot.feasible_movable is not None
+        ]
+        if feasible_snapshots:
+            print(
+                "At-trim shared-budget feasible movable capacity / overlap with observed cap loss: "
+                f"{sum(snapshot.feasible_movable or 0.0 for snapshot in feasible_snapshots):,.1f} / "
+                f"{sum(snapshot.feasible_cap_loss_overlap or 0.0 for snapshot in feasible_snapshots):,.1f} "
+                f"rations across {len(feasible_snapshots):,} snapshots; positive overlap in "
+                f"{sum((snapshot.feasible_cap_loss_overlap or 0.0) > 0 for snapshot in feasible_snapshots):,}."
+            )
+        else:
+            print("At-trim shared-budget feasible capacity / cap-loss overlap: unavailable (legacy 16/17-value snapshots).")
     else:
         print("Exact-at-trim observations: none (older traces do not include the optional at= field).")
     print(
