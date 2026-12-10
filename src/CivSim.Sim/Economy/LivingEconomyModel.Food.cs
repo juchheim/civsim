@@ -29,7 +29,7 @@ public sealed partial class LivingEconomyModel
     // Diagnostic-only Modern food-transfer ledger. It is deliberately absent from hashing/snapshots and is never read by food decisions.
     private sealed class ModernFoodShareDiagnostic
     {
-        public int Civilization, Donor, Gov04Reach = -1, NetworkReach = -1, CallsStart, CallsHarvest, CallsGov04, CallsBasicGov04;
+        public int Civilization, Donor, Gov04Reach = -1, NetworkReach = -1, CallsStart, CallsHarvest, CallsGov04, CallsBasicGov04, CallsTrim;
         public Fix64 DonorStock, DonorNeed, Reserve, Surplus, MaxSurplus;
         public Fix64 ReceiverStockSum, ReceiverNeedSum, ReceiverCapacitySum, ReceiverDeficitSum, OneSeasonDeficitEligible;
         public Fix64 Requested, EligibleRequested, Moved, FuelAvailable, FuelUsed, FoodLostToCap;
@@ -54,6 +54,16 @@ public sealed partial class LivingEconomyModel
         _modernFoodShareDiagnostics.Clear();
     }
 
+    /// <summary>Adjust only the non-hashed food ledger for a Modern transfer made after a town's post-spoil snapshot.</summary>
+    private static void RecordModernFoodLedgerTransfer(SettlementState donor, SettlementState receiver, Fix64 amount)
+    {
+        if (amount <= Fix64.Zero) return;
+        donor.LedgerModernFoodTransfers -= amount;
+        receiver.LedgerModernFoodTransfers += amount;
+        if (donor.LedgerFoodFinalizedThisSeason) donor.LedgerEnd -= amount;
+        if (receiver.LedgerFoodFinalizedThisSeason) receiver.LedgerEnd += amount;
+    }
+
     internal string ModernFoodRedistributionDiagnosticFor(int civilization)
     {
         if (!ModernFoodRedistributionDiagnosticsEnabled || _modernFoodShareDiagnosticSeason < 0) return string.Empty;
@@ -67,7 +77,7 @@ public sealed partial class LivingEconomyModel
             if (d.CallsHarvest > 0) output.Append('H');
             if (d.CallsGov04 > 0) output.Append('G');
             if (d.CallsBasicGov04 > 0) output.Append('B');
-            if (d.TrimSnapshots is { Count: > 0 }) output.Append('T');
+            if (d.CallsTrim > 0 || d.TrimSnapshots is { Count: > 0 }) output.Append('T');
             output.Append(",d=").Append(FoodDiag(d.DonorStock)).Append('/').Append(FoodDiag(d.DonorNeed))
                 .Append('/').Append(FoodDiag(d.Reserve)).Append('/').Append(FoodDiag(d.Surplus))
                 .Append('/').Append(FoodDiag(d.MaxSurplus))
@@ -111,11 +121,15 @@ public sealed partial class LivingEconomyModel
         if (phase == 'S') diagnostic.CallsStart++;
         else if (phase == 'H') diagnostic.CallsHarvest++;
         else if (phase == 'G') diagnostic.CallsGov04++;
-        else diagnostic.CallsBasicGov04++;
-        if (phase is 'G' or 'B') diagnostic.Gov04Reach = reach;
+        else if (phase == 'B') diagnostic.CallsBasicGov04++;
+        else if (phase == 'T') diagnostic.CallsTrim++;
+        bool modernSupermarkets = ModernChain && Done(civ, "FOD-13") && Done(civ, "TRN-13");
+        bool gov04Phase = phase is 'G' or 'B' || phase == 'T' && !modernSupermarkets;
+        if (gov04Phase) diagnostic.Gov04Reach = reach;
         else diagnostic.NetworkReach = reach;
         Fix64 stock = FoodStores(donor), need = FoodNeed(donor, false);
-        Fix64 reserve = need * Fix64.FromInt(phase is 'S' or 'H' ? 1 : 2);
+        bool oneSeasonReserve = phase is 'S' or 'H' || phase == 'T' && modernSupermarkets;
+        Fix64 reserve = need * Fix64.FromInt(oneSeasonReserve ? 1 : 2);
         Fix64 surplus = Fix64.Max(Fix64.Zero, stock - reserve);
         diagnostic.DonorStock = stock;
         diagnostic.DonorNeed = need;
@@ -492,7 +506,7 @@ public sealed partial class LivingEconomyModel
     /// GOV-04 Tribute & Redistribution (docs/MVP/23 §16) retains two seasons of food before a normal donation. Modern supermarket
     /// transfers retain one season, use powered rail or fueled trucks, and are also called after the annual harvest before cap trimming.
     /// </summary>
-    private void RedistributeFood(int onlyCiv = -1)
+    private void RedistributeFood(int onlyCiv = -1, SettlementState? onlyDonor = null)
     {
         for (int civ = 0; civ < _completedProjects.Length; civ++)
         {
@@ -500,7 +514,7 @@ public sealed partial class LivingEconomyModel
             bool modernSupermarkets = ModernChain && Done(civ, "FOD-13") && Done(civ, "TRN-13");
             if (!CivInBronze(civ) || !HasProject(civ, "GOV-04") && !modernSupermarkets) continue;
             int reach = modernSupermarkets ? int.MaxValue : ShareReach(civ);
-            char diagnosticPhase = modernSupermarkets ? (onlyCiv >= 0 ? 'H' : 'S') : 'B';
+            char diagnosticPhase = onlyDonor is not null ? 'T' : modernSupermarkets ? (onlyCiv >= 0 ? 'H' : 'S') : 'B';
             int passes = modernSupermarkets ? 3 : 1;
             for (int pass = 0; pass < passes; pass++)
             {
@@ -530,10 +544,11 @@ public sealed partial class LivingEconomyModel
                     Fix64 receiverStock = FoodStores(receiver);
                     Fix64 oneSeasonDeficit = Fix64.Max(Fix64.Zero, receiverNeed - receiverStock);
                     Fix64 deficit = target - receiverStock;
-                    for (int d = 0; d < _settlements.Count && deficit > Fix64.Zero; d++)
+                    int donorCount = onlyDonor is null ? _settlements.Count : 1;
+                    for (int d = 0; d < donorCount && deficit > Fix64.Zero; d++)
                     {
-                        SettlementState donor = _settlements[d];
-                        if (d == r || !IsMember(donor, civ) || donor.Civic is null) continue;
+                        SettlementState donor = onlyDonor ?? _settlements[d];
+                        if (donor.Id == receiver.Id || !IsMember(donor, civ) || donor.Civic is null) continue;
                         int distance = HexGrid.Distance(donor.SiteTile, receiver.SiteTile, _world.Width);
                         if (distance > reach && !ModernFoodRedistributionDiagnosticsEnabled) continue;
                         Fix64 reserveSeasons = modernSupermarkets ? Fix64.One : Fix64.FromInt(2);
@@ -602,6 +617,7 @@ public sealed partial class LivingEconomyModel
                             FoodStorageCapacity(receiver), deficit, oneSeasonDeficit, distance, surplus, true, landConnected,
                             railEligible, truckEligible, fuelAvailable, deficit, move, fuelUsed, string.Empty);
                         RecordSupplyTransfer(donor.Id, receiver.Id, "G-FOOD", move);
+                        if (onlyDonor is not null) RecordModernFoodLedgerTransfer(donor, receiver, move);
                         deficit -= move;
                     }
                 }
@@ -630,14 +646,14 @@ public sealed partial class LivingEconomyModel
         return receivers.ToArray();
     }
 
-    /// <summary>Shares the current town's fresh Modern harvest under GOV-04 up to nearby towns' available storage, before cap trimming.</summary>
-    private void RedistributeModernGov04Harvest(SettlementState donor)
+    /// <summary>Shares this town's food under Modern GOV-04 up to nearby towns' available storage.</summary>
+    private void RedistributeModernGov04Food(SettlementState donor, char diagnosticPhase = 'G')
     {
         int civ = donor.Civilization;
         if (!ModernChain || !Done(civ, "KEY-8") || !HasProject(civ, "GOV-04") || !CivInBronze(civ) ||
             donor.Civic is null || !IsMember(donor, civ)) return;
         int reach = ShareReach(civ);
-        ModernFoodShareDiagnostic? diagnostic = FoodShareDiagnostic(civ, donor, reach, 'G');
+        ModernFoodShareDiagnostic? diagnostic = FoodShareDiagnostic(civ, donor, reach, diagnosticPhase);
         Fix64 surplus = FoodStores(donor) - FoodNeed(donor, false) * Fix64.FromInt(2);
         if (surplus <= Fix64.Zero) return;
 
@@ -685,6 +701,7 @@ public sealed partial class LivingEconomyModel
                 RecordModernFoodShareDecision(diagnostic, receiver, receiverStock, need, capacity, deficit, oneSeasonDeficit, distance, surplus,
                     true, landConnected, railEligible, truckEligible, fuelAvailable, deficit, move, Fix64.Zero, string.Empty);
                 RecordSupplyTransfer(donor.Id, receiver.Id, "G-FOOD", move);
+                if (diagnosticPhase == 'T') RecordModernFoodLedgerTransfer(donor, receiver, move);
                 surplus -= move;
                 if (surplus <= Fix64.Zero) break;
             }

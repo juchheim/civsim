@@ -14,7 +14,7 @@ Each donor entry uses this compact shape:
 donor{m=phases,d=stock/need/reserve/surplus/maxSurplus,r=receiverStock/need/capacity/deficit,n=hungry/eligible/oneSeasonEligible,one=eligibleOneSeasonDeficit,dist=maxDistance/gov04Reach/networkReach,route=land/rail/truck,rej=reach/surplus/tech/land/vehicle/fuel,q=requested/eligibleRequested/moved,fuel=available/used,fl=fuelLimitedPairs,cap=foodLostToCap[,at=trimSnapshot[;trimSnapshot...]]}
 ```
 
-`m` lists phases seen for the donor: `S` global supermarket sharing, `H` harvest-time sharing, `G` Modern GOV-04 harvest sharing, `B` the basic GOV-04 pass, and `T` a cap trim (including trims with no sharing pass). The `n` triplet is a count of hungry donor/receiver pair checks; its last count records pairs with positive one-season need. The report uses `maxSurplus` rather than the final `surplus` so a donor whose stock was consumed later in the season still registers as having had available food.
+`m` lists phases seen for the donor: `S` global supermarket sharing, `H` harvest-time sharing, `G` Modern GOV-04 harvest sharing, `B` the basic GOV-04 pass, and `T` an over-cap trim with its final donor-only sharing pass (a trim snapshot can also add `T` when no pass ran). The `n` triplet is a count of hungry donor/receiver pair checks; its last count records pairs with positive one-season need. The report uses `maxSurplus` rather than the final `surplus` so a donor whose stock was consumed later in the season still registers as having had available food.
 
 The optional `at` field stores one slash-separated 16-value snapshot for each cap trim, with semicolons separating repeated trims:
 

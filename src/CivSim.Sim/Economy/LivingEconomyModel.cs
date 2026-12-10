@@ -433,6 +433,10 @@ public sealed partial class LivingEconomyModel : ISimModel
         public readonly Fix64[] LedgerStartStores = new Fix64[FoodGoodCount];
         public readonly Fix64[] LedgerGathered = new Fix64[FoodGoodCount];
         public Fix64 LedgerStart, LedgerBeforeEat, LedgerNeed, LedgerEaten, LedgerAfterSpoil, LedgerEnd;
+        /// <summary>Net late food transfers after LedgerAfterSpoil; readout-only, never hashed or snapshotted.</summary>
+        public Fix64 LedgerModernFoodTransfers;
+        /// <summary>Whether this town's food ledger has been finalized in the current Modern season; readout-only and transient.</summary>
+        public bool LedgerFoodFinalizedThisSeason;
         public bool LedgerValid;
         // Per action (forage, hunt, fish, farm, chop): work assigned and applied after tools, output asked for and taken (units),
         // and the food (rations) or wood the action added; plus the labor split, the food-share rule that fired, rations eaten
@@ -1367,6 +1371,8 @@ public sealed partial class LivingEconomyModel : ISimModel
         AdvanceWildfires(season);
         RegrowResources(season % 4);
         if (_hasIndividualHerds) AdvanceWildHerdBehavior(season);
+        if (ModernChain)
+            for (int s = 0; s < _settlements.Count; s++) _settlements[s].LedgerFoodFinalizedThisSeason = false;
         if (_bronzeActive)
         {
             BronzeSeasonStart(season);
@@ -3193,7 +3199,7 @@ public sealed partial class LivingEconomyModel : ISimModel
         if (modernSupermarkets)
             RedistributeFood(settlement.Civilization); // Move the fresh annual harvest before local store-cap trimming can discard its surplus.
         else if (govFoodSharing)
-            RedistributeModernGov04Harvest(settlement);
+            RedistributeModernGov04Food(settlement);
     }
 
     /// <summary>The E0–E2 craft step; returns the craft work it left unused, which the Bronze craft step may take.</summary>
@@ -4191,8 +4197,18 @@ public sealed partial class LivingEconomyModel : ISimModel
         }
         SpoilMetalFood(settlement, storageFactor, refrigeration);
         settlement.LedgerAfterSpoil = FoodStores(settlement);
-        TrimFoodToCapacity(settlement, FoodStorageCapacity(settlement));
+        Fix64 capacity = FoodStorageCapacity(settlement);
+        if (ModernChain && Done(settlement.Civilization, "KEY-8") && FoodStores(settlement) > capacity)
+        {
+            bool modernSupermarkets = Done(settlement.Civilization, "FOD-13") && Done(settlement.Civilization, "TRN-13");
+            if (modernSupermarkets)
+                RedistributeFood(settlement.Civilization, settlement);
+            else if (HasProject(settlement.Civilization, "GOV-04"))
+                RedistributeModernGov04Food(settlement, 'T');
+        }
+        TrimFoodToCapacity(settlement, capacity);
         settlement.LedgerEnd = FoodStores(settlement);
+        settlement.LedgerFoodFinalizedThisSeason = ModernChain;
         settlement.LedgerValid = true;
     }
 

@@ -131,7 +131,9 @@ public sealed partial class LivingEconomyModel
         into[1] = Fix64.Max(Fix64.Zero, s.LedgerBeforeEat - s.LedgerStart);
         into[2] = s.LedgerEaten;
         into[3] = Fix64.Max(Fix64.Zero, s.LedgerBeforeEat - s.LedgerEaten - s.LedgerAfterSpoil);
-        into[4] = Fix64.Max(Fix64.Zero, s.LedgerAfterSpoil - s.LedgerEnd);
+        Fix64 capLoss = s.LedgerAfterSpoil - s.LedgerEnd;
+        if (ModernChain) capLoss += s.LedgerModernFoodTransfers;
+        into[4] = Fix64.Max(Fix64.Zero, capLoss);
         into[5] = s.LedgerEnd;
         into[6] = s.LedgerNeed;
         for (int g = 0; g < FoodGoodCount; g++) into[FoodLedgerSummaryLines + g] = s.LedgerGathered[g];
@@ -140,6 +142,7 @@ public sealed partial class LivingEconomyModel
 
     private void BeginFoodLedger(SettlementState s)
     {
+        s.LedgerModernFoodTransfers = Fix64.Zero;
         Array.Clear(s.LedgerAssigned); Array.Clear(s.LedgerApplied); Array.Clear(s.LedgerRequested);
         Array.Clear(s.LedgerHarvested); Array.Clear(s.LedgerOutput); Array.Clear(s.LedgerEatenByGood); Array.Clear(s.LedgerHazard);
         s.LedgerCapacity = s.LedgerPlannable = s.LedgerFoodWork = s.LedgerBuildWork = s.LedgerMaterialWork = s.LedgerHerdWork = s.LedgerCivicWork = Fix64.Zero;
