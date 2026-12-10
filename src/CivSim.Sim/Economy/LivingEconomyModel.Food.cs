@@ -20,6 +20,12 @@ public sealed partial class LivingEconomyModel
 {
     private bool[] _nearRiver = Array.Empty<bool>();
 
+    private sealed class ModernFoodTrimSnapshot
+    {
+        public Fix64 Stock, Need, Reserve, Capacity, Excess, Surplus, EligibleDeficit, FuelAvailable, TruckFoodCapacity, FoodLostToCap;
+        public int HungryPairs, ReachablePairs, EligiblePairs, RailEligiblePairs, TruckEligiblePairs, FuelRejectedPairs;
+    }
+
     // Diagnostic-only Modern food-transfer ledger. It is deliberately absent from hashing/snapshots and is never read by food decisions.
     private sealed class ModernFoodShareDiagnostic
     {
@@ -30,6 +36,7 @@ public sealed partial class LivingEconomyModel
         public int HungryPairs, EligiblePairs, OneSeasonEligiblePairs, ReachRejected, SurplusRejected, TechRejected, LandRejected;
         public int VehicleRejected, FuelRejected, FuelLimitedPairs, LandConnectedPairs, RailEligiblePairs, TruckEligiblePairs;
         public int MaxDistance;
+        public List<ModernFoodTrimSnapshot>? TrimSnapshots;
     }
 
     private readonly Dictionary<(int Civilization, int Donor), ModernFoodShareDiagnostic> _modernFoodShareDiagnostics = new();
@@ -60,6 +67,7 @@ public sealed partial class LivingEconomyModel
             if (d.CallsHarvest > 0) output.Append('H');
             if (d.CallsGov04 > 0) output.Append('G');
             if (d.CallsBasicGov04 > 0) output.Append('B');
+            if (d.TrimSnapshots is { Count: > 0 }) output.Append('T');
             output.Append(",d=").Append(FoodDiag(d.DonorStock)).Append('/').Append(FoodDiag(d.DonorNeed))
                 .Append('/').Append(FoodDiag(d.Reserve)).Append('/').Append(FoodDiag(d.Surplus))
                 .Append('/').Append(FoodDiag(d.MaxSurplus))
@@ -74,7 +82,17 @@ public sealed partial class LivingEconomyModel
                 .Append('/').Append(d.LandRejected).Append('/').Append(d.VehicleRejected).Append('/').Append(d.FuelRejected)
                 .Append(",q=").Append(FoodDiag(d.Requested)).Append('/').Append(FoodDiag(d.EligibleRequested))
                 .Append('/').Append(FoodDiag(d.Moved)).Append(",fuel=").Append(FoodDiag(d.FuelAvailable)).Append('/').Append(FoodDiag(d.FuelUsed))
-                .Append(",fl=").Append(d.FuelLimitedPairs).Append(",cap=").Append(FoodDiag(d.FoodLostToCap)).Append('}');
+                .Append(",fl=").Append(d.FuelLimitedPairs).Append(",cap=").Append(FoodDiag(d.FoodLostToCap));
+            if (d.TrimSnapshots is { Count: > 0 })
+            {
+                output.Append(",at=");
+                for (int i = 0; i < d.TrimSnapshots.Count; i++)
+                {
+                    if (i > 0) output.Append(';');
+                    output.Append(FoodTrimSnapshotDiagnostic(d.TrimSnapshots[i]));
+                }
+            }
+            output.Append('}');
         }
         return output.ToString();
     }
@@ -106,6 +124,115 @@ public sealed partial class LivingEconomyModel
         diagnostic.MaxSurplus = Fix64.Max(diagnostic.MaxSurplus, surplus);
         return diagnostic;
     }
+
+    private ModernFoodShareDiagnostic? FoodTrimDiagnostic(SettlementState donor)
+    {
+        if (!ModernFoodRedistributionDiagnosticsEnabled || !ModernChain || _modernFoodShareDiagnosticSeason < 0)
+            return null;
+        if (!_modernFoodShareDiagnostics.TryGetValue((donor.Civilization, donor.Id), out ModernFoodShareDiagnostic? diagnostic))
+        {
+            diagnostic = new ModernFoodShareDiagnostic { Civilization = donor.Civilization, Donor = donor.Id };
+            _modernFoodShareDiagnostics.Add((donor.Civilization, donor.Id), diagnostic);
+        }
+        return diagnostic;
+    }
+
+    private ModernFoodTrimSnapshot RecordModernFoodTrimSnapshot(ModernFoodShareDiagnostic diagnostic, SettlementState donor,
+        Fix64 stock, Fix64 need, Fix64 reserve, Fix64 capacity, Fix64 excess)
+    {
+        Fix64 surplus = Fix64.Max(Fix64.Zero, stock - reserve);
+        int hungry = 0, reachable = 0, eligible = 0, railEligible = 0, truckEligible = 0;
+        int fuelRejected = 0;
+        Fix64 eligibleDeficit = Fix64.Zero, truckFoodCapacity = Fix64.Zero;
+        bool supermarkets = Done(donor.Civilization, "FOD-13") && Done(donor.Civilization, "TRN-13");
+        bool gov04 = HasProject(donor.Civilization, "GOV-04");
+        int gov04Reach = gov04 ? ShareReach(donor.Civilization) : -1;
+        Fix64 fuelAvailable = supermarkets ? ModernStock(donor, ModernGood.Fuel) : Fix64.Zero;
+
+        for (int i = 0; i < _settlements.Count; i++)
+        {
+            SettlementState receiver = _settlements[i];
+            if (receiver.Id == donor.Id || !IsMember(receiver, donor.Civilization) || receiver.Civic is null) continue;
+            Fix64 receiverNeed = FoodNeed(receiver, false);
+            Fix64 oneSeasonDeficit = Fix64.Max(Fix64.Zero, receiverNeed - FoodStores(receiver));
+            if (oneSeasonDeficit <= Fix64.Zero) continue;
+            hungry++;
+
+            if (supermarkets)
+            {
+                bool landConnected = LandConnected(donor.SiteTile, receiver.SiteTile);
+                if (landConnected) reachable++;
+                bool route = ModernFreshFoodRoute(donor, receiver, out Fix64 fuelPerRation);
+                if (route)
+                {
+                    eligible++;
+                    eligibleDeficit += oneSeasonDeficit;
+                    if (fuelPerRation > Fix64.Zero)
+                    {
+                        truckEligible++;
+                        truckFoodCapacity += Fix64.Min(oneSeasonDeficit, fuelAvailable / fuelPerRation);
+                    }
+                    else
+                    {
+                        railEligible++;
+                    }
+                }
+                else if (landConnected && Done(donor.Civilization, "FOD-12") && ModernTrucksRunning(donor) &&
+                         fuelAvailable <= Fix64.Zero)
+                {
+                    fuelRejected++;
+                }
+            }
+            else if (gov04)
+            {
+                int distance = HexGrid.Distance(donor.SiteTile, receiver.SiteTile, _world.Width);
+                if (distance <= gov04Reach)
+                {
+                    reachable++;
+                    eligible++;
+                    eligibleDeficit += oneSeasonDeficit;
+                }
+            }
+        }
+
+        diagnostic.DonorStock = stock;
+        diagnostic.DonorNeed = need;
+        diagnostic.Reserve = reserve;
+        diagnostic.Surplus = surplus;
+        diagnostic.MaxSurplus = Fix64.Max(diagnostic.MaxSurplus, surplus);
+        var snapshot = new ModernFoodTrimSnapshot
+        {
+            Stock = stock,
+            Need = need,
+            Reserve = reserve,
+            Capacity = capacity,
+            Excess = excess,
+            Surplus = surplus,
+            HungryPairs = hungry,
+            ReachablePairs = reachable,
+            EligiblePairs = eligible,
+            EligibleDeficit = eligibleDeficit,
+            RailEligiblePairs = railEligible,
+            TruckEligiblePairs = truckEligible,
+            FuelAvailable = fuelAvailable,
+            TruckFoodCapacity = truckFoodCapacity,
+            FuelRejectedPairs = fuelRejected,
+        };
+        (diagnostic.TrimSnapshots ??= new List<ModernFoodTrimSnapshot>()).Add(snapshot);
+        return snapshot;
+    }
+
+    private static string FoodTrimSnapshotDiagnostic(ModernFoodTrimSnapshot snapshot)
+        => string.Join("/",
+            FoodDiag(snapshot.Stock), FoodDiag(snapshot.Need), FoodDiag(snapshot.Reserve), FoodDiag(snapshot.Capacity),
+            FoodDiag(snapshot.Excess), FoodDiag(snapshot.Surplus),
+            snapshot.HungryPairs.ToString(CultureInfo.InvariantCulture),
+            snapshot.ReachablePairs.ToString(CultureInfo.InvariantCulture),
+            snapshot.EligiblePairs.ToString(CultureInfo.InvariantCulture), FoodDiag(snapshot.EligibleDeficit),
+            snapshot.RailEligiblePairs.ToString(CultureInfo.InvariantCulture),
+            snapshot.TruckEligiblePairs.ToString(CultureInfo.InvariantCulture), FoodDiag(snapshot.FuelAvailable),
+            FoodDiag(snapshot.TruckFoodCapacity), snapshot.FuelRejectedPairs.ToString(CultureInfo.InvariantCulture),
+            FoodDiag(snapshot.FoodLostToCap));
 
     private void RecordModernFoodShareDecision(ModernFoodShareDiagnostic? d, SettlementState receiver,
         Fix64 receiverStock, Fix64 receiverNeed, Fix64 capacity, Fix64 deficit, Fix64 oneSeasonDeficit, int distance, Fix64 donorSurplus,

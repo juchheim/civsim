@@ -4216,10 +4216,19 @@ public sealed partial class LivingEconomyModel : ISimModel
 
     private void TrimFoodToCapacity(SettlementState settlement, Fix64 capacity)
     {
-        bool captureFoodShareLoss = ModernChain && ModernFoodRedistributionDiagnosticsEnabled && _modernFoodShareDiagnosticSeason >= 0 &&
-            _modernFoodShareDiagnostics.ContainsKey((settlement.Civilization, settlement.Id));
-        Fix64 beforeTrim = captureFoodShareLoss ? FoodStores(settlement) : Fix64.Zero;
-        Fix64 excess = FoodStores(settlement) - capacity;
+        ModernFoodShareDiagnostic? diagnostic = ModernChain && ModernFoodRedistributionDiagnosticsEnabled &&
+            _modernFoodShareDiagnosticSeason >= 0 ? FoodTrimDiagnostic(settlement) : null;
+        Fix64 beforeTrim = diagnostic is not null ? FoodStores(settlement) : Fix64.Zero;
+        Fix64 excess = (diagnostic is not null ? beforeTrim : FoodStores(settlement)) - capacity;
+        ModernFoodTrimSnapshot? trimSnapshot = null;
+        if (diagnostic is not null)
+        {
+            Fix64 need = FoodNeed(settlement, false);
+            bool supermarkets = Done(settlement.Civilization, "FOD-13") && Done(settlement.Civilization, "TRN-13");
+            Fix64 reserve = need * Fix64.FromInt(supermarkets ? 1 : HasProject(settlement.Civilization, "GOV-04") ? 2 : 0);
+            trimSnapshot = RecordModernFoodTrimSnapshot(diagnostic, settlement, beforeTrim, need, reserve, capacity,
+                Fix64.Max(Fix64.Zero, excess));
+        }
         Good[] order = { Good.Plant, Good.Fruit, Good.Meat, Good.Fish, Good.WildGrain, Good.Grain, Good.Roots, Good.Nuts, Good.DriedFood };
         for (int i = 0; i < order.Length && excess > Fix64.Zero; i++)
         {
@@ -4230,8 +4239,12 @@ public sealed partial class LivingEconomyModel : ISimModel
             settlement.Stores[good] -= discard;
             excess -= discard * value;
         }
-        if (captureFoodShareLoss && _modernFoodShareDiagnostics.TryGetValue((settlement.Civilization, settlement.Id), out ModernFoodShareDiagnostic? diagnostic))
-            diagnostic.FoodLostToCap += Fix64.Max(Fix64.Zero, beforeTrim - FoodStores(settlement));
+        if (diagnostic is not null)
+        {
+            Fix64 foodLostToCap = Fix64.Max(Fix64.Zero, beforeTrim - FoodStores(settlement));
+            diagnostic.FoodLostToCap += foodLostToCap;
+            if (trimSnapshot is not null) trimSnapshot.FoodLostToCap = foodLostToCap;
+        }
     }
 
     private void UpdateNeedsAndPopulation(SettlementState settlement, int season, bool winter,

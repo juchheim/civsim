@@ -10,6 +10,26 @@ from pathlib import Path
 
 
 @dataclass
+class TrimSnapshot:
+    stock: float
+    need: float
+    reserve: float
+    capacity: float
+    excess: float
+    surplus: float
+    hungry_pairs: int
+    reachable_pairs: int
+    eligible_pairs: int
+    eligible_deficit: float
+    rail_eligible_pairs: int
+    truck_eligible_pairs: int
+    fuel_available: float
+    truck_food_capacity_sum: float
+    fuel_rejected_pairs: int
+    food_lost_to_cap: float
+
+
+@dataclass
 class DonorSample:
     seed: str
     civ: str
@@ -26,6 +46,7 @@ class DonorSample:
     fuel: list[float]
     fuel_limited_pairs: int
     cap_loss: float
+    trim_snapshots: list[TrimSnapshot]
 
     @property
     def donor_had_surplus(self) -> bool:
@@ -79,6 +100,31 @@ def parse_entry(seed: str, civ: str, season: str, text: str) -> DonorSample:
             or len(route_counts) != 3 or len(rejection_counts) != 6 or len(transfers) != 3 or len(fuel) != 2):
         raise ValueError(f"diagnostic entry has an unexpected field width: {text!r}")
 
+    trim_snapshots: list[TrimSnapshot] = []
+    if "at" in fields:
+        for snapshot_text in fields["at"].split(";"):
+            snapshot = _numbers(snapshot_text)
+            if len(snapshot) != 16:
+                raise ValueError(f"at-trim snapshot has an unexpected field width: {text!r}")
+            trim_snapshots.append(TrimSnapshot(
+                stock=snapshot[0],
+                need=snapshot[1],
+                reserve=snapshot[2],
+                capacity=snapshot[3],
+                excess=snapshot[4],
+                surplus=snapshot[5],
+                hungry_pairs=int(snapshot[6]),
+                reachable_pairs=int(snapshot[7]),
+                eligible_pairs=int(snapshot[8]),
+                eligible_deficit=snapshot[9],
+                rail_eligible_pairs=int(snapshot[10]),
+                truck_eligible_pairs=int(snapshot[11]),
+                fuel_available=snapshot[12],
+                truck_food_capacity_sum=snapshot[13],
+                fuel_rejected_pairs=int(snapshot[14]),
+                food_lost_to_cap=snapshot[15],
+            ))
+
     return DonorSample(
         seed=seed,
         civ=civ,
@@ -95,6 +141,7 @@ def parse_entry(seed: str, civ: str, season: str, text: str) -> DonorSample:
         fuel=fuel,
         fuel_limited_pairs=int(fields["fl"]),
         cap_loss=float(fields["cap"]),
+        trim_snapshots=trim_snapshots,
     )
 
 
@@ -141,6 +188,12 @@ def print_report(samples: list[DonorSample], total_rows: int, rows_with_diagnost
         return
 
     cooccurring = [sample for sample in samples if sample.cap_loss_opportunity]
+    trim_snapshots = [(sample, snapshot) for sample in samples for snapshot in sample.trim_snapshots]
+    exact_trim_opportunities = [
+        (sample, snapshot) for sample, snapshot in trim_snapshots
+        if snapshot.food_lost_to_cap > 0 and snapshot.excess > 0 and snapshot.surplus > 0
+        and snapshot.eligible_pairs > 0 and snapshot.eligible_deficit > 0
+    ]
     surplus_samples = sum(sample.donor_had_surplus for sample in samples)
     eligible_samples = sum(sample.eligible_hungry_receiver for sample in samples)
     cap_samples = sum(sample.cap_loss > 0 for sample in samples)
@@ -160,6 +213,26 @@ def print_report(samples: list[DonorSample], total_rows: int, rows_with_diagnost
         f"{len(cooccurring):,} donor-season entries; cap loss there totals "
         f"{sum(sample.cap_loss for sample in cooccurring):,.1f}."
     )
+    if trim_snapshots:
+        print(
+            "Exact-at-trim observations: "
+            f"{len(trim_snapshots):,}; with cap loss, positive pre-trim excess and surplus, and a route-eligible hungry receiver: "
+            f"{len(exact_trim_opportunities):,}."
+        )
+        print(
+            "At-trim hungry / reachable / route-eligible receiver pairs: "
+            f"{sum(snapshot.hungry_pairs for _, snapshot in trim_snapshots):,} / "
+            f"{sum(snapshot.reachable_pairs for _, snapshot in trim_snapshots):,} / "
+            f"{sum(snapshot.eligible_pairs for _, snapshot in trim_snapshots):,}; eligible one-season deficit "
+            f"{sum(snapshot.eligible_deficit for _, snapshot in trim_snapshots):,.1f}; rail / truck routes "
+            f"{sum(snapshot.rail_eligible_pairs for _, snapshot in trim_snapshots):,} / "
+            f"{sum(snapshot.truck_eligible_pairs for _, snapshot in trim_snapshots):,}; truck food-capacity sum "
+            f"{sum(snapshot.truck_food_capacity_sum for _, snapshot in trim_snapshots):,.1f}; fuel-rejected pairs "
+            f"{sum(snapshot.fuel_rejected_pairs for _, snapshot in trim_snapshots):,}; food lost at trim "
+            f"{sum(snapshot.food_lost_to_cap for _, snapshot in trim_snapshots):,.1f}."
+        )
+    else:
+        print("Exact-at-trim observations: none (older traces do not include the optional at= field).")
     print(
         "Phase appearances: " + ", ".join(f"{phase}={count:,}" for phase, count in sorted(phase_counts.items()))
         + ". Combined phase sets: "
