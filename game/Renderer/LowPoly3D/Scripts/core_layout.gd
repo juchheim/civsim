@@ -1701,13 +1701,28 @@ func _outer(s: Dictionary, si: int, st: Array, decor: Array, aqueduct_at) -> voi
 				elif dwork == "botanical_garden":
 					dmesh = "botanical_garden" if dworking else "botanical_garden_idle"
 				else:
-					dmesh = "factory" if dworking else "factory_cold"
+					if w.modern_active:
+						dmesh = "assembly_hall" if dworking else "assembly_hall_idle"
+					else:
+						dmesh = "factory" if dworking else "factory_cold"
 				var dplaced = _fief_outer_site(outer_fief_sites, taken, dwork, dmesh, float(dw[3]), tint)
 				if dplaced != null:
 					taken[int(dplaced[0])] = true
 					var dp: Vector2 = dplaced[1]
 					if dwork == "factory" and ind_anchor == null:
 						ind_anchor = dp
+					if dwork == "factory" and w.modern_active:
+						var hall_yaw := atan2((_c0 - dp).x, (_c0 - dp).y)
+						if dworking:
+							wb.modern_works.append({"kind": "assembly_hall", "pos": Vector3(dp.x, w.height_at(dp), dp.y), "yaw": hall_yaw, "scale": float(dw[3]),
+								"state": "work", "seed": "assembly_hall%d" % si})
+							_door_figures("person_operator", dp, 1, 0.29)
+							var truck_off: Vector3 = M7WorldBuilder.rot_y(hall_yaw) * Vector3(0.14, 0.0, 0.29)
+							var truck_pos := Vector2(dp.x + truck_off.x, dp.y + truck_off.z)
+							wb.props.add("mod_truck", wb._xf(truck_pos, w.height_at(truck_pos), hall_yaw + PI, 1.25), tint)
+						else:
+							wb.modern_works.append({"kind": "assembly_hall", "pos": Vector3(dp.x, w.height_at(dp), dp.y), "yaw": hall_yaw, "scale": float(dw[3]),
+								"state": "idle", "seed": "assembly_hall%d" % si})
 					# soot (docs/MVP/39 §5, A-16): a ground stain only beside a working factory or coke oven, sized by the soot the town holds, so it fades as the soot falls
 					if dworking and (dwork == "factory" or dwork == "coke_oven"):
 						var soot := float(int(disc.get("soot_raw", 0))) / 4294967296.0
@@ -1721,8 +1736,9 @@ func _outer(s: Dictionary, si: int, st: Array, decor: Array, aqueduct_at) -> voi
 						staff_mesh = "person_engineer"
 						staff_n = mini(int(disc.get("engineers", 0)), 2)
 					elif dwork == "factory":
-						staff_mesh = "person_operative"
-						staff_n = mini(int(disc.get("operatives", 0)), 3)
+						if not w.modern_active:
+							staff_mesh = "person_operative"
+							staff_n = mini(int(disc.get("operatives", 0)), 3)
 					elif dwork == "botanical_garden" and dworking:
 						staff_mesh = "person_botanist"
 						staff_n = 1
@@ -1730,8 +1746,9 @@ func _outer(s: Dictionary, si: int, st: Array, decor: Array, aqueduct_at) -> voi
 						var off: Vector3 = M7WorldBuilder.rot_y(atan2((_c0 - dp).x, (_c0 - dp).y)) * (Vector3((k - (staff_n - 1) * 0.5) * 0.07, 0.0, 0.2) * float(dw[3]))
 						var spp := Vector2(dp.x + off.x, dp.y + off.z)
 						wb.props.add(staff_mesh, wb._xf(spp, w.height_at(spp), atan2((_c0 - dp).x, (_c0 - dp).y) + PI, 1.0), Color(float(_civ) + 0.5 * 0.98, 0.0, 0.0, 0.0))
-					wb.disc_works.append({"kind": dwork, "pos": Vector3(dp.x, w.height_at(dp), dp.y), "yaw": atan2((_c0 - dp).x, (_c0 - dp).y), "scale": float(dw[3]),
-						"state": "work" if dworking else "idle", "seed": "%s%d" % [dwork, si]})
+					if not (dwork == "factory" and w.modern_active):
+						wb.disc_works.append({"kind": dwork, "pos": Vector3(dp.x, w.height_at(dp), dp.y), "yaw": atan2((_c0 - dp).x, (_c0 - dp).y), "scale": float(dw[3]),
+							"state": "work" if dworking else "idle", "seed": "%s%d" % [dwork, si]})
 					# the goods the town really holds, as crates at the works that use them (docs/MVP/39 §7.4): coal at the engine and the oven, coke at the oven,
 					# the glass chain's goods at the factory; a crate stands only for a stock above zero
 					var crates := []

@@ -25,7 +25,7 @@ public sealed partial class Strategist : IStrategist
 
     // ---- derived once from the catalog (not state) --------------------------------------
     private bool _resolved;
-    private int _war02, _war03, _gov02, _trd01, _trd02, _dip03, _def02, _def03, _hus01, _com01, _com04, _met03, _met05;
+    private int _war02, _war03, _war15, _gov02, _trd01, _trd02, _dip03, _def02, _def03, _def12, _hus01, _com01, _com04, _met03, _met05;
     private int[] _eraReach = Array.Empty<int>();
     private Fix64 _minRaidSuccess, _minRaidValue;
 
@@ -230,8 +230,8 @@ public sealed partial class Strategist : IStrategist
     private void Resolve(ResearchCatalog c)
     {
         if (_resolved) return;
-        _war02 = c.IndexOf("WAR-02"); _war03 = c.IndexOf("WAR-03"); _gov02 = c.IndexOf("GOV-02"); _trd01 = c.IndexOf("TRD-01");
-        _trd02 = c.IndexOf("TRD-02"); _dip03 = c.IndexOf("DIP-03"); _def02 = c.IndexOf("DEF-02"); _def03 = c.IndexOf("DEF-03");
+        _war02 = c.IndexOf("WAR-02"); _war03 = c.IndexOf("WAR-03"); _war15 = c.IndexOf("WAR-15"); _gov02 = c.IndexOf("GOV-02"); _trd01 = c.IndexOf("TRD-01");
+        _trd02 = c.IndexOf("TRD-02"); _dip03 = c.IndexOf("DIP-03"); _def02 = c.IndexOf("DEF-02"); _def03 = c.IndexOf("DEF-03"); _def12 = c.IndexOf("DEF-12");
         _hus01 = c.IndexOf("HUS-01"); _com01 = c.IndexOf("COM-01"); _com04 = c.IndexOf("COM-04");
         _met03 = c.IndexOf("MET-03"); _met05 = c.IndexOf("MET-05");
         var reach = new List<int>();

@@ -87,7 +87,8 @@ public sealed partial class Strategist
                 Dogs: Believed(r, _hus01) || typicalWorks, SignalFires: Believed(r, _com04) || typicalPalisade,
                 AlarmCalls: Believed(r, _com01), HillSite: false,
                 Archery: Believed(r, _war03) || typicalPalisade, Night: false, RaidedRecently: raidedRecently,
-                Hillfort: b.HillfortSeen, StoneWalls: b.StoneWallsSeen, BronzeRules: r.Era >= 3);
+                Hillfort: b.HillfortSeen, StoneWalls: b.StoneWallsSeen, BronzeRules: r.Era >= 3,
+                Trenches: v.ModernChapter && p.AtWar && Believed(r, _def12));
             var site = new Site
             {
                 Settlement = b.Settlement, Tile = b.Tile, Stale = stale, Population = b.PopulationEstimate, Fighters = counted,

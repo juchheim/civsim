@@ -157,10 +157,12 @@ public sealed partial class PoliticsSystem
         return true;
     }
 
-    /// <summary>Apply mutual defense to an ordinary war declaration: every member of each involved bloc enters against every member of the opposing bloc.</summary>
+    /// <summary>Apply mutual defense to an ordinary war declaration: a defender's pact partners enter against the attacker.</summary>
     private void DeclareWarAcrossCollectivePacts(int attacker, int defender)
     {
-        int[] attackers = PactWarParticipants(attacker), defenders = PactWarParticipants(defender);
+        // DIP-16 is collective defense, not an offensive alliance. An attack on a pact member
+        // brings the other defenders into the war, but a member who starts a war does so alone.
+        int[] attackers = new[] { attacker }, defenders = PactWarParticipants(defender);
         foreach (int a in attackers)
         foreach (int d in defenders)
         {

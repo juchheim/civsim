@@ -335,6 +335,10 @@ public sealed partial class Strategist
         option.Required = !option.Palisade ? StrategistTuning.WarRatio
             : site.PalisadeInferred ? StrategistTuning.WarRatioInferredPalisade
             : StrategistTuning.WarRatioPalisade;
+        bool modernTanksBreakTrenches = v.ModernChapter && site.Defenses.Trenches && Done(v, _war15);
+        Defenses assaultDefenses = modernTanksBreakTrenches
+            ? site.Defenses with { Trenches = false }
+            : site.Defenses;
         OwnSettlement? origin = BestCampaignOrigin(v, site.Tile, width);
         if (origin is null) { option.Why = "no settlement to march from"; return option; }
         option.OriginSettlement = origin.Index;
@@ -342,7 +346,7 @@ public sealed partial class Strategist
         int seasons = Math.Max(1, (option.Travel + PoliticsSystem.TilesPerSeason - 1) / PoliticsSystem.TilesPerSeason);
         Fix64 growth = Fix64.One;
         if (m.FieldTrend > Fix64.Zero && read.Field > Fix64.Zero) growth += m.FieldTrend * seasons / read.Field;
-        Fix64 believedDefense = site.DefendStrength * site.Defenses.Multiplier() * growth;
+        Fix64 believedDefense = site.DefendStrength * assaultDefenses.Multiplier() * growth;
         option.BelievedDefense = believedDefense;
 
         // The field army: up to 60% of the fighters of every own settlement within the campaign gather radius, strongest first.
@@ -360,6 +364,15 @@ public sealed partial class Strategist
                 Fix64 each = o.AttackingStrength / o.Fighters * StrategistTuning.PartyPickBonus;
                 for (int i = 0; i < allowed; i++) { _a.Add(new Fighter(2_000_000 + _a.Count, each)); force += each; }
             }
+        if (modernTanksBreakTrenches)
+        {
+            force = Fix64.Zero;
+            for (int i = 0; i < _a.Count; i++)
+            {
+                _a[i] = _a[i] with { Strength = Fix64.FromInt(9) };
+                force += _a[i].Strength;
+            }
+        }
         option.Attackers = _a.Count;
         option.AttackForce = force;
         if (_a.Count < PoliticsSystem.CampaignMinimumAttackers)
@@ -396,7 +409,7 @@ public sealed partial class Strategist
         for (int t = 0; t < trials; t++)
         {
             ulong assaultTrialStream = Hash64.Combine(stream, (ulong)t);
-            BattleResult b = Captures.Assault(_a, _b, site.Defenses, childrenInside: true, v.MatchSeed, assaultTrialStream);
+            BattleResult b = Captures.Assault(_a, _b, assaultDefenses, childrenInside: true, v.MatchSeed, assaultTrialStream);
             deaths += b.AttackerDead.Count;
             wounded += b.AttackerWounded.Count;
             if (!Captures.CanHold(b)) continue;

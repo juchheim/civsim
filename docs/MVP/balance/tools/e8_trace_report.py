@@ -216,6 +216,10 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
     final_imports = material_imports(last := rows[-1])
     aluminium_imports = [item for item in final_imports if item[0] == "G-ALUMINIUM"]
     alloy_imports = [item for item in final_imports if item[0] == "G-ALLOY"]
+    material_imports_measured = bool(rows and "modernMaterialImports" in rows[0])
+    bauxite_access_measured = bool(rows and "bauxiteAccessibleDeposits" in rows[0])
+    aluminium_compact_delivery = import_lag("G-ALUMINIUM")
+    alloy_compact_delivery = import_lag("G-ALLOY")
 
     center_rows = [row for row in after if number(row, "computingCenters") > 0]
     research_post_rows = [row for row in after if number(row, "researcherPosts") > 0]
@@ -313,12 +317,20 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
         "bauxite": event("bauxiteMinedThisSeason"),
         "aluminium": event("aluminiumSmeltedThisSeason"),
         "alloy": event("alloyMadeThisSeason"),
+        "bauxite_access_measured": bauxite_access_measured,
+        "bauxite_accessible_key8": sampled_integer(key8_row, "bauxiteAccessibleDeposits"),
+        "bauxite_accessible_plus24": sampled_integer(insight_plus24_row, "bauxiteAccessibleDeposits"),
+        "bauxite_rival_held_key8": sampled_integer(key8_row, "bauxiteRivalHeldDeposits"),
+        "bauxite_powered_factory_sites_key8": sampled_integer(key8_row, "bauxitePoweredFactorySites"),
+        "bauxite_powered_factory_sites_plus24": sampled_integer(insight_plus24_row, "bauxitePoweredFactorySites"),
         "aluminium_compact_active": import_activation_lag("G-ALUMINIUM"),
-        "aluminium_compact_delivery": import_lag("G-ALUMINIUM"),
+        "aluminium_compact_delivery": aluminium_compact_delivery,
+        "aluminium_compact_delivery_within24": (oil_window_complete and within24(aluminium_compact_delivery)) if material_imports_measured else None,
         "aluminium_compact_delivered": sum(item[3] for item in aluminium_imports),
         "aluminium_compact_deliveries": sum(item[2] for item in aluminium_imports),
         "alloy_compact_active": import_activation_lag("G-ALLOY"),
-        "alloy_compact_delivery": import_lag("G-ALLOY"),
+        "alloy_compact_delivery": alloy_compact_delivery,
+        "alloy_compact_delivery_within24": (oil_window_complete and within24(alloy_compact_delivery)) if material_imports_measured else None,
         "alloy_compact_delivered": sum(item[3] for item in alloy_imports),
         "alloy_compact_deliveries": sum(item[2] for item in alloy_imports),
         "center": first_lag(rows, key8_season, lambda row: number(row, "computingCenters") > 0),
@@ -403,8 +415,10 @@ def main() -> int:
                "grid_capacity", "grid_output", "grid_energized",
                "capital_coal_key8", "other_coal_key8", "capital_fuel_key8", "other_fuel_key8",
                "capital_coal_key9", "other_coal_key9", "capital_fuel_key9", "other_fuel_key9", "motor_fuel",
-               "bauxite", "aluminium", "alloy", "aluminium_compact_active", "aluminium_compact_delivery", "aluminium_compact_delivered", "aluminium_compact_deliveries",
-               "alloy_compact_active", "alloy_compact_delivery", "alloy_compact_delivered", "alloy_compact_deliveries", "center", "center_staff", "transistor", "center_before_key9", "center_staff_before_key9",
+               "bauxite", "aluminium", "alloy", "bauxite_access_measured", "bauxite_accessible_key8", "bauxite_accessible_plus24", "bauxite_rival_held_key8",
+               "bauxite_powered_factory_sites_key8", "bauxite_powered_factory_sites_plus24",
+               "aluminium_compact_active", "aluminium_compact_delivery", "aluminium_compact_delivery_within24", "aluminium_compact_delivered", "aluminium_compact_deliveries",
+               "alloy_compact_active", "alloy_compact_delivery", "alloy_compact_delivery_within24", "alloy_compact_delivered", "alloy_compact_deliveries", "center", "center_staff", "transistor", "center_before_key9", "center_staff_before_key9",
                "transistor_before_key9", "center_staff_share", "research_post_staff_share", "research_post_seasons", "transistors_end_total",
                "transistors_end_stock", "population_start", "population_end", "peak_cap_ratio", "cap_exceed_share", "food_below_100_share",
                "food_below_80_share", "grid_coverage_mean", "pre24_seasons", "post24_seasons", "birth_rate_pre24", "birth_rate_post24",
