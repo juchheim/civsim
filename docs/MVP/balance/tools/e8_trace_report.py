@@ -29,6 +29,7 @@ csv.field_size_limit(64 * 1024 * 1024)
 MT2_ROUTE_THRESHOLD = 12
 MT2_COHORT_SEATS = 16
 MT2_TRACE_HORIZON = 880
+ELECTRONICS_PREKEY9_THRESHOLD = 12
 
 
 ARCHETYPES = ("Builder", "Grower", "Warlord", "Sage")
@@ -753,17 +754,6 @@ def main() -> int:
             count = sum(isinstance(row.get(milestone), int) and 0 <= row[milestone] < 24 for row in measured)
             print(f"    {milestone} within 24 seasons: {count}/{len(measured)} measured windows")
 
-    print("\nElectronics before KEY-9 (staffed computing center and at least four transistors; no KEY-9 by season 880 counts as a non-pass):")
-    electronics_measured = [row for row in results if row.get("electronics_pre_key9") is not None]
-    if granted:
-        print(f"  grant-E8 diagnostic only: {sum(row.get('electronics_pre_key9') is True for row in electronics_measured)}/{len(electronics_measured)} measured seats")
-    elif electronics_measured:
-        passed = sum(row.get("electronics_pre_key9") is True for row in electronics_measured)
-        print(f"  {passed}/{len(electronics_measured)} measured seats pass; {len(results) - len(electronics_measured)} seats unresolved")
-    else:
-        print("  unavailable (no complete pre-KEY-9 interval or complete through-season-880 trace)")
-
-    print("\nM-T2 research-paced owned-oil→capital-fuel acceptance:")
     cohort_shape_valid = (
         len(results) == MT2_COHORT_SEATS
         and len({str(row["seed"]) for row in results}) == MT2_COHORT_SEATS // 4
@@ -775,6 +765,30 @@ def main() -> int:
         for rows in seats.values()
     )
 
+    print("\nElectronics before KEY-9 (staffed computing center and at least four transistors; owner gate 12/16; no KEY-9 by season 880 counts as a non-pass):")
+    electronics_measured = [row for row in results if row.get("electronics_pre_key9") is not None]
+    if granted:
+        print("  acceptance=NOT_ASSESSED (grant-E8 traces measure infrastructure, not research-paced electronics timing)")
+    elif grant_flag_missing:
+        print("  acceptance=NOT_ASSESSED (trace lacks e8Granted provenance; grant status is unknown)")
+    elif not cohort_shape_valid:
+        print(f"  acceptance=NOT_ASSESSED (owner gate requires four complete four-seat seeds = {MT2_COHORT_SEATS} seats; trace has {len(results)})")
+    else:
+        passed = sum(row.get("electronics_pre_key9") is True for row in electronics_measured)
+        unresolved = MT2_COHORT_SEATS - len(electronics_measured)
+        possible_max = passed + unresolved
+        if passed >= ELECTRONICS_PREKEY9_THRESHOLD:
+            status = "PASS"
+            detail = f"{passed}/{MT2_COHORT_SEATS} seats meet the pre-KEY-9 milestone"
+        elif possible_max < ELECTRONICS_PREKEY9_THRESHOLD:
+            status = "FAIL"
+            detail = f"{passed}/{MT2_COHORT_SEATS} confirmed passes; even if all {unresolved} unresolved seats pass, the gate cannot be met"
+        else:
+            status = "NEEDS_MORE_DATA"
+            detail = f"{passed}/{MT2_COHORT_SEATS} confirmed passes and {unresolved} unresolved seats; as many as {possible_max}/{MT2_COHORT_SEATS} could pass"
+        print(f"  acceptance={status} ({detail}; requires {ELECTRONICS_PREKEY9_THRESHOLD}/{MT2_COHORT_SEATS})")
+
+    print("\nM-T2 research-paced owned-oil→capital-fuel acceptance:")
     if granted:
         print("  acceptance=NOT_ASSESSED (grant-E8 traces measure infrastructure, not research-paced M-T2)")
     elif grant_flag_missing:

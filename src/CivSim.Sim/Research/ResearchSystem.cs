@@ -106,6 +106,7 @@ public sealed partial class ResearchSystem : IResearchView
     /// <summary>LRN-09's typed Know-how spillover share (the row's know_how_spillover), read once from the catalog.</summary>
     private readonly Fix64 _societySpillover;
     private readonly int _soc03, _trd04, _bel05, _bld05, _bld07, _com09, _com10, _cer10, _roleMonk, _statMonasteryInsight, _statArtInsight, _statAdminCapacity;
+    private readonly int _key8, _min12, _inq13;
     private long _tick;
 
 
@@ -119,6 +120,9 @@ public sealed partial class ResearchSystem : IResearchView
         _source = source;
         _seed = seed;
         Rules = rules ?? ChapterRules.Bronze;
+        _key8 = catalog.IndexOf("KEY-8");
+        _min12 = catalog.IndexOf("MIN-12");
+        _inq13 = catalog.IndexOf("INQ-13");
         _commonsCoef = catalog.Constant("CommonsCoef");
         _commonsExp = catalog.Constant("CommonsExp");
         _elderCommons = catalog.Constant("ElderCommons");
@@ -797,6 +801,11 @@ public sealed partial class ResearchSystem : IResearchView
         if (!SeenSatisfied(civ, def)) return ProjectState.Hidden;
         int missing = 0;
         foreach (int r in def.Requires) if (!civ.Done[r]) missing++;
+        if (Rules.IsModern && p == _key8)
+        {
+            if (_min12 >= 0 && !civ.Done[_min12]) missing++;
+            if (_inq13 >= 0 && !civ.Done[_inq13]) missing++;
+        }
         if (def.RequiresAny.Length > 0)
         {
             bool any = false;
@@ -1227,6 +1236,25 @@ public sealed partial class ResearchSystem : IResearchView
                 _civs[c].KnowHowPerYear = fiefInsightCache[c].KnowHow;
                 _civs[c].InsightDirty = fiefInsightCache[c].Dirty;
             }
+        }
+        if (Rules.IsModern) RefreshModernProjectStatesAfterRestore();
+    }
+
+    /// <summary>Project states are derived from the current chapter rules. Revalidate Modern slots on restore so an older snapshot cannot research KEY-8 under the prior closure.</summary>
+    private void RefreshModernProjectStatesAfterRestore()
+    {
+        for (int c = 0; c < _civs.Length; c++)
+        {
+            CivResearch civ = _civs[c];
+            RefreshStates(c, announce: false);
+            for (int slot = 0; slot < CivResearch.SlotCount; slot++)
+            {
+                int project = civ.Slots[slot];
+                if (project < 0 || civ.LastState[project] == ProjectState.Slotted) continue;
+                civ.Slots[slot] = -1;
+                civ.SlotEmptySince[slot] = _tick;
+            }
+            RefreshStates(c, announce: false);
         }
     }
 

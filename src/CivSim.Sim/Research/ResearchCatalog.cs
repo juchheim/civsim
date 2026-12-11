@@ -559,22 +559,39 @@ public sealed class ResearchCatalog
     /// </summary>
     public bool[]? ClosureOf(int era) => era is >= 0 and < EraCount ? _closure[era] : null;
 
+    /// <summary>Mode-specific closure overlay. Modern KEY-8 also requires MIN-12 and INQ-13; the shared pack closure stays unchanged.</summary>
+    public bool[]? ClosureOf(int era, bool modernOilPrerequisites)
+    {
+        bool[]? baseClosure = ClosureOf(era);
+        if (baseClosure is null || !modernOilPrerequisites || era != 7) return baseClosure;
+
+        bool[] closure = (bool[])baseClosure.Clone();
+        AddClosureRoot(IndexOf("MIN-12"), closure);
+        AddClosureRoot(IndexOf("INQ-13"), closure);
+        return closure;
+    }
+
     /// <summary>
     /// The still-needed portion of a keystone closure for one civilization. A completed member of a one-of prerequisite
     /// satisfies the group, so the unused alternatives are not added to the remaining path.
     /// </summary>
     public bool[]? RemainingClosure(int era, Func<int, bool> isDone)
+        => RemainingClosure(era, isDone, modernOilPrerequisites: false);
+
+    /// <summary>Remaining closure with the Modern-only KEY-8 oil prerequisite overlay, without changing shared catalog data.</summary>
+    public bool[]? RemainingClosure(int era, Func<int, bool> isDone, bool modernOilPrerequisites)
     {
         ArgumentNullException.ThrowIfNull(isDone);
         if (era is < 0 or >= EraCount) return null;
         int key = KeystoneLeaving(era);
         if (key < 0) return null;
 
-        bool[] preferred = _closure[era];
+        bool[] preferred = ClosureOf(era, modernOilPrerequisites)!;
         var remaining = new bool[Projects.Count];
         var visiting = new bool[Projects.Count];
         void Add(int project)
         {
+            if ((uint)project >= (uint)Projects.Count) return;
             if (isDone(project) || remaining[project]) return;
             if (visiting[project]) throw new InvalidOperationException($"Research prerequisite cycle at {Projects[project].Id}.");
             visiting[project] = true;
@@ -595,6 +612,11 @@ public sealed class ResearchCatalog
             remaining[project] = true;
         }
         Add(key);
+        if (modernOilPrerequisites && era == 7)
+        {
+            Add(IndexOf("MIN-12"));
+            Add(IndexOf("INQ-13"));
+        }
         return remaining;
     }
 
@@ -627,6 +649,31 @@ public sealed class ResearchCatalog
             }
         }
         return inClosure;
+    }
+
+    private void AddClosureRoot(int project, bool[] closure)
+    {
+        if ((uint)project >= (uint)Projects.Count) return;
+        var stack = new Stack<int>();
+        stack.Push(project);
+        while (stack.Count > 0)
+        {
+            int p = stack.Pop();
+            if (closure[p]) continue;
+            closure[p] = true;
+            ProjectDef def = Projects[p];
+            foreach (int required in def.Requires) stack.Push(required);
+            if (def.RequiresAny.Length > 0)
+            {
+                int best = def.RequiresAny[0];
+                foreach (int alternative in def.RequiresAny)
+                {
+                    if (closure[alternative]) { best = alternative; break; }
+                    if (Projects[alternative].Cost < Projects[best].Cost) best = alternative;
+                }
+                stack.Push(best);
+            }
+        }
     }
 
     /// <summary>Know-how lineage split (percent) for a practice action at a civilization's era.</summary>

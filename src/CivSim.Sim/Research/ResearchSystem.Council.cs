@@ -46,7 +46,7 @@ public sealed partial class ResearchSystem
         var ctx = new CouncilContext
         {
             Signals = _source.GetSignals(c),
-            Closure = chase ? _catalog.ClosureOf(civ.Era) : null,
+            Closure = chase ? _catalog.ClosureOf(civ.Era, Rules.IsModern) : null,
             Keystone = chase ? keystone : -1,
             Inputs = _source.GetInsightInputs(c),
         };

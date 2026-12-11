@@ -13,6 +13,8 @@ namespace CivSim.Sim.Ai.Forecast;
 public sealed class ForecastCatalog
 {
     public ResearchCatalog Catalog { get; }
+    /// <summary>Whether this forecast includes Modern's additional MIN-12/INQ-13 requirements on KEY-8.</summary>
+    public bool ModernOilKey8Prerequisites { get; }
     /// <summary>The last era this catalog treats as researchable.</summary>
     public int CeilingEra { get; }
     public int Count { get; }
@@ -85,10 +87,12 @@ public sealed class ForecastCatalog
     /// <paramref name="ceilingEra"/> is the match's last researchable era (<see cref="ChapterRules.LastResearchEra"/>). A numeric project above
     /// it is not eligible: the live State keeps it Hidden, so a forecast must not plan it either (docs/MVP/25 §2.2). The default is Bronze.
     /// </summary>
-    public ForecastCatalog(ResearchCatalog catalog, int ceilingEra = ResearchSystem.LastResearchEra)
+    public ForecastCatalog(ResearchCatalog catalog, int ceilingEra = ResearchSystem.LastResearchEra,
+        bool modernOilKey8Prerequisites = false)
     {
         Catalog = catalog;
         CeilingEra = ceilingEra;
+        ModernOilKey8Prerequisites = modernOilKey8Prerequisites;
         Count = catalog.Count;
         LineageCount = catalog.LineageCodes.Count;
         IsNumeric = new bool[Count];
@@ -149,7 +153,17 @@ public sealed class ForecastCatalog
             BreadthEra[p] = def.BreadthEra;
             BreadthMin[p] = def.BreadthMin;
             Enters[p] = def.Enters;
-            Requires[p] = def.Requires;
+            if (ModernOilKey8Prerequisites && def.Id == "KEY-8")
+            {
+                var requirements = new List<int>(def.Requires);
+                foreach (string id in new[] { "MIN-12", "INQ-13" })
+                {
+                    int required = catalog.IndexOf(id);
+                    if (required >= 0 && !requirements.Contains(required)) requirements.Add(required);
+                }
+                Requires[p] = requirements.ToArray();
+            }
+            else Requires[p] = def.Requires;
             RequiresAny[p] = def.RequiresAny;
             Mastery[p] = catalog.MasteryUnits(def).FloorToInt();
             FirstPoints[p] = catalog.FirstUnits(def);
@@ -162,7 +176,7 @@ public sealed class ForecastCatalog
             numeric.Add(p);
             byEra[def.Era].Add(p);
             if (def.IsKeystone && def.BreadthEra >= 0) KeystoneByBreadthEra[def.BreadthEra] = p;
-            foreach (int r in def.Requires) dependents[r].Add(p);
+            foreach (int r in Requires[p]) dependents[r].Add(p);
             foreach (int r in def.RequiresAny) anyDependents[r].Add(p);
             foreach (EffectDef e in def.Effects)
             {
@@ -219,6 +233,10 @@ public sealed class ForecastCatalog
         SlotWeight[1] = catalog.Constant("SlotSecondary").FloorToInt();
         SlotWeight[2] = catalog.Constant("SlotTertiary").FloorToInt();
     }
+
+    /// <summary>Remaining keystone closure, including the Modern-only KEY-8 requirement overlay when enabled.</summary>
+    public bool[]? RemainingClosure(int era, Func<int, bool> isDone)
+        => Catalog.RemainingClosure(era, isDone, ModernOilKey8Prerequisites);
 
     /// <summary>The living economy's ambient practice unlocked by projects (LivingEconomySource.AmbientPractice), per adult a season.</summary>
     private static readonly (string Practice, string Project, int Hundredths)[] Ambient =

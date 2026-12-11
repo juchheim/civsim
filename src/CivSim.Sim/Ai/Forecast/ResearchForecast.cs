@@ -312,7 +312,7 @@ public sealed class ResearchForecast
             int era = Math.Min(start.Era + k, ResearchCatalog.EraCount - 1);
             Fix64[] cost = _costByEra[k];
             int key = _c.Catalog.KeystoneLeaving(era);
-            bool[]? closure = _c.Catalog.RemainingClosure(era, p => start.Done[p]);
+            bool[]? closure = _c.RemainingClosure(era, p => start.Done[p]);
             Array.Clear(depth);
             if (closure is not null)
             {
