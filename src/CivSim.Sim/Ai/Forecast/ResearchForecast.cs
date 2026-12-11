@@ -114,7 +114,6 @@ public sealed class ResearchForecast
     private bool[] _anySat0 = Array.Empty<bool>();
     private Fix64[] _timeWeight = Array.Empty<Fix64>();
     private readonly Fix64[,] _slotShare = new Fix64[8, CivResearch.SlotCount];
-    private int[] _genLineages = Array.Empty<int>();
     private Fix64 _work0 = Fix64.One, _gen0 = Fix64.Zero;
     private Fix64 _extraWork;
     private Fix64[] _extraLineage = Array.Empty<Fix64>();
@@ -277,13 +276,11 @@ public sealed class ResearchForecast
             _gainAll0 = _gainAll0 * _c.KnowHowGainAll[p];
             if (_c.KnowHowGainLineage[p] >= 0) _lineageGain0[_c.KnowHowGainLineage[p]] = _lineageGain0[_c.KnowHowGainLineage[p]] * _c.KnowHowGainLineageMult[p];
         }
-        var gen = new List<int>();
-        for (int l = 0; l < _c.LineageCount; l++) if (start.KnowHowGen[l].Raw > 0) gen.Add(l);
-        _genLineages = gen.ToArray();
         _work0 = _c.BaseWork;
         _gen0 = Fix64.Zero;
         foreach (int p in _c.Numeric) if (start.Done[p]) _work0 += _c.AmbientWork[p];
-        foreach (int l in _genLineages) _gen0 += start.KnowHowGen[l];
+        for (int l = 0; l < _c.LineageCount; l++)
+            if (start.KnowHowGen[l].Raw > 0) _gen0 += start.KnowHowGen[l];
         if (_extraLineage.Length != _c.LineageCount)
         {
             _extraLineage = new Fix64[_c.LineageCount];
