@@ -84,6 +84,8 @@ def read_traces(paths: list[Path]) -> dict[tuple[int, int], Seat]:
                     raise ValueError(f"{resolved}:{line}: staffedBroadcastStudios exceeds broadcastStudios")
                 if claimed > settlements:
                     raise ValueError(f"{resolved}:{line}: softClaimedSettlements exceeds settlements")
+                if pressure > 15:
+                    raise ValueError(f"{resolved}:{line}: maxSoftClaimPressure exceeds the 15-point cap")
                 seats.setdefault((seed, civ), Seat()).samples.append(
                     Sample(season, is_key8(row, resolved, line), settlements, built, staffed, claimed, pressure)
                 )
@@ -100,13 +102,15 @@ def summarize(seats: dict[tuple[int, int], Seat]) -> int:
     built_seats = staffed_seats = pressured_seats = claimed_seats = 0
     peak_pressure = 0
     print("M-T6 broadcast studios and soft-claim outcomes by seat (no threshold applied)")
-    print("seed civ rows KEY8 firstStudioSeason studioLag firstStaffedSeason staffedLag built@KEY8 staffed@KEY8 builtFinal staffedFinal claimedFinal claimedPeak pressureFinal pressurePeak")
+    print("seed civ rows KEY8 firstStudioSeason studioLag firstStaffedSeason staffedLag firstPressureSeason pressureLag firstClaimedSeason claimedLag built@KEY8 staffed@KEY8 builtFinal staffedFinal claimedFinal claimedPeak pressureFinal pressurePeak")
     for (seed, civ), seat in sorted(seats.items()):
         samples = seat.samples
         key8_row = next((sample for sample in samples if sample.key8), None)
         key8_season = key8_row.season if key8_row is not None else None
         first_studio = next((sample.season for sample in samples if sample.built > 0), None)
         first_staffed = next((sample.season for sample in samples if sample.staffed > 0), None)
+        first_pressure = next((sample.season for sample in samples if sample.pressure > 0), None)
+        first_claimed = next((sample.season for sample in samples if sample.claimed > 0), None)
         final = samples[-1]
         claimed_peak = max(sample.claimed for sample in samples)
         pressure_peak = max(sample.pressure for sample in samples)
@@ -129,6 +133,8 @@ def summarize(seats: dict[tuple[int, int], Seat]) -> int:
         print(f"{seed} {civ} {len(samples)} {key8_season if key8_season is not None else 'NA'} "
               f"{season_label(first_studio)} {lag_label(first_studio)} "
               f"{season_label(first_staffed)} {lag_label(first_staffed)} "
+              f"{season_label(first_pressure)} {lag_label(first_pressure)} "
+              f"{season_label(first_claimed)} {lag_label(first_claimed)} "
               f"{built_at_key8} {staffed_at_key8} {final.built} {final.staffed} "
               f"{final.claimed} {claimed_peak} {final.pressure} {pressure_peak}")
 
