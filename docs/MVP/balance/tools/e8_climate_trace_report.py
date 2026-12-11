@@ -189,6 +189,8 @@ def report(enabled_paths: list[Path], baseline_paths: list[Path]) -> None:
     deltas: list[int] = []
     enabled_total = baseline_total = 0
     enabled_starvation = baseline_starvation = 0
+    enabled_cause_deaths = {name: 0 for name in DEATH_FIELDS}
+    baseline_cause_deaths = {name: 0 for name in DEATH_FIELDS}
     enabled_hazards = {name: 0.0 for name in EXPECTED_HAZARD_FIELDS}
     baseline_hazards = {name: 0.0 for name in EXPECTED_HAZARD_FIELDS}
     hazard_seed_count = 0
@@ -218,6 +220,9 @@ def report(enabled_paths: list[Path], baseline_paths: list[Path]) -> None:
         baseline_total += b_all
         enabled_starvation += e_deaths["deathsStarvation"]
         baseline_starvation += b_deaths["deathsStarvation"]
+        for name in DEATH_FIELDS:
+            enabled_cause_deaths[name] += e_deaths[name]
+            baseline_cause_deaths[name] += b_deaths[name]
         deltas.append(delta)
         for index, value in enumerate(e_event):
             event_sum[index] += value
@@ -226,6 +231,11 @@ def report(enabled_paths: list[Path], baseline_paths: list[Path]) -> None:
             f"\t{e_event[3]}/{e_event[5]:.2f} ({ratio(e_event[3], e_event[5])})"
             f"\t{e_all}\t{b_all}\t{delta:+d}\t{e_deaths['deathsStarvation']}/{b_deaths['deathsStarvation']}"
         )
+        cause_summary = ", ".join(
+            f"{name.removeprefix('deaths')}={e_deaths[name]}/{b_deaths[name]}({e_deaths[name] - b_deaths[name]:+d})"
+            for name in DEATH_FIELDS
+        )
+        print(f"  observed deaths by cause (enabled/baseline/delta): {cause_summary}")
         if e_hazards is not None and b_hazards is not None:
             hazard_seed_count += 1
             for name in EXPECTED_HAZARD_FIELDS:
@@ -245,6 +255,11 @@ def report(enabled_paths: list[Path], baseline_paths: list[Path]) -> None:
                 f"{b_hazards['expectedHazardStarvation']:.2f}; modeled climate-attributable expected starvation-hazard "
                 f"increment {climate_starvation_hazard_increment:+.2f} ({share:+.3f}% of baseline all-cause expected hazard)"
             )
+            hazard_cause_delta = ", ".join(
+                f"{name.removeprefix('expectedHazard')}={e_hazards[name] - b_hazards[name]:+.2f}"
+                for name in EXPECTED_HAZARD_FIELDS if name != "expectedHazardAllCause"
+            )
+            print(f"  paired expected-hazard increments by cause (enabled minus baseline): {hazard_cause_delta}")
 
     if not deltas:
         raise ValueError("no paired active-climate windows were available")
@@ -255,6 +270,11 @@ def report(enabled_paths: list[Path], baseline_paths: list[Path]) -> None:
     print(f"  flooded river systems: {int(event_sum[3])}/{int(event_sum[4])} eligible; expected {event_sum[5]:.2f}; observed/expected {ratio(int(event_sum[3]), event_sum[5])}")
     print(f"  all-cause deaths enabled/baseline: {enabled_total}/{baseline_total}; paired delta {enabled_total - baseline_total:+d}; per-seed delta median {statistics.median(deltas):+.1f}")
     print(f"  starvation deaths enabled/baseline: {enabled_starvation}/{baseline_starvation}; paired delta {enabled_starvation - baseline_starvation:+d}")
+    print("  observed deaths by cause (enabled / baseline / delta):")
+    for name in DEATH_FIELDS:
+        enabled_count = enabled_cause_deaths[name]
+        baseline_count = baseline_cause_deaths[name]
+        print(f"    {name.removeprefix('deaths')}: {enabled_count} / {baseline_count} / {enabled_count - baseline_count:+d}")
     if hazard_seed_count:
         climate_starvation_hazard_increment = (
             enabled_hazards["expectedHazardStarvation"] - baseline_hazards["expectedHazardStarvation"]
@@ -268,6 +288,12 @@ def report(enabled_paths: list[Path], baseline_paths: list[Path]) -> None:
             f"{enabled_hazards['expectedHazardAllCause']:.2f}/{baseline_all:.2f}; "
             f"increment is {share:+.3f}% of baseline all-cause expected hazard"
         )
+        print("  paired expected-hazard increments by cause (enabled minus baseline):")
+        for name in EXPECTED_HAZARD_FIELDS:
+            if name == "expectedHazardAllCause":
+                continue
+            print(f"    {name.removeprefix('expectedHazard')}: "
+                  f"{enabled_hazards[name] - baseline_hazards[name]:+.2f}")
         print("  This increment is a paired expected-hazard estimate, not a count of observed deaths or an individual death-cause label. "
               "Observed deathsStarvation remains unchanged; baseline starvation is not attributed to climate stress.")
     else:
