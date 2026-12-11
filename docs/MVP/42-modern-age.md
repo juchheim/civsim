@@ -489,6 +489,9 @@ These are cost and behavior levers that go through existing terms (the diffusion
 
 **M-T8 Charter report (2026-12-10):** `e8_charter_tournament_report.py` validates four-seat Charter rows, deduplicates by seed/rotation, and reports win-share lifts against the 1.30× band. It only evaluates acceptance when manifests identify the complete 24-seed/120-match/240-minute Modern run and supplied final Harness/Simulation commits match recorded commits. Existing old/incomplete outputs remain `NOT_ASSESSED`.
 
+
+> **M-T8 sharded-run option (2026-12-11):** code review confirmed that FFA matches already run in parallel per process and flush after each completed match; the long wall time is simulation compute, not output or report aggregation. The harness accepts disjoint seed ranges, and `e8_charter_tournament_report.py` can merge shards while checking the full 120 `(seed, rotation)` pairs, disjointness, pack, configuration and source manifests. A feasible current-host-independent route is four six-seed shards on idle machines, each using the same final Release builds and pack. This is a run plan only; no sharded current-source tournament has completed, so M-T8 remains open.
+
 ## 9. Provisional targets (M-xx; none fitted)
 
 | ID | Target | Measurement |
