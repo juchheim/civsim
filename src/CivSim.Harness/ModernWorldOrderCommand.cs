@@ -116,9 +116,11 @@ internal static class ModernWorldOrderCommand
                           $"leaveReputation={reputationBeforeLeave}→{reputationAfterLeave} remainingPact=1-2");
 
         bool pactDefensePassed = RunPactDefenseDiagnostic(pack, seed);
+        bool warMandateSnapshotPassed = RunWarMandateSnapshotDiagnostic(pack, seed);
         bool charterEdgePassed = RunVoidedConcordVoteDiagnostic(pack, seed);
         Console.WriteLine($"diagnostic-run: ticks={runner.Tick} commands={runner.AppliedCommands.Count} checksum={runner.CurrentChecksum:x16}");
-        return assemblyPassed && assemblySnapshotPassed && pactCostsPassed && pactDefensePassed && charterEdgePassed ? 0 : 1;
+        return assemblyPassed && assemblySnapshotPassed && pactCostsPassed && pactDefensePassed &&
+               warMandateSnapshotPassed && charterEdgePassed ? 0 : 1;
     }
 
     private static bool RunAssemblySnapshotDiagnostic(ContentPack pack, ulong seed)
@@ -366,6 +368,79 @@ internal static class ModernWorldOrderCommand
                           $"publicResults={resolutions.Length} charterBlocked={charterBlocked} activeConcordWeight2={activeConcordDoubleWeight} " +
                           $"sanctionsWithheld={sanctionsWithheld} voidedConcordWeight1={voidedConcordNormalWeight} " +
                           $"checksum={runner.CurrentChecksum:x16}");
+        return passed;
+    }
+
+    private static bool RunWarMandateSnapshotDiagnostic(ContentPack pack, ulong seed)
+    {
+        ulong mandateSeed = seed ^ 0xa54ff53a5f1d36f1UL;
+        GeneratedWorld world = WorldGenerator.Generate(mandateSeed);
+        CivControl[] controls = Enumerable.Repeat(CivControl.Council, 4).ToArray();
+        MatchModel original = MatchModel.Create(mandateSeed, pack, world, Archetypes, controls, playerCouncil: false,
+            rules: ChapterRules.Modern);
+        original.Research.DiagnosticDraftProjectGrantsEnabled = true;
+        var originalRunner = new SimRunner(original);
+        GrantEverySeat(original, originalRunner, "KEY-8", "DIP-12");
+        GrantAndChooseCharter(original, originalRunner, 0, WorldCharter.Concord);
+        for (int a = 0; a < 4; a++)
+            for (int b = a + 1; b < 4; b++)
+                original.Politics.ForceContact(a, b);
+        original.Politics.Diplomacy.Set(2, 1, -30);
+        original.Politics.Diplomacy.Set(3, 1, -30);
+
+        Submit(originalRunner, 0, CommandKind.ProposeAssemblyWar, 1);
+        int seasons = 0;
+        while (original.Politics.PendingAssemblyMotion is not null && seasons++ < 8)
+            AdvanceToNextSeason(originalRunner);
+        PoliticsEvent[] results = original.Politics.Events
+            .Where(e => e.Kind == PoliticsEventKind.AssemblyVoteResolved && e.Other == 1)
+            .OrderBy(e => e.Civ).ToArray();
+        int[] observers = results.Select(e => (int)e.Civ).Distinct().OrderBy(civ => civ).ToArray();
+        bool publicVotePassed = results.Length == 4 && observers.SequenceEqual(new[] { 0, 1, 2, 3 }) &&
+                                results.All(e => e.A == results[0].A && e.B == results[0].B) &&
+                                (results[0].B & 0x3ff) > ((results[0].B >> 10) & 0x3ff);
+        bool authorizationGranted = original.Politics.HasAssemblyWarAuthorization(0, 1);
+
+        using var snapshot = new MemoryStream();
+        using (var writer = new BinaryWriter(snapshot, System.Text.Encoding.UTF8, leaveOpen: true))
+        {
+            original.WriteSnapshot(writer);
+            writer.Flush();
+        }
+        MatchModel restored = MatchModel.Create(mandateSeed, pack, world, Archetypes, controls, playerCouncil: false,
+            rules: ChapterRules.Modern);
+        restored.Research.DiagnosticDraftProjectGrantsEnabled = true;
+        snapshot.Position = 0;
+        using (var reader = new BinaryReader(snapshot, System.Text.Encoding.UTF8, leaveOpen: true))
+            restored.ReadSnapshot(reader);
+        var restoredRunner = new SimRunner(restored, startTick: originalRunner.Tick);
+        bool restoredAuthorization = restored.Politics.HasAssemblyWarAuthorization(0, 1) &&
+                                    originalRunner.CurrentChecksum == restoredRunner.CurrentChecksum;
+
+        original.Politics.ClearEvents();
+        restored.Politics.ClearEvents();
+        Submit(originalRunner, 0, CommandKind.DeclareWar, 1);
+        Submit(restoredRunner, 0, CommandKind.DeclareWar, 1);
+        PoliticsEvent[] originalWarEvents = original.Politics.Events
+            .Where(e => e.Kind == PoliticsEventKind.WarDeclared && (e.Civ == 0 || e.Civ == 1))
+            .OrderBy(e => e.Civ).ThenBy(e => e.Other).ToArray();
+        PoliticsEvent[] restoredWarEvents = restored.Politics.Events
+            .Where(e => e.Kind == PoliticsEventKind.WarDeclared && (e.Civ == 0 || e.Civ == 1))
+            .OrderBy(e => e.Civ).ThenBy(e => e.Other).ToArray();
+        bool consumedOnce = original.Politics.Diplomacy.AtWar(0, 1) && restored.Politics.Diplomacy.AtWar(0, 1) &&
+                            !original.Politics.HasAssemblyWarAuthorization(0, 1) && !restored.Politics.HasAssemblyWarAuthorization(0, 1) &&
+                            originalWarEvents.SequenceEqual(restoredWarEvents) && originalWarEvents.Length == 2 &&
+                            originalRunner.CurrentChecksum == restoredRunner.CurrentChecksum;
+        Submit(originalRunner, 0, CommandKind.DeclareWar, 2);
+        Submit(restoredRunner, 0, CommandKind.DeclareWar, 2);
+        bool secondWarDenied = !original.Politics.Diplomacy.AtWar(0, 2) && !restored.Politics.Diplomacy.AtWar(0, 2) &&
+                               originalRunner.CurrentChecksum == restoredRunner.CurrentChecksum;
+
+        bool passed = publicVotePassed && authorizationGranted && restoredAuthorization && consumedOnce && secondWarDenied;
+        Console.WriteLine($"M-T7 Concord mandate snapshot replay: {(passed ? "PASS" : "FAIL")} seed={mandateSeed} " +
+                          $"publicResults={results.Length} authorizationGranted={authorizationGranted} " +
+                          $"restoredAuthorization={restoredAuthorization} consumedOnce={consumedOnce} " +
+                          $"secondWarDenied={secondWarDenied} checksum={restoredRunner.CurrentChecksum:x16}");
         return passed;
     }
 
