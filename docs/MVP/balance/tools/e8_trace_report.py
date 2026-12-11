@@ -26,6 +26,10 @@ from typing import Callable
 
 csv.field_size_limit(64 * 1024 * 1024)
 
+MT2_ROUTE_THRESHOLD = 12
+MT2_COHORT_SEATS = 16
+MT2_TRACE_HORIZON = 880
+
 
 ARCHETYPES = ("Builder", "Grower", "Warlord", "Sage")
 MT4_AGE_HAZARD_FIELDS = (
@@ -185,7 +189,8 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
     archetype = ARCHETYPES[int(civ)] if civ.isdigit() and int(civ) < len(ARCHETYPES) else f"civ{civ}"
     key8_row = next((row for row in rows if flag(row, "key8")), None)
     if key8_row is None:
-        return {"seed": seed, "civ": civ, "archetype": archetype, "key8": None}
+        return {"seed": seed, "civ": civ, "archetype": archetype, "key8": None,
+                "season_end": int(number(rows[-1], "season", -1))}
 
     key8_season = int(number(key8_row, "season", -1))
     insight_plus24_row = next((row for row in rows if int(number(row, "season", -1)) == key8_season + 24), None)
@@ -258,7 +263,7 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
     def within24(lag: int | None) -> bool:
         return lag is not None and 0 <= lag < 24
 
-    oil_window_complete = len(post24) == 24
+    oil_window_complete = has_contiguous_seasons(rows, key8_season, key8_season + 23)
     oil_fields = {
         "oil_access_lag": "oilReach",
         "oil_well": "oilWells",
@@ -345,6 +350,7 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
         "civ": civ,
         "archetype": archetype,
         "key8": key8_season,
+        "season_end": int(number(last, "season", -1)),
         "key8_insight_per_year": key8_insight,
         "insight_24_seasons_later": insight_plus24,
         "insight_24_season_growth": insight_plus24 / key8_insight if insight_plus24 is not None and key8_insight > 0 else None,
@@ -500,6 +506,17 @@ def fmt(value: object) -> str:
     return str(value)
 
 
+def has_contiguous_seasons(rows: list[dict[str, str]], first: int, last: int) -> bool:
+    try:
+        seasons = [int(row["season"]) for row in rows]
+    except (KeyError, TypeError, ValueError):
+        return False
+    if len(seasons) != len(set(seasons)):
+        return False
+    observed = set(seasons)
+    return all(season in observed for season in range(first, last + 1))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("traces", nargs="+", type=Path)
@@ -640,6 +657,54 @@ def main() -> int:
                 continue
             count = sum(isinstance(row.get(milestone), int) and 0 <= row[milestone] < 24 for row in measured)
             print(f"    {milestone} within 24 seasons: {count}/{len(measured)} measured windows")
+
+    print("\nM-T2 research-paced owned-oil→capital-fuel acceptance:")
+    cohort_shape_valid = (
+        len(results) == MT2_COHORT_SEATS
+        and len({str(row["seed"]) for row in results}) == MT2_COHORT_SEATS // 4
+        and all({str(row["civ"]) for row in results if str(row["seed"]) == seed} == {"0", "1", "2", "3"}
+                for seed in {str(row["seed"]) for row in results})
+    )
+    grant_flag_missing = any(
+        any(row.get("e8Granted", "").strip().lower() not in {"true", "false"} for row in rows)
+        for rows in seats.values()
+    )
+
+    def observation_complete(result: dict[str, int | float | str | None]) -> bool:
+        rows = seats[(str(result["seed"]), str(result["civ"]))]
+        key8 = result.get("key8")
+        if key8 is None or int(key8) > MT2_TRACE_HORIZON:
+            return has_contiguous_seasons(rows, 1, MT2_TRACE_HORIZON)
+        return has_contiguous_seasons(rows, int(key8), int(key8) + 23)
+
+    observation_complete = all(observation_complete(row) for row in results)
+    if granted:
+        print("  acceptance=NOT_ASSESSED (grant-E8 traces measure infrastructure, not research-paced M-T2)")
+    elif grant_flag_missing:
+        print("  acceptance=NOT_ASSESSED (trace lacks e8Granted provenance; grant status is unknown)")
+    elif not cohort_shape_valid:
+        print(f"  acceptance=NOT_ASSESSED (owner gate requires four complete four-seat seeds = {MT2_COHORT_SEATS} seats; trace has {len(results)})")
+    else:
+        passed = sum(row.get("oil_capital_route_within24") is True for row in results)
+        unresolved = 0
+        for row in results:
+            key8 = row.get("key8")
+            if key8 is None or int(key8) > MT2_TRACE_HORIZON:
+                unresolved += not has_contiguous_seasons(
+                    seats[(str(row["seed"]), str(row["civ"]))], 1, MT2_TRACE_HORIZON
+                )
+            elif (not has_contiguous_seasons(
+                    seats[(str(row["seed"]), str(row["civ"]))], int(key8), int(key8) + 23
+                  ) or row.get("oil_capital_route_within24") is None):
+                unresolved += 1
+        if passed >= MT2_ROUTE_THRESHOLD:
+            print(f"  acceptance=PASS ({passed}/{MT2_COHORT_SEATS} seats completed the route by +24; requires {MT2_ROUTE_THRESHOLD}; unresolved windows={unresolved})")
+        elif passed + unresolved < MT2_ROUTE_THRESHOLD:
+            print(f"  acceptance=FAIL ({passed}/{MT2_COHORT_SEATS} confirmed routes; even if all {unresolved} unresolved seats pass, the {MT2_ROUTE_THRESHOLD}-seat gate cannot be met)")
+        elif not observation_complete:
+            print(f"  acceptance=NEEDS_MORE_DATA ({passed} confirmed passes and {unresolved} unresolved seats; requires {MT2_ROUTE_THRESHOLD}/{MT2_COHORT_SEATS}; no KEY-8 by season {MT2_TRACE_HORIZON} counts as a non-pass)")
+        else:
+            print(f"  acceptance=FAIL ({passed}/{MT2_COHORT_SEATS} seats completed the route by +24; requires {MT2_ROUTE_THRESHOLD}; no KEY-8 by season {MT2_TRACE_HORIZON} counts as a non-pass)")
     return 0
 
 
