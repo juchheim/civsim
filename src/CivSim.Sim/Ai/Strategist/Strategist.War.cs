@@ -43,7 +43,7 @@ public sealed partial class Strategist
                 CampaignEvaluationObserverForDiagnostics?.Invoke(new CampaignEvaluationDiagnostic(v.Civ, o, v.Season,
                     -1, -1, -1, -1, 0, 0, Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero, false, false, false,
                     p.Allied ? "not-evaluated: rival allied" : p.CollectiveSecurityPartner ? "not-evaluated: collective-security partner" : "not-evaluated: no contact",
-                    "globalForce=not-evaluated"));
+                    "globalForce=not-evaluated", NuclearReplyValuation.None));
                 continue;
             }
             WarOption? best = null;
@@ -53,7 +53,7 @@ public sealed partial class Strategist
             if (warTargets.Count == 0)
                 CampaignEvaluationObserverForDiagnostics?.Invoke(new CampaignEvaluationDiagnostic(v.Civ, o, v.Season,
                     -1, -1, -1, -1, 0, 0, Fix64.Zero, Fix64.Zero, Fix64.Zero, Fix64.Zero, false, false, false,
-                    "not-evaluated: no fresh known campaign target", "globalForce=not-evaluated"));
+                    "not-evaluated: no fresh known campaign target", "globalForce=not-evaluated", NuclearReplyValuation.None));
             foreach (Site site in warTargets)
             {
                 WarOption option = EvaluateAssault(v, s, read, m, site, width, trials, landPerSettlement, ownAvgPop);
@@ -74,7 +74,7 @@ public sealed partial class Strategist
                         option.Settlement, option.Tile, option.OriginSettlement, option.AlternateOriginSettlement, option.Attackers,
                         option.AlternateOriginAttackers, option.Ratio, option.Required, option.CaptureChance,
                         option.Value, option.TacticallyViable, option.Feasible, ReferenceEquals(option, best), option.Why,
-                        option.GlobalForceDiagnostic));
+                        option.GlobalForceDiagnostic, option.NuclearReply));
             if (SiegeCampaignObserverForDiagnostics is not null)
                 foreach (Site site in read.Sites)
                 {
@@ -447,9 +447,9 @@ public sealed partial class Strategist
         Fix64 lifeCost = option.Deaths + option.Wounded * StrategistTuning.WoundedLifeShare;
         PairView pair = v.Own.Others[read.Civ];
         RivalBelief rival = v.Belief.Rivals[read.Civ];
-        Fix64 nuclearReplyCost = ExpectedConventionalWarReplyCost(v, s, m, pair, rival,
+        option.NuclearReply = ExpectedConventionalWarReplyCost(v, s, m, pair, rival,
             v.Catalog.IndexOf("WAR-15"), v.Catalog.IndexOf("TRN-15"), v.Catalog.IndexOf("INQ-17"));
-        Fix64 cost = lifeCost * s.LifeLegacy + nuclearReplyCost +
+        Fix64 cost = lifeCost * s.LifeLegacy + option.NuclearReply.ExpectedCost +
                      (pair.AtWar ? Fix64.Zero : StrategistTuning.WarReputationLegacy);
         if (v.Own.Others[read.Civ].InTruce) cost += StrategistTuning.TruceBreakLegacy;
         Fix64 closeness = Fix64.Max(Fix64.Half, Fix64.One - Fix64.FromRatio(option.Travel, 50));
@@ -463,7 +463,7 @@ public sealed partial class Strategist
         option.Feasible = option.Ratio >= option.Required && option.CaptureChance >= StrategistTuning.MinCaptureChance &&
                           option.Value > Fix64.Zero && !hungryWinter;
         option.Why = $"ratio {F2(option.Ratio)} (need {F2(option.Required)}{(option.Palisade ? ", palisade" : "")}), capture {F2(option.CaptureChance)}, " +
-                     $"value {F1(option.Value)} Legacy (gain {F1(gain)}, cost {F1(cost)}, expected deaths {F2(option.Deaths)}, wounded {F2(option.Wounded)}, nuclear reply {F1(nuclearReplyCost)}){(hungryWinter ? ", winter food short" : "")}";
+                     $"value {F1(option.Value)} Legacy (gain {F1(gain)}, cost {F1(cost)}, expected deaths {F2(option.Deaths)}, wounded {F2(option.Wounded)}, nuclear reply {F1(option.NuclearReply.ExpectedCost)}){(hungryWinter ? ", winter food short" : "")}";
         return option;
     }
 
@@ -525,9 +525,9 @@ public sealed partial class Strategist
         Fix64 conditionalGain = landPerSettlement * s.HorizonYears;
         PairView pair = v.Own.Others[read.Civ];
         RivalBelief rival = v.Belief.Rivals[read.Civ];
-        Fix64 nuclearReplyCost = ExpectedConventionalWarReplyCost(v, s, memory, pair, rival,
+        option.NuclearReply = ExpectedConventionalWarReplyCost(v, s, memory, pair, rival,
             v.Catalog.IndexOf("WAR-15"), v.Catalog.IndexOf("TRN-15"), v.Catalog.IndexOf("INQ-17"));
-        Fix64 cost = nuclearReplyCost + (pair.AtWar ? Fix64.Zero : StrategistTuning.WarReputationLegacy);
+        Fix64 cost = option.NuclearReply.ExpectedCost + (pair.AtWar ? Fix64.Zero : StrategistTuning.WarReputationLegacy);
         if (v.Own.Others[read.Civ].InTruce) cost += StrategistTuning.TruceBreakLegacy;
         option.Value = favorable ? conditionalGain - cost : Fix64.Zero;
         option.TacticallyViable = option.Ratio >= option.Required && supplied && favorable && !weakReliefMargin && !hungryWinter && option.Value > Fix64.Zero;
@@ -537,7 +537,7 @@ public sealed partial class Strategist
                      $"{(site.Distress ? "target distress seen" : powderReady ? "own cannon and powder stock support a breach" : "no distress or siege-stock evidence; target stores unknown")}" +
                      (weakReliefMargin ? $", relief strength {F1(relief)} threatens the host" : "") +
                      (hungryWinter ? ", winter food short" : "") +
-                     (nuclearReplyCost > Fix64.Zero ? $", nuclear reply costs {F1(nuclearReplyCost)} Legacy" : "") +
+                     (option.NuclearReply.ExpectedCost > Fix64.Zero ? $", nuclear reply costs {F1(option.NuclearReply.ExpectedCost)} Legacy" : "") +
                      "; stores are unobserved, so capitulation timing is unknown";
         return option;
     }

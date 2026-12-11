@@ -112,12 +112,12 @@ public sealed partial class Strategist
             $"emergency first use by {bestDelivery}; {bestReason}");
     }
 
-    private static Fix64 ExpectedNuclearReplyLoss(StrategistView v, PairView pair, RivalBelief rival,
+    private static Fix64 ExpectedNuclearReplyLoss(StrategistView v, PairView rivalPair, RivalBelief rival,
         int war15, int trn15, int inq17, Fix64 lifeLegacy)
     {
-        int seasonsSinceTest = pair.NuclearTestSeason >= 0 ? v.Season - pair.NuclearTestSeason : pair.NuclearHasStruck ? 0 : -1;
-        if (seasonsSinceTest < 0 || seasonsSinceTest < 8 && !pair.NuclearHasStruck && !pair.NuclearWarheadsKnown) return Fix64.Zero;
-        bool canDeliver = pair.NuclearHasStruck || Believed(rival, inq17) || Believed(rival, war15) && Believed(rival, trn15);
+        int seasonsSinceTest = rivalPair.NuclearTestSeason >= 0 ? v.Season - rivalPair.NuclearTestSeason : rivalPair.NuclearHasStruck ? 0 : -1;
+        if (seasonsSinceTest < 0 || seasonsSinceTest < 8 && !rivalPair.NuclearHasStruck && !rivalPair.NuclearWarheadsKnown) return Fix64.Zero;
+        bool canDeliver = rivalPair.NuclearHasStruck || Believed(rival, inq17) || Believed(rival, war15) && Believed(rival, trn15);
         if (!canDeliver) return Fix64.Zero;
 
         OwnSettlement? largest = null;
@@ -126,21 +126,57 @@ public sealed partial class Strategist
         if (largest is null) return Fix64.Zero;
         // The count is hidden; estimate one deliverable warhead per eight seasons after the public test. A staffed
         // intelligence service or arms-control treaty reveals the exact stock; a strike proves delivery capability.
-        Fix64 believedWarheads = pair.NuclearWarheadsKnown
-            ? pair.NuclearWarheads
+        Fix64 believedWarheads = rivalPair.NuclearWarheadsKnown
+            ? rivalPair.NuclearWarheads
             : Fix64.FromInt(Math.Max(1, seasonsSinceTest / 8));
         if (believedWarheads <= Fix64.Zero) return Fix64.Zero;
         return Fix64.FromRatio(6, 10) * Fix64.FromInt(largest.Population) * lifeLegacy * believedWarheads;
     }
 
-    private static Fix64 ExpectedConventionalWarReplyCost(StrategistView v, SeasonRead s, RivalMemory memory,
+    private static NuclearReplyValuation DiagnoseNuclearReply(StrategistView v, PairView pair, RivalBelief rival,
+        int war15, int trn15, int inq17, Fix64 lifeLegacy, bool directDefender, RivalMemory memory)
+    {
+        int publicTestAge = pair.NuclearTestSeason >= 0 ? v.Season - pair.NuclearTestSeason : pair.NuclearHasStruck ? 0 : -1;
+        bool def14Believed = Believed(rival, v.Catalog.IndexOf("DEF-14"));
+        Fix64 believedWarheads = pair.NuclearWarheadsKnown
+            ? pair.NuclearWarheads
+            : publicTestAge >= 0 ? Fix64.FromInt(Math.Max(1, publicTestAge / 8)) : Fix64.Zero;
+        bool canDeliver = pair.NuclearHasStruck || Believed(rival, inq17) || Believed(rival, war15) && Believed(rival, trn15);
+        Fix64 replyLoss = Fix64.Zero;
+        if (publicTestAge >= 0 && !(publicTestAge < 8 && !pair.NuclearHasStruck && !pair.NuclearWarheadsKnown) &&
+            canDeliver && believedWarheads > Fix64.Zero)
+        {
+            OwnSettlement? largest = null;
+            foreach (OwnSettlement settlement in v.Own.Settlements)
+                if (largest is null || settlement.Population > largest.Population) largest = settlement;
+            if (largest is not null)
+                replyLoss = Fix64.FromRatio(6, 10) * Fix64.FromInt(largest.Population) * lifeLegacy * believedWarheads;
+        }
+
+        if (replyLoss <= Fix64.Zero)
+            return new NuclearReplyValuation(Fix64.Zero, Fix64.Zero, believedWarheads,
+                pair.NuclearWarheadsKnown, def14Believed, publicTestAge, "none");
+
+        // Direct defenders reach 0.8 after losing a city in this war. A Concord umbrella member uses the ordinary
+        // answer chance unless it has already demonstrated nuclear use.
+        Fix64 answerChance = pair.NuclearHasStruck ? Fix64.One
+            : directDefender && memory.WarCaptures > 0 ? Fix64.FromRatio(8, 10)
+            : Fix64.FromRatio(3, 10);
+        if (pair.Charter == WorldCharter.Ascendancy) answerChance = Fix64.Min(Fix64.One, answerChance * Fix64.FromRatio(3, 2));
+        return new NuclearReplyValuation(replyLoss * answerChance, answerChance, believedWarheads,
+            pair.NuclearWarheadsKnown, def14Believed, publicTestAge,
+            directDefender ? "direct" : "concord-umbrella");
+    }
+
+    private static NuclearReplyValuation ExpectedConventionalWarReplyCost(StrategistView v, SeasonRead s, RivalMemory memory,
         PairView pair, RivalBelief rival, int war15, int trn15, int inq17)
     {
-        Fix64 expectedCost = ConventionalWarReplyCost(v, s, memory, pair, rival, directDefender: true, war15, trn15, inq17);
-        if (pair.CollectiveSecurityPactId < 0) return expectedCost;
+        NuclearReplyValuation best = DiagnoseNuclearReply(v, pair, rival, war15, trn15, inq17,
+            s.LifeLegacy, directDefender: true, memory);
+        if (pair.CollectiveSecurityPactId < 0) return best;
 
         int def14 = v.Catalog.IndexOf("DEF-14");
-        if (def14 < 0) return expectedCost;
+        if (def14 < 0) return best;
         foreach (PairView member in v.Own.Others)
         {
             if (member.Civ == pair.Civ || member.CollectiveSecurityPactId != pair.CollectiveSecurityPactId ||
@@ -149,27 +185,11 @@ public sealed partial class Strategist
 
             RivalBelief memberBelief = v.Belief.Rivals[member.Civ];
             if (!Believed(memberBelief, def14)) continue;
-            Fix64 umbrellaCost = ConventionalWarReplyCost(v, s, memory, member, memberBelief, directDefender: false, war15, trn15, inq17);
-            expectedCost = Fix64.Max(expectedCost, umbrellaCost);
+            NuclearReplyValuation umbrella = DiagnoseNuclearReply(v, member, memberBelief, war15, trn15, inq17,
+                s.LifeLegacy, directDefender: false, memory);
+            if (umbrella.ExpectedCost > best.ExpectedCost) best = umbrella;
         }
-        return expectedCost;
-    }
-
-    private static Fix64 ConventionalWarReplyCost(StrategistView v, SeasonRead s, RivalMemory memory,
-        PairView pair, RivalBelief rival, bool directDefender, int war15, int trn15, int inq17)
-    {
-        Fix64 replyLoss = ExpectedNuclearReplyLoss(v, pair, rival, war15, trn15, inq17, s.LifeLegacy);
-        if (replyLoss <= Fix64.Zero) return Fix64.Zero;
-
-        // The pact member's first nuclear strike is not caused by this conventional campaign; use the ordinary
-        // conventional-war chance unless it has already demonstrated nuclear use. Direct defenders also reach 0.8
-        // after losing a city in this war.
-        Fix64 answerChance = pair.NuclearHasStruck ? Fix64.One
-            : directDefender && memory.WarCaptures > 0 ? Fix64.FromRatio(8, 10)
-            : Fix64.FromRatio(3, 10);
-        // Ascendancy's declared first-use doctrine raises rivals' retaliation estimate by half.
-        if (pair.Charter == WorldCharter.Ascendancy) answerChance = Fix64.Min(Fix64.One, answerChance * Fix64.FromRatio(3, 2));
-        return replyLoss * answerChance;
+        return best;
     }
 
     private static BeliefSettlement? FreshSettlement(RivalBelief rival, int settlement, int season)

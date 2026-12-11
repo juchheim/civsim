@@ -619,6 +619,13 @@ internal static class Tournament
                             $"attackers={evaluation.Attackers} alternateOriginAttackers={evaluation.AlternateOriginAttackers} " +
                             $"ratio={evaluation.Ratio.ToDoubleForDisplay():F3}/{evaluation.Required.ToDoubleForDisplay():F3} " +
                             $"predictedCapture={evaluation.CaptureChance.ToDoubleForDisplay():F3} EV={evaluation.Value.ToDoubleForDisplay():F2} " +
+                            $"nuclearReplyCost={evaluation.NuclearReply.ExpectedCost.ToDoubleForDisplay():F2} " +
+                            $"replyChance={evaluation.NuclearReply.AnswerChance.ToDoubleForDisplay():F2} " +
+                            $"replySource={evaluation.NuclearReply.Source} " +
+                            $"warheads={evaluation.NuclearReply.Warheads.ToDoubleForDisplay():F2} " +
+                            $"warheadsKnowledge={(evaluation.NuclearReply.WarheadsKnown ? "known" : evaluation.NuclearReply.Warheads > Fix64.Zero ? "estimated" : "unavailable")} " +
+                            $"def14Believed={evaluation.NuclearReply.Def14Believed} " +
+                            $"publicTestAge={(evaluation.NuclearReply.PublicTestAge < 0 ? "unknown" : evaluation.NuclearReply.PublicTestAge.ToString(CultureInfo.InvariantCulture))} " +
                             $"tactical={evaluation.TacticallyViable} launchFeasible={evaluation.Feasible} reason={evaluation.Reason} " +
                             $"{evaluation.GlobalForceDiagnostic} " +
                             FormatFoundOriginAssociation(match, foundFollowups, evaluation) +

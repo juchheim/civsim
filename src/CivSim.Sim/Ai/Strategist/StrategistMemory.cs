@@ -110,6 +110,7 @@ internal sealed class WarOption
     public Fix64 LocalForce, BelievedDefense;
     public Fix64 AttackForce;
     public string GlobalForceDiagnostic = "";
+    public NuclearReplyValuation NuclearReply;
     /// <summary>Tactical, value, and supply checks pass before strategic launch blockers are applied.</summary>
     public bool TacticallyViable;
     /// <summary>Safe to launch now after tactical checks and current strategic/political blockers.</summary>
@@ -121,7 +122,14 @@ internal sealed class WarOption
 internal readonly record struct CampaignEvaluationDiagnostic(int Civ, int Rival, int Season, int Settlement, int Tile,
     int OriginSettlement, int AlternateOriginSettlement, int Attackers, int AlternateOriginAttackers, Fix64 Ratio, Fix64 Required,
     Fix64 CaptureChance, Fix64 Value, bool TacticallyViable, bool Feasible, bool Selected, string Reason,
-    string GlobalForceDiagnostic);
+    string GlobalForceDiagnostic, NuclearReplyValuation NuclearReply);
+
+/// <summary>Output-only components of the already-computed conventional-war nuclear reply valuation.</summary>
+internal readonly record struct NuclearReplyValuation(Fix64 ExpectedCost, Fix64 AnswerChance, Fix64 Warheads,
+    bool WarheadsKnown, bool Def14Believed, int PublicTestAge, string Source)
+{
+    public static NuclearReplyValuation None => new(Fix64.Zero, Fix64.Zero, Fix64.Zero, false, false, -1, "none");
+}
 
 /// <summary>Opt-in, report-only view of the Strategist's per-settlement siege candidate and gates.</summary>
 internal readonly record struct SiegeCampaignDiagnostic(int Civ, int Rival, int Season, int Settlement, int Tile,
