@@ -50,6 +50,8 @@ internal static class ModernMaterialCompactCommand
         runner.Advance(1);
         match.Economy.FixtureBuildIronStructure(buyerHome, "launch_site");
         match.Economy.FixtureStartIronBuild(buyerHome, "orbital_launch");
+        // Modern caravan invoices are paid in food. Make payment liquidity deterministic so this probe measures Compact routing.
+        match.Economy.FixtureStock(buyerHome, "G-DRIED", Fix64.FromInt(200));
         match.Economy.FixtureStock(sellerHome, "G-ALUMINIUM", Fix64.FromInt(40));
         match.Politics.ForceContact(buyer, seller);
         match.Politics.FixtureSetRelations(buyer, seller, 20);
@@ -60,10 +62,12 @@ internal static class ModernMaterialCompactCommand
         int policySeller = match.Politics.ModernMaterialSellerFor(buyer);
         Fix64 buildNeed = match.Economy.TradeNeed(buyerHome, "G-ALUMINIUM", 4);
         Fix64 buyerStock = match.Economy.GoodStock(buyerHome, "G-ALUMINIUM");
+        Fix64 buyerPaymentStock = match.Economy.GoodStock(buyerHome, "G-DRIED");
         Fix64 sellerStock = match.Economy.GoodStock(sellerHome, "G-ALUMINIUM");
         Console.WriteLine($"M-E8 Modern aluminium Compact fallback seed={seed}: buyer={buyer} seller={seller} " +
                           $"activeBuild=orbital_launch progress={match.Economy.FixtureIronBuildProgress(buyerHome).ToDoubleForDisplay():F2} " +
                           $"need={need} buildTradeNeed={buildNeed.ToDoubleForDisplay():F2} buyerStock={buyerStock.ToDoubleForDisplay():F2} " +
+                          $"buyerPaymentStock={buyerPaymentStock.ToDoubleForDisplay():F2} " +
                           $"access=(deposits:{access.AccessibleDeposits},rivalHeld:{access.RivalHeldDeposits},poweredFactories:{access.PoweredFactorySites}) " +
                           $"requestedSeller={policySeller} sellerStock={sellerStock.ToDoubleForDisplay():F2} " +
                           $"mandate={match.Research.Mandate(buyer)}/{match.Research.MandateCap(buyer)} " +
