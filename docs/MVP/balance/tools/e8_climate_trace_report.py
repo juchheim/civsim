@@ -153,16 +153,21 @@ def climate_ledger_diagnostics(rows: dict[tuple[str, int], dict[str, str]]) -> t
             if stress < -1e-7 or stress > 1.0000001 or pulse < -1e-7 or applied < -1e-7:
                 recurrence_mismatches += 1
 
-        if season - 1 not in by_season:
+        if season - 1 not in by_season or season + 1 not in by_season:
             continue
         prior = by_season[season - 1][0]
         row = seats[0]
         previous_stress = num(prior, "climateLedgerStress")
-        pulse = num(row, "climateNuclearPulseThisSeason")
         emissions = num(row, "climateEmissionsAppliedAtBoundary")
-        expected = min(1.0, max(0.0, previous_stress + pulse))
-        if season % 4 == 3:
+        expected = previous_stress
+        # ModernMatch writes Economy.SeasonsCompleted after the season-end
+        # update, so the internal 0-based season 3 boundary appears as row 4.
+        if season % 4 == 0:
             expected = min(1.0, max(0.0, expected * 0.99 + emissions / 10_000.0))
+        # A strike adds stress in Politics after the economy update; its pulse
+        # is exposed by climateNuclearPulseThisSeason on the following row.
+        pulse = num(by_season[season + 1][0], "climateNuclearPulseThisSeason")
+        expected = min(1.0, max(0.0, expected + pulse))
         recurrence_checks += 1
         if abs(expected - num(row, "climateLedgerStress")) > 2e-7:
             recurrence_mismatches += 1
