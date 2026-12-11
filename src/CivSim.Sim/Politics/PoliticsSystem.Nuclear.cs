@@ -421,7 +421,9 @@ public sealed partial class PoliticsSystem
             while (end < successful.Count && successful[end].TargetSettlement == targetId) end++;
             int hits = end - cursor;
             int initialPopulation = _economy.Population(targetId);
-            bool humanRightsNorm = Done(successful[cursor].Attacker, _p.Bel14) || Done(successful[cursor].Defender, _p.Bel14);
+            bool humanRightsNorm = Done(successful[cursor].Defender, _p.Bel14);
+            for (int hit = cursor; hit < end && !humanRightsNorm; hit++)
+                humanRightsNorm = Done(successful[hit].Attacker, _p.Bel14);
             Fix64 survivorShare = Fix64.One;
             for (int hit = 0; hit < hits; hit++) survivorShare *= Fix64.FromRatio(2, 5);
             int survivors = Math.Clamp((Fix64.FromInt(initialPopulation) * survivorShare + Fix64.Half).FloorToInt(), 0, initialPopulation);

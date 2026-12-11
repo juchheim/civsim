@@ -28,6 +28,7 @@ SEAT = re.compile(
 )
 SEASONS_PER_MINUTE = 4.0
 EXPECTED_CIVILIZATIONS = 4
+EXPECTED_CIV_IDS = frozenset(range(EXPECTED_CIVILIZATIONS))
 
 
 @dataclass(frozen=True)
@@ -136,8 +137,15 @@ def parse_match(path: Path, filename_seed: int, exit_code: int | None) -> Match:
         parse_errors.append(f"header seed {header_seed} does not match filename seed {filename_seed}")
     elif not header_found and text.strip():
         parse_errors.append("no match header found")
-    if len(seats) > EXPECTED_CIVILIZATIONS:
-        parse_errors.append(f"parsed {len(seats)} seats; expected at most {EXPECTED_CIVILIZATIONS}")
+    missing_civs = sorted(EXPECTED_CIV_IDS - seats.keys())
+    unexpected_civs = sorted(seats.keys() - EXPECTED_CIV_IDS)
+    if missing_civs:
+        parse_errors.append(f"missing civ seat rows: {', '.join(f'civ{civ}' for civ in missing_civs)}")
+    if unexpected_civs:
+        parse_errors.append(
+            f"unexpected civ seat IDs: {', '.join(f'civ{civ}' for civ in unexpected_civs)}; "
+            f"expected civ0 through civ{EXPECTED_CIVILIZATIONS - 1}"
+        )
     if not text.strip():
         parse_errors.append("empty output file")
     return Match(filename_seed, path, digest, header_found, seats, exit_code, parse_errors)
