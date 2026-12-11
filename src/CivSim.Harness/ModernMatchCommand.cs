@@ -37,7 +37,7 @@ internal static class ModernMatchCommand
 
     private const string Header = "seed,civ,tick,season,era,key8,key9,apexPreparationDone,apexPreparationTotal,e8ProjectsDone,insightPerYear,settlements,population," +
         "towns80Plus,smelterTowns,smelters,seasonsSinceKey8,researcherHeads,researcherPosts,staffedResearcherPosts,labs,computingCenters,computingCenterStaffed,computingCenterStaffing,operatorHeads,factories,poweredFactories,transistorProducer,transistorProducerDiagnostic,activeModernBuilds,computingCenterSites,researchLaboratorySites," +
-        "oilWells,refineries,powerStations,hydroDams,reactors,gridLines,launchSites,orbitalLaunches,intelligenceServices,intelligenceServiceStaffed,intelligenceOddsFactor,way13EffectiveCost,oilReach,min13State,min13SeepSeen,min13SeenBlocked,min13Progress,gridCoverage,climateActive,climateStress,climateLedgerStress,climateAnnualEmissions,climateEmissionsAppliedAtBoundary,climateNuclearPulseThisSeason,droughtChancePermille,floodChancePermille,droughtRegionsThisYear,eligibleDroughtRegionsThisYear,expectedDroughtRegionsThisYear,floodedRiverSystemsThisYear,eligibleRiverSystemsThisYear,expectedFloodedRiverSystemsThisYear,charter,charterBenefitsVoided,collectiveSecurityPact,pactMembers,softClaimedSettlements,maxSoftClaimPressure,assemblyMotionKind,assemblyProposer,assemblyTarget,assemblyMeetingSeason,legacy,crudeLitres,fuelLitres,crudePumpedThisSeason,fuelRefinedThisSeason,stationFuelTransferredThisSeason,motorFuelUsedThisSeason," +
+        "oilWells,refineries,powerStations,hydroDams,reactors,gridLines,launchSites,orbitalLaunches,intelligenceServices,intelligenceServiceStaffed,intelligenceOddsFactor,way13EffectiveCost,oilReach,min13State,min13SeepSeen,min13SeenBlocked,min13Progress,gridCoverage,climateActive,climateStress,climateLedgerStress,climateAnnualEmissions,climateEmissionsAppliedAtBoundary,climateNuclearPulseThisSeason,droughtChancePermille,floodChancePermille,droughtRegionsThisYear,eligibleDroughtRegionsThisYear,expectedDroughtRegionsThisYear,floodedRiverSystemsThisYear,eligibleRiverSystemsThisYear,expectedFloodedRiverSystemsThisYear,charter,charterBenefitsVoided,collectiveSecurityPact,pactMembers,broadcastStudios,staffedBroadcastStudios,softClaimedSettlements,maxSoftClaimPressure,assemblyMotionKind,assemblyProposer,assemblyTarget,assemblyMeetingSeason,legacy,crudeLitres,fuelLitres,crudePumpedThisSeason,fuelRefinedThisSeason,stationFuelTransferredThisSeason,motorFuelUsedThisSeason," +
         "siliconStock,transistorStock,siliconGrownThisSeason,transistorsMadeThisSeason,glassStock,steelStock,blockStock,aluminiumStock,bauxiteStock,bauxiteSurveyDone,bauxiteAccessibleDeposits,bauxiteRivalHeldDeposits,bauxitePoweredFactorySites,bauxiteMinedThisSeason,aluminiumSmeltedThisSeason,alloyStock,alloyMadeThisSeason,shareReach," +
         "modernMaterialTransfers,foodTransferredThisSeason,foodTransfers,foodGov04,foodFod12,foodFod13,foodTrn13,researchAgr14,researchAgr15,researchLrn12,researchMec13,researchInq18,foodRedistributionState,foodRedistributionDiag,modernMaterialStores,modernMaterialRoutes,modernMaterialImports,glassInputSites,e8Granted," +
         "populationWindowSeasons,births,fertileWomanYears,birthsPerFertileWomanYear,childPersonYears,adultPersonYears,elderPersonYears," +
@@ -456,6 +456,8 @@ internal static class ModernMatchCommand
             int pactMembers = league >= 0 && match.Politics.InCollectiveSecurityPact(civ)
                 ? match.Politics.Leagues[league].Members.Count
                 : 0;
+            int broadcastStudios = economy.ModernBroadcastStudioCountFor(civ);
+            int staffedBroadcastStudios = economy.ModernStaffedBroadcastStudioCountFor(civ);
             WorldAssemblyMotion? pendingAssembly = match.Politics.PendingAssemblyMotion;
             Standing standing = Scoring.Of(match, civ);
             string materialRoutes = string.Join("|", new[] { "G-BLOCK", "G-ASHLAR", "G-GLASS", "G-COPPER", "G-STEEL", "G-CEMENT", "G-ALLOY", "G-TRANSISTOR", "G-ALUMINIUM" }
@@ -531,6 +533,8 @@ internal static class ModernMatchCommand
                 .Append(match.Politics.CharterBenefitsVoided(civ) ? "true" : "false").Append(',')
                 .Append(match.Politics.InCollectiveSecurityPact(civ) ? "true" : "false").Append(',')
                 .Append(pactMembers.ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(broadcastStudios.ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(staffedBroadcastStudios.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(softClaimedSettlements.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(maxSoftClaimPressure.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(pendingAssembly is { } motion ? motion.Kind.ToString() : "None").Append(',')

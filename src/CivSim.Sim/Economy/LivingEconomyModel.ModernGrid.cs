@@ -120,6 +120,20 @@ public sealed partial class LivingEconomyModel
         return Math.Min(BroadcastStudioCount(s), Math.Max(0, operators - staffedGrid - staffedOil - staffedAirfields));
     }
 
+    internal int ModernBroadcastStudioCountFor(int civ)
+        => ModernChain && (uint)civ < (uint)CivilizationCount
+            ? CivWorksCount(civ, IronStructure.BroadcastStudio)
+            : 0;
+
+    internal int ModernStaffedBroadcastStudioCountFor(int civ)
+    {
+        if (!ModernChain || (uint)civ >= (uint)CivilizationCount) return 0;
+        int staffed = 0;
+        foreach (SettlementState settlement in _settlements)
+            if (settlement.Civilization == civ) staffed += StaffedBroadcastStudioCount(settlement);
+        return staffed;
+    }
+
     private int ModernGridLineTiles(SettlementState s)
     {
         int capital = CapitalOf(s.Civilization);
