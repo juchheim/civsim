@@ -50,7 +50,7 @@ internal static class ModernMatchCommand
         "gridAvailableCapacity,gridHydroOutput,gridReactorOutput,gridFossilOutput,gridCoalFuelUsed,gridRefinedFuelUsed,capitalCoalStock,otherCoalStock,capitalFuelStock,otherFuelStock," +
         "expectedHazardEndemic,expectedHazardEpidemic,expectedHazardStarvation,expectedHazardExposure,expectedHazardInjury,expectedHazardPredators,expectedHazardViolence,expectedHazardSenescence,expectedHazardNuclearFallout,expectedHazardAllCause," +
         "expectedAllCauseChildByCiv,expectedAllCauseAdultByCiv,expectedAllCauseElderByCiv," +
-        "overCapSettlements,populationOverCap,populationCapOverruns,settlementFoodCapLedger";
+        "overCapSettlements,populationOverCap,populationCapOverruns,settlementFoodCapLedger,expectedHazardAgeBandCauses";
     private const string LedgerHeader = "seed,civ,tick,season,loadDemand,sourceDemand,availableCapacity,hydroOutput,reactorOutput,fossilOutput," +
         "deliveredPower,lineLoss,fuelUsed,conservationError,coverage,connectedSettlements,connectedLines,cutLines," +
         "loadDemandRaw,sourceDemandRaw,availableCapacityRaw,hydroOutputRaw,reactorOutputRaw,fossilOutputRaw," +
@@ -687,7 +687,8 @@ internal static class ModernMatchCommand
                 .Append(overCapSettlements.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(DisplayPrecise(populationOverCap)).Append(',')
                 .Append('"').Append(string.Join("|", populationCapOverruns).Replace("\"", "\"\"")).Append('"').Append(',')
-                .Append('"').Append(string.Join("|", settlementFoodCapLedger).Replace("\"", "\"\"")).Append('"').Append('\n');
+                .Append('"').Append(string.Join("|", settlementFoodCapLedger).Replace("\"", "\"\"")).Append('"').Append(',')
+                .Append('"').Append(ExpectedHazardsByAgeBandAndCause(economy, civ).Replace("\"", "\"\"")).Append('"').Append('\n');
         }
     }
 
@@ -707,6 +708,28 @@ internal static class ModernMatchCommand
             total += hazards[(int)cause];
         }
         return total;
+    }
+
+    /// <summary>
+    /// Emits post-modifier expected hazard sums by civilization, age band, and cause for M-T4 attribution. Starvation
+    /// includes winter shortfall, matching the aggregate expected-hazard ledger; nuclear-strike deaths are not hazards.
+    /// </summary>
+    private static string ExpectedHazardsByAgeBandAndCause(LivingEconomyModel economy, int civ)
+    {
+        string[] ageBands = { "child", "adult", "elder" };
+        var values = new string[ageBands.Length];
+        for (int ageBand = 0; ageBand < ageBands.Length; ageBand++)
+        {
+            var causes = new string[(int)EconomyDeathCause.NuclearFallout + 1];
+            for (int cause = 0; cause < causes.Length; cause++)
+            {
+                EconomyDeathCause kind = (EconomyDeathCause)cause;
+                causes[cause] = string.Concat(kind.ToString().ToLowerInvariant(), "=",
+                    DisplayPrecise(economy.ModernExpectedHazardByAgeBandAndCauseForDiagnostics(civ, ageBand, kind)));
+            }
+            values[ageBand] = string.Concat(ageBands[ageBand], ":", string.Join("|", causes));
+        }
+        return string.Join(";", values);
     }
 
     /// <summary>Reports whether the current GOV-04 stock/reserve/reach rules could move food after this season.</summary>

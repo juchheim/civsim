@@ -702,14 +702,6 @@ def main() -> int:
         for rows in seats.values()
     )
 
-    def observation_complete(result: dict[str, int | float | str | None]) -> bool:
-        rows = seats[(str(result["seed"]), str(result["civ"]))]
-        key8 = result.get("key8")
-        if key8 is None or int(key8) > MT2_TRACE_HORIZON:
-            return has_contiguous_seasons(rows, 1, MT2_TRACE_HORIZON)
-        return has_contiguous_seasons(rows, int(key8), int(key8) + 23)
-
-    observation_complete = all(observation_complete(row) for row in results)
     if granted:
         print("  acceptance=NOT_ASSESSED (grant-E8 traces measure infrastructure, not research-paced M-T2)")
     elif grant_flag_missing:
@@ -717,26 +709,46 @@ def main() -> int:
     elif not cohort_shape_valid:
         print(f"  acceptance=NOT_ASSESSED (owner gate requires four complete four-seat seeds = {MT2_COHORT_SEATS} seats; trace has {len(results)})")
     else:
-        passed = sum(row.get("oil_capital_route_within24") is True for row in results)
+        passed = sum(
+            row.get("oil_capital_route_within24") is True
+            and row.get("key8") is not None
+            and int(row["key8"]) <= MT2_TRACE_HORIZON
+            for row in results
+        )
         unresolved = 0
+        no_key8_by_horizon = 0
+        partial_no_key8 = 0
+        incomplete_windows = 0
+        unmeasured_routes = 0
         for row in results:
             key8 = row.get("key8")
+            seat_rows = seats[(str(row["seed"]), str(row["civ"]))]
             if key8 is None or int(key8) > MT2_TRACE_HORIZON:
-                unresolved += not has_contiguous_seasons(
-                    seats[(str(row["seed"]), str(row["civ"]))], 1, MT2_TRACE_HORIZON
-                )
-            elif (not has_contiguous_seasons(
-                    seats[(str(row["seed"]), str(row["civ"]))], int(key8), int(key8) + 23
-                  ) or row.get("oil_capital_route_within24") is None):
+                if has_contiguous_seasons(seat_rows, 1, MT2_TRACE_HORIZON):
+                    no_key8_by_horizon += 1
+                else:
+                    unresolved += 1
+                    partial_no_key8 += 1
+            elif row.get("oil_24_window_complete") is not True:
                 unresolved += 1
+                incomplete_windows += 1
+            elif row.get("oil_capital_route_within24") is None:
+                unresolved += 1
+                unmeasured_routes += 1
+
+        possible_max = passed + unresolved
         if passed >= MT2_ROUTE_THRESHOLD:
-            print(f"  acceptance=PASS ({passed}/{MT2_COHORT_SEATS} seats completed the route by +24; requires {MT2_ROUTE_THRESHOLD}; unresolved windows={unresolved})")
-        elif passed + unresolved < MT2_ROUTE_THRESHOLD:
-            print(f"  acceptance=FAIL ({passed}/{MT2_COHORT_SEATS} confirmed routes; even if all {unresolved} unresolved seats pass, the {MT2_ROUTE_THRESHOLD}-seat gate cannot be met)")
-        elif not observation_complete:
-            print(f"  acceptance=NEEDS_MORE_DATA ({passed} confirmed passes and {unresolved} unresolved seats; requires {MT2_ROUTE_THRESHOLD}/{MT2_COHORT_SEATS}; no KEY-8 by season {MT2_TRACE_HORIZON} counts as a non-pass)")
+            status = "PASS"
+            detail = f"{passed}/{MT2_COHORT_SEATS} confirmed routes"
+        elif possible_max < MT2_ROUTE_THRESHOLD:
+            status = "FAIL"
+            detail = f"{passed}/{MT2_COHORT_SEATS} confirmed routes; even if all {unresolved} unresolved seats pass, the gate cannot be met"
         else:
-            print(f"  acceptance=FAIL ({passed}/{MT2_COHORT_SEATS} seats completed the route by +24; requires {MT2_ROUTE_THRESHOLD}; no KEY-8 by season {MT2_TRACE_HORIZON} counts as a non-pass)")
+            status = "NEEDS_MORE_DATA"
+            detail = f"{passed}/{MT2_COHORT_SEATS} confirmed routes and {unresolved} unresolved seats; as many as {possible_max}/{MT2_COHORT_SEATS} could pass"
+        print(f"  acceptance={status} ({detail}; requires {MT2_ROUTE_THRESHOLD}/{MT2_COHORT_SEATS}; "
+              f"no-KEY-8-by-season-{MT2_TRACE_HORIZON}={no_key8_by_horizon}, partial-no-KEY-8={partial_no_key8}, "
+              f"incomplete-+24-windows={incomplete_windows}, unmeasured-routes={unmeasured_routes})")
     return 0
 
 
