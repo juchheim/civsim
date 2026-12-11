@@ -300,12 +300,24 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
         Fix64 pace = Fix64.One;
         if (model)
         {
-            _forecast.Run(ReadOnlySpan<int>.Empty, null, promoteKeystone: true);
+            // Most seasons the public era history already gives us both sides of every pace ratio.
+            // Only roll our own forecast when a rival has reached an era whose date we have not
+            // recorded yet; that rollout supplies the missing own ETA below.
+            bool needsOwnEta = false;
             foreach (RivalBelief r in ctx.Belief.Rivals)
             {
                 if (r.Civ == ctx.Civ) continue;
                 int era = Math.Min(r.Era, ResearchCatalog.EraCount - 1);
                 rivalEra = Math.Max(rivalEra, era);
+                if (era < 1) continue;
+                int theirs = EraSeason(r.Civ, era);
+                if (theirs > 0 && EraSeason(ctx.Civ, era) < 0) needsOwnEta = true;
+            }
+            if (needsOwnEta) _forecast.Run(ReadOnlySpan<int>.Empty, null, promoteKeystone: true);
+            foreach (RivalBelief r in ctx.Belief.Rivals)
+            {
+                if (r.Civ == ctx.Civ) continue;
+                int era = Math.Min(r.Era, ResearchCatalog.EraCount - 1);
                 if (era < 1) continue;
                 int theirs = EraSeason(r.Civ, era);
                 int ours = EraSeason(ctx.Civ, era);
