@@ -4,9 +4,11 @@
 The report applies M-T11's existing limit of at most one first-use match per
 ten completed four-seat FFA matches. First-use details also record actual
 target DEF-14, exact target warhead stock, and whether a legal bomber or rocket
-route was ready at launch. A holder requires actual DEF-14 and at least one
-launchable warhead (Q32.32 raw >= 4294967296). This report does not assess all
-strike consequences or replay coverage; full M-T11 acceptance remains open.
+route was ready at launch. A second-strike holder requires actual DEF-14, at
+least one full warhead (Q32.32 raw >= 4294967296), and a legal delivery route
+to the attacker. Missing capability facts remain unassessed. This report does
+not assess all strike consequences or replay coverage; full M-T11 acceptance
+remains open.
 """
 from __future__ import annotations
 
@@ -145,7 +147,8 @@ def report(matches: list[Match]) -> int:
     warhead_positive = 0
     warhead_zero = 0
     warhead_unknown = 0
-    warhead_launchable = 0
+    warhead_full_stock = 0
+    armed_without_route = 0
     if detail_events:
         by_def14 = {value: sum(event["actualDEF14AtLaunch"] == value for event in detail_events)
                     for value in ("true", "false", "unknown")}
@@ -173,17 +176,24 @@ def report(matches: list[Match]) -> int:
             if has_warhead is True:
                 warhead_positive += 1
                 if int(warheads) >= (1 << 32):
-                    warhead_launchable += 1
+                    warhead_full_stock += 1
             elif has_warhead is False:
                 warhead_zero += 1
             else:
                 warhead_unknown += 1
             launchable_warhead = _has_launch_warhead(warheads)
-            if def14 not in {"true", "false"} or launchable_warhead is None:
-                if def14 != "false" and launchable_warhead is not False:
+            response_route = _has_response_route(bomber, rocket)
+            if def14 == "false" or launchable_warhead is False:
+                continue
+            if def14 != "true" or launchable_warhead is None:
+                if response_route is not False:
                     holder_fact_unknown += 1
                 continue
-            if def14 != "true" or not launchable_warhead:
+            if response_route is False:
+                armed_without_route += 1
+                continue
+            if response_route is None:
+                holder_fact_unknown += 1
                 continue
             holder_events += 1
             if event["attackerFacingElimination"] == "true":
@@ -193,19 +203,21 @@ def report(matches: list[Match]) -> int:
             else:
                 holder_elimination_unknown += 1
         print("  secondStrikeHolderFirstUse="
-              f"{holder_events} DEF-14+warhead first-use events; elimination exceptions={holder_exceptions}; "
+              f"{holder_events} DEF-14+warhead+route events; elimination exceptions={holder_exceptions}; "
               f"assessed compliant={holder_compliant}; unresolved={holder_elimination_unknown}")
+        print(f"  armedWithoutLegalResponseRoute={armed_without_route}")
         print("  targetNuclearResponseDeliveryAtFirstUse="
               f"ready={route_ready}, unavailable={route_unavailable}, unknown={route_unknown}")
         print("  targetWarheadsAtFirstUse="
-              f"positive={warhead_positive}, atLeastOneLaunchable={warhead_launchable}, "
+              f"positive={warhead_positive}, atLeastOneFullWarhead={warhead_full_stock}, "
               f"zero={warhead_zero}, unknown={warhead_unknown}")
     else:
         print("  secondStrikeHolderFirstUse=unknown (no first-use event context)")
     holder_violations = sum(
         event["actualDEF14AtLaunch"] == "true" and
         event["attackerFacingElimination"] == "false" and
-        _has_launch_warhead(event["targetWarheadsRawAtLaunch"]) is True
+        _has_launch_warhead(event["targetWarheadsRawAtLaunch"]) is True and
+        _has_response_route(event["targetBomberResponseReady"], event["targetRocketResponseReady"]) is True
         for event in detail_events
     )
     holder_unknown = holder_fact_unknown + holder_elimination_unknown + missing_strike_details
@@ -234,6 +246,15 @@ def _has_launch_warhead(value: str) -> bool | None:
     if raw < 0:
         return None
     return raw >= (1 << 32)
+
+
+def _has_response_route(bomber: str, rocket: str) -> bool | None:
+    """Whether either delivery route can legally reach the attacker at launch."""
+    if bomber == "true" or rocket == "true":
+        return True
+    if bomber == "false" and rocket == "false":
+        return False
+    return None
 
 
 def main() -> int:
