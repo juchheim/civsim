@@ -28,6 +28,7 @@ public sealed partial class Strategist
         NuclearDelivery bestDelivery = NuclearDelivery.Bomber;
         Fix64 bestValue = Fix64.Zero;
         string bestReason = "";
+        bool bestTargetBelievedDef14 = false;
 
         foreach (IncomingParty party in v.Belief.IncomingParties)
         {
@@ -104,7 +105,8 @@ public sealed partial class Strategist
             bestLaunch = launch;
             bestDelivery = delivery;
             bestValue = value;
-            bestReason = $"assault on {(eliminationThreat ? "last settlement" : "capital")} arrives in {party.ArriveSeason - v.Season} seasons; projected attack {F2(attack / defense)}x defense falls to {F2(afterStrike / defense)}x after strike; expected Legacy saved {F2(avoidedLoss)} exceeds first-use price {F2(firstUsePrice)} and nuclear reply {F2(retaliationPrice)}";
+            bestTargetBelievedDef14 = knownSecondStrike;
+            bestReason = $"assault on {(eliminationThreat ? "last settlement" : "capital")} arrives in {party.ArriveSeason - v.Season} seasons; projected attack {F2(attack / defense)}x defense falls to {F2(afterStrike / defense)}x after strike; expected Legacy saved {F2(avoidedLoss)} exceeds first-use price {F2(firstUsePrice)} and nuclear reply {F2(retaliationPrice)}; targetDEF14Belief={bestTargetBelievedDef14.ToString().ToLowerInvariant()}";
         }
 
         if (bestTarget < 0 || !act.NuclearStrike(bestTarget, bestLaunch, bestDelivery)) return;

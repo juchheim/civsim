@@ -108,6 +108,42 @@ def diagnostic_number(row: dict[str, str], field: str, key: str) -> int | None:
     return None
 
 
+def settlement_food_cap_observations(row: dict[str, str]) -> list[tuple[int, int, float, float, float, float, float]] | None:
+    """Parse id:population:effectivePopCap:foodPopCap:storageCapacity:endingStock:lostToCap entries."""
+    raw = row.get("settlementFoodCapLedger")
+    if raw is None or not raw.strip():
+        return None
+    observations = []
+    for entry in raw.split("|"):
+        fields = entry.split(":")
+        if len(fields) != 7:
+            continue
+        try:
+            observations.append((int(fields[0]), int(fields[1]), *(float(value) for value in fields[2:])))
+        except ValueError:
+            continue
+    return observations
+
+
+def settlement_food_window_summary(window: list[dict[str, str]]) -> tuple[int, int, float, int, int] | None:
+    """Return settlement rows, positive-loss rows, loss total, over-pop-cap rows, and full-store rows."""
+    if not window or not all(settlement_food_cap_observations(row) is not None for row in window):
+        return None
+    rows = positive = over_pop_cap = at_storage_capacity = 0
+    lost_total = 0.0
+    for row in window:
+        for _sid, population, effective_cap, _food_pop_cap, storage_capacity, ending_stock, lost in settlement_food_cap_observations(row) or []:
+            rows += 1
+            if lost > 0:
+                positive += 1
+                lost_total += lost
+                if population > effective_cap:
+                    over_pop_cap += 1
+                if ending_stock >= storage_capacity - 1e-6:
+                    at_storage_capacity += 1
+    return rows, positive, lost_total, over_pop_cap, at_storage_capacity
+
+
 def read_traces(paths: list[Path]) -> tuple[dict[tuple[str, str], list[dict[str, str]]], set[str]]:
     seats: dict[tuple[str, str], list[dict[str, str]]] = {}
     seat_sources: dict[tuple[str, str], Path] = {}
@@ -161,6 +197,10 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
     pre24 = [row for row in rows if key8_season - 24 <= int(number(row, "season", -1)) < key8_season]
     post24 = [row for row in rows if key8_season <= int(number(row, "season", -1)) < key8_season + 24]
     late24 = [row for row in rows if key8_season + 48 <= int(number(row, "season", -1)) < key8_season + 72]
+    food_cap_windows = {
+        name: settlement_food_window_summary(window)
+        for name, window in (("pre24", pre24), ("post24", post24), ("late24", late24))
+    }
     redistribution = [row for row in post24 if row.get("foodRedistributionState", "").startswith("reach=")]
 
     def event(field: str) -> int | None:
@@ -414,6 +454,13 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
         "food_gathered_post24": total(post24, "foodGatheredThisSeason"),
         "food_eaten_post24": total(post24, "foodEatenThisSeason"),
         "food_lost_to_cap_post24": total(post24, "foodLostToCapThisSeason"),
+        **{
+            f"settlement_food_cap_{name}_{metric}": values[index] if values is not None else None
+            for name, values in food_cap_windows.items()
+            for index, metric in ((0, "observations"), (1, "positive_loss_observations"),
+                                  (2, "positive_loss_total"), (3, "positive_loss_over_pop_cap"),
+                                  (4, "positive_loss_at_storage_capacity"))
+        },
         "food_need_post24": total(post24, "foodNeedThisSeason"),
         "late_winter_post24": mean(post24, "populationWeightedLateWinterSecurity"),
         "food_below_80_post24": sum(number(row, "populationWeightedFoodSecurity") < 0.8 for row in post24) / len(post24) if post24 else None,
@@ -466,12 +513,36 @@ def main() -> int:
                "food_transferred_post24", "food_transfer_seasons_post24", "gov04_at_key8", "fod12_at_key8", "fod13_at_key8", "trn13_at_key8",
                "fod12", "fod13", "trn13", "gov04_donor_seasons_post24", "gov04_headroom_max_post24", "gov04_hungry_towns_max_post24",
                "gov04_route_pairs_max_post24", "gov04_transfer_potential_max_post24",
-               "food_lost_to_cap_post24", "food_need_post24", "late_winter_post24", "food_below_80_post24",
+               "food_lost_to_cap_post24",
+               "settlement_food_cap_pre24_observations", "settlement_food_cap_pre24_positive_loss_observations",
+               "settlement_food_cap_pre24_positive_loss_total", "settlement_food_cap_pre24_positive_loss_over_pop_cap",
+               "settlement_food_cap_pre24_positive_loss_at_storage_capacity",
+               "settlement_food_cap_post24_observations", "settlement_food_cap_post24_positive_loss_observations",
+               "settlement_food_cap_post24_positive_loss_total", "settlement_food_cap_post24_positive_loss_over_pop_cap",
+               "settlement_food_cap_post24_positive_loss_at_storage_capacity",
+               "settlement_food_cap_late24_observations", "settlement_food_cap_late24_positive_loss_observations",
+               "settlement_food_cap_late24_positive_loss_total", "settlement_food_cap_late24_positive_loss_over_pop_cap",
+               "settlement_food_cap_late24_positive_loss_at_storage_capacity",
+               "food_need_post24", "late_winter_post24", "food_below_80_post24",
                "grid_coverage_post24", "cap_exceed_post24", "starvation_deaths_post24",
                "starvation_deaths_last_window", "birth_rate_last_window")
     print("\t".join(columns))
     for row in results:
         print("\t".join(fmt(row.get(column)) for column in columns))
+
+    print("\nM-T4 settlement food-cap observations (positive loss rows; rations lost; rows over population cap / at storage capacity):")
+    for window_name, label in (("pre24", "pre-24..-1"), ("post24", "post 0..23"), ("late24", "+48..+71")):
+        measured = [row for row in results if row.get(f"settlement_food_cap_{window_name}_observations") is not None]
+        if not measured:
+            print(f"  {label}: settlementFoodCapLedger unavailable")
+            continue
+        positive = sum(int(row[f"settlement_food_cap_{window_name}_positive_loss_observations"]) for row in measured)
+        lost = sum(float(row[f"settlement_food_cap_{window_name}_positive_loss_total"]) for row in measured)
+        over_cap = sum(int(row[f"settlement_food_cap_{window_name}_positive_loss_over_pop_cap"]) for row in measured)
+        full_store = sum(int(row[f"settlement_food_cap_{window_name}_positive_loss_at_storage_capacity"]) for row in measured)
+        observations = sum(int(row[f"settlement_food_cap_{window_name}_observations"]) for row in measured)
+        print(f"  {label}: {len(measured)}/{len(results)} seats; {positive}/{observations} settlement-seasons lost food; "
+              f"{lost:.1f} rations lost; {over_cap} loss rows over population cap; {full_store} ended at storage capacity")
 
     print("\nMilestone lag coverage (seats reaching the milestone; median KEY-8-relative seasons):")
     for field in ("oil_tech", "min13_seen_open_lag", "min13_available_lag", "min13_done_lag", "oil_well", "crude", "refined", "station_fuel", "coal_burn", "refined_fuel_burn",

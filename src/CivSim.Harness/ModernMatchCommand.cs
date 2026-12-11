@@ -49,7 +49,7 @@ internal static class ModernMatchCommand
         "gridAvailableCapacity,gridHydroOutput,gridReactorOutput,gridFossilOutput,gridCoalFuelUsed,gridRefinedFuelUsed,capitalCoalStock,otherCoalStock,capitalFuelStock,otherFuelStock," +
         "expectedHazardEndemic,expectedHazardEpidemic,expectedHazardStarvation,expectedHazardExposure,expectedHazardInjury,expectedHazardPredators,expectedHazardViolence,expectedHazardSenescence,expectedHazardNuclearFallout,expectedHazardAllCause," +
         "expectedAllCauseChildByCiv,expectedAllCauseAdultByCiv,expectedAllCauseElderByCiv," +
-        "overCapSettlements,populationOverCap,populationCapOverruns";
+        "overCapSettlements,populationOverCap,populationCapOverruns,settlementFoodCapLedger";
     private const string LedgerHeader = "seed,civ,tick,season,loadDemand,sourceDemand,availableCapacity,hydroOutput,reactorOutput,fossilOutput," +
         "deliveredPower,lineLoss,fuelUsed,conservationError,coverage,connectedSettlements,connectedLines,cutLines," +
         "loadDemandRaw,sourceDemandRaw,availableCapacityRaw,hydroOutputRaw,reactorOutputRaw,fossilOutputRaw," +
@@ -274,6 +274,7 @@ internal static class ModernMatchCommand
             int foodBoundSettlements = 0, housingBoundSettlements = 0, groupBoundSettlements = 0;
             int overCapSettlements = 0;
             var populationCapOverruns = new List<string>();
+            var settlementFoodCapLedger = new List<string>();
             int foodSecurityBelow100Settlements = 0, foodSecurityBelow80Settlements = 0;
             var foodLedger = new Fix64[LivingEconomyModel.FoodLedgerLineCount];
             var laborLedger = new Fix64[LivingEconomyModel.LaborLineCount];
@@ -302,7 +303,8 @@ internal static class ModernMatchCommand
                 housingCapTotal += settlement.HousingCap;
                 groupCapTotal += settlement.GroupCap;
                 effectivePopCapTotal += settlement.EffectivePopulationCap;
-                if (economy.FoodLedgerLines(i, foodLedger))
+                bool hasFoodLedger = economy.FoodLedgerLines(i, foodLedger);
+                if (hasFoodLedger)
                 {
                     foodGatheredThisSeason += foodLedger[1];
                     foodEatenThisSeason += foodLedger[2];
@@ -310,6 +312,15 @@ internal static class ModernMatchCommand
                     foodLostToCapThisSeason += foodLedger[4];
                     foodNeedThisSeason += foodLedger[6];
                 }
+                Fix64 localFoodLostToCap = hasFoodLedger ? foodLedger[4] : Fix64.Zero;
+                settlementFoodCapLedger.Add(string.Concat(
+                    settlement.Id.ToString(CultureInfo.InvariantCulture), ":",
+                    settlement.Population.ToString(CultureInfo.InvariantCulture), ":",
+                    DisplayPrecise(settlement.EffectivePopulationCap), ":",
+                    DisplayPrecise(settlement.FoodCap), ":",
+                    DisplayPrecise(economy.FoodStorageCapacity(i)), ":",
+                    DisplayPrecise(settlement.FoodStores), ":",
+                    DisplayPrecise(localFoodLostToCap)));
                 economy.LaborLines(i, laborLedger);
                 foodWorkThisSeason += laborLedger[LivingEconomyModel.LaborFood];
                 economy.ActionLedgerLines(i, actionLedger);
@@ -659,7 +670,8 @@ internal static class ModernMatchCommand
                 .Append(Display(economy.ModernExpectedAllCauseHazardByAgeBandForDiagnostics(civ, 2))).Append(',')
                 .Append(overCapSettlements.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(DisplayPrecise(populationOverCap)).Append(',')
-                .Append('"').Append(string.Join("|", populationCapOverruns).Replace("\"", "\"\"")).Append('"').Append('\n');
+                .Append('"').Append(string.Join("|", populationCapOverruns).Replace("\"", "\"\"")).Append('"').Append(',')
+                .Append('"').Append(string.Join("|", settlementFoodCapLedger).Replace("\"", "\"\"")).Append('"').Append('\n');
         }
     }
 

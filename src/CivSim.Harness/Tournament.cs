@@ -3429,6 +3429,21 @@ internal static class Tournament
             string facedCapitalLoss = !hasDecision ? "unknown" : capitalThreat ? "true" : lastSettlementThreat ? "unknown" : "false";
             string triggerCategory = !hasDecision ? "unknown" : lastSettlementThreat ? "last-settlement-elimination" :
                 capitalThreat ? "capital-loss" : "other";
+            string knownDef14AtDecision = "unknown";
+            if (hasDecision)
+            {
+                const string beliefField = "targetDEF14Belief=";
+                int beliefStart = decision.Reason.IndexOf(beliefField, StringComparison.Ordinal);
+                if (beliefStart >= 0)
+                {
+                    beliefStart += beliefField.Length;
+                    int beliefEnd = decision.Reason.IndexOfAny(new[] { ' ', ';', ',', '\r', '\n' }, beliefStart);
+                    string belief = beliefEnd < 0
+                        ? decision.Reason[beliefStart..]
+                        : decision.Reason[beliefStart..beliefEnd];
+                    if (belief is "true" or "false") knownDef14AtDecision = belief;
+                }
+            }
             string decisionReason = hasDecision
                 ? decision.Reason.Replace(',', '/').Replace(';', '/').Replace('\r', ' ').Replace('\n', ' ')
                 : "unavailable";
@@ -3437,7 +3452,7 @@ internal static class Tournament
                 $"actualDEF14AtLaunch={actualDef14},attackerFacingElimination={facedElimination}," +
                 $"attackerFacingCapitalLoss={facedCapitalLoss},attackerTriggerCategory={triggerCategory}," +
                 $"aiDecisionReason={decisionReason}," +
-                "knownDEF14AtDecision=unknown");
+                $"knownDEF14AtDecision={knownDef14AtDecision}");
         }
     }
 
