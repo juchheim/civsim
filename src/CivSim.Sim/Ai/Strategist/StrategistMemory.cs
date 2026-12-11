@@ -107,6 +107,8 @@ internal sealed class WarOption
     public int Civ, Settlement, Tile, Travel, Attackers, AlternateOriginAttackers, LandsSeason, OriginSettlement = -1, AlternateOriginSettlement = -1;
     public Fix64 OriginWinter;
     public Fix64 Ratio, Required, CaptureChance, Deaths, Wounded, Casualties, Value, Window;
+    /// <summary>Report-only counterfactual value and contribution after subtracting the already-priced nuclear reply.</summary>
+    public Fix64 ValueWithoutNuclearReply, NuclearReplyValueDelta, NuclearReplyValueMultiplier;
     public Fix64 LocalForce, BelievedDefense;
     public Fix64 AttackForce;
     public string GlobalForceDiagnostic = "";
@@ -122,7 +124,8 @@ internal sealed class WarOption
 internal readonly record struct CampaignEvaluationDiagnostic(int Civ, int Rival, int Season, int Settlement, int Tile,
     int OriginSettlement, int AlternateOriginSettlement, int Attackers, int AlternateOriginAttackers, Fix64 Ratio, Fix64 Required,
     Fix64 CaptureChance, Fix64 Value, bool TacticallyViable, bool Feasible, bool Selected, string Reason,
-    string GlobalForceDiagnostic, NuclearReplyValuation NuclearReply);
+    string GlobalForceDiagnostic, NuclearReplyValuation NuclearReply, Fix64 ValueWithoutNuclearReply = default,
+    Fix64 NuclearReplyValueDelta = default, Fix64 NuclearReplyValueMultiplier = default);
 
 /// <summary>Output-only components of the already-computed conventional-war nuclear reply valuation.</summary>
 internal readonly record struct NuclearReplyValuation(Fix64 ExpectedCost, Fix64 AnswerChance, Fix64 Warheads,

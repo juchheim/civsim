@@ -8,6 +8,10 @@ electronics research, laboratory, computing-center and transistor
 milestones, KEY-9 Apex-preparation readiness by archetype, the complete
 24-season oil access-to-capital-fuel-supply route and separate inter-settlement
 transfers, plus research-post staffing, food, population-cap and grid observations.
+When the age-banded expected-hazard diagnostics are present, it also reports
+pooled all-cause expected hazards per person-year in complete pre/post/late
+KEY-8 windows; older traces without those fields report the measurement as
+unavailable.
 Grant-E8 traces are identified in the output and should not be treated as
 research-paced acceptance evidence. Each seed/civ pair must come from one
 complete trace file; overlapping replays are rejected instead of merged.
@@ -22,6 +26,11 @@ from typing import Callable
 
 
 ARCHETYPES = ("Builder", "Grower", "Warlord", "Sage")
+MT4_AGE_HAZARD_FIELDS = (
+    ("child", "expectedAllCauseChildByCiv", "childPersonYears", 0.0045),
+    ("adult", "expectedAllCauseAdultByCiv", "adultPersonYears", 0.0030),
+    ("elder", "expectedAllCauseElderByCiv", "elderPersonYears", 0.0330),
+)
 
 
 def number(row: dict[str, str], field: str, default: float = 0.0) -> float:
@@ -151,6 +160,7 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
     before_key9 = [row for row in after if key9_season is not None and int(number(row, "season", -1)) <= key9_season]
     pre24 = [row for row in rows if key8_season - 24 <= int(number(row, "season", -1)) < key8_season]
     post24 = [row for row in rows if key8_season <= int(number(row, "season", -1)) < key8_season + 24]
+    late24 = [row for row in rows if key8_season + 48 <= int(number(row, "season", -1)) < key8_season + 72]
     redistribution = [row for row in post24 if row.get("foodRedistributionState", "").startswith("reach=")]
 
     def event(field: str) -> int | None:
@@ -248,6 +258,29 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
 
     def total(window: list[dict[str, str]], field: str) -> float:
         return sum(number(row, field) for row in window)
+
+    def expected_age_hazard_totals(window: list[dict[str, str]], hazard_field: str, person_year_field: str) -> tuple[float | None, float | None, float | None]:
+        if len(window) != 24 or not all(
+            hazard_field in row and row[hazard_field].strip() and
+            person_year_field in row and row[person_year_field].strip() and
+            number(row, "populationWindowSeasons", -1) == 1
+            for row in window
+        ):
+            return None, None, None
+        seasons = [int(number(row, "season", -1)) for row in window]
+        if any(season != seasons[0] + index for index, season in enumerate(seasons)):
+            return None, None, None
+        expected_events = total(window, hazard_field)
+        person_years = total(window, person_year_field)
+        return expected_events, person_years, expected_events / person_years if person_years > 0 else None
+
+    mt4_hazard_summary: dict[str, float | None] = {}
+    for age, hazard_field, person_year_field, _target in MT4_AGE_HAZARD_FIELDS:
+        for window_name, window_rows in (("pre24", pre24), ("post24", post24), ("late24", late24)):
+            events, person_years, rate = expected_age_hazard_totals(window_rows, hazard_field, person_year_field)
+            mt4_hazard_summary[f"mt4_hazard_{window_name}_{age}_events"] = events
+            mt4_hazard_summary[f"mt4_hazard_{window_name}_{age}_person_years"] = person_years
+            mt4_hazard_summary[f"mt4_hazard_{window_name}_{age}_rate"] = rate
 
     return {
         "seed": seed,
@@ -362,6 +395,7 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
         "adult_death_rate_post24": ratio(post24, "adultNaturalDeaths", "adultPersonYears"),
         "elder_death_rate_pre24": ratio(pre24, "elderNaturalDeaths", "elderPersonYears"),
         "elder_death_rate_post24": ratio(post24, "elderNaturalDeaths", "elderPersonYears"),
+        **mt4_hazard_summary,
         "food_security_post24": mean(post24, "populationWeightedFoodSecurity"),
         "food_transferred_post24": total(post24, "foodTransferredThisSeason"),
         "food_transfer_seasons_post24": sum(number(row, "foodTransferredThisSeason") > 0 for row in post24),
@@ -470,6 +504,22 @@ def main() -> int:
         print(f"  KEY-8 Insight/year: {len(insight)}/{len(results)}; mean {statistics.mean(insight):.1f}, median {statistics.median(insight):.1f}, range {min(insight):.1f}–{max(insight):.1f}")
     if growth:
         print(f"  KEY-8 to +24-season Insight ratio: {len(growth)}/{len(results)}; mean {statistics.mean(growth):.3f}, median {statistics.median(growth):.3f}")
+    print("\nM-T4 expected all-cause hazards per person-year (pooled expected events / age-band person-years):")
+    print("  This uses age-band expected hazards after live project and cause modifiers; the 09 §4.1 E8 anchors are context, not a pass/fail threshold for these whole-world totals.")
+    for age, hazard_field, person_year_field, target in MT4_AGE_HAZARD_FIELDS:
+        window_text = []
+        measured = []
+        for label, window_name in (("pre-24..-1", "pre24"), ("post 0..23", "post24"), ("+48..+71", "late24")):
+            events = [float(row[f"mt4_hazard_{window_name}_{age}_events"])
+                      for row in results if row.get(f"mt4_hazard_{window_name}_{age}_events") is not None]
+            person_years = [float(row[f"mt4_hazard_{window_name}_{age}_person_years"])
+                            for row in results if row.get(f"mt4_hazard_{window_name}_{age}_person_years") is not None]
+            if events and person_years and sum(person_years) > 0:
+                rate = sum(events) / sum(person_years)
+                measured.append(f"{label} {len(events)}/{len(results)}")
+                window_text.append(f"{label}={rate:.5f} ({(rate / target - 1) * 100:+.0f}% vs {target:.4f})")
+        status = ", ".join(measured) if measured else "expected-hazard columns unavailable"
+        print(f"  {age}: {status}; E8 anchor {target:.4f}; " + ("; ".join(window_text) if window_text else ""))
     complete_oil_windows = [row for row in results if row.get("oil_24_window_complete") is True]
     if complete_oil_windows:
         label = "Grant-E8 diagnostic" if granted else "research-paced sample"

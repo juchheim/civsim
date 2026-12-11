@@ -578,7 +578,10 @@ public sealed partial class ResearchSystem : IResearchView
             civ.SlotCarry[s] = Fix64.Zero;
         }
         for (int s = 0; s < CivResearch.SlotCount; s++)
-            if (project[s] >= 0) AddProgress(c, project[s], amount[s], tick);
+            // An earlier slot can overflow through a completed project after Cascade has
+            // moved this slot's project forward. If that project also completes from the
+            // overflow, do not apply its stale pre-cascade slot share a second time.
+            if (project[s] >= 0 && !civ.Done[project[s]]) AddProgress(c, project[s], amount[s], tick);
         if (civ.CouncilDelay == 0 && civ.Council && !civ.AiControlled) RankByCouncil(c);
     }
 

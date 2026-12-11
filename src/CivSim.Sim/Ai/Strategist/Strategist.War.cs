@@ -74,7 +74,8 @@ public sealed partial class Strategist
                         option.Settlement, option.Tile, option.OriginSettlement, option.AlternateOriginSettlement, option.Attackers,
                         option.AlternateOriginAttackers, option.Ratio, option.Required, option.CaptureChance,
                         option.Value, option.TacticallyViable, option.Feasible, ReferenceEquals(option, best), option.Why,
-                        option.GlobalForceDiagnostic, option.NuclearReply));
+                        option.GlobalForceDiagnostic, option.NuclearReply, option.ValueWithoutNuclearReply,
+                        option.NuclearReplyValueDelta, option.NuclearReplyValueMultiplier));
             if (SiegeCampaignObserverForDiagnostics is not null)
                 foreach (Site site in read.Sites)
                 {
@@ -454,6 +455,12 @@ public sealed partial class Strategist
         if (v.Own.Others[read.Civ].InTruce) cost += StrategistTuning.TruceBreakLegacy;
         Fix64 closeness = Fix64.Max(Fix64.Half, Fix64.One - Fix64.FromRatio(option.Travel, 50));
         option.Value = (gain - cost) * closeness;
+        Fix64 costWithoutReply = lifeCost * s.LifeLegacy +
+                                 (pair.AtWar ? Fix64.Zero : StrategistTuning.WarReputationLegacy);
+        if (v.Own.Others[read.Civ].InTruce) costWithoutReply += StrategistTuning.TruceBreakLegacy;
+        option.ValueWithoutNuclearReply = (gain - costWithoutReply) * closeness;
+        option.NuclearReplyValueDelta = option.ValueWithoutNuclearReply - option.Value;
+        option.NuclearReplyValueMultiplier = closeness;
 
         // Supply (14 §6.3): no campaign into a winter the marching settlement cannot feed.
         int lands = (v.Season + seasons - 1) % 4;
@@ -530,6 +537,11 @@ public sealed partial class Strategist
         Fix64 cost = option.NuclearReply.ExpectedCost + (pair.AtWar ? Fix64.Zero : StrategistTuning.WarReputationLegacy);
         if (v.Own.Others[read.Civ].InTruce) cost += StrategistTuning.TruceBreakLegacy;
         option.Value = favorable ? conditionalGain - cost : Fix64.Zero;
+        Fix64 costWithoutReply = pair.AtWar ? Fix64.Zero : StrategistTuning.WarReputationLegacy;
+        if (v.Own.Others[read.Civ].InTruce) costWithoutReply += StrategistTuning.TruceBreakLegacy;
+        option.ValueWithoutNuclearReply = favorable ? conditionalGain - costWithoutReply : Fix64.Zero;
+        option.NuclearReplyValueDelta = option.ValueWithoutNuclearReply - option.Value;
+        option.NuclearReplyValueMultiplier = favorable ? Fix64.One : Fix64.Zero;
         option.TacticallyViable = option.Ratio >= option.Required && supplied && favorable && !weakReliefMargin && !hungryWinter && option.Value > Fix64.Zero;
         option.Feasible = option.TacticallyViable;
         option.Why = $"Stone Walls: investment ratio {F2(option.Ratio)} (plan needs {F2(option.Required)}; rules gate {F2(Sieges.MinimumInvestmentRatio)}), " +

@@ -348,7 +348,8 @@ internal static class DiscoveryMatchCommand
         }
         if (rules.IsModern)
         {
-            var completedApexPreparation = new int[civs];
+            var completedApexPreparation = new HashSet<int>[civs];
+            for (int c = 0; c < civs; c++) completedApexPreparation[c] = new HashSet<int>();
             var capturedApexReadiness = new bool[civs];
             foreach (ResearchEvent researchEvent in research.Events)
             {
@@ -356,11 +357,11 @@ internal static class DiscoveryMatchCommand
                 int civ = researchEvent.Civ;
                 if (researchEvent.Project == key9)
                 {
-                    apexPreparationAtKey9[civ] = completedApexPreparation[civ];
+                    apexPreparationAtKey9[civ] = completedApexPreparation[civ].Count;
                     capturedApexReadiness[civ] = true;
                 }
                 else if (!capturedApexReadiness[civ] && research.Catalog.IsModernApexPreparation(researchEvent.Project))
-                    completedApexPreparation[civ]++;
+                    completedApexPreparation[civ].Add(researchEvent.Project);
             }
         }
         if (_traceCiv >= 0)
