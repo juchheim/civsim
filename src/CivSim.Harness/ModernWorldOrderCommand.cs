@@ -76,6 +76,8 @@ internal static class ModernWorldOrderCommand
         foreach (PoliticsEvent ballot in ballots.OrderBy(e => e.A))
             Console.WriteLine($"  public ballot observer={ballot.Civ} voter={ballot.A} weight={(ballot.B >> 8) & 0xff} yes={((ballot.B & (1 << 16)) != 0)}");
 
+        bool assemblySnapshotPassed = RunAssemblySnapshotDiagnostic(pack, seed);
+
         GrantEverySeat(match, runner, "KEY-3");
         Grant(match, runner, 0, "DIP-16");
         Grant(match, runner, 1, "DIP-16");
@@ -116,7 +118,74 @@ internal static class ModernWorldOrderCommand
         bool pactDefensePassed = RunPactDefenseDiagnostic(pack, seed);
         bool charterEdgePassed = RunVoidedConcordVoteDiagnostic(pack, seed);
         Console.WriteLine($"diagnostic-run: ticks={runner.Tick} commands={runner.AppliedCommands.Count} checksum={runner.CurrentChecksum:x16}");
-        return assemblyPassed && pactCostsPassed && pactDefensePassed && charterEdgePassed ? 0 : 1;
+        return assemblyPassed && assemblySnapshotPassed && pactCostsPassed && pactDefensePassed && charterEdgePassed ? 0 : 1;
+    }
+
+    private static bool RunAssemblySnapshotDiagnostic(ContentPack pack, ulong seed)
+    {
+        ulong replaySeed = seed ^ 0x6a09e667f3bcc909UL;
+        GeneratedWorld world = WorldGenerator.Generate(replaySeed);
+        CivControl[] controls = Enumerable.Repeat(CivControl.Council, 4).ToArray();
+        MatchModel original = MatchModel.Create(replaySeed, pack, world, Archetypes, controls, playerCouncil: false,
+            rules: ChapterRules.Modern);
+        original.Research.DiagnosticDraftProjectGrantsEnabled = true;
+        var originalRunner = new SimRunner(original);
+        GrantEverySeat(original, originalRunner, "KEY-8", "DIP-12");
+        for (int civ = 0; civ < 4; civ++)
+            if (civ != 1) original.Politics.ForceContact(1, civ);
+        original.Politics.Diplomacy.Set(0, 1, 10);
+        original.Politics.Diplomacy.Set(2, 1, -30);
+        original.Politics.Diplomacy.Set(3, 1, 0);
+        Submit(originalRunner, 0, CommandKind.ProposeAssemblyVote, 1, (int)TradeGood.Salt);
+
+        WorldAssemblyMotion? savedMotion = original.Politics.PendingAssemblyMotion;
+        using var snapshot = new MemoryStream();
+        using (var writer = new BinaryWriter(snapshot, System.Text.Encoding.UTF8, leaveOpen: true))
+        {
+            original.WriteSnapshot(writer);
+            writer.Flush();
+        }
+
+        MatchModel restored = MatchModel.Create(replaySeed, pack, world, Archetypes, controls, playerCouncil: false,
+            rules: ChapterRules.Modern);
+        restored.Research.DiagnosticDraftProjectGrantsEnabled = true;
+        snapshot.Position = 0;
+        using (var reader = new BinaryReader(snapshot, System.Text.Encoding.UTF8, leaveOpen: true))
+            restored.ReadSnapshot(reader);
+        var restoredRunner = new SimRunner(restored, startTick: originalRunner.Tick);
+
+        bool roundTripPassed = savedMotion.HasValue && restored.Politics.PendingAssemblyMotion == savedMotion &&
+                               originalRunner.CurrentChecksum == restoredRunner.CurrentChecksum;
+        original.Politics.ClearEvents();
+        restored.Politics.ClearEvents();
+        int seasons = 0;
+        while (original.Politics.PendingAssemblyMotion is not null && seasons++ < 8)
+        {
+            AdvanceToNextSeason(originalRunner);
+            AdvanceToNextSeason(restoredRunner);
+            roundTripPassed &= originalRunner.CurrentChecksum == restoredRunner.CurrentChecksum;
+        }
+
+        PoliticsEvent[] originalEvents = original.Politics.Events
+            .Where(e => e.Kind is PoliticsEventKind.AssemblyVoteCast or PoliticsEventKind.AssemblyVoteResolved)
+            .OrderBy(e => e.Tick).ThenBy(e => e.Kind).ThenBy(e => e.Civ).ThenBy(e => e.A).ThenBy(e => e.B).ToArray();
+        PoliticsEvent[] restoredEvents = restored.Politics.Events
+            .Where(e => e.Kind is PoliticsEventKind.AssemblyVoteCast or PoliticsEventKind.AssemblyVoteResolved)
+            .OrderBy(e => e.Tick).ThenBy(e => e.Kind).ThenBy(e => e.Civ).ThenBy(e => e.A).ThenBy(e => e.B).ToArray();
+        bool eventsMatch = originalEvents.SequenceEqual(restoredEvents) && originalEvents.Length > 0 &&
+                           originalEvents.Any(e => e.Kind == PoliticsEventKind.AssemblyVoteCast) &&
+                           originalEvents.Any(e => e.Kind == PoliticsEventKind.AssemblyVoteResolved);
+        bool finalStateMatches = original.Politics.PendingAssemblyMotion is null && restored.Politics.PendingAssemblyMotion is null &&
+                                 original.Politics.HasAssemblyWarAuthorization(0, 1) == restored.Politics.HasAssemblyWarAuthorization(0, 1) &&
+                                 new[] { 0, 2, 3 }.All(civ =>
+                                     original.Politics.Embargoes(civ, 1, TradeGood.Salt) == restored.Politics.Embargoes(civ, 1, TradeGood.Salt)) &&
+                                 new[] { 0, 2, 3 }.All(civ => original.Politics.Embargoes(civ, 1, TradeGood.Salt));
+        bool passed = roundTripPassed && eventsMatch && finalStateMatches;
+        Console.WriteLine($"M-T7 Assembly snapshot replay: {(passed ? "PASS" : "FAIL")} seed={replaySeed} " +
+                          $"restoredMotion={restored.Politics.PendingAssemblyMotion?.Kind ?? savedMotion?.Kind} " +
+                          $"events={restoredEvents.Length} checksumsMatch={roundTripPassed} eventsMatch={eventsMatch} " +
+                          $"embargoApplied={finalStateMatches} checksum={restoredRunner.CurrentChecksum:x16}");
+        return passed;
     }
 
     private static bool RunPactDefenseDiagnostic(ContentPack pack, ulong seed)
@@ -148,7 +217,37 @@ internal static class ModernWorldOrderCommand
         bool pactFormed = match.Politics.InCollectiveSecurityPact(0) && match.Politics.InCollectiveSecurityPact(1);
         bool defensiveEntryVisible = match.Politics.CanEnterCollectiveDefense(0, 3) &&
                                      !match.Politics.Diplomacy.AtWar(0, 3);
+
+        using var pactSnapshot = new MemoryStream();
+        using (var writer = new BinaryWriter(pactSnapshot, System.Text.Encoding.UTF8, leaveOpen: true))
+        {
+            match.WriteSnapshot(writer);
+            writer.Flush();
+        }
+        MatchModel restored = MatchModel.Create(defenseSeed, pack, world, Archetypes, controls, playerCouncil: false,
+            rules: ChapterRules.Modern);
+        restored.Research.DiagnosticDraftProjectGrantsEnabled = true;
+        pactSnapshot.Position = 0;
+        using (var reader = new BinaryReader(pactSnapshot, System.Text.Encoding.UTF8, leaveOpen: true))
+            restored.ReadSnapshot(reader);
+        var restoredRunner = new SimRunner(restored, startTick: runner.Tick);
+        bool pactRoundTripPassed = restoredRunner.CurrentChecksum == runner.CurrentChecksum &&
+                                   restored.Politics.InCollectiveSecurityPact(0) && restored.Politics.InCollectiveSecurityPact(1) &&
+                                   restored.Politics.Diplomacy.AtWar(3, 1) && !restored.Politics.Diplomacy.AtWar(0, 3) &&
+                                   restored.Politics.CanEnterCollectiveDefense(0, 3);
+        match.Politics.ClearEvents();
+        restored.Politics.ClearEvents();
         Submit(runner, 0, CommandKind.DeclareWar, 3);
+        Submit(restoredRunner, 0, CommandKind.DeclareWar, 3);
+        PoliticsEvent[] originalDefenseEvents = match.Politics.Events
+            .Where(e => e.Kind == PoliticsEventKind.WarDeclared && (e.Civ == 0 || e.Civ == 3))
+            .OrderBy(e => e.Civ).ThenBy(e => e.Other).ThenBy(e => e.A).ThenBy(e => e.B).ToArray();
+        PoliticsEvent[] restoredDefenseEvents = restored.Politics.Events
+            .Where(e => e.Kind == PoliticsEventKind.WarDeclared && (e.Civ == 0 || e.Civ == 3))
+            .OrderBy(e => e.Civ).ThenBy(e => e.Other).ThenBy(e => e.A).ThenBy(e => e.B).ToArray();
+        pactRoundTripPassed &= originalDefenseEvents.SequenceEqual(restoredDefenseEvents) && originalDefenseEvents.Length == 2 &&
+                               runner.CurrentChecksum == restoredRunner.CurrentChecksum &&
+                               restored.Politics.Diplomacy.AtWar(0, 3) && restored.Politics.Diplomacy.AtWar(1, 3);
         bool concordDefensiveEntry = match.Politics.Diplomacy.AtWar(0, 3) &&
                                      !match.Politics.HasAssemblyWarAuthorization(0, 3);
 
@@ -160,11 +259,12 @@ internal static class ModernWorldOrderCommand
         bool concordOffensiveDenied = !match.Politics.HasAssemblyWarAuthorization(0, 2) &&
                                       !match.Politics.Diplomacy.AtWar(0, 2);
 
-        bool passed = charterSelected && externalAttack && pactFormed && defensiveEntryVisible && concordDefensiveEntry &&
+        bool passed = charterSelected && externalAttack && pactFormed && defensiveEntryVisible && pactRoundTripPassed && concordDefensiveEntry &&
                       memberOffensiveWar && memberWarStayedBilateral && concordOffensiveDenied;
         Console.WriteLine($"M-T7 pact defense: {(passed ? "PASS" : "FAIL")} seed={defenseSeed} world={fingerprint:x16} " +
                           $"charter={match.Politics.CharterOf(0)} pastAttack={externalAttack} pact={pactFormed} " +
                           $"defenseVisible={defensiveEntryVisible} concordDefenseEntry={concordDefensiveEntry} " +
+                          $"snapshotReplay={pactRoundTripPassed} defenseEvents={restoredDefenseEvents.Length} " +
                           $"memberOffense={memberOffensiveWar} partnerDraggedIntoOffense={match.Politics.Diplomacy.AtWar(0, 2)} " +
                           $"concordOffenseWithoutMandateDenied={concordOffensiveDenied} checksum={runner.CurrentChecksum:x16}");
         return passed;

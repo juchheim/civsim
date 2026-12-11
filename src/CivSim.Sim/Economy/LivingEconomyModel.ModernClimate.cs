@@ -21,14 +21,20 @@ public sealed partial class LivingEconomyModel
 
     private Fix64 _modernClimateStress;
     private Fix64 _modernClimateAnnualEmissions;
+    private Fix64 _modernClimateEmissionsAppliedAtLastBoundary;
+    private Fix64 _modernClimateNuclearPulsePending;
+    private Fix64 _modernClimateNuclearPulseThisSeason;
     private bool _modernClimateEffectsActive;
 
     /// <summary>Harness-only counterfactual: preserve stress accounting but keep drought/flood chances at pre-KEY-8 baseline.</summary>
     internal bool DiagnosticClimateEventsAtBaseline { get; set; }
 
     internal Fix64 ModernClimateStress => ModernClimateStarted ? _modernClimateStress : Fix64.Zero;
+    internal Fix64 ModernClimateLedgerStress => ModernChain ? _modernClimateStress : Fix64.Zero;
     internal bool ModernClimateActive => ModernClimateStarted;
     internal Fix64 ModernClimateAnnualEmissions => ModernChain ? _modernClimateAnnualEmissions : Fix64.Zero;
+    internal Fix64 ModernClimateEmissionsAppliedAtLastBoundary => ModernChain ? _modernClimateEmissionsAppliedAtLastBoundary : Fix64.Zero;
+    internal Fix64 ModernClimateNuclearPulseThisSeason => ModernChain ? _modernClimateNuclearPulseThisSeason : Fix64.Zero;
     internal int ModernClimateDroughtChancePermille => ModernClimateChancePermille(8);
     internal int ModernClimateFloodChancePermille => ModernClimateChancePermille(5);
 
@@ -114,12 +120,24 @@ public sealed partial class LivingEconomyModel
     private void AdvanceModernClimate(int season)
     {
         if (!ModernChain) return;
+        _modernClimateNuclearPulseThisSeason = _modernClimateNuclearPulsePending;
+        _modernClimateNuclearPulsePending = Fix64.Zero;
+        _modernClimateEmissionsAppliedAtLastBoundary = Fix64.Zero;
         AdvanceModernNuclearWorld(season);
         if (season % 4 != 3) return;
+        _modernClimateEmissionsAppliedAtLastBoundary = _modernClimateAnnualEmissions;
         _modernClimateStress = Fix64.Clamp(
             _modernClimateStress * (Fix64.One - ModernClimateAnnualDecay) + _modernClimateAnnualEmissions / ModernClimateEmissionThreshold,
             Fix64.Zero, Fix64.One);
         _modernClimateAnnualEmissions = Fix64.Zero;
+    }
+
+    private void RecordModernNuclearClimatePulse(Fix64 requestedPulse)
+    {
+        if (!ModernChain || requestedPulse <= Fix64.Zero) return;
+        Fix64 before = _modernClimateStress;
+        _modernClimateStress = Fix64.Clamp(_modernClimateStress + requestedPulse, Fix64.Zero, Fix64.One);
+        _modernClimateNuclearPulsePending += _modernClimateStress - before;
     }
 
     private int ModernClimateChancePermille(int baselinePercent)

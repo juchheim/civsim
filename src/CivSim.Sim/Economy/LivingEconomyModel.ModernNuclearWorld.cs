@@ -82,7 +82,7 @@ public sealed partial class LivingEconomyModel
                 if (outer[j] != centerTile && HexGrid.Distance(outer[j], centerTile, _world.Width) == 2)
                     SetFalloutAtLeast(outer[j], Fix64.FromInt(25));
         }
-        _modernClimateStress = Fix64.Clamp(_modernClimateStress + Fix64.FromRatio(5, 100), Fix64.Zero, Fix64.One);
+        RecordModernNuclearClimatePulse(Fix64.FromRatio(5, 100));
         if (ModernNuclearWinterStacks < 5)
             SetModernNuclearWinterCount(4, ModernNuclearWinterCount(4) + 1);
     }

@@ -35,6 +35,10 @@ EVENT_FIELDS = (
     ("droughtRegionsThisYear", "eligibleDroughtRegionsThisYear", "expectedDroughtRegionsThisYear"),
     ("floodedRiverSystemsThisYear", "eligibleRiverSystemsThisYear", "expectedFloodedRiverSystemsThisYear"),
 )
+CLIMATE_LEDGER_FIELDS = (
+    "climateLedgerStress", "climateAnnualEmissions",
+    "climateEmissionsAppliedAtBoundary", "climateNuclearPulseThisSeason",
+)
 
 
 def num(row: dict[str, str], name: str) -> float:
@@ -118,6 +122,46 @@ def expected_hazard_totals(rows: dict[tuple[str, int], dict[str, str]], start: i
     return {name: sum(num(row, name) for row in by_season.values()) for name in EXPECTED_HAZARD_FIELDS}
 
 
+def climate_ledger_diagnostics(rows: dict[tuple[str, int], dict[str, str]]) -> tuple[int, int, int, int] | None:
+    """Check shared telemetry and the per-season emissions/pulse stress recurrence."""
+    if not rows or any(name not in next(iter(rows.values())) for name in CLIMATE_LEDGER_FIELDS):
+        return None
+    by_season: dict[int, list[dict[str, str]]] = defaultdict(list)
+    for (_, season), row in rows.items():
+        by_season[season].append(row)
+
+    shared_checks = shared_mismatches = 0
+    recurrence_checks = recurrence_mismatches = 0
+    ordered = sorted(by_season)
+    for season in ordered:
+        seats = by_season[season]
+        reference = seats[0]
+        for row in seats:
+            shared_checks += 1
+            if any(row[name] != reference[name] for name in CLIMATE_LEDGER_FIELDS):
+                shared_mismatches += 1
+            stress = num(row, "climateLedgerStress")
+            pulse = num(row, "climateNuclearPulseThisSeason")
+            applied = num(row, "climateEmissionsAppliedAtBoundary")
+            if stress < -1e-7 or stress > 1.0000001 or pulse < -1e-7 or applied < -1e-7:
+                recurrence_mismatches += 1
+
+        if season - 1 not in by_season:
+            continue
+        prior = by_season[season - 1][0]
+        row = seats[0]
+        previous_stress = num(prior, "climateLedgerStress")
+        pulse = num(row, "climateNuclearPulseThisSeason")
+        emissions = num(row, "climateEmissionsAppliedAtBoundary")
+        expected = min(1.0, max(0.0, previous_stress + pulse))
+        if season % 4 == 3:
+            expected = min(1.0, max(0.0, expected * 0.99 + emissions / 10_000.0))
+        recurrence_checks += 1
+        if abs(expected - num(row, "climateLedgerStress")) > 2e-7:
+            recurrence_mismatches += 1
+    return shared_checks, shared_mismatches, recurrence_checks, recurrence_mismatches
+
+
 def ratio(observed: int, expected: float) -> str:
     return f"{observed / expected:.3f}x" if expected > 0 else "—"
 
@@ -127,6 +171,20 @@ def report(enabled_paths: list[Path], baseline_paths: list[Path]) -> None:
     baseline, baseline_hashes = read_traces(baseline_paths, "baseline")
     if set(enabled) != set(baseline):
         raise ValueError(f"seed sets differ: enabled={sorted(enabled)}, baseline={sorted(baseline)}")
+
+    ledger_failures = 0
+    for label, traces in (("enabled", enabled), ("baseline", baseline)):
+        available = [result for rows in traces.values() if (result := climate_ledger_diagnostics(rows)) is not None]
+        if not available:
+            print(f"  {label} climate ledger recurrence: telemetry unavailable in these traces")
+            continue
+        shared_checks = sum(result[0] for result in available)
+        shared_mismatches = sum(result[1] for result in available)
+        recurrence_checks = sum(result[2] for result in available)
+        recurrence_mismatches = sum(result[3] for result in available)
+        ledger_failures += shared_mismatches + recurrence_mismatches
+        print(f"  {label} climate ledger: shared-world checks {shared_checks}, mismatches {shared_mismatches}; "
+              f"stress recurrence checks {recurrence_checks}, mismatches {recurrence_mismatches}")
 
     deltas: list[int] = []
     enabled_total = baseline_total = 0
@@ -215,6 +273,8 @@ def report(enabled_paths: list[Path], baseline_paths: list[Path]) -> None:
     else:
         print("  Expected-hazard columns are unavailable in these traces; rerun with a harness that emits them for the 09 §10.5 review.")
     print("  Interpret mortality differences cautiously: event changes alter the simulation path; use broad paired seeds and the documented hazard bound before acceptance.")
+    if ledger_failures:
+        raise ValueError(f"climate ledger diagnostic failed: {ledger_failures} invariant mismatches")
 
 
 def main() -> None:
