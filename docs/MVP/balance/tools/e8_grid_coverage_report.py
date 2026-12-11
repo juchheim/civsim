@@ -4,9 +4,8 @@
 Usage: python3 e8_grid_coverage_report.py MODERN_MATCH.csv [MODERN_MATCH.csv ...]
 
 The observation window is the 24 seasons immediately after the first KEY-8
-season (+1 through +24). Incomplete windows are reported as incomplete and
-are excluded from complete-window counts and coverage summaries. No acceptance
-threshold is applied; 12/16 is shown only as the pending owner-choice reference.
+season (+1 through +24). The owner-set M-T3 output gate is at least 12 of 16
+seats with generation output in that window. Incomplete windows remain unknown.
 """
 from __future__ import annotations
 
@@ -15,6 +14,8 @@ import csv
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
+
+csv.field_size_limit(64 * 1024 * 1024)
 
 
 REQUIRED_FIELDS = {
@@ -25,6 +26,9 @@ REQUIRED_FIELDS = {
 STRUCTURE_FIELDS = ("powerStations", "hydroDams", "reactors")
 OUTPUT_FIELDS = ("gridHydroOutput", "gridReactorOutput", "gridFossilOutput")
 WINDOW_LENGTH = 24
+OUTPUT_THRESHOLD = 12
+COHORT_SEATS = 16
+TRACE_HORIZON = 880
 
 
 def integer(row: dict[str, str], name: str, path: Path, line: int) -> int:
@@ -62,6 +66,7 @@ class Sample:
     capacity: Decimal
     output: Decimal
     coverage: Decimal
+    grant_e8: bool | None
 
     @property
     def has_source(self) -> bool:
@@ -75,6 +80,9 @@ class Sample:
 @dataclass
 class Seat:
     samples: dict[int, Sample] = field(default_factory=dict)
+
+    def has_continuous_trace_through(self, season: int) -> bool:
+        return all(sample_season in self.samples for sample_season in range(1, season + 1))
 
 
 def read_traces(paths: list[Path]) -> dict[tuple[int, int], Seat]:
@@ -109,8 +117,14 @@ def read_traces(paths: list[Path]) -> dict[tuple[int, int], Seat]:
                 coverage = decimal(row, "gridCoverage", resolved, line)
                 if coverage > 1:
                     raise ValueError(f"{resolved}:{line}: gridCoverage is outside [0, 1]")
+                grant_value = None
+                if "e8Granted" in reader.fieldnames:
+                    grant_value = (row.get("e8Granted") or "").strip().lower()
+                    if grant_value not in {"true", "false"}:
+                        raise ValueError(f"{resolved}:{line}: e8Granted must be true or false")
                 seat.samples[season] = Sample(
-                    season, key8_flag(row, resolved, line), structures, capacity, outputs, coverage
+                    season, key8_flag(row, resolved, line), structures, capacity, outputs, coverage,
+                    None if grant_value is None else grant_value == "true",
                 )
     return seats
 
@@ -163,8 +177,12 @@ def summarize(seats: dict[tuple[int, int], Seat]) -> int:
     complete_coverages: list[Decimal] = []
     all_endpoint_coverages: list[Decimal] = []
     incomplete_missing_seasons = 0
-    print("M-T3 grid source and coverage measurement (no pass threshold applied)")
-    print("window=seasons KEY-8+1..KEY-8+24 inclusive; 12/16 is a pending owner-choice reference only")
+    unresolved_count = 0
+    samples = [sample for seat in seats.values() for sample in seat.samples.values()]
+    grant_e8 = any(sample.grant_e8 is True for sample in samples)
+    grant_flag_missing = any(sample.grant_e8 is None for sample in samples)
+    print("M-T3 grid source and coverage measurement")
+    print(f"window=seasons KEY-8+1..KEY-8+{WINDOW_LENGTH} inclusive; owner output gate={OUTPUT_THRESHOLD}/{COHORT_SEATS}")
     print("seed civ KEY8 window observed/missing source@window output@window firstSourceLag firstOutputLag coverage@+24")
 
     for (seed, civ), seat in sorted(seats.items()):
@@ -173,6 +191,8 @@ def summarize(seats: dict[tuple[int, int], Seat]) -> int:
         key8_season = min(key8_seasons) if key8_seasons else None
         if key8_season is None:
             no_key8_count += 1
+            if not seat.has_continuous_trace_through(TRACE_HORIZON):
+                unresolved_count += 1
             print(f"{seed} {civ} NA no-KEY8 NA NA NA NA NA NA")
             continue
 
@@ -198,6 +218,8 @@ def summarize(seats: dict[tuple[int, int], Seat]) -> int:
         else:
             partial_source_seen += seen_source
             partial_output_seen += seen_output
+            if not seen_output:
+                unresolved_count += 1
 
         window_label = "complete" if complete else f"incomplete({len(missing)} missing; first={missing[0]})"
         endpoint_label = f"{endpoint.coverage:.4f}" if endpoint is not None else "missing"
@@ -215,7 +237,7 @@ def summarize(seats: dict[tuple[int, int], Seat]) -> int:
     print(
         f"  complete windows with any source structure/capacity: {complete_any_source}/{complete_count}; "
         f"with any generation output: {complete_any_output}/{complete_count}; "
-        f"with either: {complete_any_either}/{complete_count} (12/16 reference only)"
+        f"with either: {complete_any_either}/{complete_count}"
     )
     incomplete_count = count - no_key8_count - complete_count
     print(
@@ -224,7 +246,20 @@ def summarize(seats: dict[tuple[int, int], Seat]) -> int:
     )
     coverage_summary("coverage at +24 among complete windows", complete_coverages)
     coverage_summary("coverage at +24 where endpoint row exists (including incomplete windows)", all_endpoint_coverages)
-    print("  acceptance=NOT_ASSESSED (measurement only)")
+    if grant_e8:
+        print("  acceptance=NOT_ASSESSED (grant-E8 trace measures infrastructure, not research-paced M-T3)")
+    elif grant_flag_missing:
+        print("  acceptance=NOT_ASSESSED (trace lacks e8Granted provenance; grant status is unknown)")
+    elif count != COHORT_SEATS:
+        print(f"  acceptance=NOT_ASSESSED (owner gate requires {COHORT_SEATS} unique seats; trace has {count})")
+    else:
+        passed = complete_any_output + partial_output_seen
+        if passed >= OUTPUT_THRESHOLD:
+            print(f"  acceptance=PASS ({passed}/{COHORT_SEATS} seats produced grid output by +24)")
+        elif unresolved_count == 0:
+            print(f"  acceptance=FAIL ({passed}/{COHORT_SEATS} seats produced grid output by +24; requires {OUTPUT_THRESHOLD})")
+        else:
+            print(f"  acceptance=NEEDS_MORE_DATA ({passed} confirmed passes; {unresolved_count} seats unresolved)")
     return 0
 
 

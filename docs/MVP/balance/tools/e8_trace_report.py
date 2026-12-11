@@ -24,6 +24,8 @@ import statistics
 from pathlib import Path
 from typing import Callable
 
+csv.field_size_limit(64 * 1024 * 1024)
+
 
 ARCHETYPES = ("Builder", "Grower", "Warlord", "Sage")
 MT4_AGE_HAZARD_FIELDS = (

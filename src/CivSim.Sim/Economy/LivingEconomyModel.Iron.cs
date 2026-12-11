@@ -2784,7 +2784,7 @@ public sealed partial class LivingEconomyModel
         new("coastal_battery", "DEF-11", 40, 20, 0, 0, 8, Large: true, Stone: true),
         new("ironclad", "SEA-17", 90, 0, 0, 12, 24),
         // Modern coal power (docs/MVP/42 §5.1; 30 units on 10 L reuses the E7 Watt input until E8 fit data exists).
-        new("power_station", "NRG-09", 80, 30, 0, 0, 0, Stone: true, Copper: 8, Steel: 12),
+        new("power_station", "NRG-09", 80, 30, 0, 0, 0, Stone: true, Copper: 7, Steel: 6),
         // One capital link to a settlement; labor and copper/steel scale with route length (0.5 ws and 0.1 of each per tile).
         new("grid_line", "NRG-09", 0, 0, 0, 0, 0, Infrastructure: true),
         // A staffed river dam supplies the shared grid without fuel (docs/MVP/42 §5.1; output provisional).
