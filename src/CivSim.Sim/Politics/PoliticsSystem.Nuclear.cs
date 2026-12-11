@@ -204,12 +204,53 @@ public sealed partial class PoliticsSystem
         _modernNuclearPendingEmbargo[aggressor] = true;
         ScheduleNuclearEmbargo();
         int penaltyPercent = ((Fix64.One - NuclearLegacyFactor(aggressor)) * Fix64.FromInt(100)).RoundToInt();
+        Fix64 responseWarheads = NuclearWarheadCount(strike.Defender);
+        byte bomberResponseReady = (byte)(CanNuclearBomberRespond(strike.Defender, strike.Attacker, strike.LaunchSettlement) ? 1 : 0);
+        byte rocketResponseReady = (byte)(CanNuclearRocketRespond(strike.Defender, strike.Attacker, strike.LaunchSettlement) ? 1 : 0);
+        int def14 = _catalog.IndexOf("DEF-14");
+        byte targetDef14 = def14 < 0 ? (byte)2 : (byte)(_research.IsDone(strike.Defender, def14) ? 1 : 0);
+        _nuclearFirstUseSnapshots.Add(new NuclearFirstUseSnapshot(aggressor, strike.Defender, _tick, strike.TargetSettlement,
+            targetDef14, responseWarheads.Raw, bomberResponseReady, rocketResponseReady));
         for (int observer = 0; observer < _civs; observer++)
         {
             if (!NuclearStrikeVisibleTo(observer, strike)) continue;
             _events.Add(new PoliticsEvent(_tick, (byte)observer, PoliticsEventKind.NuclearFirstUse,
                 aggressor, _modernNuclearFirstUseStrikes[aggressor], penaltyPercent));
         }
+    }
+
+    private bool CanNuclearBomberRespond(int defender, int attacker, int revealedTargetSettlement)
+    {
+        if (!_research.Rules.IsModern || !_dip.AtWar(defender, attacker) ||
+            !_economy.ModernNuclearLaunchWarheadReady(defender) ||
+            !_research.IsDone(defender, _catalog.IndexOf("WAR-15")) ||
+            !_research.IsDone(defender, _catalog.IndexOf("TRN-15"))) return false;
+
+        if ((uint)revealedTargetSettlement >= (uint)_economy.SettlementCount ||
+            _economy.Population(revealedTargetSettlement) <= 0 ||
+            (!SightedRecently(defender, revealedTargetSettlement) &&
+             !ModernAirSurveySeesTile(defender, _economy.SettlementLite(revealedTargetSettlement).SiteTile))) return false;
+
+        int targetTile = _economy.SettlementLite(revealedTargetSettlement).SiteTile;
+        for (int settlement = 0; settlement < _economy.SettlementCount; settlement++)
+        {
+            var town = _economy.SettlementLite(settlement);
+            if (town.Civilization == defender && _economy.Population(settlement) > 0 &&
+                _economy.ModernAirfieldOperationalAtSettlement(defender, settlement) &&
+                HexGrid.Distance(town.SiteTile, targetTile, _width) <= 25) return true;
+        }
+        return false;
+    }
+
+    private bool CanNuclearRocketRespond(int defender, int attacker, int revealedTargetSettlement)
+    {
+        if (!_research.Rules.IsModern || !_dip.AtWar(defender, attacker) ||
+            !_economy.ModernNuclearLaunchWarheadReady(defender) ||
+            _economy.ModernNuclearRocketReadySettlement(defender) < 0) return false;
+        return (uint)revealedTargetSettlement < (uint)_economy.SettlementCount &&
+               _economy.Population(revealedTargetSettlement) > 0 &&
+               (SightedRecently(defender, revealedTargetSettlement) || ModernAirSurveySeesTile(defender,
+                   _economy.SettlementLite(revealedTargetSettlement).SiteTile));
     }
 
     private void ApplyModernNuclearStrikeCohesion(int defender, int targetSettlement, int hits)

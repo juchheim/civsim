@@ -68,6 +68,13 @@ public sealed partial class LivingEconomyModel
             ? worksId : -1;
     }
 
+    /// <summary>Whether the enrichment works currently hold a complete warhead spendable by either launch route.</summary>
+    internal bool ModernNuclearLaunchWarheadReady(int civ)
+    {
+        int worksId = ModernEnrichmentWorksSettlement(civ);
+        return worksId >= 0 && ModernStock(_settlements[worksId], ModernGood.Warhead) >= Fix64.One;
+    }
+
     /// <summary>
     /// Atomically checks and pays for one E8 launch. Delivery 0 is a bomber from an operational airfield;
     /// delivery 1 is a rocket from the enrichment works. One warhead is removed when the launch is accepted.

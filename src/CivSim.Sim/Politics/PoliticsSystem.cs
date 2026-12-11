@@ -163,6 +163,11 @@ public readonly record struct PoliticsEvent(long Tick, byte Civ, PoliticsEventKi
         => Math.Min(attackers, 255) | Math.Min(defenders, 255) << 8 | Math.Min(attackersDown, 255) << 16 | Math.Min(defendersDown, 127) << 24;
 }
 
+/// <summary>Private harness diagnostics captured at the tick of a first-use nuclear launch.</summary>
+internal readonly record struct NuclearFirstUseSnapshot(int Attacker, int Target, long Tick,
+    int TargetSettlement, byte TargetDef14, long TargetWarheadsRaw,
+    byte TargetBomberResponseReady, byte TargetRocketResponseReady);
+
 /// <summary>What a party on the road is doing. Explore is the Expedition Decree, Caravan a compact delivery (docs/MVP/22 §4.3, §6.3). Append only.</summary>
 public enum ExpeditionKind : byte { Gift, Barter, Raid, Assault, Explore, Caravan }
 
@@ -294,6 +299,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     private readonly List<Expedition> _expeditions = new();
     private readonly List<Occupation> _occupations = new();
     private readonly List<PoliticsEvent> _events = new();
+    private readonly List<NuclearFirstUseSnapshot> _nuclearFirstUseSnapshots = new();
     private readonly int[] _failedCampaigns;
     private readonly int[] _warSince;
     // The initiating civilization for each pairwise war. A Modern defensive-entry exemption
@@ -438,6 +444,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     public Territory Territory => _territory;
     public Diplomacy Diplomacy => _dip;
     public IReadOnlyList<PoliticsEvent> Events => _events;
+    internal IReadOnlyList<NuclearFirstUseSnapshot> NuclearFirstUseSnapshots => _nuclearFirstUseSnapshots;
     public void ClearEvents() => _events.Clear();
 
     /// <summary>The civilization's public Modern Charter, or <see cref="WorldCharter.None"/> before its choice.</summary>
@@ -2877,6 +2884,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         ReadScoutSimulation(r);
         ReadRaidResponses(r);
         _events.Clear();
+        _nuclearFirstUseSnapshots.Clear();
         RefreshSettlements();
         // Fief snapshot v50 carries the exact posture-derived fission threshold. Recomputing it
         // here can change a restored checkpoint when the saved value is newer than the last

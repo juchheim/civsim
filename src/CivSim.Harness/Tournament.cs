@@ -3405,22 +3405,37 @@ internal static class Tournament
 
     private static void CaptureNuclearFirstUseDetails(MatchModel match, PoliticsSystem politics, MatchOutcome outcome)
     {
-        int def14 = match.Research.Catalog.IndexOf("DEF-14");
-        foreach (PoliticsEvent firstUse in politics.Events
-                     .Where(e => e.Kind == PoliticsEventKind.NuclearFirstUse && e.Civ == e.Other)
-                     .OrderBy(e => e.Tick).ThenBy(e => e.Civ))
+        foreach (NuclearFirstUseSnapshot responseSnapshot in politics.NuclearFirstUseSnapshots
+                     .OrderBy(snapshot => snapshot.Tick).ThenBy(snapshot => snapshot.Attacker)
+                     .ThenBy(snapshot => snapshot.Target))
         {
-            int attacker = firstUse.Other;
-            PoliticsEvent launch = politics.Events.FirstOrDefault(e => e.Kind == PoliticsEventKind.NuclearStrikeLaunched &&
-                e.Civ == attacker && e.Tick == firstUse.Tick);
-            int targetCiv = launch.Kind == PoliticsEventKind.NuclearStrikeLaunched ? launch.Other : -1;
-            string actualDef14 = targetCiv < 0 || def14 < 0
+            int attacker = responseSnapshot.Attacker;
+            int targetCiv = responseSnapshot.Target;
+            long firstUseTick = responseSnapshot.Tick;
+            string actualDef14 = responseSnapshot.TargetDef14 switch
+            {
+                0 => "false",
+                1 => "true",
+                _ => "unknown",
+            };
+            string responseWarheadCount = responseSnapshot.TargetWarheadsRaw < 0
                 ? "unknown"
-                : (match.Research.IsDone(targetCiv, def14) && match.Research.CompletedTick(targetCiv, def14) <= firstUse.Tick)
-                    .ToString().ToLowerInvariant();
+                : responseSnapshot.TargetWarheadsRaw.ToString(CultureInfo.InvariantCulture);
+            string responseBomberReady = responseSnapshot.TargetBomberResponseReady switch
+            {
+                0 => "false",
+                1 => "true",
+                _ => "unknown",
+            };
+            string responseRocketReady = responseSnapshot.TargetRocketResponseReady switch
+            {
+                0 => "false",
+                1 => "true",
+                _ => "unknown",
+            };
 
             AiDecision decision = match.Ai?.Log.Entries.FirstOrDefault(d => d.Civ == attacker &&
-                d.Kind == "NuclearFirstUse" && d.Tick == firstUse.Tick) ?? default;
+                d.Kind == "NuclearFirstUse" && d.Tick == firstUseTick) ?? default;
             bool hasDecision = decision.Kind == "NuclearFirstUse";
             bool lastSettlementThreat = hasDecision &&
                 decision.Reason.Contains("assault on last settlement", StringComparison.Ordinal);
@@ -3448,8 +3463,10 @@ internal static class Tournament
                 ? decision.Reason.Replace(',', '/').Replace(';', '/').Replace('\r', ' ').Replace('\n', ' ')
                 : "unavailable";
             outcome.NuclearFirstUseDetails.Add(
-                $"attacker=c{attacker},target={(targetCiv >= 0 ? $"c{targetCiv}" : "unknown")},tick={firstUse.Tick}," +
+                $"attacker=c{attacker},target={(targetCiv >= 0 ? $"c{targetCiv}" : "unknown")},tick={firstUseTick}," +
                 $"actualDEF14AtLaunch={actualDef14},attackerFacingElimination={facedElimination}," +
+                $"targetWarheadsRawAtLaunch={responseWarheadCount},targetBomberResponseReady={responseBomberReady}," +
+                $"targetRocketResponseReady={responseRocketReady}," +
                 $"attackerFacingCapitalLoss={facedCapitalLoss},attackerTriggerCategory={triggerCategory}," +
                 $"aiDecisionReason={decisionReason}," +
                 $"knownDEF14AtDecision={knownDef14AtDecision}");
