@@ -91,7 +91,69 @@ internal static class ModernSoftClaimCommand
                           $"claimEmission={claimEmissionBefore.Raw}→{claimEmissionAfter.Raw} " +
                           $"owner={ownerBefore}→{ownerAfterSetup}→{ownerAfterEightSeasons} seasons=8 " +
                           $"ticks={runner.Tick} checksum={runner.CurrentChecksum:x16}");
-        return passed ? 0 : 1;
+        bool rangeBoundaryPassed = RunRangeBoundaryDiagnostic(pack, seed);
+        return passed && rangeBoundaryPassed ? 0 : 1;
+    }
+
+    private static bool RunRangeBoundaryDiagnostic(ContentPack pack, ulong seed)
+    {
+        ulong edgeSeed = seed ^ 0x94d049bb133111ebUL;
+        GeneratedWorld world = WorldGenerator.Generate(edgeSeed);
+        CivControl[] controls = Enumerable.Repeat(CivControl.Council, 4).ToArray();
+        MatchModel match = MatchModel.Create(edgeSeed, pack, world, Archetypes, controls, playerCouncil: false,
+            rules: ChapterRules.Modern);
+        var runner = new SimRunner(match);
+        runner.Advance(5);
+
+        int source = Home(match, 0), target = Home(match, 1);
+        int sourceTile = match.Economy.SettlementLite(source).SiteTile;
+        int width = match.Economy.FixtureWorldWidth;
+        int targetTile = Enumerable.Range(0, match.Economy.FixtureWorldTileCount)
+            .Where(tile => tile != sourceTile && match.Economy.FixtureIsHabitableSite(tile) &&
+                HexGrid.Distance(sourceTile, tile, width) == 9 &&
+                !Enumerable.Range(0, match.Economy.SettlementCount)
+                    .Any(settlement => match.Economy.SettlementLite(settlement).SiteTile == tile))
+            .OrderBy(tile => Mix(edgeSeed, 1, tile))
+            .FirstOrDefault(-1);
+        if (targetTile < 0)
+        {
+            Console.WriteLine($"M-T6 range boundary: FAIL seed={edgeSeed} reason=no-distance-9-target");
+            return false;
+        }
+        match.Economy.FixtureMoveSite(target, targetTile);
+        AdvanceSeasons(runner, 2);
+        int ownerBefore = match.Politics.Territory.OwnerOf(targetTile);
+
+        int outOfRangeTile = Enumerable.Range(0, match.Economy.FixtureWorldTileCount)
+            .Where(tile => tile != targetTile && match.Economy.FixtureIsHabitableSite(tile) &&
+                HexGrid.Distance(targetTile, tile, width) == 10 &&
+                !Enumerable.Range(0, match.Economy.SettlementCount)
+                    .Any(settlement => match.Economy.SettlementLite(settlement).SiteTile == tile))
+            .OrderBy(tile => Mix(edgeSeed, 0, tile))
+            .FirstOrDefault(-1);
+        if (outOfRangeTile < 0 || ownerBefore != 1)
+        {
+            Console.WriteLine($"M-T6 range boundary: FAIL seed={edgeSeed} targetTile={targetTile} " +
+                              $"owner={ownerBefore} reason={(outOfRangeTile < 0 ? "no-distance-10-site" : "target-not-owned")}");
+            return false;
+        }
+
+        match.Economy.FixtureAddPeople(source, 2, age: 20);
+        match.Economy.FixtureComplete(0, "ART-12", "COM-14");
+        match.Economy.FixtureSetIronWork(source, "broadcast_studio", 1);
+        match.Economy.FixtureSetOperatorRoles(source, 1);
+        uint inRangeMask = match.Economy.ModernSoftClaimProjectorsAtTile(1, targetTile);
+        match.Economy.FixtureMoveSite(source, outOfRangeTile);
+        uint beyondRangeMask = match.Economy.ModernSoftClaimProjectorsAtTile(1, targetTile);
+        int ownerBeyondRange = match.Politics.Territory.OwnerOf(targetTile);
+        match.Economy.FixtureMoveSite(source, sourceTile);
+        uint restoredMask = match.Economy.ModernSoftClaimProjectorsAtTile(1, targetTile);
+        bool passed = ownerBefore == 1 && ownerBeyondRange == 1 && (inRangeMask & 1u) != 0 &&
+                      (beyondRangeMask & 1u) == 0 && (restoredMask & 1u) != 0;
+        Console.WriteLine($"M-T6 range boundary: {(passed ? "PASS" : "FAIL")} seed={edgeSeed} " +
+                          $"targetTile={targetTile} owner={ownerBefore}→{ownerBeyondRange} " +
+                          $"sourceDistance=9→10 masks=0x{inRangeMask:x}→0x{beyondRangeMask:x}→0x{restoredMask:x}");
+        return passed;
     }
 
     private static int Home(MatchModel match, int civ)
