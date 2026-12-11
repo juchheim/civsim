@@ -85,8 +85,13 @@ def read_apex_readiness(paths: list[Path]) -> tuple[list[dict[str, Any]], list[s
                                  "unparsedMatches": unparsed_matches})
                     continue
                 archetype, key9, done, total = parsed
-                if done is not None and total is not None and (done < 0 or done > total):
-                    issues.append(f"{match.path}: seed {match.seed} civ{civ} reports ApexReady={done}/{total}")
+                if done is not None and total is not None:
+                    if done < 0 or done > total:
+                        issues.append(f"{match.path}: seed {match.seed} civ{civ} reports ApexReady={done}/{total}")
+                    if total != 14:
+                        issues.append(
+                            f"{match.path}: seed {match.seed} civ{civ} reports {total} Apex-preparation rows; expected 14"
+                        )
                 rows.append({"seed": match.seed, "archetype": archetype, "key9": key9,
                              "done": done, "total": total, "group": group.label,
                              "expectedMatches": len(group.expected),
@@ -112,24 +117,37 @@ def print_report(rows: list[dict[str, Any]], issues: list[str]) -> int:
         unparsed_matches = group_rows[0]["unparsedMatches"]
         expected_seats = completed_matches * 4
         unfinished = sum(row["key9"] < 0 for row in group_rows)
-        measured = [row for row in group_rows if row["done"] is not None and row["key9"] >= 0]
-        unmeasured = sum(row["key9"] >= 0 and row["done"] is None for row in group_rows)
+        measured = [row for row in group_rows
+                    if row["done"] is not None and row["total"] == 14 and 0 <= row["done"] <= 14 and row["key9"] >= 0]
+        reached_key9 = sum(row["key9"] >= 0 for row in group_rows)
+        unmeasured = sum(
+            row["key9"] >= 0 and (
+                row["done"] is None or row["total"] != 14 or row["done"] < 0 or row["done"] > 14
+            )
+            for row in group_rows
+        )
         print(f"\nM-T10 Apex readiness at KEY-9 — {group}")
         match_coverage = f"{completed_matches}/{expected_matches}" if expected_matches else str(completed_matches)
         print(f"  completedMatches={match_coverage} unparsedMatches={unparsed_matches} "
               f"missingMatches={missing_matches} "
               f"seatRows={len(group_rows)}/{expected_seats} "
-              f"reachedKEY9={len(measured)}/{expected_seats} unfinishedKEY9={unfinished} "
+              f"reachedKEY9={reached_key9}/{expected_seats} unfinishedKEY9={unfinished} "
               f"unmeasuredAfterKEY9={unmeasured}")
 
         archetypes = sorted({row["archetype"] for row in group_rows})
         for archetype in archetypes:
             seats = [row for row in group_rows if row["archetype"] == archetype]
-            values = [int(row["done"]) for row in seats if row["done"] is not None and row["key9"] >= 0]
+            values = [int(row["done"]) for row in seats
+                      if row["done"] is not None and row["total"] == 14 and 0 <= row["done"] <= 14 and row["key9"] >= 0]
             totals = Counter(int(row["total"]) for row in seats if row["total"] is not None)
             reached = sum(row["key9"] >= 0 for row in seats)
             pending = sum(row["key9"] < 0 for row in seats)
-            missing_measure = sum(row["key9"] >= 0 and row["done"] is None for row in seats)
+            missing_measure = sum(
+                row["key9"] >= 0 and (
+                    row["done"] is None or row["total"] != 14 or row["done"] < 0 or row["done"] > 14
+                )
+                for row in seats
+            )
             total_text = ",".join(f"{total}:{count}" for total, count in sorted(totals.items())) or "none"
             if values:
                 histogram = Counter(values)

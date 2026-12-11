@@ -1715,6 +1715,22 @@ internal static class Tournament
                         lineage, researchEvent.Civ, researchEvent.Tick, firstRaceHistory.SelectMany(static x => x).ToArray()));
                 }
 
+            int telemetrySettlementCount = match.Economy.SettlementCount;
+            var adultWorkersByCivSettlement = new int[civs, telemetrySettlementCount];
+            var idleAdultsByCivSettlement = new int[civs, telemetrySettlementCount];
+            for (int f = 0; f < match.Economy.FigureCount; f++)
+            {
+                FigureView figure = match.Economy.Figure(f);
+                if ((uint)figure.Civilization >= (uint)civs || seats[figure.Civilization].Control.Kind != ControlKind.Ai ||
+                    figure.Age < M10TelemetryRules.AdultWorkAge || figure.Age >= 45 ||
+                    (uint)figure.SettlementId >= (uint)telemetrySettlementCount ||
+                    intentionallyIdleFigureIds.Contains(figure.Id) ||
+                    childAtSeasonStartFigureIds.Contains(figure.Id)) continue;
+                adultWorkersByCivSettlement[figure.Civilization, figure.SettlementId]++;
+                if (figure.WorkThisSeason <= Fix64.Zero)
+                    idleAdultsByCivSettlement[figure.Civilization, figure.SettlementId]++;
+            }
+
             for (int c = 0; c < civs; c++)
             {
                 outcome.Civs[c].PostureSeasons[(int)match.Politics.PostureOf(c)]++;
@@ -2274,26 +2290,13 @@ internal static class Tournament
 
                 if (seats[c].Control.Kind == ControlKind.Ai)
                 {
-                    int settlementCount = match.Economy.SettlementCount;
-                    var adultWorkers = new int[settlementCount];
-                    var idleAdults = new int[settlementCount];
-                    for (int f = 0; f < match.Economy.FigureCount; f++)
-                    {
-                        FigureView figure = match.Economy.Figure(f);
-                        if (figure.Civilization != c || figure.Age < M10TelemetryRules.AdultWorkAge || figure.Age >= 45 ||
-                            (uint)figure.SettlementId >= (uint)settlementCount ||
-                            intentionallyIdleFigureIds.Contains(figure.Id) ||
-                            childAtSeasonStartFigureIds.Contains(figure.Id)) continue;
-                        adultWorkers[figure.SettlementId]++;
-                        if (figure.WorkThisSeason <= Fix64.Zero) idleAdults[figure.SettlementId]++;
-                    }
                     bool idleLaborBlunder = false;
-                    for (int settlementId = 0; settlementId < settlementCount; settlementId++)
+                    for (int settlementId = 0; settlementId < telemetrySettlementCount; settlementId++)
                     {
                         SettlementView settlement = match.Economy.Settlement(settlementId);
                         bool localFoodDeficit = settlement.Civilization == c && settlement.LastFoodSecurity < Fix64.One;
                         if (!M10TelemetryRules.IsIdleLaborBlunder(
-                                idleAdults[settlementId], adultWorkers[settlementId], localFoodDeficit)) continue;
+                                idleAdultsByCivSettlement[c, settlementId], adultWorkersByCivSettlement[c, settlementId], localFoodDeficit)) continue;
                         if (!idleLaborBlunder)
                         {
                             o.IdleLaborSeasons++;
@@ -2310,7 +2313,7 @@ internal static class Tournament
                             idlePeople.Add($"id{figure.Id}/s{figure.SettlementId}/age{figure.Age}/health{figure.Health}/hunger{figure.Hunger}/warmth{figure.Warmth}/rest{figure.Rest}/job{figure.Job}");
                         }
                         outcome.A7Traces.Add($"A7 idle-labor seed={seed} season={season + 1} civ={c}: " +
-                            $"settlement s{settlementId} idle {idleAdults[settlementId]}/{adultWorkers[settlementId]}, " +
+                            $"settlement s{settlementId} idle {idleAdultsByCivSettlement[c, settlementId]}/{adultWorkersByCivSettlement[c, settlementId]}, " +
                             $"food security {settlement.LastFoodSecurity}, " +
                             $"zero-work figures [{string.Join(';', idlePeople)}]");
                     }
