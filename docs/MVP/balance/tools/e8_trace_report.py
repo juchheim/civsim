@@ -117,17 +117,18 @@ def settlement_food_cap_observations(row: dict[str, str]) -> list[tuple[int, int
     for entry in raw.split("|"):
         fields = entry.split(":")
         if len(fields) != 7:
-            continue
+            return None
         try:
             observations.append((int(fields[0]), int(fields[1]), *(float(value) for value in fields[2:])))
         except ValueError:
-            continue
-    return observations
+            return None
+    return observations or None
 
 
-def settlement_food_window_summary(window: list[dict[str, str]]) -> tuple[int, int, float, int, int] | None:
+def settlement_food_window_summary(window: list[dict[str, str]], expected_seasons: range) -> tuple[int, int, float, int, int] | None:
     """Return settlement rows, positive-loss rows, loss total, over-pop-cap rows, and full-store rows."""
-    if not window or not all(settlement_food_cap_observations(row) is not None for row in window):
+    seasons = sorted(int(number(row, "season", -1)) for row in window)
+    if seasons != list(expected_seasons) or not all(settlement_food_cap_observations(row) is not None for row in window):
         return None
     rows = positive = over_pop_cap = at_storage_capacity = 0
     lost_total = 0.0
@@ -198,9 +199,24 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
     post24 = [row for row in rows if key8_season <= int(number(row, "season", -1)) < key8_season + 24]
     late24 = [row for row in rows if key8_season + 48 <= int(number(row, "season", -1)) < key8_season + 72]
     food_cap_windows = {
-        name: settlement_food_window_summary(window)
-        for name, window in (("pre24", pre24), ("post24", post24), ("late24", late24))
+        "pre24": settlement_food_window_summary(pre24, range(key8_season - 24, key8_season)),
+        "post24": settlement_food_window_summary(post24, range(key8_season, key8_season + 24)),
+        "late24": settlement_food_window_summary(late24, range(key8_season + 48, key8_season + 72)),
     }
+    food_cap_window_status = {}
+    for name, window, expected in (
+        ("pre24", pre24, range(key8_season - 24, key8_season)),
+        ("post24", post24, range(key8_season, key8_season + 24)),
+        ("late24", late24, range(key8_season + 48, key8_season + 72)),
+    ):
+        has_column = bool(rows and "settlementFoodCapLedger" in rows[0])
+        complete_seasons = sorted(int(number(row, "season", -1)) for row in window) == list(expected)
+        all_rows_measured = all(settlement_food_cap_observations(row) is not None for row in window)
+        food_cap_window_status[name] = (
+            "measured" if food_cap_windows[name] is not None else
+            "incomplete" if has_column and (not complete_seasons or not all_rows_measured) else
+            "unavailable"
+        )
     redistribution = [row for row in post24 if row.get("foodRedistributionState", "").startswith("reach=")]
 
     def event(field: str) -> int | None:
@@ -454,6 +470,7 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
         "food_gathered_post24": total(post24, "foodGatheredThisSeason"),
         "food_eaten_post24": total(post24, "foodEatenThisSeason"),
         "food_lost_to_cap_post24": total(post24, "foodLostToCapThisSeason"),
+        **{f"settlement_food_cap_{name}_status": status for name, status in food_cap_window_status.items()},
         **{
             f"settlement_food_cap_{name}_{metric}": values[index] if values is not None else None
             for name, values in food_cap_windows.items()
@@ -514,6 +531,7 @@ def main() -> int:
                "fod12", "fod13", "trn13", "gov04_donor_seasons_post24", "gov04_headroom_max_post24", "gov04_hungry_towns_max_post24",
                "gov04_route_pairs_max_post24", "gov04_transfer_potential_max_post24",
                "food_lost_to_cap_post24",
+               "settlement_food_cap_pre24_status", "settlement_food_cap_post24_status", "settlement_food_cap_late24_status",
                "settlement_food_cap_pre24_observations", "settlement_food_cap_pre24_positive_loss_observations",
                "settlement_food_cap_pre24_positive_loss_total", "settlement_food_cap_pre24_positive_loss_over_pop_cap",
                "settlement_food_cap_pre24_positive_loss_at_storage_capacity",
@@ -534,14 +552,17 @@ def main() -> int:
     for window_name, label in (("pre24", "pre-24..-1"), ("post24", "post 0..23"), ("late24", "+48..+71")):
         measured = [row for row in results if row.get(f"settlement_food_cap_{window_name}_observations") is not None]
         if not measured:
-            print(f"  {label}: settlementFoodCapLedger unavailable")
+            statuses = {str(row.get(f"settlement_food_cap_{window_name}_status", "unavailable")) for row in results}
+            status = "incomplete season window" if "incomplete" in statuses else "settlementFoodCapLedger unavailable"
+            print(f"  {label}: {status}")
             continue
         positive = sum(int(row[f"settlement_food_cap_{window_name}_positive_loss_observations"]) for row in measured)
         lost = sum(float(row[f"settlement_food_cap_{window_name}_positive_loss_total"]) for row in measured)
         over_cap = sum(int(row[f"settlement_food_cap_{window_name}_positive_loss_over_pop_cap"]) for row in measured)
         full_store = sum(int(row[f"settlement_food_cap_{window_name}_positive_loss_at_storage_capacity"]) for row in measured)
         observations = sum(int(row[f"settlement_food_cap_{window_name}_observations"]) for row in measured)
-        print(f"  {label}: {len(measured)}/{len(results)} seats; {positive}/{observations} settlement-seasons lost food; "
+        incomplete = sum(row.get(f"settlement_food_cap_{window_name}_status") == "incomplete" for row in results)
+        print(f"  {label}: {len(measured)}/{len(results)} seats measured ({incomplete} incomplete); {positive}/{observations} settlement-seasons lost food; "
               f"{lost:.1f} rations lost; {over_cap} loss rows over population cap; {full_store} ended at storage capacity")
 
     print("\nMilestone lag coverage (seats reaching the milestone; median KEY-8-relative seasons):")
