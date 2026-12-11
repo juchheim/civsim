@@ -189,8 +189,13 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
     archetype = ARCHETYPES[int(civ)] if civ.isdigit() and int(civ) < len(ARCHETYPES) else f"civ{civ}"
     key8_row = next((row for row in rows if flag(row, "key8")), None)
     if key8_row is None:
+        season_end = int(number(rows[-1], "season", -1))
+        no_key9_by_horizon = season_end >= MT2_TRACE_HORIZON and has_contiguous_seasons(rows, 1, MT2_TRACE_HORIZON)
         return {"seed": seed, "civ": civ, "archetype": archetype, "key8": None,
-                "season_end": int(number(rows[-1], "season", -1))}
+                "season_end": season_end, "key9": False,
+                "center_staff_before_key9": False if no_key9_by_horizon else None,
+                "transistors_made_before_key9": None,
+                "electronics_pre_key9": False if no_key9_by_horizon else None}
 
     key8_season = int(number(key8_row, "season", -1))
     insight_plus24_row = next((row for row in rows if int(number(row, "season", -1)) == key8_season + 24), None)
@@ -201,7 +206,22 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
     key9_season = int(number(key9_row, "season", -1)) if key9_row is not None else None
     apex_preparation_done = sampled_integer(key9_row, "apexPreparationDone")
     apex_preparation_total = sampled_integer(key9_row, "apexPreparationTotal")
-    before_key9 = [row for row in after if key9_season is not None and int(number(row, "season", -1)) <= key9_season]
+    before_key9 = [row for row in after if key9_season is not None and int(number(row, "season", -1)) < key9_season]
+    pre_key9_complete = key9_season is not None and has_contiguous_seasons(after, key8_season, key9_season - 1)
+    staffed_center_pre_key9 = any(flag(row, "computingCenterStaffed") for row in before_key9)
+    transistors_made_pre_key9 = sum(number(row, "transistorsMadeThisSeason") for row in before_key9)
+    electronics_pre_key9 = (
+        staffed_center_pre_key9 and transistors_made_pre_key9 >= 4
+        if pre_key9_complete else None
+    )
+    if key9_season is None:
+        no_key9_by_horizon = (
+            int(number(rows[-1], "season", -1)) >= MT2_TRACE_HORIZON
+            and has_contiguous_seasons(rows, 1, MT2_TRACE_HORIZON)
+        )
+        electronics_pre_key9 = False if no_key9_by_horizon else None
+        staffed_center_pre_key9 = False if no_key9_by_horizon else None
+        transistors_made_pre_key9 = None
     pre24 = [row for row in rows if key8_season - 24 <= int(number(row, "season", -1)) < key8_season]
     post24 = [row for row in rows if key8_season <= int(number(row, "season", -1)) < key8_season + 24]
     late24 = [row for row in rows if key8_season + 48 <= int(number(row, "season", -1)) < key8_season + 72]
@@ -372,8 +392,10 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
         "inq18_lag": first_flag_lag(rows, key8_season, "researchInq18"),
         "lab_before_key9": any(number(row, "labs") > 0 for row in before_key9) if key9_season is not None else None,
         "center_before_key9": any(number(row, "computingCenters") > 0 for row in before_key9) if key9_season is not None else None,
-        "center_staff_before_key9": any(flag(row, "computingCenterStaffed") for row in before_key9) if key9_season is not None else None,
+        "center_staff_before_key9": staffed_center_pre_key9,
         "transistor_before_key9": any(number(row, "transistorsMadeThisSeason") > 0 for row in before_key9) if key9_season is not None else None,
+        "transistors_made_before_key9": transistors_made_pre_key9,
+        "electronics_pre_key9": electronics_pre_key9,
         "oil_reach_at_key8": key8_row.get("oilReach", ""),
         "oil_access_lag": oil_access,
         "oil_tech": first_lag(rows, key8_season, lambda row: "tech=True" in row.get("oilReach", "")),
@@ -541,7 +563,7 @@ def main() -> int:
                "bauxite_powered_factory_sites_key8", "bauxite_powered_factory_sites_plus24",
                "aluminium_compact_active", "aluminium_compact_delivery", "aluminium_compact_delivery_within24", "aluminium_compact_delivered", "aluminium_compact_deliveries",
                "alloy_compact_active", "alloy_compact_delivery", "alloy_compact_delivery_within24", "alloy_compact_delivered", "alloy_compact_deliveries", "center", "center_staff", "transistor", "center_before_key9", "center_staff_before_key9",
-               "transistor_before_key9", "center_staff_share", "research_post_staff_share", "research_post_seasons", "transistors_end_total",
+               "transistor_before_key9", "transistors_made_before_key9", "electronics_pre_key9", "center_staff_share", "research_post_staff_share", "research_post_seasons", "transistors_end_total",
                "transistors_end_stock", "population_start", "population_end", "peak_cap_ratio", "cap_exceed_share", "food_below_100_share",
                "food_below_80_share", "grid_coverage_mean", "pre24_seasons", "post24_seasons", "birth_rate_pre24", "birth_rate_post24",
                "child_death_rate_pre24", "child_death_rate_post24", "adult_death_rate_pre24", "adult_death_rate_post24",
@@ -657,6 +679,16 @@ def main() -> int:
                 continue
             count = sum(isinstance(row.get(milestone), int) and 0 <= row[milestone] < 24 for row in measured)
             print(f"    {milestone} within 24 seasons: {count}/{len(measured)} measured windows")
+
+    print("\nElectronics before KEY-9 (staffed computing center and at least four transistors; no KEY-9 by season 880 counts as a non-pass):")
+    electronics_measured = [row for row in results if row.get("electronics_pre_key9") is not None]
+    if granted:
+        print(f"  grant-E8 diagnostic only: {sum(row.get('electronics_pre_key9') is True for row in electronics_measured)}/{len(electronics_measured)} measured seats")
+    elif electronics_measured:
+        passed = sum(row.get("electronics_pre_key9") is True for row in electronics_measured)
+        print(f"  {passed}/{len(electronics_measured)} measured seats pass; {len(results) - len(electronics_measured)} seats unresolved")
+    else:
+        print("  unavailable (no complete pre-KEY-9 interval or complete through-season-880 trace)")
 
     print("\nM-T2 research-paced owned-oil→capital-fuel acceptance:")
     cohort_shape_valid = (
