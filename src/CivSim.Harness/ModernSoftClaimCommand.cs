@@ -92,7 +92,101 @@ internal static class ModernSoftClaimCommand
                           $"owner={ownerBefore}→{ownerAfterSetup}→{ownerAfterEightSeasons} seasons=8 " +
                           $"ticks={runner.Tick} checksum={runner.CurrentChecksum:x16}");
         bool rangeBoundaryPassed = RunRangeBoundaryDiagnostic(pack, seed);
-        return passed && rangeBoundaryPassed ? 0 : 1;
+        bool contestedOwnershipPassed = RunContestedOwnershipDiagnostic(pack, seed);
+        return passed && rangeBoundaryPassed && contestedOwnershipPassed ? 0 : 1;
+    }
+
+    private static bool RunContestedOwnershipDiagnostic(ContentPack pack, ulong seed)
+    {
+        ulong boundarySeed = seed ^ 0xbf58476d1ce4e5b9UL;
+        GeneratedWorld world = WorldGenerator.Generate(boundarySeed);
+        CivControl[] controls = Enumerable.Repeat(CivControl.Council, 4).ToArray();
+        MatchModel match = MatchModel.Create(boundarySeed, pack, world, Archetypes, controls, playerCouncil: false,
+            rules: ChapterRules.Modern);
+        var runner = new SimRunner(match);
+        runner.Advance(5);
+
+        int target = Home(match, 1), challenger = Home(match, 0), secondProjector = Home(match, 2);
+        int targetTile = match.Economy.SettlementLite(target).SiteTile;
+        int challengerTile = Enumerable.Range(0, match.Economy.FixtureWorldTileCount)
+            .Where(tile => match.Economy.FixtureIsHabitableSite(tile) &&
+                HexGrid.Distance(targetTile, tile, match.Economy.FixtureWorldWidth) == 1 &&
+                !Enumerable.Range(0, match.Economy.SettlementCount)
+                    .Any(other => other != challenger && match.Economy.SettlementLite(other).SiteTile == tile))
+            .OrderBy(tile => Mix(boundarySeed, 0, tile))
+            .FirstOrDefault(-1);
+        if (challengerTile < 0)
+        {
+            Console.WriteLine($"M-T6 contested ownership: FAIL seed={boundarySeed} reason=no-adjacent-habitable-challenger-site");
+            return false;
+        }
+        int secondProjectorTile = Enumerable.Range(0, match.Economy.FixtureWorldTileCount)
+            .Where(tile => tile != targetTile && tile != challengerTile && match.Economy.FixtureIsHabitableSite(tile) &&
+                HexGrid.Distance(targetTile, tile, match.Economy.FixtureWorldWidth) == 9 &&
+                !Enumerable.Range(0, match.Economy.SettlementCount)
+                    .Any(other => other != challenger && other != secondProjector && match.Economy.SettlementLite(other).SiteTile == tile))
+            .OrderBy(tile => Mix(boundarySeed, 2, tile))
+            .FirstOrDefault(-1);
+        if (secondProjectorTile < 0)
+        {
+            Console.WriteLine($"M-T6 contested ownership: FAIL seed={boundarySeed} targetTile={targetTile} " +
+                              "reason=no-distance-9-second-projector-site");
+            return false;
+        }
+
+        // Add operator-capable residents before the contested baseline so studio staffing cannot alter claim emissions.
+        match.Economy.FixtureAddPeople(challenger, 2, age: 20);
+        match.Economy.FixtureAddPeople(secondProjector, 2, age: 20);
+        match.Economy.FixtureMoveSite(challenger, challengerTile);
+        match.Economy.FixtureMoveSite(secondProjector, secondProjectorTile);
+        AdvanceSeasons(runner, 2);
+        int ownerBefore = match.Politics.Territory.OwnerOf(targetTile);
+        int incumbentClaimBefore = match.Politics.Territory.ClaimOf(1, targetTile);
+        int challengerClaimBefore = match.Politics.Territory.ClaimOf(0, targetTile);
+        bool contested = ownerBefore == 1 && incumbentClaimBefore > 0 && challengerClaimBefore > 0 &&
+                         (long)challengerClaimBefore * 100 >= (long)incumbentClaimBefore * 75 &&
+                         (long)challengerClaimBefore * 6 < (long)incumbentClaimBefore * 5;
+        if (!contested)
+        {
+            Console.WriteLine($"M-T6 contested ownership: FAIL seed={boundarySeed} targetTile={targetTile} " +
+                              $"challengerTile={challengerTile} owner={ownerBefore} claims={incumbentClaimBefore}/{challengerClaimBefore} " +
+                              "reason=live-claim-ratio-not-in-contested-band");
+            return false;
+        }
+
+        int cohesionBefore = match.Economy.FixtureCohesionTarget(target);
+        Fix64 emissionBefore = match.Politics.FixtureEmissionOf(target);
+        Fix64 challengerEmissionBefore = match.Politics.FixtureEmissionOf(challenger);
+        match.Economy.FixtureComplete(0, "ART-12", "COM-14");
+        match.Economy.FixtureSetIronWork(challenger, "broadcast_studio", 1);
+        match.Economy.FixtureSetOperatorRoles(challenger, 1);
+        match.Economy.FixtureComplete(2, "ART-12", "COM-14");
+        match.Economy.FixtureSetIronWork(secondProjector, "broadcast_studio", 1);
+        match.Economy.FixtureSetOperatorRoles(secondProjector, 1);
+
+        int cohesionAfter = match.Economy.FixtureCohesionTarget(target);
+        Fix64 emissionAfter = match.Politics.FixtureEmissionOf(target);
+        Fix64 challengerEmissionAfter = match.Politics.FixtureEmissionOf(challenger);
+        int incumbentClaimAfter = match.Politics.Territory.ClaimOf(1, targetTile);
+        int challengerClaimAfter = match.Politics.Territory.ClaimOf(0, targetTile);
+        uint projectors = match.Economy.ModernSoftClaimProjectorsAtTile(1, targetTile);
+        int cohesionPressure = match.Economy.ModernSoftClaimPressureAtTile(1, targetTile);
+        int ownerAfterSetup = match.Politics.Territory.OwnerOf(targetTile);
+
+        AdvanceSeasons(runner, 8);
+        int ownerAfterEightSeasons = match.Politics.Territory.OwnerOf(targetTile);
+        bool pressureApplied = projectors == 0b0101 && cohesionPressure == 10 && cohesionAfter == cohesionBefore - 10;
+        bool claimChannelStable = incumbentClaimAfter == incumbentClaimBefore && challengerClaimAfter == challengerClaimBefore &&
+                                  emissionAfter == emissionBefore && challengerEmissionAfter == challengerEmissionBefore;
+        bool ownershipStable = ownerAfterSetup == 1 && ownerAfterEightSeasons == 1;
+        bool passed = pressureApplied && claimChannelStable && ownershipStable;
+        Console.WriteLine($"M-T6 contested ownership: {(passed ? "PASS" : "FAIL")} seed={boundarySeed} " +
+                          $"targetTile={targetTile} challengerTile={challengerTile} secondProjectorTile={secondProjectorTile} " +
+                          $"claims={incumbentClaimBefore}/{challengerClaimBefore} " +
+                          $"projectors=0x{projectors:x} cohesion={cohesionBefore}→{cohesionAfter} pressure={cohesionPressure} " +
+                          $"claimsAfter={incumbentClaimAfter}/{challengerClaimAfter} emissionsStable={claimChannelStable} " +
+                          $"owner={ownerBefore}→{ownerAfterSetup}→{ownerAfterEightSeasons}");
+        return passed;
     }
 
     private static bool RunRangeBoundaryDiagnostic(ContentPack pack, ulong seed)
