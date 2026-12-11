@@ -492,6 +492,8 @@ These are cost and behavior levers that go through existing terms (the diffusion
 
 > **M-T8 sharded-run option (2026-12-11):** code review confirmed that FFA matches already run in parallel per process and flush after each completed match; the long wall time is simulation compute, not output or report aggregation. The harness accepts disjoint seed ranges, and `e8_charter_tournament_report.py` can merge shards while checking the full 120 `(seed, rotation)` pairs, disjointness, pack, configuration and source manifests. A feasible current-host-independent route is four six-seed shards on idle machines, each using the same final Release builds and pack. This is a run plan only; no sharded current-source tournament has completed, so M-T8 remains open.
 
+The helper `balance/tools/e8_charter_shard_plan.py` prints the exact contiguous shard commands and writes one report-compatible manifest beside each planned output. For the documented four-shard plan, provide the same pack and final source commits, the built Harness DLL, and the first seed; the helper defaults to four shards and the required 240-minute horizon. It records the pack SHA-256 and the current checkout HEAD (or an explicitly supplied launch HEAD). The helper only plans runs; it does not launch them or establish M-T8 acceptance.
+
 ## 9. Provisional targets (M-xx; none fitted)
 
 | ID | Target | Measurement |
