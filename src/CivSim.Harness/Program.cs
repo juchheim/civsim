@@ -58,6 +58,7 @@ public static class Program
                 "e7-audit" => E7GeographyAudit.Run(args[1..]),
                 "e8-audit" => E8GeographyAudit.Run(args[1..]),
                 "modern-match" => ModernMatchCommand.Run(args[1..]),
+                "modern-material-compact" => ModernMaterialCompactCommand.Run(args[1..]),
                 "modern-power-ledger" => ModernMatchCommand.RunLedger(args[1..]),
                 "modern-world-order" => ModernWorldOrderCommand.Run(args[1..]),
                 "modern-nuclear-retaliation-replay" => ModernNuclearRetaliationReplayCommand.Run(args[1..]),
@@ -93,6 +94,7 @@ public static class Program
         Console.Error.WriteLine("       civsim-harness e7-audit [--first N] [--seeds N] [--threads N] [--csv FILE]");
         Console.Error.WriteLine("       civsim-harness e8-audit [--first N] [--seeds N] [--threads N] [--csv FILE]");
         Console.Error.WriteLine("       civsim-harness modern-match --pack FILE [--seed N] [--seeds N] [--minutes N] [--grant-e8] [--continue-after-end] [--baseline-climate] [--season-samples] [--stream-csv-per-seed] [--csv FILE]");
+        Console.Error.WriteLine("       civsim-harness modern-material-compact --pack FILE [--seed N]  live Council aluminium request, seller acceptance and caravan diagnostic");
         Console.Error.WriteLine("       civsim-harness modern-world-order --pack FILE [--seed N]  scripted M-T7 assembly, pact-defense and Charter diagnostic");
         Console.Error.WriteLine("       civsim-harness modern-nuclear-retaliation-replay --pack FILE [--seed N]  pending-strike snapshot and same-season retaliation diagnostic");
         Console.Error.WriteLine("       civsim-harness modern-soft-claim --pack FILE [--seed N]  scripted M-T6 three-projector ownership diagnostic");
