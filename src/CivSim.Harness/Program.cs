@@ -95,14 +95,14 @@ public static class Program
         Console.Error.WriteLine("       civsim-harness e6-audit [--first N] [--seeds N] [--threads N] [--csv FILE]");
         Console.Error.WriteLine("       civsim-harness e7-audit [--first N] [--seeds N] [--threads N] [--csv FILE]");
         Console.Error.WriteLine("       civsim-harness e8-audit [--first N] [--seeds N] [--threads N] [--csv FILE]");
-        Console.Error.WriteLine("       civsim-harness modern-match --pack FILE [--seed N] [--seeds N] [--minutes N] [--grant-e8] [--continue-after-end] [--baseline-climate] [--season-samples] [--stream-csv-per-seed] [--csv FILE]");
+        Console.Error.WriteLine("       civsim-harness modern-match --pack FILE [--seed N] [--seeds N] [--minutes N] [--grant-e8] [--continue-after-end] [--baseline-climate] [--season-samples] [--stream-csv-per-seed|--stream-csv-per-season] [--csv FILE]");
         Console.Error.WriteLine("       civsim-harness modern-material-compact --pack FILE [--seed N]  live Council aluminium request, seller acceptance and caravan diagnostic");
         Console.Error.WriteLine("       civsim-harness modern-assembly-compact-consequence --pack FILE [--seed N]  M-T7 assembly embargo ends matching Compact and charges Relations");
         Console.Error.WriteLine("       civsim-harness modern-world-order --pack FILE [--seed N]  scripted M-T7 assembly, pact-defense and Charter diagnostic");
         Console.Error.WriteLine("       civsim-harness modern-nuclear-first-use-guard --pack FILE [--seed N]  M-T11 known second-strike-holder veto and elimination exception");
         Console.Error.WriteLine("       civsim-harness modern-nuclear-retaliation-replay --pack FILE [--seed N]  pending-strike snapshot and same-season retaliation diagnostic");
         Console.Error.WriteLine("       civsim-harness modern-soft-claim --pack FILE [--seed N]  scripted M-T6 three-projector ownership diagnostic");
-        Console.Error.WriteLine("       civsim-harness modern-power-ledger --pack FILE [--seed N] [--seeds N] [--minutes N] [--grant-e8] [--season-samples] [--stream-csv-per-seed] [--csv FILE]");
+        Console.Error.WriteLine("       civsim-harness modern-power-ledger --pack FILE [--seed N] [--seeds N] [--minutes N] [--grant-e8] [--season-samples] [--stream-csv-per-seed|--stream-csv-per-season] [--csv FILE]");
         Console.Error.WriteLine("       civsim-harness e7-probe --pack FILE [--seed N] [--seeds N] [--minutes N]");
         Console.Error.WriteLine("       civsim-harness iron-live --pack FILE [--seed N] [--seeds N] [--minutes N]");
         Console.Error.WriteLine("       civsim-harness iron-match --pack FILE [--seed N] [--seeds N] [--minutes N]");

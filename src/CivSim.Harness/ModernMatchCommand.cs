@@ -25,6 +25,7 @@ namespace CivSim.Harness;
 /// while extending a diagnostic trace past a declared match end. <c>--baseline-climate</c> preserves emission/stress accounting
 /// while forcing drought/flood chances to their pre-KEY-8 rates for a same-seed mortality comparison.
 /// <c>--stream-csv-per-seed</c> writes each completed seed's rows to the CSV immediately, leaving a valid partial file while later seeds run.
+/// <c>--stream-csv-per-season</c> appends each captured seasonal batch immediately, leaving partial rows available during a long seed.
 /// </summary>
 internal static class ModernMatchCommand
 {
@@ -65,7 +66,8 @@ internal static class ModernMatchCommand
         ulong firstSeed = 20261204;
         int seeds = 1, minutes = 220;
         int metalDebugSettlement = -1, metalDebugFrom = int.MinValue, metalDebugThrough = int.MaxValue;
-        bool grantE8 = false, seasonSamples = false, continueAfterEnd = false, baselineClimate = false, streamCsvPerSeed = false;
+        bool grantE8 = false, seasonSamples = false, continueAfterEnd = false, baselineClimate = false;
+        bool streamCsvPerSeed = false, streamCsvPerSeason = false;
         for (int i = 0; i < args.Length; i++)
         {
             switch (args[i])
@@ -79,6 +81,7 @@ internal static class ModernMatchCommand
                 case "--baseline-climate": baselineClimate = true; break;
                 case "--season-samples": seasonSamples = true; break;
                 case "--stream-csv-per-seed": streamCsvPerSeed = true; break;
+                case "--stream-csv-per-season": streamCsvPerSeason = true; break;
                 case "--csv": csvPath = Next(args, ref i); break;
                 case "--metal-debug-file": metalDebugPath = Next(args, ref i); break;
                 case "--metal-debug-settlement": metalDebugSettlement = int.Parse(Next(args, ref i), CultureInfo.InvariantCulture); break;
@@ -91,16 +94,21 @@ internal static class ModernMatchCommand
         if (seeds < 1) throw new ArgumentOutOfRangeException(nameof(seeds), "The seed count must be positive.");
         if (minutes < 1) throw new ArgumentOutOfRangeException(nameof(minutes), "The match horizon must be positive.");
         if (streamCsvPerSeed && csvPath is null) throw new ArgumentException("--stream-csv-per-seed needs --csv FILE.");
+        if (streamCsvPerSeason && csvPath is null) throw new ArgumentException("--stream-csv-per-season needs --csv FILE.");
+        if (streamCsvPerSeason && streamCsvPerSeed)
+            throw new ArgumentException("--stream-csv-per-season and --stream-csv-per-seed are mutually exclusive.");
         _ = checked(firstSeed + (ulong)(seeds - 1));
 
         ContentPack pack = ContentPack.Load(File.ReadAllBytes(packPath));
         var report = new StringBuilder(ledgerOnly ? LedgerHeader : Header).Append('\n');
         int flushedCharacters = report.Length;
-        if (streamCsvPerSeed) File.WriteAllText(csvPath!, report.ToString());
+        if (streamCsvPerSeed || streamCsvPerSeason) File.WriteAllText(csvPath!, report.ToString());
+        if (streamCsvPerSeason) report.Clear();
         for (int i = 0; i < seeds; i++)
         {
             Play(firstSeed + (ulong)i, pack, minutes, grantE8, continueAfterEnd, baselineClimate, ledgerOnly, seasonSamples, report,
-                metalDebugPath, metalDebugSettlement, metalDebugFrom, metalDebugThrough);
+                metalDebugPath, metalDebugSettlement, metalDebugFrom, metalDebugThrough,
+                streamCsvPerSeason ? batch => File.AppendAllText(csvPath!, batch) : null);
             if (streamCsvPerSeed)
             {
                 File.AppendAllText(csvPath!, report.ToString(flushedCharacters, report.Length - flushedCharacters));
@@ -108,12 +116,13 @@ internal static class ModernMatchCommand
             }
         }
         if (csvPath is null) Console.Write(report);
-        else if (!streamCsvPerSeed) File.WriteAllText(csvPath, report.ToString());
+        else if (!streamCsvPerSeed && !streamCsvPerSeason) File.WriteAllText(csvPath, report.ToString());
         return 0;
     }
 
     private static void Play(ulong seed, ContentPack pack, int minutes, bool grantE8, bool continueAfterEnd, bool baselineClimate, bool ledgerOnly, bool seasonSamples, StringBuilder report,
-        string? metalDebugPath, int metalDebugSettlement, int metalDebugFrom, int metalDebugThrough)
+        string? metalDebugPath, int metalDebugSettlement, int metalDebugFrom, int metalDebugThrough,
+        Action<string>? appendCsvBatch)
     {
         GeneratedWorld world = WorldGenerator.Generate(seed);
         var controls = new[]
@@ -146,6 +155,7 @@ internal static class ModernMatchCommand
         var key8Season = new int[research.CivCount];
         Array.Fill(key8Season, -1);
         int climateCountsYear = -1;
+        int flushedCsvCharacters = report.Length;
         (int DroughtRegions, int EligibleDroughtRegions, Fix64 ExpectedDroughtRegions,
             int FloodedRiverSystems, int EligibleRiverSystems, Fix64 ExpectedFloodedRiverSystems) climateCounts = default;
         long horizon = checked((long)minutes * TicksPerMinute);
@@ -179,6 +189,12 @@ internal static class ModernMatchCommand
                     climateCountsYear = year;
                 }
                 Capture(seed, runner.Tick, match, key8, key9, granted, key8Season, ledgerOnly, populationWindow, climateCounts, report);
+                if (appendCsvBatch is not null)
+                {
+                    appendCsvBatch(report.ToString(flushedCsvCharacters, report.Length - flushedCsvCharacters));
+                    report.Clear();
+                    flushedCsvCharacters = 0;
+                }
                 if (!ledgerOnly && runner.Tick % TicksPerSeason == 0) populationWindow.Reset();
             }
 
