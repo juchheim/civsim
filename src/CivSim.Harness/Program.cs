@@ -92,7 +92,7 @@ public static class Program
         Console.Error.WriteLine("       civsim-harness e7-audit [--first N] [--seeds N] [--threads N] [--csv FILE]");
         Console.Error.WriteLine("       civsim-harness e8-audit [--first N] [--seeds N] [--threads N] [--csv FILE]");
         Console.Error.WriteLine("       civsim-harness modern-match --pack FILE [--seed N] [--seeds N] [--minutes N] [--grant-e8] [--continue-after-end] [--baseline-climate] [--season-samples] [--stream-csv-per-seed] [--csv FILE]");
-        Console.Error.WriteLine("       civsim-harness modern-world-order --pack FILE [--seed N]  scripted M-T7 assembly and collective-security diagnostic");
+        Console.Error.WriteLine("       civsim-harness modern-world-order --pack FILE [--seed N]  scripted M-T7 assembly, pact-defense and Charter diagnostic");
         Console.Error.WriteLine("       civsim-harness modern-soft-claim --pack FILE [--seed N]  scripted M-T6 three-projector ownership diagnostic");
         Console.Error.WriteLine("       civsim-harness modern-power-ledger --pack FILE [--seed N] [--seeds N] [--minutes N] [--grant-e8] [--season-samples] [--stream-csv-per-seed] [--csv FILE]");
         Console.Error.WriteLine("       civsim-harness e7-probe --pack FILE [--seed N] [--seeds N] [--minutes N]");

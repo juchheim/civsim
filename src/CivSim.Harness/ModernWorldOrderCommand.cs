@@ -6,6 +6,7 @@ using CivSim.Sim.Ai;
 using CivSim.Sim.Content;
 using CivSim.Sim.Core;
 using CivSim.Sim.Economy;
+using CivSim.Sim.Numerics;
 using CivSim.Sim.Politics;
 using CivSim.Sim.Research;
 using CivSim.Sim.View;
@@ -13,7 +14,7 @@ using CivSim.Sim.World;
 
 namespace CivSim.Harness;
 
-/// <summary>Reproducible M-T7 live diagnostic for public assembly resolution and collective-security costs.</summary>
+/// <summary>Reproducible M-T7 live diagnostic for assembly, collective defense, and Charter edge rules.</summary>
 internal static class ModernWorldOrderCommand
 {
     private const ulong DefaultSeed = 20261216;
@@ -113,8 +114,9 @@ internal static class ModernWorldOrderCommand
                           $"leaveReputation={reputationBeforeLeave}→{reputationAfterLeave} remainingPact=1-2");
 
         bool pactDefensePassed = RunPactDefenseDiagnostic(pack, seed);
+        bool charterEdgePassed = RunVoidedConcordVoteDiagnostic(pack, seed);
         Console.WriteLine($"diagnostic-run: ticks={runner.Tick} commands={runner.AppliedCommands.Count} checksum={runner.CurrentChecksum:x16}");
-        return assemblyPassed && pactCostsPassed && pactDefensePassed ? 0 : 1;
+        return assemblyPassed && pactCostsPassed && pactDefensePassed && charterEdgePassed ? 0 : 1;
     }
 
     private static bool RunPactDefenseDiagnostic(ContentPack pack, ulong seed)
@@ -168,6 +170,77 @@ internal static class ModernWorldOrderCommand
         return passed;
     }
 
+    private static bool RunVoidedConcordVoteDiagnostic(ContentPack pack, ulong seed)
+    {
+        ulong voteSeed = seed ^ 0xd1b54a32d192ed03UL;
+        GeneratedWorld world = WorldGenerator.Generate(voteSeed);
+        CivControl[] controls = Enumerable.Repeat(CivControl.Council, 4).ToArray();
+        MatchModel match = MatchModel.Create(voteSeed, pack, world, Archetypes, controls, playerCouncil: false,
+            rules: ChapterRules.Modern);
+        match.Research.DiagnosticDraftProjectGrantsEnabled = true;
+        var runner = new SimRunner(match);
+        ulong fingerprint = WorldEconomyInput.FromGeneratedWorld(world).Fingerprint;
+
+        GrantEverySeat(match, runner, "KEY-8", "WAR-16", "DIP-12", "DIP-16");
+        for (int a = 0; a < 4; a++)
+            for (int b = a + 1; b < 4; b++)
+                match.Politics.ForceContact(a, b);
+        match.Politics.Diplomacy.Set(3, 1, -30);
+
+        // Start the conventional war before GOV-17 so the case can isolate the Charter edge at the vote.
+        Submit(runner, 1, CommandKind.FormLeague, 3);
+        Submit(runner, 1, CommandKind.DeclareWar, 2);
+        bool pactFormed = match.Politics.InCollectiveSecurityPact(1) && match.Politics.InCollectiveSecurityPact(3);
+        bool targetWarStarted = match.Politics.Diplomacy.AtWar(1, 2);
+
+        GrantAndChooseCharter(match, runner, 0, WorldCharter.Ascendancy);
+        GrantAndChooseCharter(match, runner, 1, WorldCharter.Concord);
+        Grant(match, runner, 1, "INQ-17");
+        bool chartersSelected = match.Politics.CharterOf(0) == WorldCharter.Ascendancy &&
+                                match.Politics.CharterOf(1) == WorldCharter.Concord;
+
+        int launch = SettlementOf(match, 1), target = SettlementOf(match, 2);
+        int targetTile = match.Economy.SettlementLite(target).SiteTile;
+        match.Economy.FixtureSetIronWork(launch, "enrichment_works", 1);
+        match.Economy.FixtureStock(launch, "G-WARHEAD", Fix64.One);
+        match.Economy.FixtureStock(launch, "G-ALLOY", Fix64.FromInt(10));
+        match.Economy.FixtureStock(launch, "G-FUEL", Fix64.FromInt(10));
+        match.Politics.FixtureReveal(1, targetTile);
+        runner.Submit(PlayerCommands.Strike(runner.Tick, 1, target, launch, NuclearDelivery.Rocket));
+        runner.Advance(1);
+        bool firstUseVoidedButCharterStayedPublic = match.Politics.NuclearAggressorOf(1) &&
+            match.Politics.CharterOf(1) == WorldCharter.Concord && match.Politics.CharterBenefitsVoided(1);
+        bool pactDissolved = !match.Politics.InCollectiveSecurityPact(1) && !match.Politics.InCollectiveSecurityPact(3);
+        WorldAssemblyMotion? queued = match.Politics.PendingAssemblyMotion;
+
+        int seasons = 0;
+        while (match.Politics.PendingAssemblyMotion is not null && seasons++ < 8)
+            AdvanceToNextSeason(runner);
+
+        PoliticsEvent[] resolutions = match.Politics.Events
+            .Where(e => e.Kind == PoliticsEventKind.AssemblyVoteResolved && e.Other == 1)
+            .OrderBy(e => e.Civ).ToArray();
+        int[] observers = resolutions.Select(e => (int)e.Civ).Distinct().OrderBy(civ => civ).ToArray();
+        bool publicResult = resolutions.Length == 4 && observers.SequenceEqual(new[] { 0, 1, 2, 3 }) &&
+                            resolutions.All(e => e.A == resolutions[0].A && e.B == resolutions[0].B);
+        int yesWeight = resolutions.Length == 0 ? 0 : resolutions[0].B & 0x3ff;
+        int noWeight = resolutions.Length == 0 ? 0 : (resolutions[0].B >> 10) & 0x3ff;
+        bool charterBlocked = resolutions.Length > 0 && (resolutions[0].B & (1 << 20)) != 0;
+        bool sanctionsWithheld = !match.Politics.Embargoes(0, 1, TradeGood.Salt) &&
+                                 !match.Politics.Embargoes(2, 1, TradeGood.Salt) &&
+                                 !match.Politics.Embargoes(3, 1, TradeGood.Salt);
+        bool passed = pactFormed && targetWarStarted && chartersSelected && firstUseVoidedButCharterStayedPublic && pactDissolved &&
+                      queued is { Proposer: 0, Target: 1, Kind: WorldAssemblyMotionKind.Sanctions } && publicResult &&
+                      yesWeight > noWeight && charterBlocked && sanctionsWithheld;
+
+        Console.WriteLine($"M-T7 voided Concord vote: {(passed ? "PASS" : "FAIL")} seed={voteSeed} world={fingerprint:x16} " +
+                          $"pactDissolved={pactDissolved} firstUseVoidedBenefits={firstUseVoidedButCharterStayedPublic} " +
+                          $"queuedProposer={queued?.Proposer} queuedKind={queued?.Kind} yesWeight={yesWeight} noWeight={noWeight} " +
+                          $"publicResults={resolutions.Length} charterBlocked={charterBlocked} sanctionsWithheld={sanctionsWithheld} " +
+                          $"checksum={runner.CurrentChecksum:x16}");
+        return passed;
+    }
+
     private static void GrantEverySeat(MatchModel match, SimRunner runner, params string[] projects)
     {
         for (int civ = 0; civ < 4; civ++) Grant(match, runner, civ, projects);
@@ -184,6 +257,21 @@ internal static class ModernWorldOrderCommand
                 throw new InvalidOperationException($"Diagnostic project grant did not complete {project} for civ {civ}.");
         }
     }
+
+    private static void GrantAndChooseCharter(MatchModel match, SimRunner runner, int civ, WorldCharter charter)
+    {
+        int projectIndex = match.Research.Catalog.IndexOf("GOV-17");
+        if (projectIndex < 0) throw new InvalidDataException("Content pack is missing GOV-17.");
+        runner.Submit(new Command(runner.Tick, checked((byte)civ), CommandKind.CompleteProject, projectIndex, 0, 0));
+        runner.Submit(PlayerCommands.ChooseWorldCharter(runner.Tick, civ, charter));
+        runner.Advance(1);
+        if (!match.Research.IsDone(civ, projectIndex) || match.Politics.CharterOf(civ) != charter)
+            throw new InvalidOperationException($"Diagnostic could not assign {charter} to civ {civ} at GOV-17 completion.");
+    }
+
+    private static int SettlementOf(MatchModel match, int civ)
+        => Enumerable.Range(0, match.Economy.SettlementCount)
+            .First(settlement => match.Economy.SettlementLite(settlement).Civilization == civ);
 
     private static void Submit(SimRunner runner, int civ, CommandKind kind, int a = 0, int b = 0)
     {
