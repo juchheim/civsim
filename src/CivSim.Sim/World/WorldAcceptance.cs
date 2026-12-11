@@ -242,8 +242,9 @@ public static class WorldAcceptance
         for (int oil = 0; oil < world.TileCount; oil++)
         {
             WorldTile field = world.TileAt(oil);
+            int startDistance = HexGrid.Distance(start, oil, world.Width);
             if (field.Deposit != DepositKind.Oil || field.DepositDepth != 3 ||
-                HexGrid.Distance(start, oil, world.Width) > 4) continue;
+                startDistance <= SettlementCoreRules.CoreRadius || startDistance > 4) continue;
             foreach (int clue in barrenOilSeeps)
                 if (HexGrid.Distance(oil, clue, world.Width) is > 0 and <= 10) return true;
         }

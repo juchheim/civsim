@@ -147,6 +147,7 @@ internal sealed class MatchOutcome
     public readonly List<string> WarlordRaidDecisionTraces = new();
     public readonly List<string> WarlordRaidWithdrawalTraces = new();
     public readonly List<string> WarlordCombatCasualtyTraces = new();
+    public readonly List<string> NuclearFirstUseDetails = new();
     public readonly List<FfaFirstClaimDiagnostic> FfaFirstClaims = new();
     public readonly List<string> FfaResearchTimeline = new();
     public readonly List<string> WarlordMandateTraces = new();
@@ -2373,6 +2374,7 @@ internal static class Tournament
             outcome.Civs[c].NuclearFirstUseStrikes = pol.NuclearFirstUseStrikeCount(c);
             outcome.Civs[c].OwnedLandShareBasisPoints = pol.Territory.ShareBasisPoints(c);
         }
+        CaptureNuclearFirstUseDetails(match, pol, outcome);
         if (match.Ai is { } ai)
         {
             if (captureFoundFunnelDiagnostics)
@@ -2498,9 +2500,9 @@ internal static class Tournament
                         project.Id, project.Era, researchEvent.A));
                 }
         if (captureFfaResearchTimeline && ffaRotation >= 0)
-            outcome.FfaResearchTimeline.Add($"A5_RESEARCH_RESULT {FormatFfaMatchDetail(seed, ffaRotation, archetypes, outcome.Civs)}");
+            outcome.FfaResearchTimeline.Add($"A5_RESEARCH_RESULT {FormatFfaMatchDetail(seed, ffaRotation, archetypes, outcome.Civs, outcome.NuclearFirstUseDetails)}");
         if (captureFfaFoodDemographyTimeline && ffaRotation >= 0)
-            outcome.FfaFoodDemographyTraces.Add($"A5_FOOD_DEMO_RESULT {FormatFfaMatchDetail(seed, ffaRotation, archetypes, outcome.Civs)}");
+            outcome.FfaFoodDemographyTraces.Add($"A5_FOOD_DEMO_RESULT {FormatFfaMatchDetail(seed, ffaRotation, archetypes, outcome.Civs, outcome.NuclearFirstUseDetails)}");
         if (fissionSiteDiagnostics is not null)
         {
             string growerGov02Timing = string.Join(',', Enumerable.Range(0, seats.Length)
@@ -3325,7 +3327,7 @@ internal static class Tournament
             outcomes[j] = (outcome, seating);
             if (matchCompleted is not null)
             {
-                string row = FormatFfaMatchDetail(seed, rot, seating, outcome.Civs);
+                string row = FormatFfaMatchDetail(seed, rot, seating, outcome.Civs, outcome.NuclearFirstUseDetails);
                 lock (matchCompletedLock) matchCompleted(row);
             }
         });
@@ -3345,7 +3347,8 @@ internal static class Tournament
             for (int s = 0; s < 4; s++) apps[Array.IndexOf(all, seating[s])]++;
             wins[Array.IndexOf(all, seating[bestSeat])]++;
             for (int s = 0; s < 4; s++) civs.Add((seating[s], m.Civs[s], s == bestSeat));
-            matchDiagnostics?.Add(FormatFfaMatchDetail(jobs[jobIndex].Seed, jobs[jobIndex].Rotation, seating, m.Civs));
+            matchDiagnostics?.Add(FormatFfaMatchDetail(jobs[jobIndex].Seed, jobs[jobIndex].Rotation, seating, m.Civs,
+                m.NuclearFirstUseDetails));
             firstsDiagnostics?.Add(FormatFfaFirstsAttribution(jobs[jobIndex].Seed, jobs[jobIndex].Rotation,
                 seating, m.Civs, m.FfaFirstClaims));
             if (researchDiagnostics is not null)
@@ -3360,7 +3363,8 @@ internal static class Tournament
 
     internal static bool IsFfaCaseControlTerminal(bool matchEnded, bool horizonReached) => matchEnded || horizonReached;
 
-    internal static string FormatFfaMatchDetail(ulong seed, int rotation, EconomyArchetype[] seating, CivOutcome[] civs)
+    internal static string FormatFfaMatchDetail(ulong seed, int rotation, EconomyArchetype[] seating, CivOutcome[] civs,
+        IReadOnlyList<string>? nuclearFirstUseDetails = null)
     {
         int winner = 0;
         for (int s = 1; s < civs.Length; s++)
@@ -3375,9 +3379,51 @@ internal static class Tournament
             .Select(s => $"{seating[s]}/c{s}:{civs[s].Charter}"));
         string nuclearFirstUseStrikes = string.Join(';', Enumerable.Range(0, civs.Length)
             .Select(s => $"{seating[s]}/c{s}:{civs[s].NuclearFirstUseStrikes}"));
+        string firstUseDetails = nuclearFirstUseDetails is { Count: > 0 }
+            ? string.Join(';', nuclearFirstUseDetails)
+            : "none";
         return $"A5_FFA_MATCH seed={seed} rotation={rotation} winner={seating[winner]}/c{winner} L={civs[winner].Legacy:F1} " +
             $"runnerUp={seating[runnerUp]}/c{runnerUp} L={civs[runnerUp].Legacy:F1} margin={civs[winner].Legacy - civs[runnerUp].Legacy:F1} " +
-            $"scores=[{scores}] charters=[{charters}] nuclearFirstUseStrikes=[{nuclearFirstUseStrikes}]";
+            $"scores=[{scores}] charters=[{charters}] nuclearFirstUseStrikes=[{nuclearFirstUseStrikes}] " +
+            $"nuclearFirstUseDetails=[{firstUseDetails}]";
+    }
+
+    private static void CaptureNuclearFirstUseDetails(MatchModel match, PoliticsSystem politics, MatchOutcome outcome)
+    {
+        int def14 = match.Research.Catalog.IndexOf("DEF-14");
+        foreach (PoliticsEvent firstUse in politics.Events
+                     .Where(e => e.Kind == PoliticsEventKind.NuclearFirstUse && e.Civ == e.Other)
+                     .OrderBy(e => e.Tick).ThenBy(e => e.Civ))
+        {
+            int attacker = firstUse.Other;
+            PoliticsEvent launch = politics.Events.FirstOrDefault(e => e.Kind == PoliticsEventKind.NuclearStrikeLaunched &&
+                e.Civ == attacker && e.Tick == firstUse.Tick);
+            int targetCiv = launch.Kind == PoliticsEventKind.NuclearStrikeLaunched ? launch.Other : -1;
+            string actualDef14 = targetCiv < 0 || def14 < 0
+                ? "unknown"
+                : (match.Research.IsDone(targetCiv, def14) && match.Research.CompletedTick(targetCiv, def14) <= firstUse.Tick)
+                    .ToString().ToLowerInvariant();
+
+            AiDecision decision = match.Ai?.Log.Entries.FirstOrDefault(d => d.Civ == attacker &&
+                d.Kind == "NuclearFirstUse" && d.Tick == firstUse.Tick) ?? default;
+            bool hasDecision = decision.Kind == "NuclearFirstUse";
+            bool lastSettlementThreat = hasDecision &&
+                decision.Reason.Contains("assault on last settlement", StringComparison.Ordinal);
+            bool capitalThreat = hasDecision && decision.Reason.Contains("assault on capital", StringComparison.Ordinal);
+            string facedElimination = hasDecision ? lastSettlementThreat.ToString().ToLowerInvariant() : "unknown";
+            string facedCapitalLoss = !hasDecision ? "unknown" : capitalThreat ? "true" : lastSettlementThreat ? "unknown" : "false";
+            string triggerCategory = !hasDecision ? "unknown" : lastSettlementThreat ? "last-settlement-elimination" :
+                capitalThreat ? "capital-loss" : "other";
+            string decisionReason = hasDecision
+                ? decision.Reason.Replace(',', '/').Replace(';', '/').Replace('\r', ' ').Replace('\n', ' ')
+                : "unavailable";
+            outcome.NuclearFirstUseDetails.Add(
+                $"attacker=c{attacker},target={(targetCiv >= 0 ? $"c{targetCiv}" : "unknown")},tick={firstUse.Tick}," +
+                $"actualDEF14AtLaunch={actualDef14},attackerFacingElimination={facedElimination}," +
+                $"attackerFacingCapitalLoss={facedCapitalLoss},attackerTriggerCategory={triggerCategory}," +
+                $"aiDecisionReason={decisionReason}," +
+                "knownDEF14AtDecision=unknown");
+        }
     }
 
 

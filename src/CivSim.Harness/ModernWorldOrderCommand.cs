@@ -195,9 +195,11 @@ internal static class ModernWorldOrderCommand
 
         GrantAndChooseCharter(match, runner, 0, WorldCharter.Ascendancy);
         GrantAndChooseCharter(match, runner, 1, WorldCharter.Concord);
+        GrantAndChooseCharter(match, runner, 3, WorldCharter.Concord);
         Grant(match, runner, 1, "INQ-17");
         bool chartersSelected = match.Politics.CharterOf(0) == WorldCharter.Ascendancy &&
-                                match.Politics.CharterOf(1) == WorldCharter.Concord;
+                                match.Politics.CharterOf(1) == WorldCharter.Concord &&
+                                match.Politics.CharterOf(3) == WorldCharter.Concord;
 
         int launch = SettlementOf(match, 1), target = SettlementOf(match, 2);
         int targetTile = match.Economy.SettlementLite(target).SiteTile;
@@ -226,17 +228,43 @@ internal static class ModernWorldOrderCommand
         int yesWeight = resolutions.Length == 0 ? 0 : resolutions[0].B & 0x3ff;
         int noWeight = resolutions.Length == 0 ? 0 : (resolutions[0].B >> 10) & 0x3ff;
         bool charterBlocked = resolutions.Length > 0 && (resolutions[0].B & (1 << 20)) != 0;
-        bool sanctionsWithheld = !match.Politics.Embargoes(0, 1, TradeGood.Salt) &&
-                                 !match.Politics.Embargoes(2, 1, TradeGood.Salt) &&
-                                 !match.Politics.Embargoes(3, 1, TradeGood.Salt);
+        PoliticsEvent[] activeConcordBallots = match.Politics.Events
+            .Where(e => e.Kind == PoliticsEventKind.AssemblyVoteCast && e.Civ == 0 && e.Other == 1 && e.A == 3)
+            .ToArray();
+        bool activeConcordDoubleWeight = activeConcordBallots.Length == 1 &&
+                                         ((activeConcordBallots[0].B >> 8) & 0xff) == 2;
+        TradeGood[] embargoableGoods = Enumerable.Range((int)TradeGood.Tin,
+            (int)TradeGood.Iron - (int)TradeGood.Tin).Select(value => (TradeGood)value).ToArray();
+        bool sanctionsWithheld = new[] { 0, 2, 3 }.All(voter =>
+            embargoableGoods.All(good => !match.Politics.Embargoes(voter, 1, good)));
+
+        Submit(runner, 1, CommandKind.ProposeAssemblyVote, 2, (int)TradeGood.Salt);
+        WorldAssemblyMotion? voidedConcordMotion = match.Politics.PendingAssemblyMotion;
+        seasons = 0;
+        while (match.Politics.PendingAssemblyMotion is not null && seasons++ < 8)
+            AdvanceToNextSeason(runner);
+        PoliticsEvent[] voidedConcordBallots = match.Politics.Events
+            .Where(e => e.Kind == PoliticsEventKind.AssemblyVoteCast && e.Civ == 0 && e.Other == 2 && e.A == 1)
+            .ToArray();
+        bool voidedConcordNormalWeight = voidedConcordBallots.Length == 1 &&
+                                          ((voidedConcordBallots[0].B >> 8) & 0xff) == 1 &&
+                                          (voidedConcordBallots[0].B & (1 << 16)) != 0;
+        PoliticsEvent[] voidedConcordResults = match.Politics.Events
+            .Where(e => e.Kind == PoliticsEventKind.AssemblyVoteResolved && e.Other == 2)
+            .OrderBy(e => e.Civ).ToArray();
+        bool voidedConcordResultPublic = voidedConcordResults.Length == 4 &&
+            voidedConcordResults.Select(e => (int)e.Civ).Distinct().OrderBy(civ => civ).SequenceEqual(new[] { 0, 1, 2, 3 });
         bool passed = pactFormed && targetWarStarted && chartersSelected && firstUseVoidedButCharterStayedPublic && pactDissolved &&
                       queued is { Proposer: 0, Target: 1, Kind: WorldAssemblyMotionKind.Sanctions } && publicResult &&
-                      yesWeight > noWeight && charterBlocked && sanctionsWithheld;
+                      yesWeight > noWeight && charterBlocked && activeConcordDoubleWeight && sanctionsWithheld &&
+                      voidedConcordMotion is { Proposer: 1, Target: 2, Kind: WorldAssemblyMotionKind.Embargo } &&
+                      voidedConcordResultPublic && voidedConcordNormalWeight;
 
         Console.WriteLine($"M-T7 voided Concord vote: {(passed ? "PASS" : "FAIL")} seed={voteSeed} world={fingerprint:x16} " +
                           $"pactDissolved={pactDissolved} firstUseVoidedBenefits={firstUseVoidedButCharterStayedPublic} " +
                           $"queuedProposer={queued?.Proposer} queuedKind={queued?.Kind} yesWeight={yesWeight} noWeight={noWeight} " +
-                          $"publicResults={resolutions.Length} charterBlocked={charterBlocked} sanctionsWithheld={sanctionsWithheld} " +
+                          $"publicResults={resolutions.Length} charterBlocked={charterBlocked} activeConcordWeight2={activeConcordDoubleWeight} " +
+                          $"sanctionsWithheld={sanctionsWithheld} voidedConcordWeight1={voidedConcordNormalWeight} " +
                           $"checksum={runner.CurrentChecksum:x16}");
         return passed;
     }

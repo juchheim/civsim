@@ -181,7 +181,8 @@ internal static class E8GeographyAudit
             }
             foreach (int oilTile in depthThreeOilFields)
             {
-                if (HexGrid.Distance(start, oilTile, width) > OilOwnedReach) continue;
+                int startDistance = HexGrid.Distance(start, oilTile, width);
+                if (startDistance <= SettlementCoreRules.CoreRadius || startDistance > OilOwnedReach) continue;
                 if (barrenOilSeeps.Any(seepTile =>
                         HexGrid.Distance(oilTile, seepTile, width) is > 0 and <= OilSeepPairReach))
                     r.OilPairedFieldsOwnedReach++;
