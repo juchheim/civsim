@@ -9,6 +9,7 @@ using CivSim.Sim.Economy;
 using CivSim.Sim.Numerics;
 using CivSim.Sim.Politics;
 using CivSim.Sim.Research;
+using CivSim.Sim.View;
 using CivSim.Sim.World;
 
 namespace CivSim.Harness;
@@ -93,8 +94,116 @@ internal static class ModernSoftClaimCommand
                           $"ticks={runner.Tick} checksum={runner.CurrentChecksum:x16}");
         bool rangeBoundaryPassed = RunRangeBoundaryDiagnostic(pack, seed);
         bool contestedOwnershipPassed = RunContestedOwnershipDiagnostic(pack, seed);
-        return passed && rangeBoundaryPassed && contestedOwnershipPassed ? 0 : 1;
+        bool rangeModifiersPassed = RunRangeModifierDiagnostic(pack, seed);
+        return passed && rangeBoundaryPassed && contestedOwnershipPassed && rangeModifiersPassed ? 0 : 1;
     }
+
+    private static bool RunRangeModifierDiagnostic(ContentPack pack, ulong seed)
+    {
+        ulong modifierSeed = seed ^ 0x3c6ef372fe94f82bUL;
+        GeneratedWorld world = WorldGenerator.Generate(modifierSeed);
+        CivControl[] controls = Enumerable.Repeat(CivControl.Council, 4).ToArray();
+        MatchModel match = MatchModel.Create(modifierSeed, pack, world, Archetypes, controls, playerCouncil: false,
+            rules: ChapterRules.Modern);
+        match.Research.DiagnosticDraftProjectGrantsEnabled = true;
+        var runner = new SimRunner(match);
+        runner.Advance(5);
+
+        int source = Home(match, 0), target = Home(match, 1);
+        int[] thresholds = { 9, 10, 18, 19, 27, 28, 41, 42 };
+        int targetTile = Enumerable.Range(0, match.Economy.FixtureWorldTileCount)
+            .Where(tile => match.Economy.FixtureIsHabitableSite(tile) &&
+                !Enumerable.Range(0, match.Economy.SettlementCount)
+                    .Any(other => other != target && match.Economy.SettlementLite(other).SiteTile == tile))
+            .OrderBy(tile => Mix(modifierSeed, 1, tile))
+            .FirstOrDefault(tile => thresholds.All(distance => FindRangeSite(match, tile, distance, source) >= 0), -1);
+        if (targetTile < 0)
+        {
+            Console.WriteLine($"M-T6 range modifiers: FAIL seed={modifierSeed} reason=no-target-with-exact-range-sites");
+            return false;
+        }
+
+        match.Economy.FixtureMoveSite(target, targetTile);
+        int key8 = match.Research.Catalog.IndexOf("KEY-8");
+        if (key8 < 0)
+        {
+            Console.WriteLine($"M-T6 range modifiers: FAIL seed={modifierSeed} reason=missing-KEY-8");
+            return false;
+        }
+        runner.Submit(new Command(runner.Tick, 0, CommandKind.CompleteProject, key8, 0, 0));
+        runner.Advance(1);
+        match.Economy.FixtureAddPeople(source, 2, age: 20);
+        match.Economy.FixtureComplete(0, "ART-12", "COM-14");
+        match.Economy.FixtureSetIronWork(source, "broadcast_studio", 1);
+        match.Economy.FixtureSetOperatorRoles(source, 1);
+        AdvanceSeasons(runner, 2);
+        if (match.Politics.Territory.OwnerOf(targetTile) != 1)
+        {
+            Console.WriteLine($"M-T6 range modifiers: FAIL seed={modifierSeed} targetTile={targetTile} " +
+                              $"owner={match.Politics.Territory.OwnerOf(targetTile)} reason=target-not-rival-owned");
+            return false;
+        }
+
+        bool baselinePassed = CheckRangeThreshold(match, source, target, targetTile, 9);
+        match.Economy.FixtureComplete(0, "ART-13");
+        bool art13Passed = CheckRangeThreshold(match, source, target, targetTile, 18);
+        match.Economy.FixtureComplete(0, "COM-15");
+        bool com15Passed = CheckRangeThreshold(match, source, target, targetTile, 27);
+
+        int gov17 = match.Research.Catalog.IndexOf("GOV-17");
+        if (gov17 < 0)
+        {
+            Console.WriteLine($"M-T6 range modifiers: FAIL seed={modifierSeed} reason=missing-GOV-17");
+            return false;
+        }
+        runner.Submit(new Command(runner.Tick, 0, CommandKind.CompleteProject, gov17, 0, 0));
+        runner.Submit(PlayerCommands.ChooseWorldCharter(runner.Tick, 0, WorldCharter.Renown));
+        runner.Advance(1);
+        bool renownSelected = match.Politics.CharterOf(0) == WorldCharter.Renown;
+        bool renownPassed = renownSelected && CheckRangeThreshold(match, source, target, targetTile, 41);
+
+        // Recompute live ownership after the exact-range probes; the broadcasts must leave rival title alone.
+        AdvanceSeasons(runner, 2);
+        bool ownerStable = match.Politics.Territory.OwnerOf(targetTile) == 1;
+        bool passed = baselinePassed && art13Passed && com15Passed && renownPassed && ownerStable;
+        Console.WriteLine($"M-T6 range modifiers: {(passed ? "PASS" : "FAIL")} seed={modifierSeed} targetTile={targetTile} " +
+                          $"baseline9={baselinePassed} ART13_18={art13Passed} COM15_27={com15Passed} " +
+                          $"Renown40.5→41={renownPassed} renownSelected={renownSelected} ownerStable={ownerStable} " +
+                          $"checksum={runner.CurrentChecksum:x16}");
+        return passed;
+    }
+
+    private static bool CheckRangeThreshold(MatchModel match, int source, int target, int targetTile, int range)
+    {
+        int inside = FindRangeSite(match, targetTile, range, source);
+        int outside = FindRangeSite(match, targetTile, range + 1, source);
+        if (inside < 0 || outside < 0) return false;
+        match.Economy.FixtureMoveSite(source, inside);
+        uint insideMask = match.Economy.ModernSoftClaimProjectorsAtTile(1, targetTile);
+        int insideOwner = match.Politics.Territory.OwnerOf(targetTile);
+        Fix64 insideEmission = match.Politics.FixtureEmissionOf(target);
+        int insideClaim = match.Politics.Territory.ClaimOf(1, targetTile);
+        int[] insideClaims = Enumerable.Range(0, 4).Select(civ => match.Politics.Territory.ClaimOf(civ, targetTile)).ToArray();
+
+        match.Economy.FixtureMoveSite(source, outside);
+        uint outsideMask = match.Economy.ModernSoftClaimProjectorsAtTile(1, targetTile);
+        int outsideOwner = match.Politics.Territory.OwnerOf(targetTile);
+        Fix64 outsideEmission = match.Politics.FixtureEmissionOf(target);
+        int outsideClaim = match.Politics.Territory.ClaimOf(1, targetTile);
+        int[] outsideClaims = Enumerable.Range(0, 4).Select(civ => match.Politics.Territory.ClaimOf(civ, targetTile)).ToArray();
+        return (insideMask & 1u) != 0 && (outsideMask & 1u) == 0 &&
+               insideOwner == 1 && outsideOwner == 1 && insideEmission == outsideEmission && insideClaim == outsideClaim &&
+               insideClaims.SequenceEqual(outsideClaims);
+    }
+
+    private static int FindRangeSite(MatchModel match, int targetTile, int distance, int movableSettlement)
+        => Enumerable.Range(0, match.Economy.FixtureWorldTileCount)
+            .Where(tile => tile != targetTile && match.Economy.FixtureIsHabitableSite(tile) &&
+                HexGrid.Distance(targetTile, tile, match.Economy.FixtureWorldWidth) == distance &&
+                !Enumerable.Range(0, match.Economy.SettlementCount)
+                    .Any(other => other != movableSettlement && match.Economy.SettlementLite(other).SiteTile == tile))
+            .OrderBy(tile => Mix((ulong)targetTile, distance, tile))
+            .FirstOrDefault(-1);
 
     private static bool RunContestedOwnershipDiagnostic(ContentPack pack, ulong seed)
     {
