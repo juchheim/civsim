@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import math
 import statistics
 from collections import defaultdict
 from pathlib import Path
@@ -38,6 +39,12 @@ EVENT_FIELDS = (
 CLIMATE_LEDGER_FIELDS = (
     "climateLedgerStress", "climateAnnualEmissions",
     "climateEmissionsAppliedAtBoundary", "climateNuclearPulseThisSeason",
+)
+PUBLIC_CLIMATE_FIELDS = (
+    "climateActive", "climateStress", "climateAnnualEmissions",
+    "droughtChancePermille", "floodChancePermille",
+    "droughtRegionsThisYear", "eligibleDroughtRegionsThisYear", "expectedDroughtRegionsThisYear",
+    "floodedRiverSystemsThisYear", "eligibleRiverSystemsThisYear", "expectedFloodedRiverSystemsThisYear",
 )
 
 
@@ -162,6 +169,99 @@ def climate_ledger_diagnostics(rows: dict[tuple[str, int], dict[str, str]]) -> t
     return shared_checks, shared_mismatches, recurrence_checks, recurrence_mismatches
 
 
+def public_climate_diagnostics(
+    rows: dict[tuple[str, int], dict[str, str]], *, events_at_baseline: bool,
+) -> tuple[int, int, int, int] | None:
+    """Check shared public climate columns, displayed stress bounds, odds, and event accounting."""
+    if not rows:
+        return None
+    available = set(next(iter(rows.values())))
+    if not set(PUBLIC_CLIMATE_FIELDS).issubset(available):
+        return None
+
+    by_season: dict[int, list[dict[str, str]]] = defaultdict(list)
+    for (_, season), row in rows.items():
+        by_season[season].append(row)
+
+    shared_checks = shared_mismatches = value_checks = value_mismatches = 0
+    annual_event_values: dict[int, tuple[str, ...]] = {}
+    annual_first_rows: dict[int, dict[str, str]] = {}
+    for season in sorted(by_season):
+        seats = by_season[season]
+        reference = seats[0]
+        for row in seats:
+            shared_checks += 1
+            if any(row[name] != reference[name] for name in PUBLIC_CLIMATE_FIELDS):
+                shared_mismatches += 1
+
+        row = reference
+        stress = num(row, "climateStress")
+        annual_emissions = num(row, "climateAnnualEmissions")
+        drought_chance = int(num(row, "droughtChancePermille"))
+        flood_chance = int(num(row, "floodChancePermille"))
+        value_checks += 1
+        if stress < -1e-7 or stress > 1.0000001 or annual_emissions < -1e-7:
+            value_mismatches += 1
+        if not 0 <= drought_chance <= 1000 or not 0 <= flood_chance <= 1000:
+            value_mismatches += 1
+
+        if events_at_baseline or row["climateActive"].lower() != "true":
+            expected_drought = (80, 80)
+            expected_flood = (50, 50)
+        else:
+            # climateStress is printed to two decimals; allow all underlying values
+            # that round to that display before deriving the integer permille odds.
+            stress_low = max(0.0, stress - 0.0050001)
+            stress_high = min(1.0, stress + 0.0050001)
+            expected_drought = (
+                math.floor(80 * (1 + 0.5 * stress_low)),
+                math.floor(80 * (1 + 0.5 * stress_high)),
+            )
+            expected_flood = (
+                math.floor(50 * (1 + 0.5 * stress_low)),
+                math.floor(50 * (1 + 0.5 * stress_high)),
+            )
+        if not expected_drought[0] <= drought_chance <= expected_drought[1]:
+            value_mismatches += 1
+        if not expected_flood[0] <= flood_chance <= expected_flood[1]:
+            value_mismatches += 1
+
+        year = season // 4
+        annual = (
+            row["droughtRegionsThisYear"], row["eligibleDroughtRegionsThisYear"], row["expectedDroughtRegionsThisYear"],
+            row["floodedRiverSystemsThisYear"], row["eligibleRiverSystemsThisYear"], row["expectedFloodedRiverSystemsThisYear"],
+        )
+        prior = annual_event_values.get(year)
+        if prior is None:
+            annual_event_values[year] = annual
+            annual_first_rows[year] = row
+        elif prior != annual:
+            value_mismatches += 1
+            value_checks += 1
+
+    # Event summaries are cached once per simulation year. Compare their expected
+    # counts to the odds at the first recorded season of that year, since a
+    # nuclear pulse can change world stress (and current odds) later in the year.
+    for row in annual_first_rows.values():
+        drought_chance = int(num(row, "droughtChancePermille"))
+        flood_chance = int(num(row, "floodChancePermille"))
+        drought_observed = int(num(row, "droughtRegionsThisYear"))
+        drought_eligible = int(num(row, "eligibleDroughtRegionsThisYear"))
+        drought_expected = num(row, "expectedDroughtRegionsThisYear")
+        flood_observed = int(num(row, "floodedRiverSystemsThisYear"))
+        flood_eligible = int(num(row, "eligibleRiverSystemsThisYear"))
+        flood_expected = num(row, "expectedFloodedRiverSystemsThisYear")
+        value_checks += 1
+        if (drought_eligible < 0 or not 0 <= drought_observed <= drought_eligible
+                or abs(drought_expected - drought_eligible * drought_chance / 1000) > 0.011
+                or flood_eligible < 0 or not 0 <= flood_observed <= flood_eligible
+                or flood_expected < -0.011
+                or flood_expected > flood_eligible * flood_chance / 1000 + 0.011):
+            value_mismatches += 1
+
+    return shared_checks, shared_mismatches, value_checks, value_mismatches
+
+
 def ratio(observed: int, expected: float) -> str:
     return f"{observed / expected:.3f}x" if expected > 0 else "—"
 
@@ -172,17 +272,32 @@ def report(enabled_paths: list[Path], baseline_paths: list[Path]) -> None:
     if set(enabled) != set(baseline):
         raise ValueError(f"seed sets differ: enabled={sorted(enabled)}, baseline={sorted(baseline)}")
 
-    ledger_failures = 0
+    climate_failures = 0
     for label, traces in (("enabled", enabled), ("baseline", baseline)):
-        available = [result for rows in traces.values() if (result := climate_ledger_diagnostics(rows)) is not None]
-        if not available:
+        public = [
+            result for rows in traces.values()
+            if (result := public_climate_diagnostics(rows, events_at_baseline=label == "baseline")) is not None
+        ]
+        if not public:
+            print(f"  {label} public climate consistency: required columns unavailable in these traces")
+        else:
+            public_shared_checks = sum(result[0] for result in public)
+            public_shared_mismatches = sum(result[1] for result in public)
+            public_value_checks = sum(result[2] for result in public)
+            public_value_mismatches = sum(result[3] for result in public)
+            climate_failures += public_shared_mismatches + public_value_mismatches
+            print(f"  {label} public climate consistency: shared-world checks {public_shared_checks}, mismatches {public_shared_mismatches}; "
+                  f"stress/odds/event checks {public_value_checks}, mismatches {public_value_mismatches}")
+
+        ledger = [result for rows in traces.values() if (result := climate_ledger_diagnostics(rows)) is not None]
+        if not ledger:
             print(f"  {label} climate ledger recurrence: telemetry unavailable in these traces")
             continue
-        shared_checks = sum(result[0] for result in available)
-        shared_mismatches = sum(result[1] for result in available)
-        recurrence_checks = sum(result[2] for result in available)
-        recurrence_mismatches = sum(result[3] for result in available)
-        ledger_failures += shared_mismatches + recurrence_mismatches
+        shared_checks = sum(result[0] for result in ledger)
+        shared_mismatches = sum(result[1] for result in ledger)
+        recurrence_checks = sum(result[2] for result in ledger)
+        recurrence_mismatches = sum(result[3] for result in ledger)
+        climate_failures += shared_mismatches + recurrence_mismatches
         print(f"  {label} climate ledger: shared-world checks {shared_checks}, mismatches {shared_mismatches}; "
               f"stress recurrence checks {recurrence_checks}, mismatches {recurrence_mismatches}")
 
@@ -299,8 +414,8 @@ def report(enabled_paths: list[Path], baseline_paths: list[Path]) -> None:
     else:
         print("  Expected-hazard columns are unavailable in these traces; rerun with a harness that emits them for the 09 §10.5 review.")
     print("  Interpret mortality differences cautiously: event changes alter the simulation path; use broad paired seeds and the documented hazard bound before acceptance.")
-    if ledger_failures:
-        raise ValueError(f"climate ledger diagnostic failed: {ledger_failures} invariant mismatches")
+    if climate_failures:
+        raise ValueError(f"climate diagnostics failed: {climate_failures} invariant mismatches")
 
 
 def main() -> None:
