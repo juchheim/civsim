@@ -443,7 +443,15 @@ public sealed partial class PoliticsSystem
                 _economy.RazeSettlement(targetId, preserveModernWarheads: secondStrike);
             }
 
-            for (int hit = cursor; hit < end; hit++) AddNuclearStrikeResolutionEvents(successful[hit], intercepted: false, killed);
+            // Physical consequences are combined per target. For the per-strike event log, apportion that
+            // group casualty total in stable strike-ID order so summing the resolved hits still equals deaths.
+            int casualtiesPerStrike = killed / hits;
+            int extraCasualties = killed % hits;
+            for (int hit = cursor; hit < end; hit++)
+            {
+                int strikeCasualties = casualtiesPerStrike + (hit - cursor < extraCasualties ? 1 : 0);
+                AddNuclearStrikeResolutionEvents(successful[hit], intercepted: false, casualties: strikeCasualties);
+            }
             cursor = end;
         }
 
