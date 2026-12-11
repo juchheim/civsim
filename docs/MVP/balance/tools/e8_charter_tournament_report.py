@@ -123,9 +123,9 @@ def read_manifest(path: Path) -> RunMetadata:
     return RunMetadata(
         path=path,
         output_path=output_path,
-        harness_commit=_optional_string(data.get("harness_source_commit")),
-        simulation_commit=_optional_string(data.get("simulation_source_commit")),
-        head_at_launch=_optional_string(data.get("head_at_launch")),
+        harness_commit=_canonical_commit(data.get("harness_source_commit")),
+        simulation_commit=_canonical_commit(data.get("simulation_source_commit")),
+        head_at_launch=_canonical_commit(data.get("head_at_launch")),
         pack_sha256=_optional_string(data.get("pack_sha256")),
         command=command,
         command_fields=command_fields,
@@ -136,6 +136,12 @@ def read_manifest(path: Path) -> RunMetadata:
 
 def _optional_string(value: Any) -> str | None:
     return value if isinstance(value, str) and value else None
+
+
+def _canonical_commit(value: Any) -> str | None:
+    """Return a commit identifier in the lowercase form used for comparisons and reports."""
+    commit = _optional_string(value)
+    return commit.lower() if commit else None
 
 
 def discover_manifests(output_paths: list[Path], explicit: list[Path]) -> tuple[list[RunMetadata], list[str]]:
@@ -398,13 +404,15 @@ def main() -> int:
     parser.add_argument("--final-simulation-commit", help="commit SHA declared as the final Simulation source")
     parser.add_argument("outputs", nargs="+", type=Path, help="streamed FFA output files")
     args = parser.parse_args()
+    final_harness_commit = _canonical_commit(args.final_harness_commit)
+    final_simulation_commit = _canonical_commit(args.final_simulation_commit)
     output_paths = [path.expanduser().resolve() for path in args.outputs]
     metadata, manifest_issues = discover_manifests(output_paths, args.manifest)
     matches, duplicate_count, issues, missing_charters = read_matches(output_paths)
     declared_outputs = {item.output_path for item in metadata if item.output_path is not None}
     manifest_output_coverage = (sum(path in declared_outputs for path in output_paths), len(output_paths))
     return print_report(matches, duplicate_count, manifest_issues + issues, missing_charters,
-                        metadata, args.final_harness_commit, args.final_simulation_commit,
+                        metadata, final_harness_commit, final_simulation_commit,
                         manifest_output_coverage)
 
 
