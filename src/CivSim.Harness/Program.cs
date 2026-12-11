@@ -96,7 +96,7 @@ public static class Program
         Console.Error.WriteLine("       civsim-harness e7-audit [--first N] [--seeds N] [--threads N] [--csv FILE]");
         Console.Error.WriteLine("       civsim-harness e8-audit [--first N] [--seeds N] [--threads N] [--csv FILE]");
         Console.Error.WriteLine("       civsim-harness modern-match --pack FILE [--seed N] [--seeds N] [--minutes N] [--grant-e8] [--continue-after-end] [--baseline-climate] [--season-samples] [--stream-csv-per-seed|--stream-csv-per-season] [--csv FILE]");
-        Console.Error.WriteLine("       civsim-harness modern-material-compact --pack FILE [--seed N]  live Council aluminium request, seller acceptance and caravan diagnostic");
+        Console.Error.WriteLine("       civsim-harness modern-material-compact --pack FILE [--seed N] [--rival-held]  live Council aluminium Compact; --rival-held checks the seed-20261300/civ-2 rival-held bauxite fallback");
         Console.Error.WriteLine("       civsim-harness modern-assembly-compact-consequence --pack FILE [--seed N]  M-T7 assembly embargo ends matching Compact and charges Relations");
         Console.Error.WriteLine("       civsim-harness modern-world-order --pack FILE [--seed N]  scripted M-T7 assembly, pact-defense and Charter diagnostic");
         Console.Error.WriteLine("       civsim-harness modern-nuclear-first-use-guard --pack FILE [--seed N]  M-T11 known second-strike-holder veto and elimination exception");

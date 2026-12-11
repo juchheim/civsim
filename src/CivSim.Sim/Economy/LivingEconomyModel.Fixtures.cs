@@ -127,6 +127,14 @@ public sealed partial class LivingEconomyModel
         AddStock(_settlements[settlementIndex], slot, amount);
     }
 
+    /// <summary>Invalidates the season-cached aluminum construction target after a diagnostic changes the active build.</summary>
+    internal void FixtureInvalidateModernAluminiumTarget(int civ)
+    {
+        if ((uint)civ >= (uint)CivilizationCount) throw new ArgumentOutOfRangeException(nameof(civ));
+        EnsureModernAluminiumTargetCapacity();
+        _modernAluminiumTargetSeason[civ] = -1;
+    }
+
     /// <summary>Adds whole tools to a settlement's stores with a full measure of work left on each at its owner's durability.</summary>
     internal void FixtureStockTool(int settlementIndex, string goodId, int count)
     {
