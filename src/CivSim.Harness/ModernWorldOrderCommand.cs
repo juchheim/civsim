@@ -116,11 +116,12 @@ internal static class ModernWorldOrderCommand
                           $"leaveReputation={reputationBeforeLeave}→{reputationAfterLeave} remainingPact=1-2");
 
         bool pactDefensePassed = RunPactDefenseDiagnostic(pack, seed);
+        bool pactWideDefensePassed = RunPactWideDefenseDiagnostic(pack, seed);
         bool warMandateSnapshotPassed = RunWarMandateSnapshotDiagnostic(pack, seed);
         bool charterEdgePassed = RunVoidedConcordVoteDiagnostic(pack, seed);
         Console.WriteLine($"diagnostic-run: ticks={runner.Tick} commands={runner.AppliedCommands.Count} checksum={runner.CurrentChecksum:x16}");
         return assemblyPassed && assemblySnapshotPassed && pactCostsPassed && pactDefensePassed &&
-               warMandateSnapshotPassed && charterEdgePassed ? 0 : 1;
+               pactWideDefensePassed && warMandateSnapshotPassed && charterEdgePassed ? 0 : 1;
     }
 
     private static bool RunAssemblySnapshotDiagnostic(ContentPack pack, ulong seed)
@@ -269,6 +270,53 @@ internal static class ModernWorldOrderCommand
                           $"snapshotReplay={pactRoundTripPassed} defenseEvents={restoredDefenseEvents.Length} " +
                           $"memberOffense={memberOffensiveWar} partnerDraggedIntoOffense={match.Politics.Diplomacy.AtWar(0, 2)} " +
                           $"concordOffenseWithoutMandateDenied={concordOffensiveDenied} checksum={runner.CurrentChecksum:x16}");
+        return passed;
+    }
+
+    private static bool RunPactWideDefenseDiagnostic(ContentPack pack, ulong seed)
+    {
+        ulong defenseSeed = seed ^ 0x243f6a8885a308d3UL;
+        GeneratedWorld world = WorldGenerator.Generate(defenseSeed);
+        CivControl[] controls = Enumerable.Repeat(CivControl.Council, 4).ToArray();
+        MatchModel match = MatchModel.Create(defenseSeed, pack, world, Archetypes, controls, playerCouncil: false,
+            rules: ChapterRules.Modern);
+        match.Research.DiagnosticDraftProjectGrantsEnabled = true;
+        var runner = new SimRunner(match);
+        ulong fingerprint = WorldEconomyInput.FromGeneratedWorld(world).Fingerprint;
+
+        GrantEverySeat(match, runner, "KEY-8", "KEY-3");
+        Grant(match, runner, 0, "GOV-17", "DIP-16");
+        Grant(match, runner, 1, "DIP-16");
+        for (int a = 0; a < 4; a++)
+            for (int b = a + 1; b < 4; b++)
+                match.Politics.ForceContact(a, b);
+        runner.Submit(PlayerCommands.ChooseWorldCharter(runner.Tick, 0, WorldCharter.Concord));
+        runner.Advance(1);
+        Submit(runner, 0, CommandKind.FormLeague, 1);
+        bool pactFormed = match.Politics.InCollectiveSecurityPact(0) && match.Politics.InCollectiveSecurityPact(1) &&
+                          match.Politics.AreCollectiveSecurityPartners(0, 1);
+        bool peacefulBeforeAttack = Enumerable.Range(0, 4).All(a =>
+            Enumerable.Range(a + 1, 3 - a).All(b => !match.Politics.Diplomacy.AtWar(a, b)));
+
+        match.Politics.ClearEvents();
+        Submit(runner, 3, CommandKind.DeclareWar, 1);
+        bool pactWideDefense = match.Politics.Diplomacy.AtWar(3, 1) && match.Politics.Diplomacy.AtWar(3, 0) &&
+                               match.Politics.Diplomacy.AtWar(0, 3) && match.Politics.Diplomacy.AtWar(1, 3) &&
+                               match.Politics.AreCollectiveSecurityPartners(0, 1);
+        PoliticsEvent[] defenseEvents = match.Politics.Events
+            .Where(e => e.Kind == PoliticsEventKind.WarDeclared &&
+                        (e.Civ == 0 || e.Civ == 1 || e.Civ == 3) && (e.Other == 0 || e.Other == 1 || e.Other == 3))
+            .OrderBy(e => e.Civ).ThenBy(e => e.Other).ThenBy(e => e.A).ThenBy(e => e.B).ToArray();
+        bool publicWarRecords = defenseEvents.Length == 4 &&
+                                defenseEvents.Any(e => e.Civ == 3 && e.Other == 0 && e.A == 0) &&
+                                defenseEvents.Any(e => e.Civ == 0 && e.Other == 3 && e.A == 1) &&
+                                defenseEvents.Any(e => e.Civ == 3 && e.Other == 1 && e.A == 0) &&
+                                defenseEvents.Any(e => e.Civ == 1 && e.Other == 3 && e.A == 1);
+        bool passed = pactFormed && peacefulBeforeAttack && pactWideDefense && publicWarRecords;
+        Console.WriteLine($"M-T7 pact-wide defense: {(passed ? "PASS" : "FAIL")} seed={defenseSeed} world={fingerprint:x16} " +
+                          $"pactFormed={pactFormed} peacefulBeforeAttack={peacefulBeforeAttack} " +
+                          $"bothDefendersEntered={pactWideDefense} warEvents={defenseEvents.Length} " +
+                          $"checksum={runner.CurrentChecksum:x16}");
         return passed;
     }
 
