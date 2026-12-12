@@ -104,6 +104,8 @@ Each hazard is a sum of causes. A catalog effect such as "injury deaths −30%" 
 | Predators | 5 / 5% | 0 | 0 | 0 | FIR-01, HUS-01 |
 | Violence (feud, raid) | 10 / 0% | 15 / 5% | 17 / 5% | 25 / 5% | GOV-01/03/06/10, DIP-11 |
 
+The E0, E3, E6 and E9 columns are checkpoint mixes, not interpolated values. Hold the E3 mix through E5 and the E6 mix through E8; the E9 mix starts in E9. E1–E2 retain the existing E0/E2 baseline and epidemic-onset behavior described in §4.1. Completed-project effects continue to multiply their named causes.
+
 **WS-B rule.** Apply each project's effect to its cause share, with the project's take probability, starting from E0. Then check that the product reproduces §4.1 within ±10% at each era's midpoint. The catalog percentages taken at face value overshoot early. For example, SOC-01's "child survival +20%" alone would deliver all of E0→E1's child-hazard drop. WS-B should scale them, not the tables.
 
 ### 4.3 Winter hazards

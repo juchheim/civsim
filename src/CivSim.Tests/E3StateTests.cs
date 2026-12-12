@@ -41,6 +41,28 @@ public class E3StateTests
         Assert.Equal(Fix64.Parse("0.42"), LivingEconomyModel.CauseShare(true, "endemic", 2));
     }
 
+    [Fact]
+    public void Later_cause_shares_hold_the_last_health_checkpoint_mix()
+    {
+        string[] causes = { "endemic", "epidemic", "starvation", "exposure", "injury", "predators", "violence" };
+        Fix64[] adultE6 = { Fix64.Parse("0.30"), Fix64.Parse("0.17"), Fix64.Parse("0.08"), Fix64.Parse("0.08"), Fix64.Parse("0.20"), Fix64.Zero, Fix64.Parse("0.17") };
+        Fix64[] childE6 = { Fix64.Parse("0.50"), Fix64.Parse("0.17"), Fix64.Parse("0.10"), Fix64.Parse("0.08"), Fix64.Parse("0.10"), Fix64.Zero, Fix64.Parse("0.05") };
+        Fix64[] adultE9 = { Fix64.Parse("0.30"), Fix64.Parse("0.02"), Fix64.Parse("0.01"), Fix64.Parse("0.02"), Fix64.Parse("0.40"), Fix64.Zero, Fix64.Parse("0.25") };
+        Fix64[] childE9 = { Fix64.Parse("0.40"), Fix64.Parse("0.02"), Fix64.Parse("0.01"), Fix64.Parse("0.02"), Fix64.Parse("0.50"), Fix64.Zero, Fix64.Parse("0.05") };
+
+        for (int i = 0; i < causes.Length; i++)
+        {
+            Assert.Equal(LivingEconomyModel.CauseShare(false, causes[i], 3), LivingEconomyModel.CauseShare(false, causes[i], 4));
+            Assert.Equal(LivingEconomyModel.CauseShare(true, causes[i], 3), LivingEconomyModel.CauseShare(true, causes[i], 5));
+            Assert.Equal(adultE6[i], LivingEconomyModel.CauseShare(false, causes[i], 6));
+            Assert.Equal(adultE6[i], LivingEconomyModel.CauseShare(false, causes[i], 8));
+            Assert.Equal(childE6[i], LivingEconomyModel.CauseShare(true, causes[i], 6));
+            Assert.Equal(childE6[i], LivingEconomyModel.CauseShare(true, causes[i], 8));
+            Assert.Equal(adultE9[i], LivingEconomyModel.CauseShare(false, causes[i], 9));
+            Assert.Equal(childE9[i], LivingEconomyModel.CauseShare(true, causes[i], 9));
+        }
+    }
+
     // ---- tiers ----------------------------------------------------------------------------------------
 
     [Fact]

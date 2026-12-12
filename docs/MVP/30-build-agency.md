@@ -99,7 +99,7 @@ fuel, construction, gathering and basic-tool needs, then rotates any remaining w
 
 ## 4. Redirect: `SetBuildFocus` (CommandKind 27)
 
-`A` = own settlement index, `B` = a focus code (basic structure index; Iron work `64 + kind`; civic building `128 + kind`) or -1 to
+`A` = own settlement index, `B` = a focus code (basic structure index; Iron work `64 + kind` for kinds below 64; civic building `128 + kind`; later Iron works `1,048,576 + kind`) or -1 to
 clear, `C` = 1 to set that structure aside instead of preferring it. Free, no Mandate, like `SetScoutPolicy`. Applied by the economy
 (`MatchModel` routes it with `CompleteProject` and `SetScoutPolicy`). The AI never issues it.
 

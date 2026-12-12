@@ -3114,6 +3114,7 @@ public sealed partial class LivingEconomyModel
             IronStructure structure = (IronStructure)kind;
             if (!IsModernBuildStructure(spec.Name) || progress < IronLaborOf(s, spec) ||
                 !IronBuildFeasible(s, structure) ||
+                (ModernChain && structure == IronStructure.ResearchLaboratory && CivWorksCount(civ, structure) == 0 && ModernFirstLabBuildOwnedElsewhere(s)) ||
                 (structure == IronStructure.ComputingCenter && !IronBuildWanted(s, structure)) ||
                 BuildFocusSkips(s, BuildTrack.Iron, kind) || !CanPayIronBuild(s, metal, spec, kind)) continue;
             int priority = ModernBuildMaterialPriorityRank(civ, spec.Name);
@@ -3254,7 +3255,23 @@ public sealed partial class LivingEconomyModel
     private bool IronKindOpen(SettlementState s, MetalState m, int civ, int k, bool passShelved)
     {
         if (!Done(civ, IronSpecs[k].Unlock) || !IronBuildWanted(s, (IronStructure)k) || BuildFocusSkips(s, BuildTrack.Iron, k)) return false;
+        if (ModernChain && k == (int)IronStructure.ResearchLaboratory &&
+            CivWorksCount(civ, IronStructure.ResearchLaboratory) == 0 && ModernFirstLabBuildOwnedElsewhere(s)) return false;
         return passShelved || m.IronShelf is not { } shelf || shelf[k] <= Fix64.Zero || shelf[k] < IronLaborOf(s, IronSpecs[k]);
+    }
+
+    /// <summary>While the first Modern lab is unfinished, one current or shelved lab project owns its shared material path.</summary>
+    private bool ModernFirstLabBuildOwnedElsewhere(SettlementState s)
+    {
+        int lab = (int)IronStructure.ResearchLaboratory;
+        foreach (SettlementState other in _settlements)
+        {
+            if (other.Id == s.Id || other.Civilization != s.Civilization || IsFreeFolk(other) || other.Metal is not { } metal) continue;
+            // A zero-progress current build still owns the first-lab slot. Positive shelved work does too,
+            // so a fully worked lab that yielded its local queue cannot cause another town to start one.
+            if (metal.IronBuildKind == lab || metal.IronShelf is { } shelf && shelf.Length > lab && shelf[lab] > Fix64.Zero) return true;
+        }
+        return false;
     }
 
     /// <summary>Makes <paramref name="kind"/> the current build, keeping the progress of the one it replaces on the shelf and bringing back any of its own.</summary>

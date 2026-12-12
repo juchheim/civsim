@@ -19,15 +19,23 @@ public sealed partial class LivingEconomyModel
     /// <summary>Seasons a focus or a skip lasts when nothing ends it first (6 years).</summary>
     public const int BuildFocusSeasons = 24;
 
-    /// <summary>How a code names a structure: a basic structure by its index, an Iron work by 64 + kind, a civic structure by 128 + kind.</summary>
+    /// <summary>How a code names a structure. The original ranges stay stable; later Iron kinds use the extended range.</summary>
     public static class FocusCode
     {
-        public const int None = -1, IronBase = 64, CivicBase = 128;
+        public const int None = -1, IronBase = 64, CivicBase = 128, ExtendedIronBase = 1 << 20;
         public static int Basic(int structureKind) => structureKind;
-        public static int Iron(int ironKind) => IronBase + ironKind;
+        public static int Iron(int ironKind) => ironKind < CivicBase - IronBase
+            ? IronBase + ironKind
+            : ExtendedIronBase + ironKind;
         public static int Civic(int civicKind) => CivicBase + civicKind;
-        public static BuildTrack TrackOf(int code) => code >= CivicBase ? BuildTrack.Civic : code >= IronBase ? BuildTrack.Iron : BuildTrack.Basic;
-        public static int KindOf(int code) => code >= CivicBase ? code - CivicBase : code >= IronBase ? code - IronBase : code;
+        public static BuildTrack TrackOf(int code) => code >= ExtendedIronBase ? BuildTrack.Iron
+            : code >= CivicBase ? BuildTrack.Civic
+            : code >= IronBase ? BuildTrack.Iron
+            : BuildTrack.Basic;
+        public static int KindOf(int code) => code >= ExtendedIronBase ? code - ExtendedIronBase
+            : code >= CivicBase ? code - CivicBase
+            : code >= IronBase ? code - IronBase
+            : code;
     }
 
     /// <summary>The state kept for one settlement; the list is sorted by settlement index.</summary>
@@ -161,6 +169,19 @@ public sealed partial class LivingEconomyModel
     private static bool IsFoundationStructure(Structure k)
         => k is Structure.StoragePit or Structure.DryingRack or Structure.Granary or Structure.LeanTo or Structure.Hearth or Structure.Field;
 
+    private static bool IsValidBuildFocusCode(int code)
+    {
+        if (code < 0) return false;
+        int kind = FocusCode.KindOf(code);
+        return FocusCode.TrackOf(code) switch
+        {
+            BuildTrack.Basic => kind < (int)Structure.Count,
+            BuildTrack.Iron => kind < (int)IronStructure.Count,
+            BuildTrack.Civic => kind > (int)CivicBuild.None && kind <= (int)CivicBuild.Ziggurat,
+            _ => false,
+        };
+    }
+
     private static bool BasicInList(Structure k)
     {
         for (int r = 0; r < (int)BasicRule.Count; r++) if (BasicRuleKind(r) == k) return true;
@@ -253,7 +274,7 @@ public sealed partial class LivingEconomyModel
                 Settlement = r.ReadInt32(), Civilization = r.ReadInt32(), Code = r.ReadInt32(), Since = r.ReadInt32(), Baseline = r.ReadInt32(),
                 Skip = r.ReadBoolean(),
             };
-            if (e.Settlement <= last || e.Settlement >= _settlements.Count || e.Civilization < 0 || e.Civilization >= CivilizationCount || e.Code < 0 || e.Code >= 255)
+            if (e.Settlement <= last || e.Settlement >= _settlements.Count || e.Civilization < 0 || e.Civilization >= CivilizationCount || !IsValidBuildFocusCode(e.Code))
                 throw new InvalidDataException("Snapshot contains an invalid build focus.");
             last = e.Settlement;
             _buildFocus.Add(e);

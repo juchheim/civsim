@@ -45,6 +45,7 @@ public sealed class ForecastValuation
         Urgent = new Fix64[projects];
         Weight = new Fix64[projects];
         Array.Fill(Weight, Fix64.One);
+        Milestones = new List<ForecastMilestoneObjective>();
     }
 
     /// <summary>The step at which the fastest rival is believed to complete each project; int.MaxValue for never within the horizon.</summary>
@@ -67,6 +68,28 @@ public sealed class ForecastValuation
     /// </summary>
     public Fix64[] Urgent { get; }
     public int UrgencySteps { get; set; } = 1;
+    /// <summary>Soft, rollout-relative milestones. These affect planner score only; they never alter research rules.</summary>
+    public List<ForecastMilestoneObjective> Milestones { get; }
+}
+
+/// <summary>
+/// A soft deadline for a forecast project. A target earns up to <see cref="Value"/> when it completes before the
+/// deadline minus downstream lead time. Its value fades linearly over <see cref="FadeSteps"/> before that latest
+/// feasible completion, and is zero at or after it. A negative deadline project uses the fixed offset from rollout start.
+/// </summary>
+public readonly record struct ForecastMilestoneObjective(int TargetProject, int DeadlineProject, int DeadlineOffsetSteps,
+    int DownstreamLeadSteps, int FadeSteps, Fix64 Value)
+{
+    /// <summary>Evaluates the earned score for a projected target ETA and resolved deadline ETA.</summary>
+    public static Fix64 Evaluate(int targetDoneStep, int deadlineStep, int downstreamLeadSteps, int fadeSteps, Fix64 value)
+    {
+        if (targetDoneStep < 0 || deadlineStep < 0 || value <= Fix64.Zero) return Fix64.Zero;
+        int latestFeasible = deadlineStep - Math.Max(0, downstreamLeadSteps);
+        int remaining = latestFeasible - targetDoneStep;
+        if (remaining <= 0) return Fix64.Zero;
+        if (fadeSteps <= 0 || remaining >= fadeSteps) return value;
+        return value * Fix64.FromRatio(remaining, fadeSteps);
+    }
 }
 
 /// <summary>
@@ -581,6 +604,7 @@ public sealed class ResearchForecast
             if (_slots[0] < 0 && _slots[1] < 0 && _slots[2] < 0) break; // nothing left that can be researched
         }
 
+        _utility += MilestoneValue(value);
         _utility += TerminalValue();
         result.Utility = _utility;
         result.Mastery = _mastery;
@@ -603,6 +627,33 @@ public sealed class ResearchForecast
         int k8 = _c.Catalog.KeystoneLeaving(7);
         if (k8 >= 0 && _c.IsNumeric[k8]) result.Key8 = DoneAt[k8]; // eligible only inside an Industry ceiling
         return result;
+    }
+
+    private Fix64 MilestoneValue(ForecastValuation? value)
+    {
+        if (value is null || value.Milestones.Count == 0) return Fix64.Zero;
+        Fix64 total = Fix64.Zero;
+        foreach (ForecastMilestoneObjective objective in value.Milestones)
+        {
+            int target = objective.TargetProject;
+            if ((uint)target >= (uint)_n || _start.Done[target]) continue;
+            int targetStep = DoneAt[target];
+            int deadlineStep;
+            if (objective.DeadlineProject >= 0)
+            {
+                if ((uint)objective.DeadlineProject >= (uint)_n) continue;
+                deadlineStep = DoneAt[objective.DeadlineProject];
+            }
+            else
+            {
+                deadlineStep = objective.DeadlineOffsetSteps;
+            }
+            Fix64 earned = ForecastMilestoneObjective.Evaluate(targetStep, deadlineStep,
+                objective.DownstreamLeadSteps, objective.FadeSteps, objective.Value);
+            if (earned > Fix64.Zero)
+                total += earned * _timeWeight[Math.Clamp(targetStep, 0, _steps)];
+        }
+        return total;
     }
 
     /// <summary>Half credit for work in progress at the horizon, so a long project started now is not worth nothing.</summary>

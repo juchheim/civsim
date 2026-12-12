@@ -766,7 +766,8 @@ internal static class AiCommand
     private static int CheckA7Only(ContentPack pack, int seeds, int minutes, EconomyArchetype archetype, ulong firstSeed)
     {
         Console.WriteLine($"== A7-only: Warlord vs Council ({seeds} seeds, {minutes} minutes)");
-        Tournament.DuelResult duel = Tournament.Duel(pack, "warlord", "council", seeds, minutes, archetype, firstSeed);
+        Tournament.DuelResult duel = Tournament.Duel(pack, "warlord", "council", seeds, minutes, archetype, firstSeed,
+            captureA7IdleLaborDiagnostics: true);
         bool pass = ReportA7(duel);
         Console.WriteLine(pass ? "A7 CHECK PASSED" : "A7 CHECK FAILED");
         return pass ? 0 : 1;

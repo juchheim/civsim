@@ -410,6 +410,7 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
     private void BuildValuation(AiContext ctx)
     {
         ForecastCatalog fc = _fc!;
+        _value.Milestones.Clear();
         StrategicIntent intent = ctx.Intent;
         bool[]? closure = fc.RemainingClosure(_start.Era, p => _start.Done[p]);
         Fix64 defenseBonus = DefenseResearchBonusOverrideForDiagnostics ?? SparkTuning.DefenseBonus;
@@ -455,6 +456,8 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
             MarkModernBauxitePath();
         else
             Array.Clear(_modernBauxitePath);
+        AddModernMilestoneObjectives(_value, fc, ctx.Research.Rules.IsModern, _start.Era,
+            EraSeason(ctx.Civ, 8), ctx.Season, _forecast.StepsPerSeason, _start.Done);
         bool met03Done = IsDone(_met03);
         bool mineReachBoost = IsDone(_trn05);
         bool waterMineReach = IsDone(_sea05);
@@ -495,6 +498,8 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
             if (_modernFoodProductionPath[p]) _value.Urgent[p] += foodNeed * SparkTuning.ModernFoodProductionPathBonus;
             if (_modernElectronicsPath[p]) _value.Urgent[p] += SparkTuning.ModernElectronicsPathBonus;
             if (_modernLabPath[p]) _value.Urgent[p] += SparkTuning.ModernLabPathBonus;
+            if (ctx.Research.Rules.IsModern && _start.Era >= 8 && p == _lrn12 && !_start.Done[p])
+                _value.Urgent[p] += SparkTuning.ModernLrn12FinishBonus;
             if (_modernEnergyPath[p]) _value.Urgent[p] += SparkTuning.ModernEnergyPathBonus;
             if (_modernBauxitePath[p]) _value.Urgent[p] += SparkTuning.ModernBauxitePathBonus;
             if (IsSignature(_spec.Archetype, code)) bonus += SparkTuning.SignatureBonus;
@@ -510,6 +515,38 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
                     : PostureUnlockBonus(frontier, defense, attack, postureBonus);
             }
             _value.Bonus[p] = bonus;
+        }
+    }
+
+    /// <summary>
+    /// Scores timely research toward Modern production gates. This is a soft planner objective only; the research rules,
+    /// KEY-9 requirements, and economy gates remain unchanged.
+    /// </summary>
+    internal static void AddModernMilestoneObjectives(ForecastValuation value, ForecastCatalog fc, bool isModern,
+        int era, int key8Season, int currentSeason, int stepsPerSeason, bool[] done)
+    {
+        if (!isModern || era != 8) return;
+        int min13 = fc.Catalog.IndexOf("MIN-13");
+        int key9 = fc.Catalog.IndexOf("KEY-9");
+        if (min13 >= 0 && key9 >= 0 && fc.IsNumeric[min13] && fc.IsNumeric[key9] && !done[min13])
+        {
+            if (key8Season < 0) key8Season = currentSeason;
+            int remainingOilWindow = key8Season + 24 - currentSeason;
+            value.Milestones.Add(new ForecastMilestoneObjective(
+                min13, DeadlineProject: -1, DeadlineOffsetSteps: remainingOilWindow * stepsPerSeason,
+                DownstreamLeadSteps: SparkTuning.ModernOilMilestoneLeadSeasons * stepsPerSeason,
+                FadeSteps: SparkTuning.ModernMilestoneFadeSeasons * stepsPerSeason,
+                Value: SparkTuning.ModernMilestoneValue));
+        }
+
+        int lrn12 = fc.Catalog.IndexOf("LRN-12");
+        if (lrn12 >= 0 && key9 >= 0 && fc.IsNumeric[lrn12] && fc.IsNumeric[key9] && !done[lrn12])
+        {
+            value.Milestones.Add(new ForecastMilestoneObjective(
+                lrn12, DeadlineProject: key9, DeadlineOffsetSteps: 0,
+                DownstreamLeadSteps: SparkTuning.ModernElectronicsMilestoneLeadSeasons * stepsPerSeason,
+                FadeSteps: SparkTuning.ModernMilestoneFadeSeasons * stepsPerSeason,
+                Value: SparkTuning.ModernMilestoneValue));
         }
     }
 
@@ -784,7 +821,7 @@ public sealed class ResearchSpark : IResearchSpark, IResearchStepListener
         }
     }
 
-    /// <summary>In Modern, value grid access and the oil/motor path that sustains transport fuel.</summary>
+    /// <summary>In Modern, value the grid, oil and motor routes that sustain capacity and transport fuel.</summary>
     private void MarkModernEnergyPath()
     {
         Array.Clear(_modernEnergyPath);

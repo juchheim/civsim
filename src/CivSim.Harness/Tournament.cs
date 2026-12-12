@@ -277,7 +277,8 @@ internal static class Tournament
         bool warlordFoundFrontierTrajectory = false,
         bool warlordAllowExposedFoundDiagnostic = false, bool warlordThirdE3FoundDiagnostic = false,
         bool warlordQuietFrontierPlanTrace = false, bool warlordCombatCasualtyTrace = false,
-        bool warlordRaidWithdrawalDiagnostic = false, bool warlordRaidWithdrawalOffDiagnostic = false)
+        bool warlordRaidWithdrawalDiagnostic = false, bool warlordRaidWithdrawalOffDiagnostic = false,
+        bool captureA7IdleLaborDiagnostics = false)
     {
         if (warlordPreE3FissionOriginalSettlementsOnly && warlordPreE3FissionFirstGenerationDaughtersOnly)
             throw new ArgumentException("Choose either original-settlement-only or first-generation-daughter-only fission threshold diagnostics.");
@@ -1003,15 +1004,18 @@ internal static class Tournament
             long ffaFoodPriorNextFigureId = captureFfaFoodDemographyTimeline ? match.Economy.NextFigureId : 0;
             // Levy and siege hosts are intentionally removed from work capacity. Snapshot their IDs on both
             // sides of the advance so a host that expires at the season boundary is not called idle labor.
-            var intentionallyIdleFigureIds = new HashSet<long>();
+            HashSet<long>? intentionallyIdleFigureIds = captureA7IdleLaborDiagnostics ? new HashSet<long>() : null;
             // Everyone ages a year at the season boundary, so a figure who turns 14 during the advance worked this
             // season as a child (leftover capacity only) and must not be counted as an idle adult afterwards.
-            var childAtSeasonStartFigureIds = new HashSet<long>();
-            for (int f = 0; f < match.Economy.FigureCount; f++)
+            HashSet<long>? childAtSeasonStartFigureIds = captureA7IdleLaborDiagnostics ? new HashSet<long>() : null;
+            if (captureA7IdleLaborDiagnostics)
             {
-                FigureView figure = match.Economy.Figure(f);
-                if (match.Economy.IsIdle(figure.Id)) intentionallyIdleFigureIds.Add(figure.Id);
-                if (figure.Age < M10TelemetryRules.AdultWorkAge) childAtSeasonStartFigureIds.Add(figure.Id);
+                for (int f = 0; f < match.Economy.FigureCount; f++)
+                {
+                    FigureView figure = match.Economy.Figure(f);
+                    if (match.Economy.IsIdle(figure.Id)) intentionallyIdleFigureIds!.Add(figure.Id);
+                    if (figure.Age < M10TelemetryRules.AdultWorkAge) childAtSeasonStartFigureIds!.Add(figure.Id);
+                }
             }
             long nextFigureIdBeforeAdvance = warlordSettlementTrace ? match.Economy.NextFigureId : -1;
             runner.Advance(Math.Min(150, ticks - t));
@@ -1244,10 +1248,13 @@ internal static class Tournament
                         outcome.B28Traces.Add($"B28 public-E3 shadow seed={seed} season={decision.Season} civ={decision.Civ} " +
                             $"target={(decision.Subject < 0 ? "none" : $"s{decision.Subject}")} rival={(decision.Other < 0 ? "none" : $"c{decision.Other}")} {decision.Reason}");
                 }
-            for (int f = 0; f < match.Economy.FigureCount; f++)
+            if (captureA7IdleLaborDiagnostics)
             {
-                FigureView figure = match.Economy.Figure(f);
-                if (match.Economy.IsIdle(figure.Id)) intentionallyIdleFigureIds.Add(figure.Id);
+                for (int f = 0; f < match.Economy.FigureCount; f++)
+                {
+                    FigureView figure = match.Economy.Figure(f);
+                    if (match.Economy.IsIdle(figure.Id)) intentionallyIdleFigureIds!.Add(figure.Id);
+                }
             }
             for (int d = 0; d < match.Economy.LastDeathEventCount; d++)
             {
@@ -1715,20 +1722,23 @@ internal static class Tournament
                         lineage, researchEvent.Civ, researchEvent.Tick, firstRaceHistory.SelectMany(static x => x).ToArray()));
                 }
 
-            int telemetrySettlementCount = match.Economy.SettlementCount;
-            var adultWorkersByCivSettlement = new int[civs, telemetrySettlementCount];
-            var idleAdultsByCivSettlement = new int[civs, telemetrySettlementCount];
-            for (int f = 0; f < match.Economy.FigureCount; f++)
+            int telemetrySettlementCount = captureA7IdleLaborDiagnostics ? match.Economy.SettlementCount : 0;
+            int[,]? adultWorkersByCivSettlement = captureA7IdleLaborDiagnostics ? new int[civs, telemetrySettlementCount] : null;
+            int[,]? idleAdultsByCivSettlement = captureA7IdleLaborDiagnostics ? new int[civs, telemetrySettlementCount] : null;
+            if (captureA7IdleLaborDiagnostics)
             {
-                FigureView figure = match.Economy.Figure(f);
-                if ((uint)figure.Civilization >= (uint)civs || seats[figure.Civilization].Control.Kind != ControlKind.Ai ||
-                    figure.Age < M10TelemetryRules.AdultWorkAge || figure.Age >= 45 ||
-                    (uint)figure.SettlementId >= (uint)telemetrySettlementCount ||
-                    intentionallyIdleFigureIds.Contains(figure.Id) ||
-                    childAtSeasonStartFigureIds.Contains(figure.Id)) continue;
-                adultWorkersByCivSettlement[figure.Civilization, figure.SettlementId]++;
-                if (figure.WorkThisSeason <= Fix64.Zero)
-                    idleAdultsByCivSettlement[figure.Civilization, figure.SettlementId]++;
+                for (int f = 0; f < match.Economy.FigureCount; f++)
+                {
+                    FigureView figure = match.Economy.Figure(f);
+                    if ((uint)figure.Civilization >= (uint)civs || seats[figure.Civilization].Control.Kind != ControlKind.Ai ||
+                        figure.Age < M10TelemetryRules.AdultWorkAge || figure.Age >= 45 ||
+                        (uint)figure.SettlementId >= (uint)telemetrySettlementCount ||
+                        intentionallyIdleFigureIds!.Contains(figure.Id) ||
+                        childAtSeasonStartFigureIds!.Contains(figure.Id)) continue;
+                    adultWorkersByCivSettlement![figure.Civilization, figure.SettlementId]++;
+                    if (figure.WorkThisSeason <= Fix64.Zero)
+                        idleAdultsByCivSettlement![figure.Civilization, figure.SettlementId]++;
+                }
             }
 
             for (int c = 0; c < civs; c++)
@@ -2288,7 +2298,7 @@ internal static class Tournament
                 for (int s = 0; s < CivResearch.SlotCount; s++) if (match.Research.Slot(c, s) < 0) anyEmpty = true;
                 if (anyEmpty && HasAvailable(match.Research, catalog, c)) o.IdleSlotSeasons++;
 
-                if (seats[c].Control.Kind == ControlKind.Ai)
+                if (captureA7IdleLaborDiagnostics && seats[c].Control.Kind == ControlKind.Ai)
                 {
                     bool idleLaborBlunder = false;
                     for (int settlementId = 0; settlementId < telemetrySettlementCount; settlementId++)
@@ -2296,7 +2306,7 @@ internal static class Tournament
                         SettlementView settlement = match.Economy.Settlement(settlementId);
                         bool localFoodDeficit = settlement.Civilization == c && settlement.LastFoodSecurity < Fix64.One;
                         if (!M10TelemetryRules.IsIdleLaborBlunder(
-                                idleAdultsByCivSettlement[c, settlementId], adultWorkersByCivSettlement[c, settlementId], localFoodDeficit)) continue;
+                                idleAdultsByCivSettlement![c, settlementId], adultWorkersByCivSettlement![c, settlementId], localFoodDeficit)) continue;
                         if (!idleLaborBlunder)
                         {
                             o.IdleLaborSeasons++;
@@ -2308,12 +2318,12 @@ internal static class Tournament
                             FigureView figure = match.Economy.Figure(f);
                             if (figure.Civilization != c || figure.SettlementId != settlementId ||
                                 figure.Age < M10TelemetryRules.AdultWorkAge || figure.Age >= 45 || figure.WorkThisSeason > Fix64.Zero ||
-                                intentionallyIdleFigureIds.Contains(figure.Id) ||
-                                childAtSeasonStartFigureIds.Contains(figure.Id)) continue;
+                                intentionallyIdleFigureIds!.Contains(figure.Id) ||
+                                childAtSeasonStartFigureIds!.Contains(figure.Id)) continue;
                             idlePeople.Add($"id{figure.Id}/s{figure.SettlementId}/age{figure.Age}/health{figure.Health}/hunger{figure.Hunger}/warmth{figure.Warmth}/rest{figure.Rest}/job{figure.Job}");
                         }
                         outcome.A7Traces.Add($"A7 idle-labor seed={seed} season={season + 1} civ={c}: " +
-                            $"settlement s{settlementId} idle {idleAdultsByCivSettlement[c, settlementId]}/{adultWorkersByCivSettlement[c, settlementId]}, " +
+                            $"settlement s{settlementId} idle {idleAdultsByCivSettlement![c, settlementId]}/{adultWorkersByCivSettlement![c, settlementId]}, " +
                             $"food security {settlement.LastFoodSecurity}, " +
                             $"zero-work figures [{string.Join(';', idlePeople)}]");
                     }
@@ -3199,7 +3209,8 @@ internal static class Tournament
         bool warlordFoundFrontierTrajectory = false,
         bool warlordAllowExposedFoundDiagnostic = false, bool warlordThirdE3FoundDiagnostic = false,
         bool warlordQuietFrontierPlanTrace = false, bool warlordCombatCasualtyTrace = false,
-        bool warlordRaidWithdrawalDiagnostic = false, bool warlordRaidWithdrawalOffDiagnostic = false)
+        bool warlordRaidWithdrawalDiagnostic = false, bool warlordRaidWithdrawalOffDiagnostic = false,
+        bool captureA7IdleLaborDiagnostics = false)
     {
         var jobs = new List<(ulong Seed, bool Swapped)>();
         for (int i = 0; i < seeds; i++) { jobs.Add((firstSeed + (ulong)i, false)); jobs.Add((firstSeed + (ulong)i, true)); }
@@ -3241,7 +3252,8 @@ internal static class Tournament
                 warlordQuietFrontierPlanTrace: warlordQuietFrontierPlanTrace,
                 warlordCombatCasualtyTrace: warlordCombatCasualtyTrace,
                 warlordRaidWithdrawalDiagnostic: warlordRaidWithdrawalDiagnostic,
-                warlordRaidWithdrawalOffDiagnostic: warlordRaidWithdrawalOffDiagnostic), swapped);
+                warlordRaidWithdrawalOffDiagnostic: warlordRaidWithdrawalOffDiagnostic,
+                captureA7IdleLaborDiagnostics: captureA7IdleLaborDiagnostics), swapped);
         });
         var r = new DuelResult();
         double key1A = 0, key1B = 0; int nA = 0, nB = 0;

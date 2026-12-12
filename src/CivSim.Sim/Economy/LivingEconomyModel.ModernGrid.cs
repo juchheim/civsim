@@ -175,10 +175,28 @@ public sealed partial class LivingEconomyModel
     }
 
     private int ModernOperatorsWanted(SettlementState s)
-        => ModernChain && (Done(s.Civilization, "NRG-09") || Done(s.Civilization, "WAR-19"))
-            ? PowerStationCount(s) + HydroDamCount(s) + NuclearReactorCount(s) + OilWellCount(s) + RefineryCount(s) + AirfieldCount(s) + BroadcastStudioCount(s) +
-              EnrichmentWorksCount(s) * ModernEnrichmentOperators + IntelligenceServiceCount(s) + ModernArcFurnaceCount(s)
-            : 0;
+    {
+        if (!ModernChain) return 0;
+        int oilOperators = OilWellCount(s) + RefineryCount(s);
+        if (!(Done(s.Civilization, "NRG-09") || Done(s.Civilization, "WAR-19"))) return oilOperators;
+        return PowerStationCount(s) + HydroDamCount(s) + NuclearReactorCount(s) + oilOperators + AirfieldCount(s) + BroadcastStudioCount(s) +
+            EnrichmentWorksCount(s) * ModernEnrichmentOperators + IntelligenceServiceCount(s) + ModernArcFurnaceCount(s);
+    }
+
+    /// <summary>Oil and refinery operators still needed after preserving the staff reserved for grid sources.</summary>
+    private int ModernOilOperatorShortfall(SettlementState s, int operatorsWanted)
+    {
+        if (!ModernChain) return 0;
+        bool allModernOperatorsUnlocked = Done(s.Civilization, "NRG-09") || Done(s.Civilization, "WAR-19");
+        int oilInfrastructure = OilWellCount(s) + RefineryCount(s);
+        if (oilInfrastructure == 0) return 0;
+        int gridOperators = allModernOperatorsUnlocked ? PowerStationCount(s) + HydroDamCount(s) + NuclearReactorCount(s) : 0;
+        int oilOperatorsWanted = allModernOperatorsUnlocked
+            ? Math.Min(oilInfrastructure, Math.Max(0, operatorsWanted - gridOperators))
+            : oilInfrastructure;
+        int oilOperatorsHeld = Math.Min(oilOperatorsWanted, Math.Max(0, OperatorsHeld(s) - gridOperators));
+        return Math.Max(0, oilOperatorsWanted - oilOperatorsHeld);
+    }
 
     private int ModernBroadcastRange(int civ)
     {

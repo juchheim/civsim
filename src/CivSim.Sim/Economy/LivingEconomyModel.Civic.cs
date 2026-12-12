@@ -456,6 +456,14 @@ public sealed partial class LivingEconomyModel
         int engineers = EngineersWanted(s);
         int operators = ModernOperatorsWanted(s);
         int researchers = ModernResearcherSlots(s);
+        if (ModernChain)
+        {
+            // Do not idle a running engine, mill, pump house or wire crew to staff oil. Yield only engineer requests
+            // above those active-work thresholds; OperatorsWanted still reserves grid-source operators first.
+            int safeEngineerYield = Math.Max(0, engineers - ActiveEngineerSlots(s));
+            int oilOperatorShortfall = ModernOilOperatorShortfall(s, operators);
+            engineers -= Math.Min(safeEngineerYield, oilOperatorShortfall);
+        }
         int operatives = OperativesWanted(s);
         int brokers = BrokersWanted(s);
         int botanists = BotanistsWanted(s);
@@ -533,6 +541,21 @@ public sealed partial class LivingEconomyModel
         if (FiefChain && (haveAdministrators + haveGovernors) > 0)
             FiefWp7TraceObserverForDiagnostics?.Invoke($"wp7-trd09-admin season={_seasonsCompleted} civ={s.Civilization} settlement={s.Id} administrators={haveAdministrators} governors={haveGovernors} assignedBase={administrationWork.Raw} released={adminSavings.Raw} actualCost={(administrationWork - adminSavings).Raw} ordinaryPoolReturn={adminSavings.Raw} trd09={Done(s.Civilization, "TRD-09").ToString().ToLowerInvariant()}");
         return spent - adminSavings;
+    }
+
+    /// <summary>Engineer slots already supporting active Modern-era-adjacent steam, mill, pump-house and wire work.</summary>
+    private int ActiveEngineerSlots(SettlementState s)
+    {
+        int held = EngineersHeld(s);
+        int staffedEngines = DiscoveryChain && Done(s.Civilization, "NRG-06") && CoalObtainable(s)
+            ? Math.Min(EngineCount(s), held / EngineersPerEngine)
+            : 0;
+        (int puddling, int converters, int generators) = MillsRunning(s);
+        int protectedSlots = staffedEngines * EngineersPerEngine + (puddling + converters + generators) * MillCrewSize;
+        if (WaterworksRunning(s)) protectedSlots++;
+        if (TelegraphRunning(s)) protectedSlots++;
+        if (CableRunning(s)) protectedSlots++;
+        return protectedSlots;
     }
 
     private Fix64 AdminWasteSavings(int civ, Fix64 administrationWork)

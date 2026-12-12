@@ -92,8 +92,18 @@ public static class SparkTuning
     public static readonly Fix64 ModernElectronicsPathBonus = Fix64.FromInt(24);
     /// <summary>Additional Modern urgency for LRN-12's lab path, whose staffed researchers compound later Insight.</summary>
     public static readonly Fix64 ModernLabPathBonus = Fix64.FromInt(12);
+    /// <summary>Target-only trial urgency for LRN-12 after the pre-KEY-9 electronics gate missed on research timing.</summary>
+    public static readonly Fix64 ModernLrn12FinishBonus = Fix64.FromInt(12);
+    /// <summary>Provisional score for meeting one of the Modern research-paced production milestones in the forecast.</summary>
+    public static readonly Fix64 ModernMilestoneValue = Fix64.FromInt(12);
+    /// <summary>Estimated seasons from MIN-13 completion to the oil-to-capital-fuel route becoming usable.</summary>
+    public const int ModernOilMilestoneLeadSeasons = 12;
+    /// <summary>Estimated seasons from LRN-12 to a staffed center and four transistors.</summary>
+    public const int ModernElectronicsMilestoneLeadSeasons = 20;
+    /// <summary>Seasons over which the forecast milestone score fades to zero near its latest feasible target ETA.</summary>
+    public const int ModernMilestoneFadeSeasons = 12;
     /// <summary>Strong Modern urgency for the grid, oil and motor routes that sustain capacity and transport fuel.</summary>
-    public static readonly Fix64 ModernEnergyPathBonus = Fix64.FromInt(24);
+    public static readonly Fix64 ModernEnergyPathBonus = Fix64.FromInt(48);
     /// <summary>Additional Modern urgency for MET-16's finite bauxite survey and aluminium feedstock.</summary>
     public static readonly Fix64 ModernBauxitePathBonus = Fix64.FromInt(24);
     public static readonly Fix64 LeanNeedBonus = Fix64.FromInt(12);

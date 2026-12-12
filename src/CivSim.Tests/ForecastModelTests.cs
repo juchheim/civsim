@@ -73,6 +73,45 @@ public class ForecastModelTests
     }
 
     [Fact]
+    public void A_soft_milestone_rewards_forecast_completion_only_while_it_has_deadline_slack()
+    {
+        Assert.Equal(Fix64.FromInt(12), ForecastMilestoneObjective.Evaluate(
+            targetDoneStep: 68, deadlineStep: 100, downstreamLeadSteps: 20, fadeSteps: 12, value: Fix64.FromInt(12)));
+        Assert.Equal(Fix64.FromInt(6), ForecastMilestoneObjective.Evaluate(
+            targetDoneStep: 74, deadlineStep: 100, downstreamLeadSteps: 20, fadeSteps: 12, value: Fix64.FromInt(12)));
+        Assert.Equal(Fix64.Zero, ForecastMilestoneObjective.Evaluate(
+            targetDoneStep: 80, deadlineStep: 100, downstreamLeadSteps: 20, fadeSteps: 12, value: Fix64.FromInt(12)));
+        Assert.Equal(Fix64.Zero, ForecastMilestoneObjective.Evaluate(
+            targetDoneStep: 81, deadlineStep: 100, downstreamLeadSteps: 20, fadeSteps: 12, value: Fix64.FromInt(12)));
+        Assert.Equal(Fix64.Zero, ForecastMilestoneObjective.Evaluate(
+            targetDoneStep: -1, deadlineStep: 100, downstreamLeadSteps: 20, fadeSteps: 12, value: Fix64.FromInt(12)));
+    }
+
+    [Fact]
+    public void A_forecast_milestone_adds_score_for_an_on_time_target_completion()
+    {
+        ForecastStart start = Minute8.Value.Start;
+        ForecastCatalog catalog = start.Catalog;
+        int target = catalog.Numeric.First(p => !start.Done[p] && !start.SeenBlocked[p] &&
+            catalog.Era[p] <= start.Era && catalog.Requires[p].All(required => start.Done[required]) &&
+            (catalog.RequiresAny[p].Length == 0 || catalog.RequiresAny[p].Any(required => start.Done[required])));
+        var forecast = new ResearchForecast(catalog, ForecastTuning.PlannerStepsPerSeason);
+        forecast.Prepare(start, 90);
+        int[] plan = { target };
+        ForecastResult baseline = forecast.Run(plan, promoteKeystone: true);
+        int targetStep = forecast.DoneAt[target];
+        Assert.True(targetStep >= 0, "the selected available target should complete in the rollout");
+
+        var valuation = new ForecastValuation(catalog.Count);
+        valuation.Milestones.Add(new ForecastMilestoneObjective(target, DeadlineProject: -1,
+            DeadlineOffsetSteps: targetStep + 24, DownstreamLeadSteps: 0, FadeSteps: 12, Value: Fix64.FromInt(12)));
+        ForecastResult scored = forecast.Run(plan, valuation, promoteKeystone: true);
+
+        Assert.Equal(targetStep, forecast.DoneAt[target]);
+        Assert.True(scored.Utility > baseline.Utility);
+    }
+
+    [Fact]
     public void An_empty_population_has_no_commons_to_normalize_and_forecast_does_not_overflow()
     {
         var fc = new ForecastCatalog(TestPack.Catalog);

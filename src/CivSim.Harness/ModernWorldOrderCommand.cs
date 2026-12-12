@@ -117,11 +117,42 @@ internal static class ModernWorldOrderCommand
 
         bool pactDefensePassed = RunPactDefenseDiagnostic(pack, seed);
         bool pactWideDefensePassed = RunPactWideDefenseDiagnostic(pack, seed);
+        bool crossPactDefensePassed = RunCrossPactDefenseDiagnostic(pack, seed);
+        bool sharedEmbargoPassed = RunPactSharedEmbargoDiagnostic(pack, seed);
+        bool assemblyTiePassed = RunWeightedAssemblyTieDiagnostic(pack, seed);
         bool warMandateSnapshotPassed = RunWarMandateSnapshotDiagnostic(pack, seed);
         bool charterEdgePassed = RunVoidedConcordVoteDiagnostic(pack, seed);
         Console.WriteLine($"diagnostic-run: ticks={runner.Tick} commands={runner.AppliedCommands.Count} checksum={runner.CurrentChecksum:x16}");
         return assemblyPassed && assemblySnapshotPassed && pactCostsPassed && pactDefensePassed &&
-               pactWideDefensePassed && warMandateSnapshotPassed && charterEdgePassed ? 0 : 1;
+               pactWideDefensePassed && crossPactDefensePassed && assemblyTiePassed &&
+               sharedEmbargoPassed &&
+               warMandateSnapshotPassed && charterEdgePassed ? 0 : 1;
+    }
+
+    private static bool RunPactSharedEmbargoDiagnostic(ContentPack pack, ulong seed)
+    {
+        ulong embargoSeed = seed ^ 0x452821e638d01377UL;
+        GeneratedWorld world = WorldGenerator.Generate(embargoSeed);
+        CivControl[] controls = Enumerable.Repeat(CivControl.Council, 4).ToArray();
+        MatchModel match = MatchModel.Create(embargoSeed, pack, world, Archetypes, controls, playerCouncil: false,
+            rules: ChapterRules.Modern);
+        match.Research.DiagnosticDraftProjectGrantsEnabled = true;
+        var runner = new SimRunner(match);
+        GrantEverySeat(match, runner, "KEY-8", "KEY-3", "DIP-16");
+        for (int a = 0; a < 4; a++)
+            for (int b = a + 1; b < 4; b++)
+                match.Politics.ForceContact(a, b);
+
+        Submit(runner, 0, CommandKind.FormLeague, 1);
+        bool pactFormed = match.Politics.AreCollectiveSecurityPartners(0, 1);
+        bool setByFirst = match.Politics.OrderEmbargo(0, 2, TradeGood.Salt, on: true);
+        bool sharedToPartner = match.Politics.Embargoes(1, 2, TradeGood.Salt);
+        bool notAppliedToUnrelated = !match.Politics.Embargoes(3, 2, TradeGood.Salt);
+        bool passed = pactFormed && setByFirst && sharedToPartner && notAppliedToUnrelated;
+        Console.WriteLine($"M-T7 pact shared embargo: {(passed ? "PASS" : "FAIL")} seed={embargoSeed} " +
+                          $"pact={pactFormed} issuerSet={setByFirst} partnerSees={sharedToPartner} " +
+                          $"unrelatedUnaffected={notAppliedToUnrelated} checksum={runner.CurrentChecksum:x16}");
+        return passed;
     }
 
     private static bool RunAssemblySnapshotDiagnostic(ContentPack pack, ulong seed)
@@ -317,6 +348,76 @@ internal static class ModernWorldOrderCommand
                           $"pactFormed={pactFormed} peacefulBeforeAttack={peacefulBeforeAttack} " +
                           $"bothDefendersEntered={pactWideDefense} warEvents={defenseEvents.Length} " +
                           $"checksum={runner.CurrentChecksum:x16}");
+        return passed;
+    }
+
+    private static bool RunCrossPactDefenseDiagnostic(ContentPack pack, ulong seed)
+    {
+        ulong defenseSeed = seed ^ 0x13198a2e03707344UL;
+        GeneratedWorld world = WorldGenerator.Generate(defenseSeed);
+        CivControl[] controls = Enumerable.Repeat(CivControl.Council, 4).ToArray();
+        MatchModel match = MatchModel.Create(defenseSeed, pack, world, Archetypes, controls, playerCouncil: false,
+            rules: ChapterRules.Modern);
+        match.Research.DiagnosticDraftProjectGrantsEnabled = true;
+        var runner = new SimRunner(match);
+        GrantEverySeat(match, runner, "KEY-8", "KEY-3", "DIP-16");
+        for (int a = 0; a < 4; a++)
+            for (int b = a + 1; b < 4; b++)
+                match.Politics.ForceContact(a, b);
+
+        Submit(runner, 0, CommandKind.FormLeague, 1);
+        Submit(runner, 2, CommandKind.FormLeague, 3);
+        bool bothPactsFormed = match.Politics.AreCollectiveSecurityPartners(0, 1) &&
+                                match.Politics.AreCollectiveSecurityPartners(2, 3);
+        match.Politics.ClearEvents();
+        Submit(runner, 0, CommandKind.DeclareWar, 2);
+
+        bool victimPactEntered = match.Politics.Diplomacy.AtWar(0, 2) && match.Politics.Diplomacy.AtWar(0, 3);
+        bool attackerPactStayedOut = !match.Politics.Diplomacy.AtWar(1, 2) && !match.Politics.Diplomacy.AtWar(1, 3);
+        bool membershipsRemain = match.Politics.AreCollectiveSecurityPartners(0, 1) &&
+                                 match.Politics.AreCollectiveSecurityPartners(2, 3);
+        bool passed = bothPactsFormed && victimPactEntered && attackerPactStayedOut && membershipsRemain;
+        Console.WriteLine($"M-T7 cross-pact defense: {(passed ? "PASS" : "FAIL")} seed={defenseSeed} " +
+                          $"bothPacts={bothPactsFormed} victimPactEntered={victimPactEntered} " +
+                          $"attackerPactStayedOut={attackerPactStayedOut} membershipsRemain={membershipsRemain} " +
+                          $"checksum={runner.CurrentChecksum:x16}");
+        return passed;
+    }
+
+    private static bool RunWeightedAssemblyTieDiagnostic(ContentPack pack, ulong seed)
+    {
+        ulong voteSeed = seed ^ 0x082efa98ec4e6c89UL;
+        GeneratedWorld world = WorldGenerator.Generate(voteSeed);
+        CivControl[] controls = Enumerable.Repeat(CivControl.Council, 4).ToArray();
+        MatchModel match = MatchModel.Create(voteSeed, pack, world, Archetypes, controls, playerCouncil: false,
+            rules: ChapterRules.Modern);
+        match.Research.DiagnosticDraftProjectGrantsEnabled = true;
+        var runner = new SimRunner(match);
+        GrantEverySeat(match, runner, "KEY-8", "DIP-12");
+        GrantAndChooseCharter(match, runner, 0, WorldCharter.Concord);
+        for (int a = 0; a < 4; a++)
+            for (int b = a + 1; b < 4; b++)
+                match.Politics.ForceContact(a, b);
+        match.Politics.Diplomacy.Set(2, 1, 0);
+        match.Politics.Diplomacy.Set(3, 1, 0);
+
+        Submit(runner, 0, CommandKind.ProposeAssemblyVote, 1, (int)TradeGood.Salt);
+        int seasons = 0;
+        while (match.Politics.PendingAssemblyMotion is not null && seasons++ < 8)
+            AdvanceToNextSeason(runner);
+        PoliticsEvent[] resolutions = match.Politics.Events
+            .Where(e => e.Kind == PoliticsEventKind.AssemblyVoteResolved && e.Other == 1)
+            .OrderBy(e => e.Civ).ToArray();
+        int yesWeight = resolutions.Length == 0 ? 0 : resolutions[0].B & 0x3ff;
+        int noWeight = resolutions.Length == 0 ? 0 : (resolutions[0].B >> 10) & 0x3ff;
+        bool publicResolution = resolutions.Length == 4 &&
+            resolutions.Select(e => (int)e.Civ).Distinct().OrderBy(civ => civ).SequenceEqual(new[] { 0, 1, 2, 3 });
+        bool embargoApplied = new[] { 0, 2, 3 }.Any(civ => match.Politics.Embargoes(civ, 1, TradeGood.Salt));
+        bool passed = match.Politics.PendingAssemblyMotion is null && publicResolution &&
+                      yesWeight == noWeight && yesWeight == 2 && noWeight == 2 && !embargoApplied;
+        Console.WriteLine($"M-T7 weighted tie: {(passed ? "PASS" : "FAIL")} seed={voteSeed} " +
+                          $"yesWeight={yesWeight} noWeight={noWeight} publicResults={resolutions.Length} " +
+                          $"embargoApplied={embargoApplied} checksum={runner.CurrentChecksum:x16}");
         return passed;
     }
 

@@ -1,4 +1,5 @@
 using System.Linq;
+using System.IO;
 using CivSim.Sim.Ai;
 using CivSim.Sim.Core;
 using CivSim.Sim.Economy;
@@ -68,6 +69,50 @@ public sealed class ModernNuclearAcceptanceTests
         (ulong Checksum, int Population, int NuclearDeaths) replay = RunRocketStrike(seed);
 
         Assert.Equal(first, replay);
+    }
+
+    [Fact]
+    public void Human_default_retaliation_answers_same_season_and_matches_snapshot_replay()
+    {
+        const ulong seed = 20261222;
+        (MatchModel live, SimRunner liveRunner) = PrepareHumanRetaliationMatch(seed);
+        Assert.False(live.Research.IsAiControlled(0)); // Council seat 0 is the human seat.
+        Assert.True(live.Politics.NuclearRetaliationOf(0));
+        Assert.True(live.Politics.OrderModernStrikeFromAi(1, SettlementOf(live, 0),
+            (int)NuclearDelivery.Rocket, SettlementOf(live, 1)));
+
+        byte[] pendingStrikeSnapshot = Snapshot(live);
+        liveRunner.Advance(1);
+
+        (MatchModel restored, _) = PrepareHumanRetaliationMatch(seed);
+        using (var stream = new MemoryStream(pendingStrikeSnapshot))
+        using (var reader = new BinaryReader(stream)) restored.ReadSnapshot(reader);
+        var restoredRunner = new SimRunner(restored, startTick: restored.Economy.Tick);
+        restoredRunner.Advance(1);
+
+        Assert.Equal(live.ComputeChecksum(), restored.ComputeChecksum());
+        int humanSettlement = SettlementOf(live, 0);
+        int attackerSettlement = SettlementOf(live, 1);
+        Assert.Contains(live.Politics.Events, e => e.Kind == PoliticsEventKind.NuclearStrikeLaunched &&
+            e.Civ == 0 && e.Other == 1 && e.A == attackerSettlement);
+        var incomingLaunch = live.Politics.Events.Single(e => e.Kind == PoliticsEventKind.NuclearStrikeLaunched &&
+            e.Civ == 1 && e.Other == 0 && e.A == humanSettlement);
+        var humanReply = live.Politics.Events.Single(e => e.Kind == PoliticsEventKind.NuclearStrikeLaunched &&
+            e.Civ == 0 && e.Other == 1 && e.A == attackerSettlement);
+        Assert.Equal(incomingLaunch.Tick / ResearchSystem.SeasonTicks, humanReply.Tick / ResearchSystem.SeasonTicks);
+        Assert.Equal(Fix64.Zero, live.Politics.NuclearWarheadCount(0));
+
+        (MatchModel optedOut, SimRunner optedOutRunner) = PrepareHumanRetaliationMatch(seed);
+        Assert.True(optedOut.Politics.OrderModernStrikeFromAi(1, SettlementOf(optedOut, 0),
+            (int)NuclearDelivery.Rocket, SettlementOf(optedOut, 1)));
+        optedOutRunner.Submit(new Command(optedOutRunner.Tick, 0, CommandKind.SetNuclearRetaliation, 0, 0, 0));
+        optedOutRunner.Advance(1);
+
+        Assert.False(optedOut.Politics.NuclearRetaliationOf(0));
+        Assert.DoesNotContain(optedOut.Politics.Events,
+            e => e.Kind == PoliticsEventKind.NuclearStrikeLaunched && e.Civ == 0 && e.Other == 1 &&
+                 e.A == SettlementOf(optedOut, 1));
+        Assert.Equal(Fix64.One, optedOut.Politics.NuclearWarheadCount(0));
     }
 
     private static (ulong Checksum, int Population, int NuclearDeaths) RunRocketStrike(ulong seed)
@@ -146,6 +191,36 @@ public sealed class ModernNuclearAcceptanceTests
             rules: ChapterRules.Modern);
         match.Research.DiagnosticDraftProjectGrantsEnabled = true;
         return match;
+    }
+
+    private static (MatchModel Match, SimRunner Runner) PrepareHumanRetaliationMatch(ulong seed)
+    {
+        MatchModel match = NewMatch(seed);
+        var runner = new SimRunner(match);
+        GrantEverySeat(match, runner, "KEY-8", "WAR-16", "INQ-17");
+
+        int humanWorks = SettlementOf(match, 0);
+        int attackerWorks = SettlementOf(match, 1);
+        foreach (int settlement in new[] { humanWorks, attackerWorks })
+        {
+            match.Economy.FixtureSetIronWork(settlement, "enrichment_works", 1);
+            match.Economy.FixtureStock(settlement, "G-WARHEAD", Fix64.One);
+            match.Economy.FixtureStock(settlement, "G-ALLOY", Fix64.FromInt(10));
+            match.Economy.FixtureStock(settlement, "G-FUEL", Fix64.FromInt(10));
+        }
+
+        match.Politics.ForceContact(0, 1);
+        match.Politics.FixtureReveal(0, match.Economy.SettlementLite(attackerWorks).SiteTile);
+        match.Politics.FixtureReveal(1, match.Economy.SettlementLite(humanWorks).SiteTile);
+        Assert.True(match.Politics.OrderWar(1, 0));
+        return (match, runner);
+    }
+
+    private static byte[] Snapshot(MatchModel match)
+    {
+        using var stream = new MemoryStream();
+        using (var writer = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true)) match.WriteSnapshot(writer);
+        return stream.ToArray();
     }
 
     private static int SettlementOf(MatchModel match, int civ)

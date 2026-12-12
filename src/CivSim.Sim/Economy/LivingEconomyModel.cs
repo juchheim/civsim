@@ -4676,9 +4676,47 @@ public sealed partial class LivingEconomyModel : ISimModel
 
     internal static Fix64 CauseShare(bool child, string cause, int era)
     {
+        // 09 §4.2 specifies checkpoint mixes. Hold E6 through E8 and E3 through E5;
+        // the existing E0/E2 behavior below preserves the early farming epidemic onset.
+        if (era >= 9)
+        {
+            return child
+                ? cause switch
+                {
+                    "endemic" => Fix64.Parse("0.40"), "epidemic" => Fix64.Parse("0.02"),
+                    "starvation" => Fix64.Parse("0.01"), "exposure" => Fix64.Parse("0.02"),
+                    "injury" => Fix64.Parse("0.50"), "predators" => Fix64.Zero,
+                    "violence" => Fix64.Parse("0.05"), _ => Fix64.Zero,
+                }
+                : cause switch
+                {
+                    "endemic" => Fix64.Parse("0.30"), "epidemic" => Fix64.Parse("0.02"),
+                    "starvation" => Fix64.Parse("0.01"), "exposure" => Fix64.Parse("0.02"),
+                    "injury" => Fix64.Parse("0.40"), "predators" => Fix64.Zero,
+                    "violence" => Fix64.Parse("0.25"), _ => Fix64.Zero,
+                };
+        }
+        if (era >= 6)
+        {
+            return child
+                ? cause switch
+                {
+                    "endemic" => Fix64.Parse("0.50"), "epidemic" => Fix64.Parse("0.17"),
+                    "starvation" => Fix64.Parse("0.10"), "exposure" => Fix64.Parse("0.08"),
+                    "injury" => Fix64.Parse("0.10"), "predators" => Fix64.Zero,
+                    "violence" => Fix64.Parse("0.05"), _ => Fix64.Zero,
+                }
+                : cause switch
+                {
+                    "endemic" => Fix64.Parse("0.30"), "epidemic" => Fix64.Parse("0.17"),
+                    "starvation" => Fix64.Parse("0.08"), "exposure" => Fix64.Parse("0.08"),
+                    "injury" => Fix64.Parse("0.20"), "predators" => Fix64.Zero,
+                    "violence" => Fix64.Parse("0.17"), _ => Fix64.Zero,
+                };
+        }
         if (child)
         {
-            if (era == 3)
+            if (era >= 3)
             {
                 return cause switch
                 {
@@ -4696,7 +4734,7 @@ public sealed partial class LivingEconomyModel : ISimModel
                 "injury" => Fix64.Parse("0.10"), "predators" => Fix64.Parse("0.05"), _ => Fix64.Zero,
             };
         }
-        if (era == 3)
+        if (era >= 3)
         {
             return cause switch
             {
