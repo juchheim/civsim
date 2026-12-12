@@ -2790,8 +2790,8 @@ public sealed partial class LivingEconomyModel
         // A staffed river dam supplies the shared grid without fuel (docs/MVP/42 §5.1; output provisional).
         new("hydroelectric_dam", "NRG-11", 100, 60, 0, 0, 0, Stone: true, Steel: 8),
         // An oil well taps a finite, seep-signaled field; the refinery's recipe turns crude into fuel (docs/MVP/42 §5.2; yields provisional).
-        new("oil_well", "MIN-13", 35, 0, 0, 8, 0, Steel: 4),
-        new("refinery", "MIN-13", 60, 20, 0, 0, 0, Stone: true, Steel: 12),
+        new("oil_well", "MIN-13", 35, 0, 0, 8, 0, Steel: 2),
+        new("refinery", "MIN-13", 60, 20, 0, 0, 0, Stone: true, Steel: 3),
         // A staffed R&D laboratory adds one researcher (docs/MVP/42 §5.4; registry materials).
         new("research_laboratory", "LRN-12", 40, 16, 0, 0, 0, Stone: true, Glass: 8, Steel: 4),
         // The staffed computing center raises researcher output (docs/MVP/42 §5.4; provisional materials).
