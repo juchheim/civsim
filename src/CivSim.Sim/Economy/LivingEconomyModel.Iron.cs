@@ -1412,7 +1412,7 @@ public sealed partial class LivingEconomyModel
     /// <summary>Test hook: write the Iron section with this many structure kinds, as a snapshot from before the Arsenal did (Fief version 47 and older).</summary>
     internal int? FixtureLegacyIronStructureCount { get; set; }
 
-    private int SnapshotIronStructureCount => ModernChain && FiefSnapshotVersionForRestore == ModernSnapshotVersion
+    private int SnapshotIronStructureCount => ModernChain && (FiefSnapshotVersionForRestore == ModernSnapshotVersion || FiefSnapshotVersionForRestore == ModernPreNuclearWinterDurationSnapshotVersion)
         ? (int)IronStructure.Count
         : ModernChain && FiefSnapshotVersionForRestore == ModernPreTerritoryCohesionSnapshotVersion
             ? (int)IronStructure.Count

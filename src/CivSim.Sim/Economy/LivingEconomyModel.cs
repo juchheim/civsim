@@ -236,7 +236,8 @@ public sealed partial class LivingEconomyModel : ISimModel
     private const int ModernPreAquacultureSnapshotVersion = 66;
     private const int ModernPreArcFurnaceSnapshotVersion = 67;
     private const int ModernPreTerritoryCohesionSnapshotVersion = 68;
-    private const int ModernSnapshotVersion = 69;
+    private const int ModernPreNuclearWinterDurationSnapshotVersion = 69;
+    private const int ModernSnapshotVersion = 70;
     internal int FiefSnapshotVersionForRestore { get; private set; } = FiefSnapshotVersion;
     private bool _fiefCraftNeedsMigration;
     private bool _toolWorkTailPresent;
@@ -7667,7 +7668,7 @@ public sealed partial class LivingEconomyModel : ISimModel
     {
         int magic = reader.ReadInt32();
         int version = reader.ReadInt32();
-        if (magic != 0x45434F4E || (FiefChain ? version != ModernSnapshotVersion && version != ModernPreTerritoryCohesionSnapshotVersion && version != ModernPreArcFurnaceSnapshotVersion && version != ModernPreAquacultureSnapshotVersion && version != ModernPreFalloutMortalitySnapshotVersion && version != ModernPreBauxiteReserveSnapshotVersion && version != ModernPreLaunchSnapshotVersion && version != 62 && version != ModernAirfieldSnapshotVersion && version != ModernMaterialsSnapshotVersion && version != ModernTransportSnapshotVersion && version != ModernReactorSnapshotVersion && version != ModernPreviousSnapshotVersion && version != ModernPreOpenPitSnapshotVersion && version != ModernResearchLabSnapshotVersion && version != ModernOilSnapshotVersion && version != 52 && version != ModernGridSnapshotVersion && version != FiefSnapshotVersion && version != 49 && version != 48 && version != 47 && version != 46 && version != 45 && version != 44 && version != 43 && version != 42 && version != 41 && version != 40 && version != 61 : version != SnapshotVersion && version != IronSnapshotVersion)) // a Bronze economy may read an Iron save's Bronze prefix (tested); MatchModel rejects the cross-mode save
+        if (magic != 0x45434F4E || (FiefChain ? version != ModernSnapshotVersion && version != ModernPreNuclearWinterDurationSnapshotVersion && version != ModernPreTerritoryCohesionSnapshotVersion && version != ModernPreArcFurnaceSnapshotVersion && version != ModernPreAquacultureSnapshotVersion && version != ModernPreFalloutMortalitySnapshotVersion && version != ModernPreBauxiteReserveSnapshotVersion && version != ModernPreLaunchSnapshotVersion && version != 62 && version != ModernAirfieldSnapshotVersion && version != ModernMaterialsSnapshotVersion && version != ModernTransportSnapshotVersion && version != ModernReactorSnapshotVersion && version != ModernPreviousSnapshotVersion && version != ModernPreOpenPitSnapshotVersion && version != ModernResearchLabSnapshotVersion && version != ModernOilSnapshotVersion && version != 52 && version != ModernGridSnapshotVersion && version != FiefSnapshotVersion && version != 49 && version != 48 && version != 47 && version != 46 && version != 45 && version != 44 && version != 43 && version != 42 && version != 41 && version != 40 && version != 61 : version != SnapshotVersion && version != IronSnapshotVersion)) // a Bronze economy may read an Iron save's Bronze prefix (tested); MatchModel rejects the cross-mode save
             throw new InvalidDataException("Unsupported living-economy snapshot.");
         if (FiefChain) FiefSnapshotVersionForRestore = version;
         _toolWorkTailPresent = FiefChain ? version >= 49 : IronChain && version >= IronSnapshotVersion;
@@ -7846,7 +7847,7 @@ public sealed partial class LivingEconomyModel : ISimModel
         if (ModernChain && version >= ModernPreviousSnapshotVersion) ReadModernOpenPitScars(reader);
         if (ModernChain && version >= ModernNuclearWorldSnapshotVersion) ReadModernNuclearWorld(reader);
         if (ModernChain && version >= ModernPreAquacultureSnapshotVersion) ReadModernFalloutMortality(reader);
-        if (ModernChain && version >= ModernSnapshotVersion) ReadModernTerritoryCohesion(reader);
+        if (ModernChain && version >= ModernPreNuclearWinterDurationSnapshotVersion) ReadModernTerritoryCohesion(reader);
         RefreshBronzeActive();
         RebuildWeirOwnership();
         ValidateSnapshotState();
@@ -8072,8 +8073,8 @@ public sealed partial class LivingEconomyModel : ISimModel
         _modernClimateStress = source._modernClimateStress;
         _modernClimateAnnualEmissions = source._modernClimateAnnualEmissions;
         _modernNuclearFallout = source._modernNuclearFallout is null ? null : (Fix64[])source._modernNuclearFallout.Clone();
-        _modernNuclearWinterSeasons = source._modernNuclearWinterSeasons;
-        _modernNuclearWinterStacks = source._modernNuclearWinterStacks;
+        Array.Copy(source._modernNuclearWinterDurationCounts, _modernNuclearWinterDurationCounts,
+            _modernNuclearWinterDurationCounts.Length);
         for (int i = 0; i < _wildHerds.Length; i++) CopyWildHerdState(source._wildHerds[i], _wildHerds[i]);
         if (_hasIndividualHerds) RebuildWildHerdFoodStock();
         Array.Copy(source._fieldOwner, _fieldOwner, _fieldOwner.Length);

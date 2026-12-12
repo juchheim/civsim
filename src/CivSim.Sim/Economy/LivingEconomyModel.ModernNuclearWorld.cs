@@ -13,24 +13,15 @@ public sealed partial class LivingEconomyModel
     private static readonly Fix64 ModernNuclearWinterStackLoss = Fix64.FromRatio(5, 100);
     private static readonly ulong ModernNuclearWorldHashTag = 0x4D4F_444E_554B_4531; // "MODNUKE1"
     private static readonly ulong ModernFalloutMortalityHashTag = 0x4D4F_444E_554B_4532; // "MODNUKE2"
-    private const uint ModernNuclearWorldSnapshotMagic = 0x324B554E; // "NUK2" little-endian
+    private const uint ModernNuclearWorldSnapshotMagic = 0x334B554E; // "NUK3" little-endian
+    private const uint ModernNuclearWorldPackedSnapshotMagic = 0x324B554E; // "NUK2" little-endian
     private const uint ModernNuclearWorldLegacySnapshotMagic = 0x4E4B554E; // "NUKN" little-endian
     private const uint ModernFalloutMortalitySnapshotMagic = 0x4D4F_5246; // "FROM" little-endian
 
     private Fix64[]? _modernNuclearFallout;
-    // Four 3-bit counts encode stacks with 1, 2, 3, or 4 seasons remaining.
-    private ushort _modernNuclearWinterDurationCounts;
-    // Preserve the old split-byte copy hooks in LivingEconomyModel.Copy without changing its format.
-    private byte _modernNuclearWinterSeasons
-    {
-        get => (byte)_modernNuclearWinterDurationCounts;
-        set => _modernNuclearWinterDurationCounts = (ushort)((_modernNuclearWinterDurationCounts & 0xFF00) | value);
-    }
-    private byte _modernNuclearWinterStacks
-    {
-        get => (byte)(_modernNuclearWinterDurationCounts >> 8);
-        set => _modernNuclearWinterDurationCounts = (ushort)((_modernNuclearWinterDurationCounts & 0x00FF) | (value << 8));
-    }
+    // Independent counts encode strike stacks with 1, 2, 3, or 4 seasons remaining.
+    // The applied yield loss is capped separately, so later strikes still extend the winter.
+    private readonly long[] _modernNuclearWinterDurationCounts = new long[4];
 
     internal Fix64 ModernFalloutAt(int tile)
         => ModernChain && _modernNuclearFallout is { } fallout && unchecked((uint)tile) < unchecked((uint)fallout.Length)
@@ -46,17 +37,25 @@ public sealed partial class LivingEconomyModel
     }
 
     private int ModernNuclearWinterStacks
-        => ModernNuclearWinterCount(1) + ModernNuclearWinterCount(2) +
-           ModernNuclearWinterCount(3) + ModernNuclearWinterCount(4);
-
-    private int ModernNuclearWinterCount(int seasonsRemaining)
-        => (_modernNuclearWinterDurationCounts >> ((seasonsRemaining - 1) * 3)) & 7;
-
-    private void SetModernNuclearWinterCount(int seasonsRemaining, int count)
     {
-        int shift = (seasonsRemaining - 1) * 3;
-        ushort mask = (ushort)(7 << shift);
-        _modernNuclearWinterDurationCounts = (ushort)((_modernNuclearWinterDurationCounts & ~mask) | (count << shift));
+        get
+        {
+            int cappedTotal = 0;
+            foreach (long count in _modernNuclearWinterDurationCounts)
+            {
+                if (count >= 5 - cappedTotal) return 5;
+                cappedTotal += (int)count;
+            }
+            return cappedTotal;
+        }
+    }
+
+    private long ModernNuclearWinterCount(int seasonsRemaining)
+        => _modernNuclearWinterDurationCounts[seasonsRemaining - 1];
+
+    private void SetModernNuclearWinterCount(int seasonsRemaining, long count)
+    {
+        _modernNuclearWinterDurationCounts[seasonsRemaining - 1] = count;
     }
 
     private Fix64 ModernFalloutAdultHazardFactor(int settlementId)
@@ -83,8 +82,9 @@ public sealed partial class LivingEconomyModel
                     SetFalloutAtLeast(outer[j], Fix64.FromInt(25));
         }
         RecordModernNuclearClimatePulse(Fix64.FromRatio(5, 100));
-        if (ModernNuclearWinterStacks < 5)
-            SetModernNuclearWinterCount(4, ModernNuclearWinterCount(4) + 1);
+        long fourSeasonStacks = ModernNuclearWinterCount(4);
+        if (fourSeasonStacks < long.MaxValue)
+            SetModernNuclearWinterCount(4, fourSeasonStacks + 1);
     }
 
     /// <summary>Leaves the documented 50-point, works-tile fallout from an enrichment accident, with no detonation effects.</summary>
@@ -103,10 +103,9 @@ public sealed partial class LivingEconomyModel
     private void AdvanceModernNuclearWorld(int season)
     {
         if (!ModernChain) return;
-        ushort nextWinterDurationCounts = 0;
-        for (int remaining = 2; remaining <= 4; remaining++)
-            nextWinterDurationCounts |= (ushort)(ModernNuclearWinterCount(remaining) << ((remaining - 2) * 3));
-        _modernNuclearWinterDurationCounts = nextWinterDurationCounts;
+        for (int remaining = 1; remaining < 4; remaining++)
+            _modernNuclearWinterDurationCounts[remaining - 1] = ModernNuclearWinterCount(remaining + 1);
+        _modernNuclearWinterDurationCounts[3] = 0;
         if (season % 4 != 3 || _modernNuclearFallout is not { } fallout) return;
         bool any = false;
         for (int tile = 0; tile < fallout.Length; tile++)
@@ -122,12 +121,13 @@ public sealed partial class LivingEconomyModel
     private void HashModernNuclearWorld(ref StateHasher hash)
     {
         if (!ModernChain) return;
-        bool any = _modernNuclearWinterDurationCounts != 0;
+        bool any = false;
+        foreach (long winterCount in _modernNuclearWinterDurationCounts) any |= winterCount != 0;
         if (_modernNuclearFallout is { } fallout)
             for (int tile = 0; tile < fallout.Length && !any; tile++) any = fallout[tile] > Fix64.Zero;
         if (!any) return;
         hash.Add(ModernNuclearWorldHashTag);
-        hash.Add(_modernNuclearWinterDurationCounts);
+        foreach (long winterCount in _modernNuclearWinterDurationCounts) hash.Add(winterCount);
         if (_modernNuclearFallout is not { } values) { hash.Add(0); return; }
         int count = 0;
         foreach (Fix64 value in values) if (value > Fix64.Zero) count++;
@@ -140,10 +140,10 @@ public sealed partial class LivingEconomyModel
     {
         if (!ModernChain) return;
         writer.Write(ModernNuclearWorldSnapshotMagic);
-        writer.Write(_modernNuclearWinterDurationCounts);
-        int count = 0;
-        if (_modernNuclearFallout is { } fallout) foreach (Fix64 value in fallout) if (value > Fix64.Zero) count++;
-        writer.Write(count);
+        foreach (long winterCount in _modernNuclearWinterDurationCounts) writer.Write(winterCount);
+        int falloutCount = 0;
+        if (_modernNuclearFallout is { } fallout) foreach (Fix64 value in fallout) if (value > Fix64.Zero) falloutCount++;
+        writer.Write(falloutCount);
         if (_modernNuclearFallout is not { } values) return;
         for (int tile = 0; tile < values.Length; tile++)
             if (values[tile] > Fix64.Zero) { writer.Write(tile); writer.Write(values[tile].Raw); }
@@ -153,6 +153,7 @@ public sealed partial class LivingEconomyModel
     {
         if (!ModernChain) return;
         uint magic = reader.ReadUInt32();
+        Array.Clear(_modernNuclearWinterDurationCounts);
         if (magic == ModernNuclearWorldLegacySnapshotMagic)
         {
             byte seasonsRemaining = reader.ReadByte();
@@ -161,18 +162,29 @@ public sealed partial class LivingEconomyModel
                 throw new InvalidDataException("Modern snapshot contains invalid legacy nuclear-winter state.");
             if (stacks > 0) SetModernNuclearWinterCount(seasonsRemaining, stacks);
         }
-        else if (magic == ModernNuclearWorldSnapshotMagic)
+        else if (magic == ModernNuclearWorldPackedSnapshotMagic)
         {
-            _modernNuclearWinterDurationCounts = reader.ReadUInt16();
+            ushort packedCounts = reader.ReadUInt16();
             int totalStacks = 0;
             for (int remaining = 1; remaining <= 4; remaining++)
             {
-                int durationCount = ModernNuclearWinterCount(remaining);
+                int durationCount = (packedCounts >> ((remaining - 1) * 3)) & 7;
                 if (durationCount > 5) throw new InvalidDataException("Modern snapshot contains invalid nuclear-winter state.");
                 totalStacks += durationCount;
+                SetModernNuclearWinterCount(remaining, durationCount);
             }
-            if (totalStacks > 5 || (_modernNuclearWinterDurationCounts & 0xF000) != 0)
+            if (totalStacks > 5 || (packedCounts & 0xF000) != 0)
                 throw new InvalidDataException("Modern snapshot contains invalid nuclear-winter state.");
+        }
+        else if (magic == ModernNuclearWorldSnapshotMagic)
+        {
+            for (int remaining = 1; remaining <= 4; remaining++)
+            {
+                long durationCount = reader.ReadInt64();
+                if (durationCount < 0)
+                    throw new InvalidDataException("Modern snapshot contains invalid nuclear-winter state.");
+                SetModernNuclearWinterCount(remaining, durationCount);
+            }
         }
         else throw new InvalidDataException("Modern snapshot has no nuclear fallout tail.");
         int count = reader.ReadInt32();

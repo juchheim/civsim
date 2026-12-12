@@ -352,7 +352,9 @@ Same terms as slices 1 and 2: meshes, rigs, overlays and interface pieces; none 
 
 **Isolation check:** an Industry match without forced works shows 634 / 621 / 721 draw calls and 13 emitters, with no script errors (baseline 633 / 630 / 724).
 
-**Not done in slice 3, for wiring or slice 4:** the bomber on a strike run (the mesh exists; the air-route rig flies airliners only, and a strike's trail is the only delivery art); the owner's own rocket launch (P2; `mod_rocket` and a flame are the parts); trench lines and tank groups placed on a front and a levy; the radar's placement on the frontier side; the badge on the town's name plate and the persisting pip on a remembered town (the layer draws pips over towns it is told of); tying the strike to the hearts' "alert on launch" and the retaliation order's UI; and the Charter Moment's hands-off animation (a seal, then a pan to the capital with the badge raised) beyond the open and the choice.
+**Live trench wiring (2026-12-12):** when adjacent visible land tiles are at war and either owner has DEF-12, the Modern frame carries that front edge and the live map places the existing `trench_seg` along it. Release build passes; Godot import/render verification remains open.
+
+**Not done in slice 3, for wiring or slice 4:** the bomber on a strike run (the mesh exists; the air-route rig flies airliners only, and a strike's trail is the only delivery art); the owner's own rocket launch (P2; `mod_rocket` and a flame are the parts); tank groups placed on a front and a levy; the radar's placement on the frontier side; the badge on the town's name plate and the persisting pip on a remembered town (the layer draws pips over towns it is told of); tying the strike to the hearts' "alert on launch" and the retaliation order's UI; and the Charter Moment's hands-off animation (a seal, then a pan to the capital with the badge raised) beyond the open and the choice.
 
 ## 9f. Slice 4: polish, the P2 tier and the checks I can run now (2026-12-03)
 

@@ -533,6 +533,8 @@ func _structure_digest() -> int:
 		var c: Array = w.camps[ci]
 		h = h * 31 + int(c[0]) * 7 + int(c[1])
 		h = h * 31 + (1 if _camp_fire_lit(ci) else 0)
+	if w.modern_active:
+		h = h * 31 + hash(w.modern_front_edges)
 	return h
 
 ## Inputs to one settlement's cached layout. `environment` covers shared occupancy and plots that can affect its outer works.
@@ -2995,6 +2997,7 @@ func _modern_transport_routes() -> void:
 	if w.viewer_civ < 0:
 		return
 	kit.ensure_modern()
+	_modern_front_lines()
 	var tint := M7MeshBuilder.lin(M7WorldData.civ_color(w.viewer_civ), 0.5)
 	for ri in range(0, w.modern_highway_routes.size(), 2):
 		var from_tile := int(w.modern_highway_routes[ri])
@@ -3039,6 +3042,39 @@ func _modern_transport_routes() -> void:
 		var path: Array = [Vector3(a.x, maxf(w.height_at(a), 0.0), a.y), Vector3(b.x, maxf(w.height_at(b), 0.0), b.y)]
 		modern_works.append({"kind": "air", "path": path, "state": "work", "planes": 1,
 			"tint": Color(tint.r, tint.g, tint.b, 0.5), "seed": "air%d_%d" % [from_air, to_air], "pos": path[0]})
+
+## Renders only the currently visible DEF-12 front edges supplied by the simulation frame.
+func _modern_front_lines() -> void:
+	var tile_count := w.width * w.height
+	for edge_index in range(0, w.modern_front_edges.size(), 2):
+		var tile_a := int(w.modern_front_edges[edge_index])
+		var tile_b := int(w.modern_front_edges[edge_index + 1])
+		if tile_a < 0 or tile_b < 0 or tile_a >= tile_count or tile_b >= tile_count:
+			continue
+		if tile_a >= w.visibility.size() or tile_b >= w.visibility.size() or w.visibility[tile_a] == 0 or w.visibility[tile_b] == 0:
+			continue
+		var side := -1
+		for candidate in 6:
+			if w.neighbour(tile_a, candidate) == tile_b:
+				side = candidate
+				break
+		if side < 0:
+			continue
+		var centre := w.tile_center(tile_a)
+		var p0 := centre + M7WorldData.corner(side) * M7WorldData.R
+		var p1 := centre + M7WorldData.corner((side + 1) % 6) * M7WorldData.R
+		var edge := p1 - p0
+		var edge_length := edge.length()
+		if edge_length <= 0.01:
+			continue
+		var segment_count := maxi(1, int(ceil(edge_length / 0.2)))
+		var segment_scale := edge_length / (segment_count * 0.2)
+		var yaw := atan2(edge.x, edge.y)
+		for segment in segment_count:
+			var p := p0.lerp(p1, (float(segment) + 0.5) / segment_count)
+			var y := maxf(w.height_at(p), 0.0) + 0.012
+			var basis := Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(1.0, 1.0, segment_scale))
+			props.add("trench_seg", Transform3D(basis, Vector3(p.x, y, p.y)), Color.WHITE)
 
 ## Stable shortest land path used to lay a connected Modern highway from its frame-provided endpoints.
 func _modern_land_path(start_tile: int, goal_tile: int) -> PackedInt32Array:

@@ -1080,6 +1080,7 @@ public partial class Game : Node3D
         int[] modernSoftClaim = ModernSoftClaim(frame);
         int[] modernHighwayRoutes = ModernRoutePairs(frame.Modern, true);
         int[] modernAirRoutes = ModernRoutePairs(frame.Modern, false);
+        int[] modernFrontEdges = ModernFrontEdges(frame.Modern);
 #if DEBUG
         {
             int viewerCivDev = Math.Max(0, frame.ViewerCiv), nextCiv = (viewerCivDev + 1) % 4;
@@ -1198,6 +1199,7 @@ public partial class Game : Node3D
             ["modernSoftClaim"] = modernSoftClaim,
             ["modernHighwayRoutes"] = modernHighwayRoutes,
             ["modernAirRoutes"] = modernAirRoutes,
+            ["modernFrontEdges"] = modernFrontEdges,
             ["modernStrikes"] = ModernStrikes(frame),
             ["terraceTiles"] = terraceTiles,
             ["blockades"] = blockades,
@@ -1309,6 +1311,19 @@ public partial class Game : Node3D
         {
             pairs[i * 2] = from[i];
             pairs[i * 2 + 1] = to[i];
+        }
+        return pairs;
+    }
+
+    /// <summary>Viewer-visible DEF-12 front-line edges flattened as adjacent tile pairs.</summary>
+    private static int[] ModernFrontEdges(ModernFrame modern)
+    {
+        if (!modern.Active || modern.FrontEdgeCount == 0) return Array.Empty<int>();
+        var pairs = new int[modern.FrontEdgeCount * 2];
+        for (int i = 0; i < modern.FrontEdgeCount; i++)
+        {
+            pairs[i * 2] = modern.FrontEdgeTileA[i];
+            pairs[i * 2 + 1] = modern.FrontEdgeTileB[i];
         }
         return pairs;
     }

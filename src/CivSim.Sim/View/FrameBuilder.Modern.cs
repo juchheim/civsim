@@ -4,6 +4,7 @@ using CivSim.Sim.Economy;
 using CivSim.Sim.Numerics;
 using CivSim.Sim.Politics;
 using CivSim.Sim.Research;
+using CivSim.Sim.World;
 
 namespace CivSim.Sim.View;
 
@@ -43,6 +44,7 @@ public sealed partial class FrameBuilder
         modern.SoftClaimCount = 0;
         modern.HighwayRouteCount = 0;
         modern.AirRouteCount = 0;
+        modern.FrontEdgeCount = 0;
         modern.AssemblyVotePending = false;
         modern.AssemblyProposerCiv = -1;
         modern.AssemblyTargetCiv = -1;
@@ -121,6 +123,34 @@ public sealed partial class FrameBuilder
             }
         }
         ResearchSystem research = match.Research;
+        int trenchProject = research.Catalog.IndexOf("DEF-12");
+        if (trenchProject >= 0)
+        {
+            Span<int> neighbors = stackalloc int[6];
+            for (int tile = 0; tile < _tileCount; tile++)
+            {
+                if (!_omniscient && target.Visibility[tile] != (byte)TileVisibility.Visible) continue;
+                if (!_tiles[tile].IsLand) continue;
+                int owner = target.Owner[tile];
+                if (owner < 0 || owner >= target.CivCount) continue;
+                int count = HexGrid.Neighbors(tile, _width, _height, neighbors);
+                for (int n = 0; n < count; n++)
+                {
+                    int neighbor = neighbors[n];
+                    if (neighbor <= tile || !_tiles[neighbor].IsLand ||
+                        !_omniscient && target.Visibility[neighbor] != (byte)TileVisibility.Visible) continue;
+                    int other = target.Owner[neighbor];
+                    if (other < 0 || other >= target.CivCount || other == owner) continue;
+                    bool defendedFront = research.IsDone(owner, trenchProject) && match.Politics.Diplomacy.AtWar(owner, other) ||
+                        research.IsDone(other, trenchProject) && match.Politics.Diplomacy.AtWar(other, owner);
+                    if (!defendedFront) continue;
+                    int edge = modern.FrontEdgeCount++;
+                    modern.EnsureFrontEdges(modern.FrontEdgeCount);
+                    modern.FrontEdgeTileA[edge] = tile;
+                    modern.FrontEdgeTileB[edge] = neighbor;
+                }
+            }
+        }
         modern.IntelligenceStaffed = _viewer >= 0 && match.Economy.HasStaffedModernIntelligenceService(_viewer);
         int skyscraperProject = research.Catalog.IndexOf("BLD-15");
         int suburbProject = research.Catalog.IndexOf("TER-13");

@@ -137,6 +137,10 @@ public sealed class ModernFrame
     public int AirRouteCount;
     public int[] AirRouteFromTile = Array.Empty<int>();
     public int[] AirRouteToTile = Array.Empty<int>();
+    /// <summary>Adjacent visible land-tile pairs marking a live DEF-12 front line.</summary>
+    public int FrontEdgeCount;
+    public int[] FrontEdgeTileA = Array.Empty<int>();
+    public int[] FrontEdgeTileB = Array.Empty<int>();
     internal static int CountApexPreparationDone(ResearchSystem research, int civ)
     {
         int done = 0;
@@ -201,5 +205,13 @@ public sealed class ModernFrame
         HighwayRouteToTile = new int[size];
         AirRouteFromTile = new int[size];
         AirRouteToTile = new int[size];
+    }
+
+    internal void EnsureFrontEdges(int count)
+    {
+        if (FrontEdgeTileA.Length >= count && FrontEdgeTileB.Length >= count) return;
+        int size = Math.Max(count, Math.Max(8, FrontEdgeTileA.Length * 2));
+        Array.Resize(ref FrontEdgeTileA, size);
+        Array.Resize(ref FrontEdgeTileB, size);
     }
 }
