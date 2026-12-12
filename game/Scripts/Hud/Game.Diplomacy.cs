@@ -618,8 +618,7 @@ public partial class Game
         if (frame.Modern.Active && frame.Modern.IntelligenceStaffed && contacted)
         {
             int permille = (uint)target < (uint)frame.CivIntelNextKeystonePermille.Length ? frame.CivIntelNextKeystonePermille[target] : 0;
-            int uplinks = (uint)target < (uint)frame.CivIntelApexUplinkCount.Length ? frame.CivIntelApexUplinkCount[target] : 0;
-            charter += $" Intelligence report: KEY-9 {permille / 10.0:F1}% complete; Apex uplinks {uplinks}/5.";
+            charter += $" Intelligence report: KEY-9 {permille / 10.0:F1}% complete.";
         }
         UiKit.SetText(_diploMeta!, settlements + charter);
         UiKit.SetText(_diploStanding!, StandingText(contacted, atWar, allied, truce, relations));
