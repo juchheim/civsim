@@ -315,9 +315,10 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
             number(row, "gridRefinedFuelUsed") > 0))
 
     def within24(lag: int | None) -> bool:
-        return lag is not None and 0 <= lag < 24
+        # The owner-set gate is "by KEY-8+24", so the endpoint is inclusive.
+        return lag is not None and 0 <= lag <= 24
 
-    oil_window_complete = has_contiguous_seasons(rows, key8_season, key8_season + 23)
+    oil_window_complete = has_contiguous_seasons(rows, key8_season, key8_season + 24)
     oil_fields = {
         "oil_access_lag": "oilReach",
         "oil_well": "oilWells",
