@@ -17,7 +17,7 @@ public partial class Game
             "Diplomacy and trade projects cost 15% less. Pacts cost no Relations to form, and your assembly votes count double.",
             "A conquest war needs an assembly majority. War related Cohesion losses are doubled.",
             "Other peoples are more willing to join your blocs.",
-            "First use voids this Charter and dissolves your pacts; your partners keep their Concord umbrella."),
+            "First use voids your Concord benefits and removes you from every pact. Former partners keep the nuclear umbrella only while an active Concord member with DEF-14 remains in their pact."),
         new(2, "Ascendancy", "Power and deterrence",
             "War, defense and industrial projects cost 15% less. Levies drill 20% better.",
             "Relations with each non ally drift down by 1 a year. You cannot win an assembly vote against Concord.",
