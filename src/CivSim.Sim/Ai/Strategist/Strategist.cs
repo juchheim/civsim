@@ -98,7 +98,7 @@ public sealed partial class Strategist : IStrategist
 
         DecidePeace(v, s, act);
         DecideWar(v, s, act);
-        DecideModernNuclearFirstUse(v, s, act);
+        DecideModernNuclearFirstUse(v, s, act, _memory);
         DecideModernAirRaid(v, act);
         DecideIron(v, s, act);
         DecideRaids(v, s, act);

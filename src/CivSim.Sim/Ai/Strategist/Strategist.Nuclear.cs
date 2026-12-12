@@ -13,7 +13,8 @@ public sealed partial class Strategist
     /// strike must be expected to reduce the arriving force below the capture threshold after casualties, and the
     /// threatened Legacy must exceed the Charter-scaled first-use price and a known nuclear reply.
     /// </summary>
-    private static void DecideModernNuclearFirstUse(StrategistView v, SeasonRead s, IStrategistActions act)
+    private static void DecideModernNuclearFirstUse(StrategistView v, SeasonRead s, IStrategistActions act,
+        RivalMemory[] memory)
     {
         if (!v.ModernChapter || v.Own.Era < 8 || v.Own.ModernNuclearWarheads < Fix64.One) return;
         int war16 = v.Catalog.IndexOf("WAR-16");
@@ -34,7 +35,7 @@ public sealed partial class Strategist
         {
             if (party.Kind != ExpeditionKind.Assault || party.ArriveSeason < v.Season || party.ArriveSeason > v.Season + 1 ||
                 party.PartySize < Captures.MinHolders || (uint)party.Civ >= (uint)v.Own.Others.Length ||
-                (uint)party.Civ >= (uint)v.Belief.Rivals.Length) continue;
+                (uint)party.Civ >= (uint)v.Belief.Rivals.Length || (uint)party.Civ >= (uint)memory.Length) continue;
 
             PairView pair = v.Own.Others[party.Civ];
             if (!pair.AtWar || pair.NuclearAggressor) continue; // This policy prices first use only; retaliation has its own path.
@@ -97,7 +98,28 @@ public sealed partial class Strategist
             Fix64 nextFactor = v.Own.ModernNuclearLegacyFactorAfterFirstUse;
             Fix64 unadjustedLegacy = currentFactor > Fix64.Zero ? v.Own.Legacy / currentFactor : v.Own.Legacy;
             Fix64 firstUsePrice = Fix64.Max(Fix64.Zero, unadjustedLegacy * (currentFactor - nextFactor));
-            Fix64 retaliationPrice = ExpectedNuclearReplyLoss(v, pair, rival, war15, trn15, inq17, s.LifeLegacy);
+            NuclearReplyValuation directReply = DiagnoseNuclearReply(v, pair, rival, war15, trn15, inq17,
+                s.LifeLegacy, directDefender: true, memory[party.Civ]);
+            Fix64 retaliationPrice = directReply.ExpectedCost;
+            // A target's active Concord pact can add another answer; price the largest known expected response.
+            int pactId = pair.CollectiveSecurityPactId;
+            int def14Index = v.Catalog.IndexOf("DEF-14");
+            if (pactId >= 0 && def14Index >= 0)
+            {
+                foreach (PairView member in v.Own.Others)
+                {
+                    if (member.Civ == party.Civ || member.CollectiveSecurityPactId != pactId ||
+                        member.Charter != WorldCharter.Concord || !member.Contacted ||
+                        (uint)member.Civ >= (uint)v.Belief.Rivals.Length ||
+                        (uint)member.Civ >= (uint)memory.Length) continue;
+
+                    RivalBelief memberBelief = v.Belief.Rivals[member.Civ];
+                    if (!Believed(memberBelief, def14Index)) continue;
+                    NuclearReplyValuation pactReply = DiagnoseNuclearReply(v, member, memberBelief,
+                        war15, trn15, inq17, s.LifeLegacy, directDefender: false, memory[member.Civ]);
+                    retaliationPrice = Fix64.Max(retaliationPrice, pactReply.ExpectedCost);
+                }
+            }
             Fix64 value = avoidedLoss - firstUsePrice - retaliationPrice;
             if (value <= bestValue) continue;
 
@@ -112,27 +134,6 @@ public sealed partial class Strategist
         if (bestTarget < 0 || !act.NuclearStrike(bestTarget, bestLaunch, bestDelivery)) return;
         v.Note("NuclearFirstUse", bestTarget, bestLaunch, bestValue,
             $"emergency first use by {bestDelivery}; {bestReason}");
-    }
-
-    private static Fix64 ExpectedNuclearReplyLoss(StrategistView v, PairView rivalPair, RivalBelief rival,
-        int war15, int trn15, int inq17, Fix64 lifeLegacy)
-    {
-        int seasonsSinceTest = rivalPair.NuclearTestSeason >= 0 ? v.Season - rivalPair.NuclearTestSeason : rivalPair.NuclearHasStruck ? 0 : -1;
-        if (seasonsSinceTest < 0 || seasonsSinceTest < 8 && !rivalPair.NuclearHasStruck && !rivalPair.NuclearWarheadsKnown) return Fix64.Zero;
-        bool canDeliver = rivalPair.NuclearHasStruck || Believed(rival, inq17) || Believed(rival, war15) && Believed(rival, trn15);
-        if (!canDeliver) return Fix64.Zero;
-
-        OwnSettlement? largest = null;
-        foreach (OwnSettlement settlement in v.Own.Settlements)
-            if (largest is null || settlement.Population > largest.Population) largest = settlement;
-        if (largest is null) return Fix64.Zero;
-        // The count is hidden; estimate one deliverable warhead per eight seasons after the public test. A staffed
-        // intelligence service or arms-control treaty reveals the exact stock; a strike proves delivery capability.
-        Fix64 believedWarheads = rivalPair.NuclearWarheadsKnown
-            ? rivalPair.NuclearWarheads
-            : Fix64.FromInt(Math.Max(1, seasonsSinceTest / 8));
-        if (believedWarheads <= Fix64.Zero) return Fix64.Zero;
-        return Fix64.FromRatio(6, 10) * Fix64.FromInt(largest.Population) * lifeLegacy * believedWarheads;
     }
 
     private static NuclearReplyValuation DiagnoseNuclearReply(StrategistView v, PairView pair, RivalBelief rival,
@@ -182,7 +183,7 @@ public sealed partial class Strategist
         foreach (PairView member in v.Own.Others)
         {
             if (member.Civ == pair.Civ || member.CollectiveSecurityPactId != pair.CollectiveSecurityPactId ||
-                member.Charter != WorldCharter.Concord || member.NuclearAggressor ||
+                member.Charter != WorldCharter.Concord ||
                 (uint)member.Civ >= (uint)v.Belief.Rivals.Length) continue;
 
             RivalBelief memberBelief = v.Belief.Rivals[member.Civ];

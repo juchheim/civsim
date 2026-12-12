@@ -153,7 +153,12 @@ internal static class ModernNuclearFirstUseGuardCommand
         MethodInfo policy = typeof(Strategist).GetMethod("DecideModernNuclearFirstUse",
             BindingFlags.NonPublic | BindingFlags.Static) ??
             throw new MissingMethodException(typeof(Strategist).FullName, "DecideModernNuclearFirstUse");
-        policy.Invoke(null, new object[] { view, read, actions });
+        Type memoryType = typeof(Strategist).Assembly.GetType("CivSim.Sim.Ai.RivalMemory") ??
+            throw new TypeLoadException("Could not load Strategist rival memory type.");
+        Array memory = Array.CreateInstance(memoryType, CivCount);
+        for (int civ = 0; civ < CivCount; civ++)
+            memory.SetValue(Activator.CreateInstance(memoryType, nonPublic: true), civ);
+        policy.Invoke(null, new object[] { view, read, actions, memory });
         AiDecision note = default;
         foreach (AiDecision entry in log.Entries)
             if (entry.Kind == "NuclearFirstUse") { note = entry; break; }
