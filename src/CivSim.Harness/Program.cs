@@ -58,6 +58,7 @@ public static class Program
                 "e7-audit" => E7GeographyAudit.Run(args[1..]),
                 "e8-audit" => E8GeographyAudit.Run(args[1..]),
                 "modern-match" => ModernMatchCommand.Run(args[1..]),
+                "modern-determinism" => ModernDeterminismCommand.Run(args[1..]),
                 "modern-material-compact" => ModernMaterialCompactCommand.Run(args[1..]),
                 "modern-assembly-compact-consequence" => ModernAssemblyCompactConsequenceCommand.Run(args[1..]),
                 "modern-power-ledger" => ModernMatchCommand.RunLedger(args[1..]),
@@ -96,6 +97,7 @@ public static class Program
         Console.Error.WriteLine("       civsim-harness e7-audit [--first N] [--seeds N] [--threads N] [--csv FILE]");
         Console.Error.WriteLine("       civsim-harness e8-audit [--first N] [--seeds N] [--threads N] [--csv FILE]");
         Console.Error.WriteLine("       civsim-harness modern-match --pack FILE [--seed N] [--seeds N] [--minutes N] [--grant-e8] [--continue-after-end] [--baseline-climate] [--season-samples] [--stream-csv-per-seed|--stream-csv-per-season] [--csv FILE]");
+        Console.Error.WriteLine("       civsim-harness modern-determinism --pack FILE [--matches N] [--minutes N] [--fingerprint-out FILE|--check-fingerprint FILE]  B8-03; requires all 66 era-8 projects numeric; acceptance requires 1,000 matches and at least 220 minutes (default)");
         Console.Error.WriteLine("       civsim-harness modern-material-compact --pack FILE [--seed N] [--rival-held]  live Council aluminium Compact; --rival-held checks the seed-20261300/civ-2 rival-held bauxite fallback");
         Console.Error.WriteLine("       civsim-harness modern-assembly-compact-consequence --pack FILE [--seed N]  M-T7 assembly embargo ends matching Compact and charges Relations");
         Console.Error.WriteLine("       civsim-harness modern-world-order --pack FILE [--seed N]  scripted M-T7 assembly, pact-defense and Charter diagnostic");

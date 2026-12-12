@@ -45,7 +45,7 @@ public static class Validator
         CheckE5DraftScope(set, report);
         CheckE6DraftScope(set, report);
         CheckE7DraftScope(set, report);
-        CheckE8DraftScope(set, report);
+        CheckE8PromotionScope(set, report);
 
         if (cycle is null && !report.HasErrorsOf("V2"))
         {
@@ -682,19 +682,26 @@ public static class Validator
     }
 
     // ---- V25 E8 integrity -------------------------------------------------------------------------
-    // Modern content is kept as one inert draft body until its systems and pacing are ready to promote together.
+    // Modern content is promoted as one body: either all 66 E8 nodes are drafts or all are numeric.
     // GOV-17 is the approved Charter commitment on KEY-9's path; the registry inputs are the first oracle-fit values.
-    private static void CheckE8DraftScope(ContentSet set, Report report)
+    private static void CheckE8PromotionScope(ContentSet set, Report report)
     {
-        Project[] modern = set.Projects.Where(p => p.Era == 8 && !p.IsKeystone).ToArray();
+        Project[] e8 = set.Projects.Where(p => p.Era == 8).ToArray();
+        Project[] modern = e8.Where(p => !p.IsKeystone).ToArray();
         if (modern.Length != 65)
-            report.Error("V25", "catalog", $"E8 scope is {modern.Length} regular projects; expected 65 including the five endgame projects");
-        foreach (Project p in set.Projects.Where(p => p.Era == 8))
+            report.Error("V25", "catalog", $"E8 scope is {modern.Length} regular projects; expected 65");
+        if (e8.Length != 66)
+            report.Error("V25", "catalog", $"E8 scope is {e8.Length} total projects; expected 66 including KEY-9");
+
+        bool allDraft = e8.Length == 66 && e8.All(p => p.Status == "draft");
+        bool allNumeric = e8.Length == 66 && e8.All(p => p.Status == "numeric");
+        if (!allDraft && !allNumeric)
+            report.Error("V25", "catalog", "E8 promotion must be complete: all 66 projects, including KEY-9, must be draft or numeric together");
+
+        foreach (Project p in e8)
         {
-            if (p.Status != "draft")
-                report.Error("V25", At(p), $"{p.Id}: Modern projects and KEY-9 stay draft until E8 is promoted as a whole");
             if (p.Effects.Count == 0 || p.Effects.Any(effect => effect.Kind == EffectSpecs.Prose))
-                report.Error("V25", At(p), $"{p.Id}: E8 draft must carry typed effects; prose effects are not allowed");
+                report.Error("V25", At(p), $"{p.Id}: E8 projects must carry typed effects; prose effects are not allowed");
         }
 
         foreach ((string id, string type) in new[]
@@ -726,8 +733,8 @@ public static class Validator
 
         if (set.ById.TryGetValue("KEY-9", out Project? key9))
         {
-            if (key9.Status != "draft" || key9.Era != 8 || key9.Enters != 9)
-                report.Error("V25", At(key9), "KEY-9 must remain the draft keystone leaving Modern for Information");
+            if (key9.Era != 8 || key9.Enters != 9)
+                report.Error("V25", At(key9), "KEY-9 must be the keystone leaving Modern for Information");
             if (!key9.Requires.Contains("GOV-17", StringComparer.Ordinal))
                 report.Error("V25", At(key9), "KEY-9 must require the approved GOV-17 World Charter");
             if (key9.BreadthEra != 8 || key9.BreadthMin != 22)
