@@ -269,7 +269,9 @@ public sealed partial class LivingEconomyModel
 
     private int ModernResearcherSlots(SettlementState s)
         => ModernChain && Done(s.Civilization, "LRN-12")
-            ? ResearchLaboratoryCount(s) + IronWorksCount(s, IronStructure.ComputingCenter)
+            ? ResearchLaboratoryCount(s) + IronWorksCount(s, IronStructure.ComputingCenter) +
+                (s.Metal is { IronBuildKind: (int)IronStructure.ComputingCenter } &&
+                 IronBuildFeasible(s, IronStructure.ComputingCenter) ? 1 : 0)
             : 0;
 
     private int ResearchLaboratoryCount(SettlementState s)

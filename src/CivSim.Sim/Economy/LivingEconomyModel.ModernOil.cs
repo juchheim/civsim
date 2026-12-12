@@ -816,7 +816,7 @@ public sealed partial class LivingEconomyModel
         plan.Terminal[slot] = Fix64.Max(plan.Terminal[slot], Fix64.FromInt(target));
     }
 
-    /// <summary>Move refined fuel from local refineries to the capital's power stations before the next grid dispatch.</summary>
+    /// <summary>Move refined fuel to the capital's starter or power-station buffer before the next grid dispatch.</summary>
     private Fix64 ShareModernStationFuel(int civ)
     {
         if (!ModernChain || (uint)civ >= (uint)CivilizationCount) return Fix64.Zero;
@@ -824,10 +824,10 @@ public sealed partial class LivingEconomyModel
         if (capital < 0) return Fix64.Zero;
         SettlementState receiver = _settlements[capital];
         int stations = PowerStationCount(receiver);
-        if (stations <= 0) return Fix64.Zero;
+        int target = stations > 0 ? 20 * stations : 10;
 
         int slot = ModernSlot(ModernGood.Fuel);
-        Fix64 need = Fix64.Max(Fix64.Zero, Fix64.FromInt(20 * stations) - ModernStock(receiver, ModernGood.Fuel));
+        Fix64 need = Fix64.Max(Fix64.Zero, Fix64.FromInt(target) - ModernStock(receiver, ModernGood.Fuel));
         Fix64 moved = Fix64.Zero;
         for (int i = 0; i < _settlements.Count && need > Fix64.Zero; i++)
         {
