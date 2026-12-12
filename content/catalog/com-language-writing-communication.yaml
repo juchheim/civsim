@@ -167,6 +167,8 @@ projects:
     era: 8
     type: D
     status: draft
+    practice: [{action: scribe, share: 100}]
+    flavor: "A voice crossed the wire without waiting for a letter."
     requires: [COM-12, NRG-09]
     effects:
       - {kind: admin, overreach: 0.15, note: "Telephone orders ease administrative distance (P)"}
@@ -176,6 +178,8 @@ projects:
     era: 8
     type: D
     status: draft
+    practice: [{action: run_telegraph, share: 100}]
+    flavor: "Invisible waves carried voices beyond the horizon."
     requires: [COM-13, INQ-15]
     effects:
       - {kind: cohesion, value: 3, scope: all, note: "Radio gives a bounded national Cohesion increase (P)"}
@@ -185,6 +189,8 @@ projects:
     era: 8
     type: D
     status: draft
+    practice: [{action: tell_stories, share: 100}]
+    flavor: "The whole country watched the same flicker of light."
     requires: [COM-14, ART-12]
     effects:
       - {kind: rule, text: "Mass culture at home: Cohesion +10%; soft power ×1.5."}

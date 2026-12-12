@@ -155,6 +155,8 @@ projects:
     requires: [WAY-11, TRN-15, INQ-15]
     effects:
       - {kind: rule, text: "Reveal: large radius around airfields; enemy movements visible."}
+    practice: [{action: scout, share: 100}]
+    flavor: "From above, hidden roads and moving forces come into view."
   - id: WAY-13
     name: Satellite Constellation
     era: 9
@@ -177,7 +179,10 @@ projects:
     type: W
     status: draft
     requires: [INQ-17, MET-17]
+    practice: [{action: scout, share: 100}]
     effects:
-      - {kind: rule, text: "Build a launch site and the Orbital Launch Wonder: Wonder Legacy, one-time reveal of the world map without creating diplomatic contact, and a 20% reduction to the builder's WAY-13 satellite-constellation cost."}
+      - {kind: build, structure: launch_site}
+      - {kind: wonder, structure: orbital_launch}
+      - {kind: rule, text: "Wonder Legacy, one-time reveal of the world map without creating diplomatic contact, and a 20% reduction to the builder's WAY-13 satellite-constellation cost."}
     flavor: "The horizon is no longer the edge of the map."
     moment: "A rocket lifts from a launch site as crowds watch from the plain."

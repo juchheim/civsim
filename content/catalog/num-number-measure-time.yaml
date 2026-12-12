@@ -150,6 +150,8 @@ projects:
     era: 8
     type: M
     status: draft
+    practice: [{action: count_stores, share: 100}]
+    flavor: "A yes or no became the language of a machine."
     requires: [NUM-12]
     effects:
       - {kind: rule, text: "Theory of computation: enables Electronic Computer."}

@@ -178,6 +178,8 @@ projects:
     era: 8
     type: I
     status: draft
+    practice: [{action: socialize, share: 100}]
+    flavor: "A society made a promise to catch its people when they fell."
     requires: [SOC-13, GOV-13]
     effects:
       - {kind: hazard, cause: starvation, mult: 0.5, note: "social safety net halves famine deaths (P)"}

@@ -163,6 +163,8 @@ projects:
     type: M
     status: draft
     requires: [CER-12, NRG-09]
+    practice: [{action: clay, share: 100}]
+    flavor: "Fired ceramic keeps the lightning inside its wire."
     effects:
       - {kind: rule, text: "Grid losses −30%; high-voltage transmission (power reaches far settlements)."}
   - id: CER-14
@@ -171,7 +173,10 @@ projects:
     type: M
     status: draft
     requires: [CER-13, INQ-15]
+    practice: [{action: clay, share: 100}]
+    flavor: "A crystal grows slowly from a seed of silicon."
     effects:
+      - {kind: good, id: G-SAND}
       - {kind: good, id: G-SILICON}
       - {kind: rule, text: "Good: Pure silicon. Required for transistors and solar cells."}
   - id: CER-15

@@ -204,6 +204,8 @@ projects:
     effects:
       - {kind: mod, stat: ship_cargo_capacity, op: mult, value: 5.0, note: "large steel-hulled ships; stacks with earlier ship-capacity effects"}
       - {kind: combat, text: "SEA-15 upgrades crewed SEA-17 ironclads to battleships; each counts as two ironclads against a coastal battery (P)."}
+    practice: [{action: sail, share: 100}]
+    flavor: "Steel carries the sea’s weight and the crew’s confidence."
   - id: SEA-16
     name: Container Ships
     era: 9

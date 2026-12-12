@@ -178,6 +178,8 @@ projects:
     effects:
       - {kind: rule, text: "▸ Haul/Travel: Motor. Door-to-door logistics; suburbs."}
       - {kind: cap, cap: housing, mult: 1.10, note: "doc 09 §5 E8 housing-cap target"}
+    practice: [{action: haul, share: 100}]
+    flavor: "Engines carry families and freight beyond the railhead."
   - id: TRN-14
     name: Highways
     era: 8
@@ -185,7 +187,10 @@ projects:
     status: draft
     requires: [TRN-13, BLD-14]
     effects:
+      - {kind: build, structure: highway}
       - {kind: rule, text: "Build: Highway. Motor speed ×2; national market integration."}
+    practice: [{action: haul, share: 100}]
+    flavor: "A paved road binds distant markets into one daily journey."
   - id: TRN-15
     name: Aviation
     era: 8
@@ -193,7 +198,10 @@ projects:
     status: draft
     requires: [TRN-13, MET-16]
     effects:
+      - {kind: build, structure: airfield}
       - {kind: rule, text: "Build: Airfield. ▸ Travel: Air (ignores terrain); air power."}
+    practice: [{action: ride, share: 100}]
+    flavor: "A runway turns the sky into a road."
   - id: TRN-16
     name: Intermodal Containers
     era: 9

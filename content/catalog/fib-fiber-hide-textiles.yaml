@@ -184,6 +184,8 @@ projects:
     era: 8
     type: M
     status: draft
+    practice: [{action: fiber, share: 100}]
+    flavor: "A thread from a laboratory freed cloth from the field."
     requires: [FIB-13, CHM-13]
     effects:
       - {kind: rule, text: "Nylon and polyester: cloth no longer needs farmland (sheep/flax land freed)."}

@@ -169,6 +169,8 @@ projects:
     era: 8
     type: M
     status: draft
+    practice: [{action: scout, share: 100}]
+    flavor: "The hidden code of inheritance came into view."
     requires: [INQ-13, FOR-11]
     effects:
       - {kind: rule, text: "Crop yields improve ×1.2 within the E8 field-yield budget; domestic livestock food and wool improve ×1.2; enables biotech."}
@@ -177,6 +179,8 @@ projects:
     era: 8
     type: M
     status: draft
+    practice: [{action: scout, share: 100}]
+    flavor: "The smallest particles and largest distances bent expectation."
     requires: [INQ-11, NUM-12]
     effects:
       - {kind: rule, text: "Modern physics: enables nuclear, electronics and radio."}
@@ -185,6 +189,8 @@ projects:
     era: 8
     type: D
     status: draft
+    practice: [{action: scout, share: 100}]
+    flavor: "The atom yielded a force that could light or erase cities."
     requires: [INQ-15]
     effects:
       - {kind: rule, text: Enables reactors and weapons.}
@@ -193,6 +199,8 @@ projects:
     era: 8
     type: D
     status: draft
+    practice: [{action: scout, share: 100}]
+    flavor: "A rocket lifted human ambition above the atmosphere."
     requires: [INQ-15, CHM-13]
     effects:
       - {kind: rule, text: "Rockets: enables satellites (WAY-13)."}
@@ -201,6 +209,8 @@ projects:
     era: 8
     type: D
     status: draft
+    practice: [{action: scout, share: 100}]
+    flavor: "A sliver of silicon began to think in pulses."
     requires: [INQ-15, CER-14]
     effects:
       - {kind: good, id: G-TRANSISTOR}

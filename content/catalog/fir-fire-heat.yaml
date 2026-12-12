@@ -195,6 +195,8 @@ projects:
       - {kind: build, structure: electric_arc_furnace}
       - {kind: good, id: G-SCRAP}
       - {kind: rule, text: "One staffed, grid-connected electric arc furnace recycles collected scrap into steel at 1.5 units per scrap; scrap collection and power demand are provisional."}
+    practice: [{action: smelt, share: 100}]
+    flavor: "Scrap returns to the furnace as a second life for steel."
   - id: FIR-15
     name: "Induction & Plasma Heating"
     era: 9

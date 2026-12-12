@@ -187,6 +187,8 @@ projects:
     era: 8
     type: I
     status: draft
+    practice: [{action: council, share: 100}]
+    flavor: "At last, every adult voice counted at the ballot."
     requires: [GOV-13, LRN-10]
     effects:
       - {kind: rule, text: "Whole population participates: Cohesion +15%, Commons Insight +10%."}
@@ -218,6 +220,7 @@ projects:
     era: 8
     type: I
     status: draft
+    practice: [{action: council, share: 100}]
     requires: [GOV-14, DIP-12]
     effects:
       - {kind: rule, text: "On completion, commit publicly and permanently to Concord, Ascendancy or Renown; the Council or AI chooses from its leaning and forecast. This is on the KEY-9 path."}

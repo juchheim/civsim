@@ -184,5 +184,7 @@ projects:
     type: M
     status: draft
     requires: [STN-13, FIR-14]
+    practice: [{action: knap, share: 100}]
+    flavor: "A hard new grit sharpens the tools of the machine age."
     effects:
       - {kind: rule, text: "Carborundum grinding wheels: precision finishing; machine-tool output +20%."}

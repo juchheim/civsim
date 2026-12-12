@@ -169,7 +169,13 @@ projects:
     status: draft
     requires: [MIN-12, INQ-13]
     gates: [{kind: seen, target: Oil seep}]
+    practice: [{action: mine, share: 100}]
+    flavor: "The drill bites deep, and black oil rises."
     effects:
+      - {kind: build, structure: oil_well}
+      - {kind: build, structure: refinery}
+      - {kind: good, id: G-CRUDE}
+      - {kind: good, id: G-FUEL}
       - {kind: rule, text: "Oil seeps mark nearby fields. Good: Crude oil. Build: Oil well."}
   - id: MIN-14
     name: "Open-Pit & Heavy Machinery"
@@ -177,6 +183,8 @@ projects:
     type: M
     status: draft
     requires: [MIN-12, NRG-10]
+    practice: [{action: mine, share: 100}]
+    flavor: "Giant shovels peel whole hillsides away."
     effects:
       - {kind: rule, text: "▸ Mine: Open pit ×3; labor −50%; scars terrain (+pollution)."}
   - id: MIN-15

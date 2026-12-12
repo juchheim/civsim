@@ -180,6 +180,8 @@ projects:
     type: M
     status: draft
     requires: [AGR-13, NRG-10]
+    practice: [{action: farm, share: 100}]
+    flavor: "Engines pull the furrows straight across the prairie."
     effects:
       - {kind: rule, text: "▸ Till/Harvest: Motorized ×4; farm labor −80%."}
       - {kind: cap, cap: food, mult: 1.15, take: 0.8, note: "doc 09 §5 E8 food-cap target 1.15^0.8"}
@@ -189,6 +191,8 @@ projects:
     type: M
     status: draft
     requires: [AGR-14, CHM-12, FOR-11]
+    practice: [{action: farm, share: 100}]
+    flavor: "New seed and measured nitrogen turn scarcity into surplus."
     effects:
       - {kind: rule, text: "High-yield varieties with fertilizer: yield ×2. Famine nearly ends where adopted."}
       - {kind: cap, cap: food, mult: 2.0, take: 0.7, note: "doc 09 §5 E8 food-cap target 2.0^0.7"}

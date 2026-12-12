@@ -153,14 +153,19 @@ projects:
     era: 8
     type: D
     status: draft
+    practice: [{action: tell_stories, share: 100}]
+    flavor: "Photography caught a fleeting face; cinema taught it to move."
     requires: [ART-11, CER-12, NRG-09]
     effects:
+      - {kind: build, structure: studio}
       - {kind: rule, text: "Soft claim: your culture projects influence into rival border tiles (claim pressure without settlers)."}
   - id: ART-13
     name: Broadcast Media
     era: 8
     type: D
     status: draft
+    practice: [{action: tell_stories, share: 100}]
+    flavor: "A voice crossed the rooftops and gathered a nation around one story."
     requires: [ART-12, COM-14]
     effects:
       - {kind: rule, text: "Soft-claim range ×2; national Cohesion +10%."}

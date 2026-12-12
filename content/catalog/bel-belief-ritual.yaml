@@ -178,6 +178,8 @@ projects:
     era: 8
     type: I
     status: draft
+    practice: [{action: ritual, share: 100}]
+    flavor: "A promise of dignity was written for every human being."
     requires: [BEL-13, DIP-11]
     effects:
       - {kind: rule, text: "Universal norms: Cohesion +; atrocity backlash (wars of annihilation impossible)."}

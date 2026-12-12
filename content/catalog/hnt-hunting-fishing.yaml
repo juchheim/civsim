@@ -198,7 +198,10 @@ projects:
     type: D
     status: draft
     requires: [HNT-13, INQ-14]
+    practice: [{action: fish, share: 100}]
+    flavor: "Young fish circle safely beneath the floating pens."
     effects:
+      - {kind: build, structure: aquaculture_farm}
       - {kind: rule, text: "Build: Fish farm. Fish independent of wild stocks."}
   - id: HNT-15
     name: "Sustainable Fisheries & Sonar"

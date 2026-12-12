@@ -242,6 +242,8 @@ projects:
       - {kind: good, id: G-ALUMINIUM}
       - {kind: good, id: G-BAUXITE}
       - {kind: rule, text: "Good: Aluminium (needs Bauxite). Light alloys for aviation and transmission lines."}
+    practice: [{action: smelt, share: 100}]
+    flavor: "A pale metal runs from stone under the force of electricity."
   - id: MET-17
     name: "Alloy Steels & Superalloys"
     era: 8
@@ -251,6 +253,8 @@ projects:
     effects:
       - {kind: good, id: G-ALLOY}
       - {kind: rule, text: "Stainless steel and superalloys: machine durability ×2; jet engines; turbine blades."}
+    practice: [{action: smelt, share: 100}]
+    flavor: "A measured alloy keeps its strength where ordinary steel fails."
   - id: MET-18
     name: "Advanced Materials & Recycling"
     era: 9

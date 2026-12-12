@@ -161,6 +161,8 @@ projects:
     type: M
     status: draft
     requires: [MED-12, CHM-12]
+    practice: [{action: heal, share: 100}]
+    flavor: "A dose of medicine turns infection back at the door."
     effects:
       - {kind: hazard, cause: endemic, mult: 0.2, note: "antibiotics cut infection deaths by 80%"}
       - {kind: hazard, cause: epidemic, mult: 0.2, scope: flux_plague}
@@ -171,6 +173,8 @@ projects:
     type: I
     status: draft
     requires: [MED-13, SOC-14]
+    practice: [{action: heal, share: 100}]
+    flavor: "A small inoculation shields a whole generation."
     effects:
       - {kind: hazard, cause: child, mult: 0.45, note: "mass vaccination brings child mortality near the doc 09 E8 target"}
       - {kind: rule, text: "Child mortality near-modern; population growth spike, then demographic transition."}

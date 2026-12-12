@@ -153,6 +153,8 @@ projects:
     requires: [DEF-11, MET-15]
     effects:
       - {kind: rule, text: "Defensive lines: front-line tiles near-impossible to flip by infantry."}
+    practice: [{action: guard, share: 100}]
+    flavor: "The trench line makes shelter out of the open ground."
   - id: DEF-13
     name: "Radar & Air Defense"
     era: 8
@@ -160,7 +162,10 @@ projects:
     status: draft
     requires: [DEF-12, WAY-12]
     effects:
-      - {kind: rule, text: "Build: Radar station. Air raids −60%."}
+      - {kind: build, structure: radar_station}
+      - {kind: rule, text: "Air raids −60%."}
+    practice: [{action: guard, share: 100}]
+    flavor: "A distant signal gives the defenders time to rise."
   - id: DEF-14
     name: Nuclear Deterrence
     era: 8
@@ -169,6 +174,8 @@ projects:
     requires: [DEF-13, WAR-16]
     effects:
       - {kind: rule, text: Rivals cannot declare war of conquest on you (raids and proxy pressure still possible).}
+    practice: [{action: guard, share: 100}]
+    flavor: "Peace holds under the shadow of an unspent weapon."
   - id: DEF-15
     name: Cyber Defense
     era: 9

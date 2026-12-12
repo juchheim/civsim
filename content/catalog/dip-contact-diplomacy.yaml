@@ -142,6 +142,8 @@ projects:
     era: 8
     type: I
     status: draft
+    practice: [{action: meet_strangers, share: 100}]
+    flavor: "Delegates found a common table for a crowded world."
     requires: [DIP-11, COM-14]
     effects:
       - {kind: rule, text: "Diplo: World assembly votes (sanctions, embargoes)."}
@@ -150,6 +152,8 @@ projects:
     era: 8
     type: I
     status: draft
+    practice: [{action: meet_strangers, share: 100}]
+    flavor: "Rivals agreed that survival required restraint."
     requires: [DIP-12, WAR-16]
     effects:
       - {kind: rule, text: "Nuclear catastrophe risk −90%; military upkeep −20%."}
@@ -174,6 +178,7 @@ projects:
     era: 8
     type: I
     status: draft
+    practice: [{action: meet_strangers, share: 100}]
     requires: [DIP-12, GOV-14]
     effects:
       - {kind: rule, text: "Form a standing bloc of two or more civilizations: mutual defense, shared embargoes and no sabotage between members; leaving costs Relations and reputation."}

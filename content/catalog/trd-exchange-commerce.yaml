@@ -170,6 +170,8 @@ projects:
     era: 8
     type: I
     status: draft
+    practice: [{action: trade, share: 100}]
+    flavor: "A steady hand on credit kept panic from becoming ruin."
     requires: [TRD-12, GOV-13]
     effects:
       - {kind: rule, text: "Economic stabilization: bust events −60%."}
@@ -178,6 +180,8 @@ projects:
     era: 8
     type: I
     status: draft
+    practice: [{action: trade, share: 100}]
+    flavor: "Nations wrote common rules for the goods crossing their borders."
     requires: [TRD-13, DIP-12]
     effects:
       - {kind: rule, text: "Tariff agreements: trade with *all* contacted civilizations +30%; diffusion +. *KEY-9 prerequisite.*"}

@@ -113,14 +113,21 @@ projects:
     type: S
     status: draft
     requires: [NRG-08, MET-14]
+    practice: [{action: tend_engine, share: 100}]
+    flavor: "A web of wires carries power from town to town."
     effects:
-      - {kind: rule, text: "Build: Power station, lines. Electric light and motors in all connected settlements: work +20%, Insight +10%."}
+      - {kind: build, structure: power_station}
+      - {kind: build, structure: grid_line}
+      - {kind: role, id: operator}
+      - {kind: rule, text: "Electric light and motors in all connected settlements: work +20%, Insight +10%."}
   - id: NRG-10
     name: Internal Combustion Engine
     era: 8
     type: D
     status: draft
     requires: [NRG-07, MIN-13, INQ-12]
+    practice: [{action: tend_engine, share: 100}]
+    flavor: "A compact engine carries its own fire down the road."
     effects:
       - {kind: rule, text: "Portable power: tractors, trucks, cars, aircraft."}
   - id: NRG-11
@@ -129,16 +136,22 @@ projects:
     type: S
     status: draft
     requires: [NRG-09, BLD-14]
+    practice: [{action: tend_engine, share: 100}]
+    flavor: "The river's fall turns a turbine without smoke."
     effects:
-      - {kind: rule, text: "Build: Dam [Near: River]. Staffed clean source (P: 45 power units); seeded spring-flood chance −50% on its river component. Reservoir displaces tiles (pending)."}
+      - {kind: build, structure: hydroelectric_dam}
+      - {kind: rule, text: "[Near: River]. Staffed clean source (P: 45 power units); seeded spring-flood chance −50% on its river component. Reservoir displaces tiles (pending)."}
   - id: NRG-12
     name: Nuclear Fission Power
     era: 8
     type: S
     status: draft
     requires: [NRG-11, INQ-16]
+    practice: [{action: tend_engine, share: 100}]
+    flavor: "A quiet core releases enough heat to light a city."
     effects:
-      - {kind: rule, text: "Build: Reactor. Huge power, low pollution; small meltdown risk (lowered by INQ and GOV)."}
+      - {kind: build, structure: reactor}
+      - {kind: rule, text: "Huge power, low pollution; small meltdown risk (lowered by INQ and GOV)."}
   - id: NRG-13
     name: Solar Photovoltaics
     era: 9
@@ -179,5 +192,6 @@ projects:
     requires: [NRG-09, CHM-13, MED-13]
     effects:
       - {kind: rule, text: "Engines and power stations emit 30% less at 10% lower output; the E8 brake on shared climate stress."}
+    practice: [{action: tend_engine, share: 100}]
     flavor: "The smokestack grows quiet, and the engine gives a little less."
     moment: "A technician fits a control valve to a factory stack."

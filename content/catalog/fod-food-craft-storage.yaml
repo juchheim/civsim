@@ -163,6 +163,8 @@ projects:
     type: M
     status: draft
     requires: [FOD-11, NRG-09]
+    practice: [{action: preserve, share: 100}]
+    flavor: "Cold rooms hold summer's harvest through the thaw."
     effects:
       - {kind: rule, text: "Spoilage −90% with grid coverage; refrigerated stores hold three seasons of food and fresh food ships far."}
       - {kind: cap, cap: food, mult: 1.10, take: 0.8, note: "doc 09 §5 E8 food-cap target 1.10^0.8"}
@@ -172,6 +174,8 @@ projects:
     type: M
     status: draft
     requires: [FOD-12, TRN-13]
+    practice: [{action: preserve, share: 100}]
+    flavor: "Conveyors and counters carry food to every neighborhood."
     effects:
       - {kind: rule, text: "Supermarkets: food distribution labor −50%; urban food cap +."}
       - {kind: cap, cap: food, mult: 1.15, take: 0.6, note: "doc 09 §5 E8 food-cap target 1.15^0.6"}

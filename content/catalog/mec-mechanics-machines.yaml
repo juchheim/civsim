@@ -157,6 +157,8 @@ projects:
     type: M
     status: draft
     requires: [MEC-11, NRG-09]
+    practice: [{action: factory_work, share: 100}]
+    flavor: "Many hands move in rhythm, and every station knows its task."
     effects:
       - {kind: good, id: G-CONSUMER}
       - {kind: rule, text: "Mass production ×3; consumer goods abundant (+Cohesion via prosperity)."}
@@ -166,7 +168,10 @@ projects:
     type: D
     status: draft
     requires: [MEC-12, NUM-13]
+    practice: [{action: factory_work, share: 100}]
+    flavor: "A room of circuits turns numbers into answers."
     effects:
+      - {kind: build, structure: computing_center}
       - {kind: mod, stat: researcher_computer_insight, op: mult, value: 1.5, note: "only while a computing center and researcher are staffed"}
       - {kind: rule, text: "Build: Computing center (requires INQ-18 and a research laboratory). Researcher output ×1.5 and truck haul fuel −25% while its researcher post is staffed. *KEY-9 prerequisite.*"}
   - id: MEC-14

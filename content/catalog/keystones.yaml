@@ -142,6 +142,7 @@ keystones:
     breadth: {era: 8, min: 22}
     effects:
       - {kind: rule, text: "Information (post-modern) era; scale 1:500; data-link layer appears on the map."}
+    flavor: "A world linked by data steps into a new age."
   - id: KEY-10
     name: Planetary Network
     era: 9

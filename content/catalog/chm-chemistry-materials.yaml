@@ -153,6 +153,8 @@ projects:
     type: M
     status: draft
     requires: [CHM-11, NRG-09, AGR-13]
+    practice: [{action: craft, share: 100}]
+    flavor: "Air, pressure, and heat yield nitrogen for the fields."
     effects:
       - {kind: mod, stat: field_yield, op: mult, value: 1.8, note: "Haber–Bosch nitrogen raises farm yield; included in the live E8 food-cap calculation"}
       - {kind: cap, cap: food, mult: 1.50, take: 0.9, note: "doc 09 §5 E8 food-cap target; live yield already feeds FoodCap"}
@@ -163,6 +165,8 @@ projects:
     type: D
     status: draft
     requires: [CHM-12, MIN-13]
+    practice: [{action: craft, share: 100}]
+    flavor: "Oil becomes the bright, light things of modern life."
     effects:
       - {kind: good, id: G-PLASTIC}
       - {kind: rule, text: "Good: Plastics. Consumer goods cost −40%; pollution +."}

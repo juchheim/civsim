@@ -197,6 +197,8 @@ projects:
     requires: [WAR-14, NRG-10, TRN-15]
     effects:
       - {kind: rule, text: "Tanks and aircraft: break trench lines; air raids."}
+    practice: [{action: fight, share: 100}]
+    flavor: "Armor rolls forward while aircraft darken the horizon."
   - id: WAR-16
     name: Nuclear Weapons
     era: 8
@@ -204,7 +206,11 @@ projects:
     status: draft
     requires: [WAR-15, INQ-16]
     effects:
+      - {kind: build, structure: enrichment_works}
+      - {kind: good, id: G-WARHEAD}
       - {kind: rule, text: Ultimate deterrent (enables DEF-14). Use triggers global catastrophe and Legacy penalties.}
+    practice: [{action: fight, share: 100}]
+    flavor: "The final weapon is strongest when it stays silent."
   - id: WAR-17
     name: "Precision & Drone Warfare"
     era: 9
@@ -228,6 +234,8 @@ projects:
     status: draft
     requires: [COM-14, GOV-14]
     effects:
+      - {kind: build, structure: intelligence_service}
       - {kind: rule, text: "Staffed intelligence service reveals a rival's next-keystone progress and uplink count, halves sabotage odds against you, and enables sabotage orders in E9."}
     flavor: "The secret report arrives before the public announcement."
     moment: "An analyst lays a rival's intercepted plans beside a map."
+    practice: [{action: fight, share: 100}]

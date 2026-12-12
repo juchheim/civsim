@@ -150,6 +150,8 @@ projects:
     requires: [WOD-11, CHM-13]
     effects:
       - {kind: rule, text: "Timber build cost −30%; prefab housing."}
+    practice: [{action: chop, share: 100}]
+    flavor: "Thin layers of timber become strong, repeatable walls."
   - id: WOD-13
     name: Chainsaw
     era: 8
@@ -158,6 +160,8 @@ projects:
     requires: [WOD-11, NRG-10]
     effects:
       - {kind: rule, text: "▸ Chop: Chainsaw (×2 over crosscut). Forest clearing ×3."}
+    practice: [{action: chop, share: 100}]
+    flavor: "A small engine lets one worker command the forest."
   - id: WOD-14
     name: Mechanized Forestry
     era: 9
