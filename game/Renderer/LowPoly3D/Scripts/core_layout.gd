@@ -767,9 +767,13 @@ func settlement(si: int, s: Dictionary, c: Vector2, flagship: Dictionary) -> voi
 			if fs != null:
 				wb.civic_sites.append({"kind": "cathedral_school", "p": fs[1], "y": w.height_at(fs[1]), "yaw": _face(fs[1]), "civ": _civ, "seed": _seed, "tile": _t, "fief": true})
 		if w.iron_works(s, "hospital") > 0:
-			var fh = _whole([Q.HEALTH] + big, "hospital", "hospital" if bool(fief.get("hospital_staffed", false)) else "hospital_idle", 1.25)
+			var hospital_mesh := "hospital" if bool(fief.get("hospital_staffed", false)) else "hospital_idle"
+			var fh = _whole([Q.HEALTH] + big, "hospital", hospital_mesh, 1.25)
 			if fh != null:
 				wb.civic_sites.append({"kind": "hospital", "p": fh[1], "y": w.height_at(fh[1]), "yaw": _face(fh[1]), "civ": _civ, "seed": _seed, "tile": _t, "fief": true})
+				if w.modern_active:
+					wb.kit.ensure_modern()
+					_modern_sign("mod_sign_cross", fh[1], _face(fh[1]), hospital_mesh, float(fh[2]))
 	# The Age of Discovery's civic buildings (docs/MVP/39 §3): the learned society in the Learning hex beside the university, the exchange house in the Civic
 	# hex, and the Renaissance Palace on a Wonder hex, built in stages. Each shows working or idle by the sim's staffing (an empty one must never look alive).
 	if w.discovery_active:
@@ -1547,6 +1551,27 @@ func _modern_outer_site(candidates: Array, taken: Dictionary, kind: String, mesh
 	_dropped.append(kind)
 	return null
 
+## A fixed-colour Modern glyph sits just above the placed building's roof and stays in the normal prop batches.
+func _modern_sign(sign_mesh: String, p: Vector2, yaw: float, building_mesh: String, scale: float) -> void:
+	if sign_mesh == "":
+		return
+	var rise := 0.3 * scale
+	var source = wb.kit.meshes.get(building_mesh)
+	if source is ArrayMesh:
+		var bounds: AABB = source.get_aabb()
+		rise = maxf(0.03, float(bounds.position.y + bounds.size.y) * scale) + 0.055
+	wb.props.add(sign_mesh, wb._xf(p, w.height_at(p) + rise, yaw, 1.6), Color.WHITE)
+
+func _modern_sign_for(kind: String) -> String:
+	match kind:
+		"power_station": return "mod_sign_bolt"
+		"refinery", "oil_well": return "mod_sign_drop"
+		"research_laboratory": return "mod_sign_flask"
+		"reactor", "enrichment_works": return "mod_sign_atom"
+		"airfield": return "mod_sign_wing"
+		"broadcast_studio": return "mod_sign_wave"
+	return ""
+
 ## A well stands on a currently visible, viewer-known oil tile that this settlement owns; hidden deposits never guide its placement.
 func _modern_oil_site(civ: int, town: Vector2, tint: Color, working: bool) -> Variant:
 	var best := -1
@@ -1843,7 +1868,8 @@ func _outer(s: Dictionary, si: int, st: Array, decor: Array, aqueduct_at) -> voi
 					continue # the Modern laboratory replaces the polytechnic in the Learning district
 				var alive := bool(iw[4]) and not (on_strike and iwork in ["watt_engine", "puddling_mill", "bessemer_converter", "generator_house"])
 				var work_mesh := String(iw[1]) if alive else String(iw[2])
-				if w.modern_active and iwork == "terrace_block" and w.modern_skyline(w.modern_settlement(s), M7WorldData.MODERN_SKYLINE_SUBURB):
+				var modern_suburb := w.modern_active and iwork == "terrace_block" and w.modern_skyline(w.modern_settlement(s), M7WorldData.MODERN_SKYLINE_SUBURB)
+				if modern_suburb:
 					work_mesh = "suburb_block" # TER-13 replaces the visible E7 terrace blocks with the merged Modern suburb mesh.
 				for rep in mini(held, 2 if iwork == "terrace_block" else 1):
 					var iplaced = _outfall_site(outer_fief_sites, taken, float(iw[3]), tint) if iwork == "sewer_system" else _fief_outer_site(outer_fief_sites, taken, iwork, work_mesh, float(iw[3]), tint)
@@ -1851,6 +1877,8 @@ func _outer(s: Dictionary, si: int, st: Array, decor: Array, aqueduct_at) -> voi
 						taken[int(iplaced[0])] = true
 						var ip: Vector2 = iplaced[1]
 						var iyaw := atan2((_c0 - ip).x, (_c0 - ip).y)
+						if modern_suburb:
+							_modern_sign("mod_sign_tower", ip, iyaw, work_mesh, float(iw[3]))
 						if iwork != "terrace_block" and iwork != "sewer_system":
 							wb.disc_works.append({"kind": iwork, "pos": Vector3(ip.x, w.height_at(ip), ip.y), "yaw": iyaw, "scale": float(iw[3]),
 								"state": "work" if alive else "idle", "seed": "%s%d" % [iwork, si]})
@@ -1865,7 +1893,9 @@ func _outer(s: Dictionary, si: int, st: Array, decor: Array, aqueduct_at) -> voi
 			var modern := w.modern_settlement(s)
 			var public_rival := w.viewer_civ >= 0 and int(s.get("civ", -1)) != w.viewer_civ
 			if w.modern_skyline(modern, M7WorldData.MODERN_SKYLINE_SKYSCRAPER):
-				_whole([Q.CIVIC] + big, "skyscraper", "sky_block_1", 1.3)
+				var skyline := _whole([Q.CIVIC] + big, "skyscraper", "sky_block_1", 1.3)
+				if skyline != null:
+					_modern_sign("mod_sign_tower", skyline[1], _face(skyline[1]), "sky_block_1", float(skyline[2]))
 			if w.modern_skyline(modern, M7WorldData.MODERN_SKYLINE_SKYSCRAPER) or w.modern_skyline(modern, M7WorldData.MODERN_SKYLINE_LIT_GRID):
 				wb.modern_works.append({"kind": "glow", "pos": Vector3(_c.x, _h0 + 0.11, _c.y), "strength": 65})
 			var oil_well_working := w.modern_working(modern, M7WorldData.MODERN_WORK_OIL_WELL)
@@ -1874,6 +1904,7 @@ func _outer(s: Dictionary, si: int, st: Array, decor: Array, aqueduct_at) -> voi
 				if well_site == null:
 					break
 				var well_pos: Vector2 = well_site[1]
+				_modern_sign("mod_sign_drop", well_pos, float(well_site[2]), "oil_well" if oil_well_working else "oil_well_idle", 1.0)
 				wb.modern_works.append({"kind": "oil_well", "pos": Vector3(well_pos.x, w.height_at(well_pos), well_pos.y), "yaw": float(well_site[2]), "scale": 1.0,
 					"state": "work" if oil_well_working else "idle", "seed": "oil_well%d_%d" % [si, well_index]})
 			for dam_index in mini(w.iron_works(s, "hydroelectric_dam"), 3):
@@ -1893,6 +1924,7 @@ func _outer(s: Dictionary, si: int, st: Array, decor: Array, aqueduct_at) -> voi
 				var dam_working := w.modern_working(modern, M7WorldData.MODERN_WORK_HYDRO_DAM)
 				var dam_mesh := "dam" if dam_working else "dam_dry"
 				wb.props.add(dam_mesh, wb._xf(dam_pos, w.height_at(dam_pos), dam_yaw, 0.85), tint)
+				_modern_sign("mod_sign_bolt", dam_pos, dam_yaw, dam_mesh, 0.85)
 				_record({"kind": "hydroelectric_dam", "mesh": dam_mesh, "quarter": "outer", "slot": "river", "chain": "modern", "tier": "dam",
 					"slot_hex": int(dam_site), "x": dam_pos.x, "z": dam_pos.y, "r": 0.38, "outer": true})
 			var modern_defs := [
@@ -1949,6 +1981,9 @@ func _outer(s: Dictionary, si: int, st: Array, decor: Array, aqueduct_at) -> voi
 					taken[int(placed[0])] = true
 					var mp: Vector2 = placed[1]
 					var myaw := atan2((_c0 - mp).x, (_c0 - mp).y)
+					var sign_mesh := _modern_sign_for(modern_id)
+					if sign_mesh != "" and not (public_rival and modern_id == "enrichment_works"):
+						_modern_sign(sign_mesh, mp, myaw, modern_mesh, float(mw[3]))
 					if rig_kind != "":
 						wb.modern_works.append({"kind": rig_kind, "pos": Vector3(mp.x, w.height_at(mp), mp.y), "yaw": myaw, "scale": float(mw[3]),
 							"state": "work" if working else "idle", "seed": "%s%d_%d" % [modern_id, si, modern_index]})
@@ -1961,6 +1996,7 @@ func _outer(s: Dictionary, si: int, st: Array, decor: Array, aqueduct_at) -> voi
 					var mast_yaw := atan2((_c0 - mast_pos).x, (_c0 - mast_pos).y)
 					wb.modern_works.append({"kind": "broadcast_mast", "pos": Vector3(mast_pos.x, w.height_at(mast_pos), mast_pos.y), "yaw": mast_yaw, "scale": 0.8,
 						"state": "work" if mast_working else "idle", "seed": "broadcast_mast%d" % si})
+					_modern_sign("mod_sign_wave", mast_pos, mast_yaw, mast_mesh, 0.8)
 			# The launch site is the levelled pad; Orbital Launch grows it through four stages.
 			# A rival's unfinished launch is private, but the completed Wonder is public.
 			var launch_site_held := w.iron_works(s, "launch_site") > 0
@@ -1974,6 +2010,8 @@ func _outer(s: Dictionary, si: int, st: Array, decor: Array, aqueduct_at) -> voi
 					launch_stage = clampi(1 + build_pm * 3 / 1000, 1, 4)
 				var launch_mesh := "launch_pad_%d" % launch_stage
 				var launch_pad = _whole([Q.WONDER_A, Q.WONDER_B, Q.WONDER_C] + big, "orbital_launch", launch_mesh, 0.9)
+				if launch_pad != null:
+					_modern_sign("mod_sign_arrow", launch_pad[1], _face(launch_pad[1]), launch_mesh, float(launch_pad[2]))
 				if launch_pad != null and launch_wonder_building:
 					_door_figures("person_master_mason", launch_pad[1], 2, 0.34)
 					wb.kit.ensure_discovery()

@@ -2,7 +2,7 @@
 ##
 ## Each Modern structure carries one small glyph so a mixed skyline stays legible at zoom, as the Discovery structures do (docs/MVP/39 §2). They are flat plates standing in the XY plane
 ## facing +Z, about 0.06 across, set over a building at overview zoom. Same units as the rest of the kit (1.0 = one tile column, an adult is ~0.1 tall). Colours are fixed (TAG_PLAIN).
-## Not wired to the simulation: a sign is drawn by the town's works placement (slice 1 onward), never on its own.
+## View-only cues placed by the live Modern layout: the sign follows a revealed work, never hidden stocks or operation state.
 ##
 ##   mod_sign_bolt      a lightning bolt: power (station, grid line, dam)
 ##   mod_sign_drop      an oil drop: oil (well, refinery, tank farm, pit)

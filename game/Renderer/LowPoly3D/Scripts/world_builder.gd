@@ -3246,6 +3246,9 @@ func _deposits() -> void:
 				var bauxite_mine_color := M7MeshBuilder.lin(M7WorldData.civ_color(bauxite_mine_civ) if bauxite_mine_civ >= 0 else Color("#9c8466"), 0.5)
 				var bauxite_pit_mesh := "open_pit_idle" if (g & MINE_EXHAUSTED) != 0 else "open_pit"
 				props.add(bauxite_pit_mesh, _xf(bauxite_pit_p, w.height_at(bauxite_pit_p), yaw, bauxite_pit_scale), Color(bauxite_mine_color.r, bauxite_mine_color.g, bauxite_mine_color.b, seed))
+				var pit_bounds: AABB = (kit.meshes[bauxite_pit_mesh] as ArrayMesh).get_aabb()
+				var pit_roof := maxf(0.03, float(pit_bounds.position.y + pit_bounds.size.y) * bauxite_pit_scale) + 0.055
+				props.add("mod_sign_drop", _xf(bauxite_pit_p, w.height_at(bauxite_pit_p) + pit_roof, yaw, 1.6), Color.WHITE)
 				_record_visual_occupancy(bauxite_pit_p, 0.22 * bauxite_pit_scale)
 			continue
 		if kind <= 0 or not w.is_land(t) or not kit.meshes.has("deposit%d" % kind):
