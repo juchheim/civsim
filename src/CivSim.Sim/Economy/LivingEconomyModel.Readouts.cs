@@ -73,10 +73,16 @@ public sealed partial class LivingEconomyModel
     {
         Fix64 structural = Fix64.FromInt(12 + 15 * settlement.Structures[(int)Structure.StoragePit] +
                                          80 * settlement.Structures[(int)Structure.Granary]);
-        if (!ModernChain || !Done(settlement.Civilization, "FOD-12")) return structural;
-        // FOD-12's cold stores can carry three non-harvest seasons between the annual field harvests.
+        if (!ModernChain) return structural;
+        if (Done(settlement.Civilization, "FOD-12"))
+        {
+            // Preserve FOD-12's existing three-season cold-storage floor.
+            return Fix64.Max(structural, FoodNeed(settlement, false) * Fix64.FromInt(3));
+        }
+        if (!Done(settlement.Civilization, "KEY-8")) return structural;
+        // Modern KEY-8 storage carries two non-harvest seasons until full refrigeration is researched.
         // Actual spoilage reduction remains proportional to the settlement's live grid coverage.
-        return Fix64.Max(structural, FoodNeed(settlement, false) * Fix64.FromInt(3));
+        return Fix64.Max(structural, FoodNeed(settlement, false) * Fix64.FromInt(2));
     }
 
     /// <summary>Rations the settlement eats when the current season ends.</summary>
