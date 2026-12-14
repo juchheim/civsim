@@ -30,6 +30,8 @@ public sealed partial class LivingEconomyModel
     private int[] _modernTransistorReceiverSettlement = Array.Empty<int>();
     private int[] _modernTransistorProducerSettlement = Array.Empty<int>();
     private int[] _modernTransistorTargetSeason = Array.Empty<int>();
+    private int[] _modernComputingCenterLabTargetSettlement = Array.Empty<int>();
+    private int[] _modernComputingCenterLabTargetSeason = Array.Empty<int>();
     private int[] _modernBuildBlockReceiverSettlement = Array.Empty<int>();
     private int[] _modernBuildBlockProducerSettlement = Array.Empty<int>();
     private int[] _modernBuildBlockTargetSeason = Array.Empty<int>();

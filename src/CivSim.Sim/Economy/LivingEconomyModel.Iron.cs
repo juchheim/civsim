@@ -2990,6 +2990,14 @@ public sealed partial class LivingEconomyModel
                 int computingCenter = (int)IronStructure.ComputingCenter;
                 if (IronKindOpen(s, m, civ, computingCenter, passShelved: false)) priority = computingCenter;
             }
+            if (priority < 0 && ModernComputingCenterLabTarget(civ) == s.Id &&
+                (m.IronBuildKind < 0 ||
+                 ModernBuildMaterialPriorityRank(civ, IronSpecs[m.IronBuildKind].Name) >
+                 ModernBuildMaterialPriorityRank(civ, IronSpecs[(int)IronStructure.ResearchLaboratory].Name)))
+            {
+                int researchLab = (int)IronStructure.ResearchLaboratory;
+                if (IronKindOpen(s, m, civ, researchLab, passShelved: false)) priority = researchLab;
+            }
             if (priority >= 0 && priority != m.IronBuildKind)
             {
                 SwitchIronBuild(s, m, priority);
@@ -3272,6 +3280,57 @@ public sealed partial class LivingEconomyModel
             if (metal.IronBuildKind == lab || metal.IronShelf is { } shelf && shelf.Length > lab && shelf[lab] > Fix64.Zero) return true;
         }
         return false;
+    }
+
+    /// <summary>Finds a center-capable town that should receive a local lab before the one E8 center slot is used.</summary>
+    private int ModernComputingCenterLabTarget(int civ)
+    {
+        if (!ModernChain || (uint)civ >= (uint)CivilizationCount) return -1;
+        EnsureModernComputingCenterLabTargetCapacity();
+        int season = checked((int)_seasonsCompleted);
+        if (_modernComputingCenterLabTargetSeason[civ] == season)
+            return _modernComputingCenterLabTargetSettlement[civ];
+        _modernComputingCenterLabTargetSeason[civ] = season;
+        _modernComputingCenterLabTargetSettlement[civ] = -1;
+
+        if (Done(civ, "KEY-9") || !Done(civ, "LRN-12") ||
+            !Done(civ, "MEC-13") || !Done(civ, "INQ-18") ||
+            CivWorksCount(civ, IronStructure.ComputingCenter) > 0 ||
+            CivModernComputingCenterSlotsInUse(civ) > 0) return -1;
+
+        int best = -1;
+        Fix64 bestCoverage = Fix64.FromInt(-1);
+        int bestPopulation = -1;
+        foreach (SettlementState candidate in _settlements)
+        {
+            if (candidate.Civilization != civ || IsFreeFolk(candidate) || candidate.Metal is null ||
+                candidate.Civic is not { Tier: >= 1 } || Population(candidate.Id) < 80 ||
+                ResearchLaboratoryCount(candidate) > 0 ||
+                !IronBuildFeasible(candidate, IronStructure.ResearchLaboratory) ||
+                !IronBuildWanted(candidate, IronStructure.ResearchLaboratory)) continue;
+
+            Fix64 coverage = FactoryCount(candidate) > 0 ? FactoryCoverage(candidate) : Fix64.Zero;
+            int population = Population(candidate.Id);
+            if (best < 0 || coverage > bestCoverage ||
+                (coverage == bestCoverage && (population > bestPopulation ||
+                 (population == bestPopulation && candidate.Id < best))))
+            {
+                best = candidate.Id;
+                bestCoverage = coverage;
+                bestPopulation = population;
+            }
+        }
+        _modernComputingCenterLabTargetSettlement[civ] = best;
+        return best;
+    }
+
+    private void EnsureModernComputingCenterLabTargetCapacity()
+    {
+        if (_modernComputingCenterLabTargetSettlement.Length == CivilizationCount) return;
+        _modernComputingCenterLabTargetSettlement = new int[CivilizationCount];
+        _modernComputingCenterLabTargetSeason = new int[CivilizationCount];
+        Array.Fill(_modernComputingCenterLabTargetSettlement, -1);
+        Array.Fill(_modernComputingCenterLabTargetSeason, -1);
     }
 
     /// <summary>Makes <paramref name="kind"/> the current build, keeping the progress of the one it replaces on the shelf and bringing back any of its own.</summary>
