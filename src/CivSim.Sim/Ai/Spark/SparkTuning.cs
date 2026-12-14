@@ -99,7 +99,7 @@ public static class SparkTuning
     /// <summary>Estimated seasons from MIN-13 completion to the oil-to-capital-fuel route becoming usable.</summary>
     public const int ModernOilMilestoneLeadSeasons = 12;
     /// <summary>Estimated seasons from LRN-12 to a staffed center and four transistors.</summary>
-    public const int ModernElectronicsMilestoneLeadSeasons = 20;
+    public const int ModernElectronicsMilestoneLeadSeasons = 32;
     /// <summary>Seasons over which the forecast milestone score fades to zero near its latest feasible target ETA.</summary>
     public const int ModernMilestoneFadeSeasons = 12;
     /// <summary>Strong Modern urgency for the grid, oil and motor routes that sustain capacity and transport fuel.</summary>
