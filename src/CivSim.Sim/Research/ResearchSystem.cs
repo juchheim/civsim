@@ -101,6 +101,8 @@ public sealed partial class ResearchSystem : IResearchView
     internal Func<int, string, Fix64>? ModernCharterResearchCostFactor { get; set; }
     /// <summary>Modern Orbital Launch's WAY-13 cost factor, provided by the living economy.</summary>
     internal Func<int, Fix64>? ModernSatelliteResearchCostFactor { get; set; }
+    /// <summary>Modern LRN-12's post-KEY-8 research-cost factor, provided by the match.</summary>
+    internal Func<int, Fix64>? ModernLrn12ResearchCostFactor { get; set; }
     /// <summary>Modern Charter Thriving-Legacy factor, provided by the match's politics state.</summary>
     internal Func<int, Fix64>? ModernCharterThrivingFactor { get; set; }
     /// <summary>LRN-09's typed Know-how spillover share (the row's know_how_spillover), read once from the catalog.</summary>
@@ -358,6 +360,7 @@ public sealed partial class ResearchSystem : IResearchView
         if (_statMecNrgCost >= 0 && (def.Id.StartsWith("MEC-", StringComparison.Ordinal) || def.Id.StartsWith("NRG-", StringComparison.Ordinal))) cost = cost * c.ModMult[_statMecNrgCost];
         if (Rules.IsModern && ModernCharterResearchCostFactor is { } charterFactor) cost *= charterFactor(civ, def.Id);
         if (Rules.IsModern && def.Id == "WAY-13" && ModernSatelliteResearchCostFactor is { } satelliteFactor) cost *= satelliteFactor(civ);
+        if (Rules.IsModern && def.Id == "LRN-12" && ModernLrn12ResearchCostFactor is { } lrn12Factor) cost *= lrn12Factor(civ);
         return cost;
     }
 

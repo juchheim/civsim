@@ -196,6 +196,7 @@ public sealed partial class LivingEconomyModel
         moved += Transfer(ModernSlot(ModernGood.Alloy), ModernGoodId(ModernGood.Alloy));
         moved += Transfer(ModernSlot(ModernGood.Transistor), ModernGoodId(ModernGood.Transistor));
         moved += ShareModernTransistorInputs(civ);
+        moved += ShareModernComputingCenterMaterials(civ);
         moved += ShareModernAluminiumTarget(civ);
 
         var glassTarget = ModernBuildMaterialPriority(civ, MetalSlot(MetalGood.Glass));
@@ -212,6 +213,109 @@ public sealed partial class LivingEconomyModel
             }
         }
         return moved;
+    }
+
+    /// <summary>Shares the first center's remaining inputs after its local lab and transistor order are ready.</summary>
+    private Fix64 ShareModernComputingCenterMaterials(int civ)
+    {
+        if (!ModernChain || !IronSharingEnabled || (uint)civ >= (uint)CivilizationCount || !Done(civ, "KEY-8"))
+            return Fix64.Zero;
+        int receiverId = ModernComputingCenterMaterialTarget(civ);
+        if (receiverId < 0) return Fix64.Zero;
+
+        SettlementState receiver = _settlements[receiverId];
+        IronSpec spec = IronSpecs[(int)IronStructure.ComputingCenter];
+        int priority = ModernBuildMaterialPriorityRank(civ, spec.Name);
+        Fix64 moved = Fix64.Zero;
+
+        Fix64 Transfer(int slot, string goodId)
+        {
+            Fix64 need = Fix64.Max(Fix64.Zero, ModernBuildMaterialNeed(receiver, spec, slot) - Stock(receiver, slot));
+            Fix64 given = Fix64.Zero;
+            for (int d = 0; d < _settlements.Count && need > Fix64.Zero; d++)
+            {
+                SettlementState donor = _settlements[d];
+                if (donor.Id == receiverId || donor.Civilization != civ || IsFreeFolk(donor)) continue;
+                Fix64 reserve = ModernBuildMaterialReserve(donor, slot, priority, includeTargetedCenterBlocks: false);
+                reserve = Fix64.Max(reserve, ModernOilExpansionMaterialReserve(donor, slot));
+                Fix64 surplus = Stock(donor, slot) - reserve;
+                if (surplus <= Fix64.Zero) continue;
+                Fix64 take = Fix64.Min(need, surplus);
+                AddStock(donor, slot, -take);
+                AddStock(receiver, slot, take);
+                RecordSupplyTransfer(donor.Id, receiverId, goodId, take);
+                need -= take;
+                given += take;
+            }
+            return given;
+        }
+
+        moved += Transfer(MetalSlot(MetalGood.Block), MetalGoodId(MetalGood.Block));
+        moved += Transfer(MetalSlot(MetalGood.Glass), MetalGoodId(MetalGood.Glass));
+        moved += Transfer(MetalSlot(MetalGood.Copper), MetalGoodId(MetalGood.Copper));
+        moved += Transfer(IronSlot(IronGood.Steel), IronGoodId(IronGood.Steel));
+        moved += Transfer(ModernSlot(ModernGood.Transistor), ModernGoodId(ModernGood.Transistor));
+        return moved;
+    }
+
+    /// <summary>Keep inputs already committed to additional wells/refineries out of lower-priority center transfers.</summary>
+    private Fix64 ModernOilExpansionMaterialReserve(SettlementState settlement, int slot)
+    {
+        if (!ModernChain || settlement.Metal is not { } metal) return Fix64.Zero;
+        Fix64 reserve = Fix64.Zero;
+        void Include(int kind)
+        {
+            if (kind < 0 || kind >= IronSpecs.Length) return;
+            IronSpec spec = IronSpecs[kind];
+            if (spec.Name is not ("oil_well" or "refinery")) return;
+            reserve += ModernBuildMaterialNeed(settlement, spec, slot);
+        }
+
+        Include(metal.IronBuildKind);
+        if (metal.IronShelf is { } shelf)
+            for (int kind = 0; kind < Math.Min(shelf.Length, IronSpecs.Length); kind++)
+                if (shelf[kind] > Fix64.Zero) Include(kind);
+        return reserve;
+    }
+
+    private int ModernComputingCenterMaterialTarget(int civ)
+    {
+        const IronStructure structure = IronStructure.ComputingCenter;
+        int kind = (int)structure;
+        if (CivWorksCount(civ, structure) > 0 ||
+            ModernCivilizationTransistorStock(civ) < ModernComputingTransistorNeed(IronSpecs[kind])) return -1;
+
+        bool HasHigherPriorityBuild(MetalState metal)
+        {
+            bool HigherPriority(int activeKind)
+                => activeKind >= 0 && activeKind < IronSpecs.Length && activeKind != kind &&
+                   ModernBuildMaterialPriorityRank(civ, IronSpecs[activeKind].Name) <
+                   ModernBuildMaterialPriorityRank(civ, IronSpecs[kind].Name);
+
+            if (HigherPriority(metal.IronBuildKind)) return true;
+            if (metal.IronShelf is not { } shelf) return false;
+            int count = Math.Min(shelf.Length, IronSpecs.Length);
+            for (int candidate = 0; candidate < count; candidate++)
+                if (shelf[candidate] > Fix64.Zero && HigherPriority(candidate)) return true;
+            return false;
+        }
+
+        // Continue funding a center already in progress or shelved before choosing a fresh eligible lab town.
+        foreach (SettlementState candidate in _settlements)
+            if (candidate.Civilization == civ && !IsFreeFolk(candidate) && candidate.Metal is { } metal &&
+                (metal.IronBuildKind == kind || metal.IronShelf is { } shelf && kind < shelf.Length && shelf[kind] > Fix64.Zero) &&
+                ModernComputingCenterSiteGate(candidate).Open && !HasHigherPriorityBuild(metal) &&
+                !BuildFocusSkips(candidate, BuildTrack.Iron, kind))
+                return candidate.Id;
+
+        foreach (SettlementState candidate in _settlements)
+        {
+            if (candidate.Civilization != civ || IsFreeFolk(candidate) || candidate.Metal is not { } metal ||
+                !ModernComputingCenterSiteGate(candidate).Open || HasHigherPriorityBuild(metal) ||
+                BuildFocusSkips(candidate, BuildTrack.Iron, kind) || !IronBuildWanted(candidate, structure)) continue;
+            return candidate.Id;
+        }
+        return -1;
     }
 
     private Fix64 ShareModernTransistorInputs(int civ)

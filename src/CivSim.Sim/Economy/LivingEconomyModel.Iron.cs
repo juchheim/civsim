@@ -2793,7 +2793,7 @@ public sealed partial class LivingEconomyModel
         new("oil_well", "MIN-13", 35, 0, 0, 8, 0, Steel: 2),
         new("refinery", "MIN-13", 60, 20, 0, 0, 0, Stone: true, Steel: 3),
         // A staffed R&D laboratory adds one researcher (docs/MVP/42 §5.4; registry materials).
-        new("research_laboratory", "LRN-12", 40, 16, 0, 0, 0, Stone: true, Glass: 8, Steel: 4),
+        new("research_laboratory", "LRN-12", 40, 16, 0, 0, 0, Stone: true, Glass: 4, Steel: 2),
         // The staffed computing center raises researcher output (docs/MVP/42 §5.4; provisional materials).
         new("computing_center", "MEC-13", 50, 20, 0, 0, 0, Stone: true, Glass: 4, Copper: 6, Steel: 8),
         // Nuclear fission is a high-output, fuel-free source; alloy stock is made through MET-16/17.
