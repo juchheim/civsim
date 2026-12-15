@@ -62,7 +62,7 @@ internal static class ModernMatchCommand
 
     private static int Run(string[] args, bool ledgerOnly)
     {
-        string? packPath = null, csvPath = null, metalDebugPath = null;
+        string? packPath = null, csvPath = null, metalDebugPath = null, researchTracePath = null;
         ulong firstSeed = 20261204;
         int seeds = 1, minutes = 220;
         int metalDebugSettlement = -1, metalDebugFrom = int.MinValue, metalDebugThrough = int.MaxValue;
@@ -83,6 +83,7 @@ internal static class ModernMatchCommand
                 case "--stream-csv-per-seed": streamCsvPerSeed = true; break;
                 case "--stream-csv-per-season": streamCsvPerSeason = true; break;
                 case "--csv": csvPath = Next(args, ref i); break;
+                case "--research-trace-file": researchTracePath = Next(args, ref i); break;
                 case "--metal-debug-file": metalDebugPath = Next(args, ref i); break;
                 case "--metal-debug-settlement": metalDebugSettlement = int.Parse(Next(args, ref i), CultureInfo.InvariantCulture); break;
                 case "--metal-debug-from": metalDebugFrom = int.Parse(Next(args, ref i), CultureInfo.InvariantCulture); break;
@@ -92,6 +93,7 @@ internal static class ModernMatchCommand
         }
         if (packPath is null) throw new ArgumentException("modern-match needs --pack FILE.");
         if (seeds < 1) throw new ArgumentOutOfRangeException(nameof(seeds), "The seed count must be positive.");
+        if (researchTracePath is not null && seeds != 1) throw new ArgumentException("Research slot traces require one seed per file.");
         if (minutes < 1) throw new ArgumentOutOfRangeException(nameof(minutes), "The match horizon must be positive.");
         if (streamCsvPerSeed && csvPath is null) throw new ArgumentException("--stream-csv-per-seed needs --csv FILE.");
         if (streamCsvPerSeason && csvPath is null) throw new ArgumentException("--stream-csv-per-season needs --csv FILE.");
@@ -108,6 +110,7 @@ internal static class ModernMatchCommand
         {
             Play(firstSeed + (ulong)i, pack, minutes, grantE8, continueAfterEnd, baselineClimate, ledgerOnly, seasonSamples, report,
                 metalDebugPath, metalDebugSettlement, metalDebugFrom, metalDebugThrough,
+                researchTracePath,
                 streamCsvPerSeason ? batch => File.AppendAllText(csvPath!, batch) : null);
             if (streamCsvPerSeed)
             {
@@ -122,6 +125,7 @@ internal static class ModernMatchCommand
 
     private static void Play(ulong seed, ContentPack pack, int minutes, bool grantE8, bool continueAfterEnd, bool baselineClimate, bool ledgerOnly, bool seasonSamples, StringBuilder report,
         string? metalDebugPath, int metalDebugSettlement, int metalDebugFrom, int metalDebugThrough,
+        string? researchTracePath,
         Action<string>? appendCsvBatch)
     {
         GeneratedWorld world = WorldGenerator.Generate(seed);
@@ -149,6 +153,11 @@ internal static class ModernMatchCommand
         int key8 = research.Catalog.IndexOf("KEY-8");
         int key9 = research.Catalog.IndexOf("KEY-9");
         if (key8 < 0 || key9 < 0) throw new InvalidDataException("The content pack must contain KEY-8 and KEY-9.");
+
+        int min13 = research.Catalog.IndexOf("MIN-13"), lrn12 = research.Catalog.IndexOf("LRN-12");
+        using StreamWriter? researchTrace = researchTracePath is null ? null : new StreamWriter(researchTracePath);
+        researchTrace?.WriteLine("seed,season,civ,project,state,slot0,slot1,slot2,progressRaw,progressDeltaRaw");
+        var priorProgress = new long[research.CivCount, 2];
 
         var runner = new SimRunner(match);
         var granted = new bool[research.CivCount];
@@ -178,6 +187,21 @@ internal static class ModernMatchCommand
                     ? populationWindow.BeginSeason(match.Economy)
                     : null;
             runner.Advance(step);
+            if (researchTrace is not null && runner.Tick % TicksPerSeason == 0)
+            {
+                for (int civ = 0; civ < research.CivCount; civ++)
+                for (int j = 0; j < 2; j++)
+                {
+                    int project = j == 0 ? min13 : lrn12;
+                    if (project < 0) continue;
+                    long progress = research.Progress(civ, project).Raw;
+                    string slots = string.Join(',', Enumerable.Range(0, CivResearch.SlotCount)
+                        .Select(slot => research.Slot(civ, slot) is int p && p >= 0 ? research.Catalog.Projects[p].Id : "-"));
+                    researchTrace.WriteLine(FormattableString.Invariant(
+                        $"{seed},{runner.Tick / TicksPerSeason},{civ},{research.Catalog.Projects[project].Id},{research.State(civ, project)},\"{slots}\",{progress},{progress - priorProgress[civ, j]}"));
+                    priorProgress[civ, j] = progress;
+                }
+            }
             if (!ledgerOnly && populationBefore is not null && runner.Tick % TicksPerSeason == 0)
                 populationWindow.CompleteSeason(match.Economy, populationBefore);
             if ((seasonSamples && runner.Tick % TicksPerSeason == 0) || runner.Tick % (TicksPerSeason * 4) == 0 || runner.Tick == horizon)
@@ -200,6 +224,19 @@ internal static class ModernMatchCommand
 
             MatchEnd end = match.EndOfMatch(humanSeat: 0);
             if (!grantE8 && !continueAfterEnd && end.IsOver(runner.Tick)) break;
+        }
+        if (researchTracePath is not null)
+        {
+            using var events = new StreamWriter(researchTracePath + ".events.csv");
+            events.WriteLine("seed,tick,civ,kind,project,slot,source");
+            foreach (ResearchEvent e in research.Events)
+            {
+                if (e.Project != min13 && e.Project != lrn12 ||
+                    e.Kind is not (ResearchEventKind.SlotFilled or ResearchEventKind.CouncilPick or
+                        ResearchEventKind.Completed or ResearchEventKind.Unlocked)) continue;
+                events.WriteLine(FormattableString.Invariant(
+                    $"{seed},{e.Tick},{e.Civ},{e.Kind},{research.Catalog.Projects[e.Project].Id},{e.A},{e.B}"));
+            }
         }
         if (metalDebugPath is not null) File.WriteAllText(metalDebugPath, metalDebug!.ToString());
     }
