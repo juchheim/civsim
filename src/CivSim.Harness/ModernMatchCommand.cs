@@ -50,7 +50,7 @@ internal static class ModernMatchCommand
         "gridAvailableCapacity,gridHydroOutput,gridReactorOutput,gridFossilOutput,gridCoalFuelUsed,gridRefinedFuelUsed,capitalCoalStock,otherCoalStock,capitalFuelStock,otherFuelStock," +
         "expectedHazardEndemic,expectedHazardEpidemic,expectedHazardStarvation,expectedHazardExposure,expectedHazardInjury,expectedHazardPredators,expectedHazardViolence,expectedHazardSenescence,expectedHazardNuclearFallout,expectedHazardAllCause," +
         "expectedAllCauseChildByCiv,expectedAllCauseAdultByCiv,expectedAllCauseElderByCiv," +
-        "overCapSettlements,populationOverCap,populationCapOverruns,settlementFoodCapLedger,expectedHazardAgeBandCauses";
+        "overCapSettlements,populationOverCap,populationCapOverruns,settlementFoodCapLedger,expectedHazardAgeBandCauses,transistorsMadeRaw";
     private const string LedgerHeader = "seed,civ,tick,season,loadDemand,sourceDemand,availableCapacity,hydroOutput,reactorOutput,fossilOutput," +
         "deliveredPower,lineLoss,fuelUsed,conservationError,coverage,connectedSettlements,connectedLines,cutLines," +
         "loadDemandRaw,sourceDemandRaw,availableCapacityRaw,hydroOutputRaw,reactorOutputRaw,fossilOutputRaw," +
@@ -688,7 +688,8 @@ internal static class ModernMatchCommand
                 .Append(DisplayPrecise(populationOverCap)).Append(',')
                 .Append('"').Append(string.Join("|", populationCapOverruns).Replace("\"", "\"\"")).Append('"').Append(',')
                 .Append('"').Append(string.Join("|", settlementFoodCapLedger).Replace("\"", "\"\"")).Append('"').Append(',')
-                .Append('"').Append(ExpectedHazardsByAgeBandAndCause(economy, civ).Replace("\"", "\"\"")).Append('"').Append('\n');
+                .Append('"').Append(ExpectedHazardsByAgeBandAndCause(economy, civ).Replace("\"", "\"\"")).Append('"').Append(',')
+                .Append(flow.TransistorsMade.Raw.ToString(CultureInfo.InvariantCulture)).Append('\n');
         }
     }
 

@@ -243,9 +243,15 @@ def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
     before_key9 = [row for row in after if key9_season is not None and int(number(row, "season", -1)) < key9_season]
     pre_key9_complete = key9_season is not None and has_contiguous_seasons(after, key8_season, key9_season - 1)
     staffed_center_pre_key9 = any(flag(row, "computingCenterStaffed") for row in before_key9)
-    transistors_made_pre_key9 = sum(number(row, "transistorsMadeThisSeason") for row in before_key9)
+    # New traces preserve Q32.32 production before display rounding. Older traces
+    # retain their original two-decimal measurement for compatibility.
+    raw_production = all(row.get("transistorsMadeRaw", "").strip() for row in before_key9) and bool(before_key9)
+    transistor_raw = sum(int(row["transistorsMadeRaw"]) for row in before_key9) if raw_production else None
+    transistors_made_pre_key9 = (transistor_raw / (1 << 32) if transistor_raw is not None else
+                                sum(number(row, "transistorsMadeThisSeason") for row in before_key9))
+    enough_transistors = transistor_raw >= 4 * (1 << 32) if transistor_raw is not None else transistors_made_pre_key9 >= 4
     electronics_pre_key9 = (
-        staffed_center_pre_key9 and transistors_made_pre_key9 >= 4
+        staffed_center_pre_key9 and enough_transistors
         if pre_key9_complete else None
     )
     if key9_season is None:
