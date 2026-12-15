@@ -2795,7 +2795,7 @@ public sealed partial class LivingEconomyModel
         // A staffed R&D laboratory adds one researcher (docs/MVP/42 §5.4; registry materials).
         new("research_laboratory", "LRN-12", 40, 16, 0, 0, 0, Stone: true, Glass: 4, Steel: 2),
         // The staffed computing center raises researcher output (docs/MVP/42 §5.4; provisional materials).
-        new("computing_center", "MEC-13", 50, 20, 0, 0, 0, Stone: true, Glass: 4, Copper: 6, Steel: 8),
+        new("computing_center", "MEC-13", 50, 20, 0, 0, 0, Stone: true, Glass: 3, Copper: 6, Steel: 7),
         // Nuclear fission is a high-output, fuel-free source; alloy stock is made through MET-16/17.
         new("reactor", "NRG-12", 120, 40, 0, 0, 0, Stone: true),
         // Highways are capital links (2 work, 1 cement and 0.1 steel per route tile); airfields are fueled hubs.

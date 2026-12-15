@@ -109,7 +109,7 @@ public sealed class MatchModel : ISimModel
         research.ModernCharterThrivingFactor = politics.CharterThrivingFactor;
         research.ModernSatelliteResearchCostFactor = civ => economy.HoldsWonder(civ, "orbital_launch") ? Fix64.FromRatio(4, 5) : Fix64.One;
         int key8Project = catalog.IndexOf("KEY-8");
-        research.ModernLrn12ResearchCostFactor = civ => research.IsDone(civ, key8Project) ? Fix64.FromRatio(17, 20) : Fix64.One;
+        research.ModernLrn12ResearchCostFactor = civ => research.IsDone(civ, key8Project) ? Fix64.FromRatio(3, 4) : Fix64.One;
         economy.ModernSoftClaimCharterRangeFactor = politics.CharterSoftClaimRangeFactor;
         economy.ModernWarheadUpkeepFactor = politics.ModernWarheadUpkeepFactor;
         economy.ConquestProspectProbe = politics.ConquestProspect; // the Arsenal's planner appetite (docs/MVP/37)
