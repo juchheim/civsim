@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -27,6 +28,7 @@ internal static class ModernMaterialCompactCommand
         ulong seed = DefaultSeed;
         bool seedSpecified = false;
         bool rivalHeldOnly = false;
+        bool rivalHeldFixture = false;
         for (int i = 0; i < args.Length; i++)
         {
             switch (args[i])
@@ -34,9 +36,12 @@ internal static class ModernMaterialCompactCommand
                 case "--pack": packPath = Next(args, ref i); break;
                 case "--seed": seed = ulong.Parse(Next(args, ref i), CultureInfo.InvariantCulture); seedSpecified = true; break;
                 case "--rival-held": rivalHeldOnly = true; break;
+                case "--rival-held-fixture": rivalHeldFixture = true; break;
                 default: throw new ArgumentException($"Unknown modern-material-compact option '{args[i]}'.");
             }
         }
+        if (rivalHeldOnly && rivalHeldFixture)
+            throw new ArgumentException("Choose either --rival-held or --rival-held-fixture.");
         if (packPath is null) throw new ArgumentException("modern-material-compact needs --pack FILE.");
 
         ContentPack pack = ContentPack.Load(File.ReadAllBytes(packPath));
@@ -55,6 +60,32 @@ internal static class ModernMaterialCompactCommand
         Grant(match, runner, buyer, "KEY-3", "KEY-8", "MET-16", "WAY-15");
         runner.Submit(new Command(runner.Tick, checked((byte)buyer), CommandKind.SetCouncil, 1, 0, 0));
         runner.Advance(1);
+        var rivalBauxiteTiles = new HashSet<int>();
+        if (rivalHeldFixture)
+        {
+            var buyerSites = new List<int>();
+            for (int settlement = 0; settlement < match.Economy.SettlementCount; settlement++)
+                if (match.Economy.SettlementLite(settlement).Civilization == buyer)
+                    buyerSites.Add(match.Economy.SettlementLite(settlement).SiteTile);
+            for (int tile = 0; tile < world.TileCount; tile++)
+            {
+                if (world.TileAt(tile).Deposit != DepositKind.Bauxite) continue;
+                foreach (int site in buyerSites)
+                    if (HexGrid.Distance(site, tile, world.Width) <= 80)
+                    {
+                        rivalBauxiteTiles.Add(tile);
+                        break;
+                    }
+            }
+            if (rivalBauxiteTiles.Count == 0)
+            {
+                Console.WriteLine($"M-E8 rival-held bauxite fixture seed={seed}: FAIL no bauxite deposits in buyer survey reach.");
+                return 1;
+            }
+            ITileOwnership existingOwnership = match.Economy.TileOwnership
+                ?? throw new InvalidOperationException("Modern economy is missing its politics ownership source.");
+            match.Economy.TileOwnership = new TileOwnershipOverlay(existingOwnership, rivalBauxiteTiles, seller);
+        }
         match.Economy.FixtureBuildIronStructure(buyerHome, "launch_site");
         match.Economy.FixtureStartIronBuild(buyerHome, "orbital_launch");
         // Give the fixture enough food storage for the route window; without granaries, the seasonal storage cap drops staged payment stock.
@@ -79,6 +110,7 @@ internal static class ModernMaterialCompactCommand
         Fix64 buyerAluminiumUnitValue = match.Politics.UnitValue(buyerHome, TradeGood.Aluminium);
         Fix64 sellerStock = match.Economy.GoodStock(sellerHome, "G-ALUMINIUM");
         Console.WriteLine($"M-E8 Modern aluminium Compact fallback seed={seed}: buyer={buyer} seller={seller} " +
+                          $"rivalHeldFixture={rivalHeldFixture} overriddenBauxiteTiles={rivalBauxiteTiles.Count} " +
                           $"activeBuild=orbital_launch progress={match.Economy.FixtureIronBuildProgress(buyerHome).ToDoubleForDisplay():F2} " +
                           $"need={need} buildTradeNeed={buildNeed.ToDoubleForDisplay():F2} buyerStock={buyerStock.ToDoubleForDisplay():F2} " +
                           $"buyerPopulation={buyerPopulation} buyerPaymentStock={buyerPaymentStock.ToDoubleForDisplay():F2} buyerFoodValue={buyerFoodBefore.ToDoubleForDisplay():F2} " +
@@ -88,7 +120,10 @@ internal static class ModernMaterialCompactCommand
                           $"mandate={match.Research.Mandate(buyer)}/{match.Research.MandateCap(buyer)} " +
                           $"compactCost={match.Politics.DecreeCost(buyer, DecreeKind.Compact)}");
 
-        bool setupPassed = need && access.PoweredFactorySites == 0 && policySeller == seller &&
+        bool accessSetupPassed = rivalHeldFixture
+            ? access.AccessibleDeposits == 0 && access.RivalHeldDeposits > 0 && access.PoweredFactorySites == 0
+            : access.PoweredFactorySites == 0;
+        bool setupPassed = need && accessSetupPassed && policySeller == seller &&
                            match.Research.MandateUnlocked(buyer) &&
                            match.Research.Mandate(buyer) >= match.Politics.DecreeCost(buyer, DecreeKind.Compact) &&
                            sellerStock > Fix64.Zero;
@@ -100,11 +135,16 @@ internal static class ModernMaterialCompactCommand
 
         Compact? contract = null;
         const int maxSeasons = 16;
+        bool rivalLandStayedUnavailable = !rivalHeldFixture ||
+                                          (access.AccessibleDeposits == 0 && access.RivalHeldDeposits > 0);
         for (int season = 0; season < maxSeasons; season++)
         {
             AdvanceToNextSeason(runner);
+            access = match.Economy.ModernBauxiteAccessFor(buyer);
             contract = match.Politics.Compacts.FirstOrDefault(c => c.Active && c.BuyerCiv == buyer &&
                 c.SellerCiv == seller && c.Good == TradeGood.Aluminium);
+            if (rivalHeldFixture)
+                rivalLandStayedUnavailable &= access.AccessibleDeposits == 0 && access.RivalHeldDeposits > 0;
             if (contract is { Deliveries: > 0 } && contract.Delivered >= buildNeed) break;
         }
 
@@ -120,6 +160,7 @@ internal static class ModernMaterialCompactCommand
         Fix64 tradedBuyerStock = tradeBuyer >= 0 ? match.Economy.GoodStock(tradeBuyer, "G-ALUMINIUM") : Fix64.Zero;
         Fix64 buyerFoodAfter = match.Economy.GoodStock(buyerHome, "G-DRIED");
         Fix64 buyerFoodValueAfter = match.Economy.FoodStores(buyerHome);
+        bool rivalLandStillUnavailable = !rivalHeldFixture || rivalLandStayedUnavailable;
         string refusal = string.Join(',', match.Politics.Events.Where(e => e.Civ == buyer &&
                 e.Kind == PoliticsEventKind.DecreeRefused && e.A == (int)DecreeKind.Compact)
             .Select(e => ((OrderRefusalReason)e.B).ToString()).Distinct());
@@ -130,8 +171,9 @@ internal static class ModernMaterialCompactCommand
                           $"tradeHubs={tradeSeller}>{tradeBuyer} sellerNeed={tradedSellerNeed.ToDoubleForDisplay():F2} " +
                           $"sellerAluminiumAfter={tradedSellerStock.ToDoubleForDisplay():F2} buyerAluminiumAfter={tradedBuyerStock.ToDoubleForDisplay():F2} " +
                           $"buyerDriedAfter={buyerFoodAfter.ToDoubleForDisplay():F2} buyerFoodValueAfter={buyerFoodValueAfter.ToDoubleForDisplay():F2} " +
+                          $"rivalLandStillUnavailable={rivalLandStillUnavailable} " +
                           $"lastVolume={contract?.LastVolume.ToDoubleForDisplay() ?? 0:F2} refusal={refusal}");
-        return requested && sellerAccepted && delivered ? 0 : 1;
+        return requested && sellerAccepted && delivered && rivalLandStillUnavailable ? 0 : 1;
     }
 
     /// <summary>
@@ -270,6 +312,22 @@ internal static class ModernMaterialCompactCommand
     private static int Home(MatchModel match, int civ)
         => Enumerable.Range(0, match.Economy.SettlementCount)
             .First(settlement => match.Economy.SettlementLite(settlement).Civilization == civ);
+
+    private sealed class TileOwnershipOverlay : ITileOwnership
+    {
+        private readonly ITileOwnership _source;
+        private readonly HashSet<int> _rivalTiles;
+        private readonly int _rivalOwner;
+
+        public TileOwnershipOverlay(ITileOwnership source, HashSet<int> rivalTiles, int rivalOwner)
+        {
+            _source = source;
+            _rivalTiles = rivalTiles;
+            _rivalOwner = rivalOwner;
+        }
+
+        public int OwnerOf(int tile) => _rivalTiles.Contains(tile) ? _rivalOwner : _source.OwnerOf(tile);
+    }
 
     private static bool TryHome(MatchModel match, int civ, out int settlement)
     {
