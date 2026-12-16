@@ -57,9 +57,13 @@ internal static class ModernMaterialCompactCommand
         runner.Advance(1);
         match.Economy.FixtureBuildIronStructure(buyerHome, "launch_site");
         match.Economy.FixtureStartIronBuild(buyerHome, "orbital_launch");
-        // Modern caravan invoices are paid in food. Make payment liquidity deterministic so this probe measures Compact routing.
-        match.Economy.FixtureStock(buyerHome, "G-DRIED", Fix64.FromInt(200));
-        match.Economy.FixtureStock(sellerHome, "G-ALUMINIUM", Fix64.FromInt(40));
+        // Give the fixture enough food storage for the route window; without granaries, the seasonal storage cap drops staged payment stock.
+        for (int i = 0; i < 32; i++) match.Economy.FixtureBuildStructure(buyerHome, "granary");
+        int buyerPopulation = Math.Max(1, match.Economy.Population(buyerHome));
+        Fix64 stagedDried = match.Economy.FoodStorageCapacity(buyerHome);
+        match.Economy.FixtureSetGoodStock(buyerHome, "G-DRIED", stagedDried);
+        // Reserve enough seller stock to cover its own construction demand and the Compact's 20-unit export target.
+        match.Economy.FixtureStock(sellerHome, "G-ALUMINIUM", Fix64.FromInt(80));
         match.Politics.ForceContact(buyer, seller);
         match.Politics.FixtureSetRelations(buyer, seller, 20);
         match.Politics.ClearEvents();
@@ -68,13 +72,17 @@ internal static class ModernMaterialCompactCommand
         bool need = match.Economy.NeedsModernAluminiumImport(buyer);
         int policySeller = match.Politics.ModernMaterialSellerFor(buyer);
         Fix64 buildNeed = match.Economy.TradeNeed(buyerHome, "G-ALUMINIUM", 4);
+        Fix64 sellerBuildNeed = match.Economy.TradeNeed(sellerHome, "G-ALUMINIUM", 4);
         Fix64 buyerStock = match.Economy.GoodStock(buyerHome, "G-ALUMINIUM");
         Fix64 buyerPaymentStock = match.Economy.GoodStock(buyerHome, "G-DRIED");
+        Fix64 buyerFoodBefore = match.Economy.FoodStores(buyerHome);
+        Fix64 buyerAluminiumUnitValue = match.Politics.UnitValue(buyerHome, TradeGood.Aluminium);
         Fix64 sellerStock = match.Economy.GoodStock(sellerHome, "G-ALUMINIUM");
         Console.WriteLine($"M-E8 Modern aluminium Compact fallback seed={seed}: buyer={buyer} seller={seller} " +
                           $"activeBuild=orbital_launch progress={match.Economy.FixtureIronBuildProgress(buyerHome).ToDoubleForDisplay():F2} " +
                           $"need={need} buildTradeNeed={buildNeed.ToDoubleForDisplay():F2} buyerStock={buyerStock.ToDoubleForDisplay():F2} " +
-                          $"buyerPaymentStock={buyerPaymentStock.ToDoubleForDisplay():F2} " +
+                          $"buyerPopulation={buyerPopulation} buyerPaymentStock={buyerPaymentStock.ToDoubleForDisplay():F2} buyerFoodValue={buyerFoodBefore.ToDoubleForDisplay():F2} " +
+                          $"buyerAluminiumUnitValue={buyerAluminiumUnitValue.ToDoubleForDisplay():F2} sellerBuildNeed={sellerBuildNeed.ToDoubleForDisplay():F2} " +
                           $"access=(deposits:{access.AccessibleDeposits},rivalHeld:{access.RivalHeldDeposits},poweredFactories:{access.PoweredFactorySites}) " +
                           $"requestedSeller={policySeller} sellerStock={sellerStock.ToDoubleForDisplay():F2} " +
                           $"mandate={match.Research.Mandate(buyer)}/{match.Research.MandateCap(buyer)} " +
@@ -97,21 +105,31 @@ internal static class ModernMaterialCompactCommand
             AdvanceToNextSeason(runner);
             contract = match.Politics.Compacts.FirstOrDefault(c => c.Active && c.BuyerCiv == buyer &&
                 c.SellerCiv == seller && c.Good == TradeGood.Aluminium);
-            if (contract is not null && contract.Deliveries > 0) break;
+            if (contract is { Deliveries: > 0 } && contract.Delivered >= buildNeed) break;
         }
 
         bool requested = match.Politics.Events.Any(e => e.Civ == buyer && e.Kind == PoliticsEventKind.DecreeResolved &&
             e.A == (int)DecreeKind.Compact && e.B == contract?.Id);
         bool sellerAccepted = contract is not null && match.Politics.Events.Any(e => e.Civ == seller &&
             e.Kind == PoliticsEventKind.CompactSigned && e.Other == buyer && e.A == contract.Id);
-        bool delivered = contract is { Deliveries: > 0 } && contract.Delivered > Fix64.Zero;
+        bool delivered = contract is { Deliveries: > 0 } && contract.Delivered >= buildNeed;
+        int tradeSeller = contract?.LastSeller ?? -1;
+        int tradeBuyer = contract?.LastBuyer ?? -1;
+        Fix64 tradedSellerNeed = tradeSeller >= 0 ? match.Economy.TradeNeed(tradeSeller, "G-ALUMINIUM", 4) : Fix64.Zero;
+        Fix64 tradedSellerStock = tradeSeller >= 0 ? match.Economy.GoodStock(tradeSeller, "G-ALUMINIUM") : Fix64.Zero;
+        Fix64 tradedBuyerStock = tradeBuyer >= 0 ? match.Economy.GoodStock(tradeBuyer, "G-ALUMINIUM") : Fix64.Zero;
+        Fix64 buyerFoodAfter = match.Economy.GoodStock(buyerHome, "G-DRIED");
+        Fix64 buyerFoodValueAfter = match.Economy.FoodStores(buyerHome);
         string refusal = string.Join(',', match.Politics.Events.Where(e => e.Civ == buyer &&
                 e.Kind == PoliticsEventKind.DecreeRefused && e.A == (int)DecreeKind.Compact)
             .Select(e => ((OrderRefusalReason)e.B).ToString()).Distinct());
         Console.WriteLine($"M-E8 Modern aluminium Compact fallback: {(setupPassed && requested && sellerAccepted && delivered ? "PASS" : "FAIL")} " +
                           $"request={requested} sellerAccepted={sellerAccepted} contract={(contract is null ? "none" : contract.Id.ToString(CultureInfo.InvariantCulture))} " +
                           $"active={contract?.Active ?? false} deliveries={contract?.Deliveries ?? 0} " +
-                          $"delivered={contract?.Delivered.ToDoubleForDisplay() ?? 0:F2} " +
+                          $"delivered={contract?.Delivered.ToDoubleForDisplay() ?? 0:F2}/{buildNeed.ToDoubleForDisplay():F2} " +
+                          $"tradeHubs={tradeSeller}>{tradeBuyer} sellerNeed={tradedSellerNeed.ToDoubleForDisplay():F2} " +
+                          $"sellerAluminiumAfter={tradedSellerStock.ToDoubleForDisplay():F2} buyerAluminiumAfter={tradedBuyerStock.ToDoubleForDisplay():F2} " +
+                          $"buyerDriedAfter={buyerFoodAfter.ToDoubleForDisplay():F2} buyerFoodValueAfter={buyerFoodValueAfter.ToDoubleForDisplay():F2} " +
                           $"lastVolume={contract?.LastVolume.ToDoubleForDisplay() ?? 0:F2} refusal={refusal}");
         return requested && sellerAccepted && delivered ? 0 : 1;
     }
