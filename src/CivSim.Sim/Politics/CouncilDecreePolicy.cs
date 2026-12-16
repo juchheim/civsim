@@ -107,10 +107,10 @@ public sealed class CouncilDecreePolicy : IDecreePolicy
             var bauxiteAccess = eco.ModernBauxiteAccessFor(civ);
             if (bauxiteAccess.PoweredFactorySites == 0)
             {
-                int seller = p.ModernMaterialSellerFor(civ);
+                TradeGood good = needsAlloy ? TradeGood.Alloy : TradeGood.Aluminium;
+                int seller = p.ModernMaterialSellerFor(civ, good);
                 if (seller != int.MinValue)
                 {
-                    TradeGood good = needsAlloy ? TradeGood.Alloy : TradeGood.Aluminium;
                     into.Add(new DecreeRequest(DecreeKind.Compact, seller, DecreeArgs.PackCompact(good, sell: false)));
                     mandate -= compactCost;
                 }

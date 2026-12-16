@@ -159,20 +159,38 @@ public sealed partial class PoliticsSystem
     }
 
     /// <summary>
-    /// The next contacted, peaceful civilization to ask for Modern materials. Candidates rotate by year so a failed request to a rival
-    /// without surplus cannot permanently hide another potential supplier; actual stock remains checked by the Compact rules.
+    /// The next contacted, peaceful civilization to ask for Modern materials. Candidates rotate by year and advance after each
+    /// no-supply expiry, so the 16-season probe does not return to the same seller on the next four-season Council attempt.
+    /// Actual stock remains checked by the Compact rules.
     /// </summary>
-    public int ModernMaterialSellerFor(int civ)
+    public int ModernMaterialSellerFor(int civ, TradeGood good)
     {
         if (!_economy.ModernChain || unchecked((uint)civ) >= unchecked((uint)_civs) || _civs < 2) return int.MinValue;
+        int lastNoSupplySeller = -1;
+        int lastNoSupplySeason = -1;
+        foreach (Compact compact in _compacts)
+            if (compact.BuyerCiv == civ && compact.Good == good && compact.EndReason == CompactEndReason.NoSupply &&
+                compact.EndedSeason > lastNoSupplySeason)
+            {
+                lastNoSupplySeller = compact.SellerCiv;
+                lastNoSupplySeason = compact.EndedSeason;
+            }
+
         int start = (int)(((long)civ + 1 + _season / 4L) % _civs);
+        var candidates = new List<int>(_civs - 1);
         for (int offset = 0; offset < _civs; offset++)
         {
             int other = (start + offset) % _civs;
             if (other == civ || !_dip.Contacted(civ, other) || _dip.AtWar(civ, other) || _dip.Relations(civ, other) < 0) continue;
-            return other;
+            candidates.Add(other);
         }
-        return int.MinValue;
+        if (candidates.Count == 0) return int.MinValue;
+
+        // A no-supply Compact lasts for the same 16 seasons as four Council tries. Advance from its seller so the
+        // seasonal rotation cannot reset to that same seller when the Compact expires.
+        int previousIndex = candidates.IndexOf(lastNoSupplySeller);
+        int selectedIndex = previousIndex >= 0 ? (previousIndex + 1) % candidates.Count : 0;
+        return candidates[selectedIndex];
     }
 
     /// <summary>

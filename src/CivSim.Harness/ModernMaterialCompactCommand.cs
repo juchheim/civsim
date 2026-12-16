@@ -101,7 +101,7 @@ internal static class ModernMaterialCompactCommand
 
         var access = match.Economy.ModernBauxiteAccessFor(buyer);
         bool need = match.Economy.NeedsModernAluminiumImport(buyer);
-        int policySeller = match.Politics.ModernMaterialSellerFor(buyer);
+        int policySeller = match.Politics.ModernMaterialSellerFor(buyer, TradeGood.Aluminium);
         Fix64 buildNeed = match.Economy.TradeNeed(buyerHome, "G-ALUMINIUM", 4);
         Fix64 sellerBuildNeed = match.Economy.TradeNeed(sellerHome, "G-ALUMINIUM", 4);
         Fix64 buyerStock = match.Economy.GoodStock(buyerHome, "G-ALUMINIUM");
@@ -239,7 +239,7 @@ internal static class ModernMaterialCompactCommand
             match.Politics.ForceContact(buyer, candidate);
             match.Politics.FixtureSetRelations(buyer, candidate, 20);
         }
-        seller = match.Politics.ModernMaterialSellerFor(buyer);
+        seller = match.Politics.ModernMaterialSellerFor(buyer, TradeGood.Aluminium);
         int sellerHomeForReport = -1;
         if (seller >= 0 && TryHome(match, seller, out sellerHomeForReport))
         {
