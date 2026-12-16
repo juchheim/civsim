@@ -818,7 +818,7 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
     /// </summary>
     private int AiCharterResearchForecast(int civ, WorldCharter charter)
     {
-        var pipeline = new HashSet<int>();
+        var pipeline = new SortedSet<int>();
         for (int slot = 0; slot < CivResearch.SlotCount; slot++)
         {
             int project = _research.Slot(civ, slot);

@@ -36,7 +36,7 @@ public sealed class ModernResearchMilestoneTests
         ForecastMilestoneObjective electronics = valuation.Milestones[1];
         Assert.Equal(lrn12, electronics.TargetProject);
         Assert.Equal(key9, electronics.DeadlineProject);
-        Assert.Equal(20 * 4, electronics.DownstreamLeadSteps);
+        Assert.Equal(32 * 4, electronics.DownstreamLeadSteps);
         Assert.Equal(ModernValue(), electronics.Value);
 
         valuation.Milestones.Clear();

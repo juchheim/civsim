@@ -603,7 +603,7 @@ public class BronzeChapterTests
     {
         Assert.Equal((byte)3, (byte)MatchEndReason.YearCap);
         Assert.Equal((byte)4, (byte)MatchEndReason.Dominion); // appended after the obsolete value; Industry only (docs/MVP/43 D18)
-        Assert.Equal(new[] { (byte)0, (byte)1, (byte)2, (byte)3, (byte)4 }, Enum.GetValues<MatchEndReason>().Select(r => (byte)r).Order().ToArray());
+        Assert.Equal(new[] { (byte)0, (byte)1, (byte)2, (byte)3, (byte)4, (byte)5, (byte)6 }, Enum.GetValues<MatchEndReason>().Select(r => (byte)r).Order().ToArray());
         ResearchRig rig = FourCivs();
         Assert.NotEqual(MatchEndReason.YearCap, MatchEnd.Evaluate(rig.Research, 0).Reason);
         Key4At(rig, 1, season: 400);

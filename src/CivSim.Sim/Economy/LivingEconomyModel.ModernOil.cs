@@ -697,7 +697,7 @@ public sealed partial class LivingEconomyModel
     {
         if (!ModernChain || (uint)civ >= (uint)CivilizationCount) return "inactive";
         int[] candidates = ModernOilSeepDepositTiles();
-        var reachable = new HashSet<int>();
+        var reachable = new bool[_world.TileCount];
         int eligibleTowns = 0;
         foreach (SettlementState settlement in _settlements)
         {
@@ -705,11 +705,13 @@ public sealed partial class LivingEconomyModel
             if (ModernOilDepositInReach(settlement)) eligibleTowns++;
             int reach = MiningReach(civ, settlement.SiteTile);
             foreach (int tile in candidates)
-                if (_ore[tile] > Fix64.Zero && HexGrid.Distance(settlement.SiteTile, tile, _world.Width) <= reach) reachable.Add(tile);
+                if (_ore[tile] > Fix64.Zero && HexGrid.Distance(settlement.SiteTile, tile, _world.Width) <= reach) reachable[tile] = true;
         }
-        int ownedReach = 0, neutralReach = 0, rivalReach = 0;
-        foreach (int tile in reachable)
+        int reachableCount = 0, ownedReach = 0, neutralReach = 0, rivalReach = 0;
+        for (int tile = 0; tile < reachable.Length; tile++)
         {
+            if (!reachable[tile]) continue;
+            reachableCount++;
             if (IsOwnTile(civ, tile) && !IsRivalTile(civ, tile)) ownedReach++;
             else if (IsRivalTile(civ, tile)) rivalReach++;
             else neutralReach++;
@@ -717,7 +719,7 @@ public sealed partial class LivingEconomyModel
         int ownedAnywhere = 0;
         foreach (int tile in candidates)
             if (_ore[tile] > Fix64.Zero && IsOwnTile(civ, tile) && !IsRivalTile(civ, tile)) ownedAnywhere++;
-        return $"tech={Done(civ, "MIN-13")};seepFields={candidates.Length};owned={ownedAnywhere};reachable={reachable.Count};" +
+        return $"tech={Done(civ, "MIN-13")};seepFields={candidates.Length};owned={ownedAnywhere};reachable={reachableCount};" +
                $"reachableOwned={ownedReach};reachableNeutral={neutralReach};reachableRival={rivalReach};eligibleTowns={eligibleTowns}";
     }
 

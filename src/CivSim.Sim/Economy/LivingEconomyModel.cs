@@ -7675,8 +7675,14 @@ public sealed partial class LivingEconomyModel : ISimModel
         _fiefKnowHowNeedsMigration = FiefChain && version == 40;
         _fiefCraftNeedsMigration = FiefChain && version < 42;
         _fiefBowGoodsNeedRead = FiefChain && version >= 43;
-        if (reader.ReadUInt64() != _seed || reader.ReadUInt64() != _world.Fingerprint ||
-            reader.ReadUInt64() != _world.DepositFingerprint || reader.ReadUInt64() != _contentFingerprint)
+        ulong snapshotSeed = reader.ReadUInt64();
+        ulong snapshotWorld = reader.ReadUInt64();
+        ulong snapshotDeposits = reader.ReadUInt64();
+        ulong snapshotContent = reader.ReadUInt64();
+        bool bronzeReadingIronPrefix = !IronChain && !FiefChain && !DiscoveryChain && !IndustryChain && !ModernChain &&
+            version == IronSnapshotVersion && snapshotContent == FingerprintContent(_content, ChapterMode.Iron);
+        if (snapshotSeed != _seed || snapshotWorld != _world.Fingerprint || snapshotDeposits != _world.DepositFingerprint ||
+            (snapshotContent != _contentFingerprint && !bronzeReadingIronPrefix))
             throw new InvalidDataException("Snapshot seed, world or content does not match this model.");
         if (reader.ReadBoolean() != _gentleStart) throw new InvalidDataException("Snapshot start settings differ.");
         if (reader.ReadInt32() != _archetypes.Length) throw new InvalidDataException("Snapshot archetype count differs.");

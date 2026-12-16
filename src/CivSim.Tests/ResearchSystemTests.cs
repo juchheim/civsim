@@ -14,7 +14,7 @@ public class ResearchCatalogTests
     public void Catalog_compiles_the_pack_with_dense_indices()
     {
         ResearchCatalog catalog = TestPack.Catalog;
-        Assert.Equal(531, catalog.Count);
+        Assert.Equal(536, catalog.Count);
         Assert.Equal(33, catalog.LineageCodes.Count);
         Assert.Equal(419, catalog.Projects.Count(p => p.Numeric)); // E0-E4, all 50 Faith & Fief rows, the 42 Discovery rows and the 56 Industry rows
         for (int i = 0; i < catalog.Count; i++) Assert.Equal(i, catalog.Projects[i].Index);

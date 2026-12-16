@@ -31,13 +31,13 @@ public class ContentGoldenTests
     public void Counts_match_the_golden_numbers()
     {
         Analysis a = Analysis.Compute(Set);
-        Assert.Equal(521, a.Projects);
+        Assert.Equal(526, a.Projects);
         Assert.Equal(10, a.Keystones);
         Assert.Equal(33, a.Lineages);
-        Assert.Equal(174, a.ByTheme["craft"]);
-        Assert.Equal(165, a.ByTheme["kin"]);
-        Assert.Equal(182, a.ByTheme["reach"]);
-        Assert.Equal(new[] { 34, 59, 52, 65, 56, 49, 41, 55, 60, 50 }, a.ByEra);
+        Assert.Equal(175, a.ByTheme["craft"]);
+        Assert.Equal(166, a.ByTheme["kin"]);
+        Assert.Equal(185, a.ByTheme["reach"]);
+        Assert.Equal(new[] { 34, 59, 52, 65, 56, 49, 41, 55, 65, 50 }, a.ByEra);
         Assert.Equal(new[] { "COM-01", "FIR-01", "FOR-01", "HNT-01", "SOC-01", "STN-01", "WAY-01" }, a.Starters);
     }
 
@@ -56,9 +56,9 @@ public class ContentGoldenTests
     public void Keystone_closures_match_the_reference_scripts()
     {
         Analysis a = Analysis.Compute(Set);
-        Assert.Equal(new[] { 11, 28, 70, 108, 152, 173, 209, 226, 277, 337 }, a.KeystoneMeasures.Select(m => m.Closure));
-        Assert.Equal(new[] { 11, 11, 17, 18, 17, 12, 10, 10, 14, 13 }, a.KeystoneMeasures.Select(m => m.InEraCritical));
-        Assert.Equal(new[] { 13, 14, 20, 21, 21, 16, 14, 20, 18, 17 }, a.KeystoneMeasures.Select(m => m.Breadth));
+        Assert.Equal(new[] { 11, 28, 70, 108, 152, 173, 209, 226, 279, 337 }, a.KeystoneMeasures.Select(m => m.Closure));
+        Assert.Equal(new[] { 11, 11, 17, 18, 17, 12, 10, 10, 16, 13 }, a.KeystoneMeasures.Select(m => m.InEraCritical));
+        Assert.Equal(new[] { 13, 14, 20, 21, 21, 16, 14, 20, 22, 17 }, a.KeystoneMeasures.Select(m => m.Breadth));
     }
 
     [Fact]
@@ -95,7 +95,7 @@ public class ContentGoldenTests
     {
         var graph = new Graph(Set);
         Assert.Null(graph.FindCycle());
-        Assert.Equal(531, graph.Reachable().Count);
+        Assert.Equal(536, graph.Reachable().Count);
     }
 
     [Fact]
@@ -167,7 +167,7 @@ public class ContentGoldenTests
 
         ContentPack loaded = ContentPack.Load(a.Bytes);
         Assert.Equal(a.HashHex, loaded.HashHex);
-        Assert.Equal(531, loaded.List("projects").Count);
+        Assert.Equal(536, loaded.List("projects").Count);
         Assert.Equal(a.Bytes, CanonicalJson.Write(loaded.Root)); // read then write reproduces the bytes
 
         ContentValue stn01 = loaded.List("projects").First(p => p.GetString("id") == "STN-01");

@@ -137,6 +137,14 @@ public sealed class IndustryNavyTests
     {
         // The spec table is indexed by the enum (checked from the Industry kinds on; the older names are irregular): a spec inserted out of order silently turns one structure into another (found when the battery landed before the hall).
         foreach ((string kind, string spec) in LivingEconomyModel.FixtureIronKindSpecNames())
-            Assert.True(string.Equals(kind.Replace("_", ""), spec.Replace("_", ""), StringComparison.OrdinalIgnoreCase), $"enum {kind} has spec {spec}");
+        {
+            string expected = kind switch
+            {
+                "NuclearReactor" => "reactor",
+                "OrbitalLaunchWonder" => "orbitallaunch",
+                _ => kind.Replace("_", ""),
+            };
+            Assert.True(string.Equals(expected, spec.Replace("_", ""), StringComparison.OrdinalIgnoreCase), $"enum {kind} has spec {spec}");
+        }
     }
 }

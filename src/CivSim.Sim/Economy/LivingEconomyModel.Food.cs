@@ -54,7 +54,8 @@ public sealed partial class LivingEconomyModel
         public List<ModernFoodTrimSnapshot>? TrimSnapshots;
     }
 
-    private readonly Dictionary<(int Civilization, int Donor), ModernFoodShareDiagnostic> _modernFoodShareDiagnostics = new();
+    // determinism-allow: diagnostics are explicitly ordered by this key before output.
+    private readonly SortedDictionary<(int Civilization, int Donor), ModernFoodShareDiagnostic> _modernFoodShareDiagnostics = new();
     private int _modernFoodShareDiagnosticSeason = -1;
     internal bool ModernFoodRedistributionDiagnosticsEnabled { get; set; }
 

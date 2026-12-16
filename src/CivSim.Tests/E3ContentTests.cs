@@ -86,7 +86,7 @@ public class E3ContentTests
     {
         (ContentSet set, Report report) = Validated();
         Registry recipes = set.Reg("recipes");
-        Assert.Equal(82, recipes.Records.Count); // 13 additive E7 recipes (dye_cloth_syn added in WP-E7-7) (docs/MVP/41), plus 30 legacy recipes, 13 additive E4 recipes, 14 additive E5 recipes (pig iron was dropped in WP-E5-5; make_longbow added, docs/MVP/36) and 12 additive E6 recipes (docs/MVP/38; make_musket added, docs/MVP/balance/m13-wp9-musket-slice2.md).
+        Assert.Equal(93, recipes.Records.Count); // The 82 recipes through Industry plus 11 Modern recipes for silicon/transistor production, oil refining, and E8 manufacturing.
         ContentValue smelt = recipes.Find("smelt_copper")!;
         Assert.Equal(20, smelt.GetInt("order"));
         Assert.True(smelt.Get("bellows")!.BoolValue);
@@ -103,7 +103,7 @@ public class E3ContentTests
         ContentPack? pack = PackBuilder.Build(set, report);
         Assert.True(pack is not null, ContentFixture.Describe(report));
         ContentValue regs = pack!.Root.Get("registries")!;
-        Assert.Equal(82, regs.Get("recipes")!.Items.Count);
+        Assert.Equal(93, regs.Get("recipes")!.Items.Count);
         ContentValue scribe = regs.Get("roles")!.Items.Single(r => r.GetString("id") == "scribe");
         Assert.Equal("COM-05", scribe.GetString("unlocked_by"));
         Assert.NotNull(scribe.GetString("staffing"));
@@ -136,7 +136,7 @@ public class E3ContentTests
     [InlineData("registries/recipes.yaml", "unlocked_by: [FIR-08], inputs", "unlocked_by: [FIR-98], inputs", "V2", "FIR-98")]
     [InlineData("registries/recipes.yaml", "structure: [forge], inputs: {G-COPPER: 0.12}", "structure: [anvil], inputs: {G-COPPER: 0.12}", "V12", "anvil")]
     [InlineData("registries/recipes.yaml", "order: 10, practice: burn_charcoal", "order: 10, practice: burn_coal", "V14", "burn_coal")]
-    [InlineData("registries/recipes.yaml", "labor: 0.3, order: 10", "labor: 0.3, order: ten", "V1", "expected an integer")]
+    [InlineData("registries/recipes.yaml", "id: burn_charcoal, name: Burn charcoal, unlocked_by: [FIR-08], inputs: {G-WOOD: 4}, outputs: {G-CHAR: 1}, labor: 0.3, order: 10", "id: burn_charcoal, name: Burn charcoal, unlocked_by: [FIR-08], inputs: {G-WOOD: 4}, outputs: {G-CHAR: 1}, labor: 0.3, order: ten", "V1", "expected an integer")]
     public void Registry_schema_and_reference_rules_catch_defects(string file, string oldText, string newText, string code, string message)
     {
         Report report = ContentFixture.Mutate(file, oldText, newText);

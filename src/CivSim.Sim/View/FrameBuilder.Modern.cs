@@ -311,17 +311,20 @@ public sealed partial class FrameBuilder
         int key10 = research.Catalog.IndexOf("KEY-10");
         if (key10 >= 0)
         {
-            var parents = new HashSet<int>();
+            var parents = new bool[research.Catalog.Projects.Count];
             foreach (int prerequisite in research.Catalog.Projects[key10].Requires)
             {
                 if ((uint)prerequisite >= (uint)research.Catalog.Projects.Count) continue;
                 ProjectDef project = research.Catalog.Projects[prerequisite];
-                foreach (int parent in project.Requires) parents.Add(parent);
-                foreach (int parent in project.RequiresAny) parents.Add(parent);
+                foreach (int parent in project.Requires) parents[parent] = true;
+                foreach (int parent in project.RequiresAny) parents[parent] = true;
             }
-            modern.ApexReadinessTotal = parents.Count;
-            foreach (int parent in parents)
+            for (int parent = 0; parent < parents.Length; parent++)
+            {
+                if (!parents[parent]) continue;
+                modern.ApexReadinessTotal++;
                 if (research.IsDone(_viewer, parent)) modern.ApexReadinessDone++;
+            }
         }
     }
 }

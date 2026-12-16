@@ -246,8 +246,8 @@ public class DiscoveryChapterTests
         MatchReplay asFief = MatchReplay.FromRun(seed, TestPack.Pack, seats, runner, fingerprint, ChapterRules.Fief);
         Assert.False(asFief.Verify(TestPack.Pack).Ok);
 
-        // An unknown mode byte is refused, not guessed (4 is Industry since docs/MVP/41; 5 is the first unassigned value).
-        raw[8] = 5;
+        // An unknown mode byte is refused, not guessed (5 is Modern since docs/MVP/42).
+        raw[8] = 8;
         Assert.Throws<InvalidDataException>(() => MatchReplay.Read(new MemoryStream(raw)));
     }
 

@@ -232,7 +232,7 @@ public class IndustryChapterTests
         MatchReplay asDiscovery = MatchReplay.FromRun(seed, TestPack.Pack, seats, runner, fingerprint, ChapterRules.Discovery);
         Assert.False(asDiscovery.Verify(TestPack.Pack).Ok);
 
-        raw[8] = 5; // the first unassigned mode byte is refused, not guessed
+        raw[8] = 8; // the first unassigned mode byte is refused, not guessed
         Assert.Throws<InvalidDataException>(() => MatchReplay.Read(new MemoryStream(raw)));
     }
 
