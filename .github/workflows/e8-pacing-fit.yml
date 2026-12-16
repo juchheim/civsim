@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   freeze:
-    runs-on: macos-latest
+    runs-on: ubuntu-24.04
     outputs:
       pack_sha256: ${{ steps.freeze.outputs.pack_sha256 }}
     steps:
@@ -46,7 +46,7 @@ jobs:
 
   match:
     needs: freeze
-    runs-on: macos-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 360
     strategy:
       fail-fast: false
