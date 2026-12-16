@@ -1,0 +1,109 @@
+name: E8 current-source pacing fit
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['codex/e8-modern']
+    paths:
+      - '.github/workflows/e8-pacing-fit.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e8-pacing-fit-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  freeze:
+    runs-on: macos-latest
+    outputs:
+      pack_sha256: ${{ steps.freeze.outputs.pack_sha256 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build frozen Release artifacts
+        run: |
+          dotnet build src/CivSim.Cli/CivSim.Cli.csproj -c Release
+          dotnet build src/CivSim.Harness/CivSim.Harness.csproj -c Release
+      - name: Build and pin numeric base-70,000 E8 pack
+        id: freeze
+        run: python3 docs/MVP/balance/tools/e8_prepare_pacing_pack.py --repo-root . --output-dir "$RUNNER_TEMP/e8-pacing-frozen" --base 70000
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e8-pacing-frozen
+          path: ${{ runner.temp }}/e8-pacing-frozen
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+  match:
+    needs: freeze
+    runs-on: macos-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        index: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: e8-pacing-frozen
+          path: ${{ runner.temp }}/e8-pacing-frozen
+      - name: Run one whole Modern match
+        run: |
+          seed=$((20261600 + ${{ matrix.index }}))
+          python3 docs/MVP/balance/tools/e8_run_pacing_seed.py \
+            --frozen-dir "$RUNNER_TEMP/e8-pacing-frozen" \
+            --output-dir "$RUNNER_TEMP/e8-pacing-seed-$seed" \
+            --seed "$seed" --commit "$GITHUB_SHA" --minutes 240
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e8-pacing-seed-${{ matrix.index }}
+          path: ${{ runner.temp }}/e8-pacing-seed-*
+          if-no-files-found: warn
+          retention-days: 30
+          compression-level: 0
+
+  report:
+    needs: match
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: e8-pacing-seed-*
+          path: ${{ runner.temp }}/e8-pacing-results
+          merge-multiple: false
+      - name: Summarize and require all 80 matches
+        run: |
+          python3 docs/MVP/balance/tools/e8_pacing_fit_report.py "$RUNNER_TEMP/e8-pacing-results" --target-minutes 32 | tee "$RUNNER_TEMP/e8-pacing-report.txt"
+          grep -q '80/80 successful unique matches' "$RUNNER_TEMP/e8-pacing-report.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e8-pacing-fit-report
+          path: ${{ runner.temp }}/e8-pacing-report.txt
+          if-no-files-found: warn
+          retention-days: 30
