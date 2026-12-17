@@ -7,7 +7,8 @@ Reports KEY-8-relative oil, fuel, MIN-13 seen-gate, food-production research,
 electronics research, laboratory, computing-center and transistor
 milestones, KEY-9 Apex-preparation readiness by archetype, the complete
 24-season oil access-to-capital-fuel-supply route and separate inter-settlement
-transfers, plus research-post staffing, food, population-cap and grid observations.
+transfers, plus research-post staffing, food, population-cap, grid, and paired
+E7-fertility-shadow observations in the first and +48..+71 windows.
 When the age-banded expected-hazard diagnostics are present, it also reports
 pooled all-cause and cause-resolved expected hazards per person-year in
 complete pre/post/late KEY-8 windows; older traces without those fields report
@@ -228,7 +229,10 @@ def modern_e7_fertility_shadow_summary(rows: list[dict[str, str]]) -> dict[str, 
         "mt4_shadow_start_season", "mt4_shadow_last_season", "mt4_shadow_cohort_women",
         "mt4_shadow_fertile_woman_seasons", "mt4_shadow_live_conceptions_0_23",
         "mt4_shadow_e7_conceptions_0_23", "mt4_shadow_live_deliveries_0_23",
-        "mt4_shadow_e7_deliveries_0_23",
+        "mt4_shadow_e7_deliveries_0_23", "mt4_shadow_late_status",
+        "mt4_shadow_fertile_woman_seasons_48_71", "mt4_shadow_live_conceptions_48_71",
+        "mt4_shadow_e7_conceptions_48_71", "mt4_shadow_live_deliveries_48_71",
+        "mt4_shadow_e7_deliveries_48_71",
     )
     empty = {name: None for name in names}
     if not rows or any(field not in rows[0] for field in fields):
@@ -241,11 +245,17 @@ def modern_e7_fertility_shadow_summary(rows: list[dict[str, str]]) -> dict[str, 
     if len(starts) != 1:
         return {"mt4_shadow_status": "invalid start", **empty}
     start = next(iter(starts))
-    samples = {int(number(row, "mt4ShadowLastSeason", -1)): row for row in active}
+    samples: dict[int, dict[str, str]] = {}
+    for row in active:
+        season = int(number(row, "mt4ShadowLastSeason", -1))
+        if season in samples:
+            return {"mt4_shadow_status": "duplicate sample", **empty}
+        samples[season] = row
     latest = max(samples)
+    summary: dict[str, int | str | None]
     if any(season not in samples for season in range(start, start + 24)):
         last = samples[latest]
-        return {
+        summary = {
             "mt4_shadow_status": "incomplete",
             "mt4_shadow_start_season": start,
             "mt4_shadow_last_season": latest,
@@ -256,18 +266,42 @@ def modern_e7_fertility_shadow_summary(rows: list[dict[str, str]]) -> dict[str, 
             "mt4_shadow_live_deliveries_0_23": None,
             "mt4_shadow_e7_deliveries_0_23": None,
         }
-    final = samples[start + 23]
-    return {
-        "mt4_shadow_status": "measured",
-        "mt4_shadow_start_season": start,
-        "mt4_shadow_last_season": start + 23,
-        "mt4_shadow_cohort_women": int(number(final, "mt4ShadowCohortWomen")),
-        "mt4_shadow_fertile_woman_seasons": int(number(final, "mt4ShadowFertileWomanSeasons")),
-        "mt4_shadow_live_conceptions_0_23": int(number(final, "mt4ShadowLiveConceptions")),
-        "mt4_shadow_e7_conceptions_0_23": int(number(final, "mt4ShadowE7Conceptions")),
-        "mt4_shadow_live_deliveries_0_23": int(number(final, "mt4ShadowLiveDeliveries")),
-        "mt4_shadow_e7_deliveries_0_23": int(number(final, "mt4ShadowE7Deliveries")),
-    }
+    else:
+        final = samples[start + 23]
+        summary = {
+            "mt4_shadow_status": "measured",
+            "mt4_shadow_start_season": start,
+            "mt4_shadow_last_season": start + 23,
+            "mt4_shadow_cohort_women": int(number(final, "mt4ShadowCohortWomen")),
+            "mt4_shadow_fertile_woman_seasons": int(number(final, "mt4ShadowFertileWomanSeasons")),
+            "mt4_shadow_live_conceptions_0_23": int(number(final, "mt4ShadowLiveConceptions")),
+            "mt4_shadow_e7_conceptions_0_23": int(number(final, "mt4ShadowE7Conceptions")),
+            "mt4_shadow_live_deliveries_0_23": int(number(final, "mt4ShadowLiveDeliveries")),
+            "mt4_shadow_e7_deliveries_0_23": int(number(final, "mt4ShadowE7Deliveries")),
+        }
+
+    late_start, late_end = start + 48, start + 71
+    late_complete = all(season in samples for season in range(late_start, late_end + 1))
+    if late_complete and late_start - 1 in samples:
+        before, final = samples[late_start - 1], samples[late_end]
+        summary.update({
+            "mt4_shadow_late_status": "measured",
+            "mt4_shadow_fertile_woman_seasons_48_71": int(number(final, "mt4ShadowFertileWomanSeasons") - number(before, "mt4ShadowFertileWomanSeasons")),
+            "mt4_shadow_live_conceptions_48_71": int(number(final, "mt4ShadowLiveConceptions") - number(before, "mt4ShadowLiveConceptions")),
+            "mt4_shadow_e7_conceptions_48_71": int(number(final, "mt4ShadowE7Conceptions") - number(before, "mt4ShadowE7Conceptions")),
+            "mt4_shadow_live_deliveries_48_71": int(number(final, "mt4ShadowLiveDeliveries") - number(before, "mt4ShadowLiveDeliveries")),
+            "mt4_shadow_e7_deliveries_48_71": int(number(final, "mt4ShadowE7Deliveries") - number(before, "mt4ShadowE7Deliveries")),
+        })
+    else:
+        summary.update({
+            "mt4_shadow_late_status": "incomplete",
+            "mt4_shadow_fertile_woman_seasons_48_71": None,
+            "mt4_shadow_live_conceptions_48_71": None,
+            "mt4_shadow_e7_conceptions_48_71": None,
+            "mt4_shadow_live_deliveries_48_71": None,
+            "mt4_shadow_e7_deliveries_48_71": None,
+        })
+    return summary
 
 
 def describe(rows: list[dict[str, str]]) -> dict[str, int | float | str | None]:
@@ -689,7 +723,9 @@ def main() -> int:
                "food_below_80_share", "grid_coverage_mean", "pre24_seasons", "post24_seasons", "birth_rate_pre24", "birth_rate_post24",
                "mt4_shadow_status", "mt4_shadow_start_season", "mt4_shadow_last_season", "mt4_shadow_cohort_women",
                "mt4_shadow_fertile_woman_seasons", "mt4_shadow_live_conceptions_0_23", "mt4_shadow_e7_conceptions_0_23",
-               "mt4_shadow_live_deliveries_0_23", "mt4_shadow_e7_deliveries_0_23",
+               "mt4_shadow_live_deliveries_0_23", "mt4_shadow_e7_deliveries_0_23", "mt4_shadow_late_status",
+               "mt4_shadow_fertile_woman_seasons_48_71", "mt4_shadow_live_conceptions_48_71",
+               "mt4_shadow_e7_conceptions_48_71", "mt4_shadow_live_deliveries_48_71", "mt4_shadow_e7_deliveries_48_71",
                "child_death_rate_pre24", "child_death_rate_post24", "adult_death_rate_pre24", "adult_death_rate_post24",
                "elder_death_rate_pre24", "elder_death_rate_post24", "food_security_post24", "food_gathered_post24", "food_eaten_post24",
                "food_transferred_post24", "food_transfer_seasons_post24", "gov04_at_key8", "fod12_at_key8", "fod13_at_key8", "trn13_at_key8",
@@ -732,22 +768,31 @@ def main() -> int:
 
     print("\nM-T4 fixed-world E7-fertility shadow (same KEY-8 women; no shadow children added to the world):")
     print("  Shadow conception decisions use live E8 food, crowding, health and city modifiers plus the same keyed birth roll; only the E7 fertility multiplier replaces E8's.")
-    shadow_measured = [row for row in results if row.get("mt4_shadow_status") == "measured"]
-    if shadow_measured:
-        fertile_woman_years = sum(int(row["mt4_shadow_fertile_woman_seasons"]) for row in shadow_measured) / 4
-        live_deliveries = sum(int(row["mt4_shadow_live_deliveries_0_23"]) for row in shadow_measured)
-        e7_deliveries = sum(int(row["mt4_shadow_e7_deliveries_0_23"]) for row in shadow_measured)
-        live_conceptions = sum(int(row["mt4_shadow_live_conceptions_0_23"]) for row in shadow_measured)
-        e7_conceptions = sum(int(row["mt4_shadow_e7_conceptions_0_23"]) for row in shadow_measured)
+    for label, status_field, window_suffix in (
+        ("first 24 population passes", "mt4_shadow_status", "0_23"),
+        ("population passes +48..+71", "mt4_shadow_late_status", "48_71"),
+    ):
+        shadow_measured = [row for row in results if row.get(status_field) == "measured"]
+        if not shadow_measured:
+            status = "incomplete windows" if any(row.get(status_field) == "incomplete" for row in results) else "diagnostic fields unavailable or KEY-8 not reached"
+            print(f"  {label}: no complete shadow windows ({status})")
+            continue
+        fertile_field = "mt4_shadow_fertile_woman_seasons" if window_suffix == "0_23" else "mt4_shadow_fertile_woman_seasons_48_71"
+        live_delivery_field = f"mt4_shadow_live_deliveries_{window_suffix}"
+        e7_delivery_field = f"mt4_shadow_e7_deliveries_{window_suffix}"
+        live_conception_field = f"mt4_shadow_live_conceptions_{window_suffix}"
+        e7_conception_field = f"mt4_shadow_e7_conceptions_{window_suffix}"
+        fertile_woman_years = sum(int(row[fertile_field]) for row in shadow_measured) / 4
+        live_deliveries = sum(int(row[live_delivery_field]) for row in shadow_measured)
+        e7_deliveries = sum(int(row[e7_delivery_field]) for row in shadow_measured)
+        live_conceptions = sum(int(row[live_conception_field]) for row in shadow_measured)
+        e7_conceptions = sum(int(row[e7_conception_field]) for row in shadow_measured)
         live_rate = live_deliveries / fertile_woman_years if fertile_woman_years > 0 else 0.0
         e7_rate = e7_deliveries / fertile_woman_years if fertile_woman_years > 0 else 0.0
-        higher = sum(int(row["mt4_shadow_e7_deliveries_0_23"]) > int(row["mt4_shadow_live_deliveries_0_23"]) for row in shadow_measured)
-        print(f"  complete first-24 population passes: {len(shadow_measured)}/{len(results)} seats; matched cohort {sum(int(row['mt4_shadow_cohort_women']) for row in shadow_measured)} women; {fertile_woman_years:.1f} fertile-woman-years")
-        print(f"  conceptions live E8/E7-shadow={live_conceptions}/{e7_conceptions}; deliveries live E8/E7-shadow={live_deliveries}/{e7_deliveries}; "
+        higher = sum(int(row[e7_delivery_field]) > int(row[live_delivery_field]) for row in shadow_measured)
+        print(f"  {label}: {len(shadow_measured)}/{len(results)} seats; matched cohort {sum(int(row['mt4_shadow_cohort_women']) for row in shadow_measured)} women; {fertile_woman_years:.1f} fertile-woman-years")
+        print(f"    conceptions live E8/E7-shadow={live_conceptions}/{e7_conceptions}; deliveries={live_deliveries}/{e7_deliveries}; "
               f"rates={live_rate:.4f}/{e7_rate:.4f} per fertile-woman-year; E7 shadow higher in {higher}/{len(shadow_measured)} seats")
-    else:
-        status = "incomplete windows" if any(row.get("mt4_shadow_status") == "incomplete" for row in results) else "diagnostic fields unavailable or KEY-8 not reached"
-        print(f"  no complete shadow windows ({status})")
 
     print("\nMilestone lag coverage (seats reaching the milestone; median KEY-8-relative seasons):")
     for field in ("oil_tech", "min13_seen_open_lag", "min13_available_lag", "min13_done_lag", "oil_well", "crude", "refined", "station_fuel", "coal_burn", "refined_fuel_burn",
