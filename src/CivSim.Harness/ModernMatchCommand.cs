@@ -41,6 +41,7 @@ internal static class ModernMatchCommand
         "oilWells,refineries,powerStations,hydroDams,reactors,gridLines,launchSites,orbitalLaunches,intelligenceServices,intelligenceServiceStaffed,intelligenceOddsFactor,way13EffectiveCost,oilReach,min13State,min13SeepSeen,min13SeenBlocked,min13Progress,gridCoverage,climateActive,climateStress,climateLedgerStress,climateAnnualEmissions,climateEmissionsAppliedAtBoundary,climateNuclearPulseThisSeason,droughtChancePermille,floodChancePermille,droughtRegionsThisYear,eligibleDroughtRegionsThisYear,expectedDroughtRegionsThisYear,floodedRiverSystemsThisYear,eligibleRiverSystemsThisYear,expectedFloodedRiverSystemsThisYear,charter,charterBenefitsVoided,collectiveSecurityPact,pactMembers,broadcastStudios,staffedBroadcastStudios,softClaimedSettlements,maxSoftClaimPressure,assemblyMotionKind,assemblyProposer,assemblyTarget,assemblyMeetingSeason,legacy,crudeLitres,fuelLitres,crudePumpedThisSeason,fuelRefinedThisSeason,stationFuelTransferredThisSeason,motorFuelUsedThisSeason," +
         "siliconStock,transistorStock,siliconGrownThisSeason,transistorsMadeThisSeason,glassStock,steelStock,blockStock,aluminiumStock,bauxiteStock,bauxiteSurveyDone,bauxiteAccessibleDeposits,bauxiteRivalHeldDeposits,bauxitePoweredFactorySites,bauxiteMinedThisSeason,aluminiumSmeltedThisSeason,alloyStock,alloyMadeThisSeason,shareReach," +
         "modernMaterialTransfers,foodTransferredThisSeason,foodTransfers,foodGov04,foodFod12,foodFod13,foodTrn13,researchAgr14,researchAgr15,researchLrn12,researchMec13,researchInq18,foodRedistributionState,foodRedistributionDiag,modernMaterialStores,modernMaterialRoutes,modernMaterialImports,glassInputSites,e8Granted," +
+        "mt4ShadowStartSeason,mt4ShadowLastSeason,mt4ShadowCohortWomen,mt4ShadowFertileWomanSeasons,mt4ShadowLiveConceptions,mt4ShadowE7Conceptions,mt4ShadowLiveDeliveries,mt4ShadowE7Deliveries," +
         "populationWindowSeasons,births,fertileWomanYears,birthsPerFertileWomanYear,childPersonYears,adultPersonYears,elderPersonYears," +
         "childNaturalDeaths,adultNaturalDeaths,elderNaturalDeaths,childNaturalDeathsPerPersonYear,adultNaturalDeathsPerPersonYear,elderNaturalDeathsPerPersonYear," +
         "deathsEndemic,deathsEpidemic,deathsStarvation,deathsExposure,deathsInjury,deathsPredators,deathsViolence,deathsSenescence,deathsNuclearStrike,deathsNuclearFallout," +
@@ -66,7 +67,7 @@ internal static class ModernMatchCommand
         ulong firstSeed = 20261204;
         int seeds = 1, minutes = 220;
         int metalDebugSettlement = -1, metalDebugFrom = int.MinValue, metalDebugThrough = int.MaxValue;
-        bool grantE8 = false, seasonSamples = false, continueAfterEnd = false, baselineClimate = false;
+        bool grantE8 = false, seasonSamples = false, continueAfterEnd = false, baselineClimate = false, mt4FertilityShadow = false;
         bool streamCsvPerSeed = false, streamCsvPerSeason = false;
         for (int i = 0; i < args.Length; i++)
         {
@@ -80,6 +81,7 @@ internal static class ModernMatchCommand
                 case "--continue-after-end": continueAfterEnd = true; break;
                 case "--baseline-climate": baselineClimate = true; break;
                 case "--season-samples": seasonSamples = true; break;
+                case "--mt4-fertility-shadow": mt4FertilityShadow = true; break;
                 case "--stream-csv-per-seed": streamCsvPerSeed = true; break;
                 case "--stream-csv-per-season": streamCsvPerSeason = true; break;
                 case "--csv": csvPath = Next(args, ref i); break;
@@ -99,6 +101,8 @@ internal static class ModernMatchCommand
         if (streamCsvPerSeason && csvPath is null) throw new ArgumentException("--stream-csv-per-season needs --csv FILE.");
         if (streamCsvPerSeason && streamCsvPerSeed)
             throw new ArgumentException("--stream-csv-per-season and --stream-csv-per-seed are mutually exclusive.");
+        if (mt4FertilityShadow && (!seasonSamples || ledgerOnly))
+            throw new ArgumentException("--mt4-fertility-shadow needs modern-match --season-samples.");
         _ = checked(firstSeed + (ulong)(seeds - 1));
 
         ContentPack pack = ContentPack.Load(File.ReadAllBytes(packPath));
@@ -108,7 +112,7 @@ internal static class ModernMatchCommand
         if (streamCsvPerSeason) report.Clear();
         for (int i = 0; i < seeds; i++)
         {
-            Play(firstSeed + (ulong)i, pack, minutes, grantE8, continueAfterEnd, baselineClimate, ledgerOnly, seasonSamples, report,
+            Play(firstSeed + (ulong)i, pack, minutes, grantE8, continueAfterEnd, baselineClimate, ledgerOnly, seasonSamples, mt4FertilityShadow, report,
                 metalDebugPath, metalDebugSettlement, metalDebugFrom, metalDebugThrough,
                 researchTracePath,
                 streamCsvPerSeason ? batch => File.AppendAllText(csvPath!, batch) : null);
@@ -123,7 +127,7 @@ internal static class ModernMatchCommand
         return 0;
     }
 
-    private static void Play(ulong seed, ContentPack pack, int minutes, bool grantE8, bool continueAfterEnd, bool baselineClimate, bool ledgerOnly, bool seasonSamples, StringBuilder report,
+    private static void Play(ulong seed, ContentPack pack, int minutes, bool grantE8, bool continueAfterEnd, bool baselineClimate, bool ledgerOnly, bool seasonSamples, bool mt4FertilityShadow, StringBuilder report,
         string? metalDebugPath, int metalDebugSettlement, int metalDebugFrom, int metalDebugThrough,
         string? researchTracePath,
         Action<string>? appendCsvBatch)
@@ -138,6 +142,7 @@ internal static class ModernMatchCommand
         };
         MatchModel match = MatchModel.Create(seed, pack, world, Archetypes, controls, playerCouncil: true, rules: ChapterRules.Modern);
         match.Economy.ModernFoodRedistributionDiagnosticsEnabled = seasonSamples && !ledgerOnly;
+        match.Economy.ModernE7FertilityShadowDiagnosticsEnabled = mt4FertilityShadow && seasonSamples && !ledgerOnly;
         match.Economy.DiagnosticClimateEventsAtBaseline = baselineClimate;
         StringBuilder? metalDebug = metalDebugPath is null ? null : new StringBuilder();
         if (metalDebug is not null)
@@ -529,6 +534,7 @@ internal static class ModernMatchCommand
             string materialImports = string.Join("|", match.Politics.Compacts
                 .Where(compact => compact.BuyerCiv == civ && compact.Good is TradeGood.Aluminium or TradeGood.Alloy)
                 .Select(compact => $"{compact.Id}:{DecreeArgs.GoodId(compact.Good)}:{compact.SellerCiv}:{compact.Deliveries}:{Display(compact.Delivered)}:{(compact.Active ? 1 : 0)}"));
+            ModernE7FertilityShadowReadout mt4Shadow = economy.ModernE7FertilityShadowForDiagnostics(civ);
             report.Append(seed.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(civ.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(tick.ToString(CultureInfo.InvariantCulture)).Append(',')
@@ -649,6 +655,14 @@ internal static class ModernMatchCommand
                 .Append('"').Append(materialImports.Replace("\"", "\"\"")).Append('"').Append(',')
                 .Append('"').Append(string.Join("|", glassInputSites).Replace("\"", "\"\"")).Append('"').Append(',')
                 .Append(granted[civ] ? "true" : "false").Append(',')
+                .Append(mt4Shadow.StartSeason.ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(mt4Shadow.LastSeason.ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(mt4Shadow.CohortWomen.ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(mt4Shadow.FertileWomanSeasons.ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(mt4Shadow.LiveConceptions.ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(mt4Shadow.E7Conceptions.ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(mt4Shadow.LiveDeliveries.ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(mt4Shadow.E7Deliveries.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(populationWindow.Seasons.ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(populationWindow.Births(civ).ToString(CultureInfo.InvariantCulture)).Append(',')
                 .Append(Display(populationWindow.FertileWomanYears(civ))).Append(',')

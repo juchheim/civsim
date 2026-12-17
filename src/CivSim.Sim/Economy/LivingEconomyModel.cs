@@ -574,6 +574,22 @@ public sealed partial class LivingEconomyModel : ISimModel
     private readonly List<int> _actionWorkTouchedRows = new();
     private readonly List<long> _seasonDeathIdsScratch = new();
     private readonly List<FigureState> _seasonBirthMothersScratch = new();
+    // Harness-only fixed-world counterfactual. The shadow pregnancies are intentionally not
+    // serialized or hashed; they never add people or alter live fertility and mortality.
+    private sealed class ModernE7FertilityShadowState
+    {
+        public int StartSeason;
+        public int LastSeason;
+        public long FigureIdExclusive;
+        public int CohortWomen;
+        public long FertileWomanSeasons;
+        public long LiveConceptions;
+        public long E7Conceptions;
+        public long LiveDeliveries;
+        public long E7Deliveries;
+        public readonly Dictionary<long, byte> PregnancySeasonsByFigure = new();
+    }
+    private readonly Dictionary<int, ModernE7FertilityShadowState> _modernE7FertilityShadowByCiv = new();
     private readonly int[] _lastDeathsByCause = new int[DeathCauseCount];
     private readonly int[] _lastDeathsByCauseAndAgeBand = new int[DeathCauseCount * 3];
     private readonly Fix64[] _lastExpectedHazardsByCauseAndAgeBand = new Fix64[DeathCauseCount * 3];
@@ -597,6 +613,8 @@ public sealed partial class LivingEconomyModel : ISimModel
     private readonly SortedList<int, FoodWorkAttribution> _foodWorkAttribution = new();
     private readonly SortedList<int, FertilityAttribution> _fertilityAttribution = new();
     public bool FoodWorkAttributionTraceEnabled { get; set; }
+    /// <summary>Harness-only E7 fertility shadow, using the same women, world conditions and keyed rolls.</summary>
+    public bool ModernE7FertilityShadowDiagnosticsEnabled { get; set; }
     /// <summary>Report-only estimate at pending fissions; never serialized, hashed, or read by simulation decisions.</summary>
     public bool FissionOperatingFoodMarginTraceEnabled { get; set; }
     /// <summary>Controlled candidate: preserve last-season active Iron-kit coverage on both sides of settlement fission.</summary>
@@ -4289,6 +4307,27 @@ public sealed partial class LivingEconomyModel : ISimModel
         int fertileWomen = 0, women14To24 = 0, women25To34 = 0, women35To44 = 0;
         int pregnantWomen = 0, sickFertileWomen = 0, woundedFertileWomen = 0;
         List<FigureState> residents = Residents(settlement.Id);
+        ModernE7FertilityShadowState? modernE7Shadow = null;
+        if (ModernE7FertilityShadowDiagnosticsEnabled && ModernChain && Done(settlement.Civilization, "KEY-8"))
+        {
+            if (!_modernE7FertilityShadowByCiv.TryGetValue(settlement.Civilization, out modernE7Shadow))
+            {
+                modernE7Shadow = new ModernE7FertilityShadowState
+                {
+                    StartSeason = season,
+                    LastSeason = season - 1,
+                    FigureIdExclusive = _nextFigureId,
+                };
+                _modernE7FertilityShadowByCiv.Add(settlement.Civilization, modernE7Shadow);
+            }
+            modernE7Shadow.LastSeason = season;
+            foreach (FigureState figure in residents)
+            {
+                if (!figure.Female || figure.Id >= modernE7Shadow.FigureIdExclusive ||
+                    !modernE7Shadow.PregnancySeasonsByFigure.TryAdd(figure.Id, figure.PregnancySeasons)) continue;
+                modernE7Shadow.CohortWomen++;
+            }
+        }
         for (int i = 0; i < residents.Count; i++)
         {
             FigureState figure = residents[i];
@@ -4314,6 +4353,28 @@ public sealed partial class LivingEconomyModel : ISimModel
         // when the first fertile woman needs them.
         Fix64 conceptionCap = Fix64.Zero;
         bool conceptionCapKnown = false;
+        Fix64 cityGrowthMultiplierCache = Fix64.Zero;
+        bool cityGrowthMultiplierKnown = false;
+        Fix64 EnsureConceptionCap()
+        {
+            if (!conceptionCapKnown)
+            {
+                trackedFoodCap = FoodCap(settlement);
+                trackedHousingCap = HousingCap(settlement);
+                conceptionCap = Fix64.Min(trackedFoodCap, trackedHousingCap);
+                conceptionCapKnown = true;
+            }
+            return conceptionCap;
+        }
+        Fix64 EnsureCityGrowthMultiplier()
+        {
+            if (!cityGrowthMultiplierKnown)
+            {
+                cityGrowthMultiplierCache = FiefCityGrowthMultiplier(settlement);
+                cityGrowthMultiplierKnown = true;
+            }
+            return cityGrowthMultiplierCache;
+        }
 
         int warmthOrdinal = 0;
         for (int i = 0; i < residents.Count; i++)
@@ -4372,8 +4433,39 @@ public sealed partial class LivingEconomyModel : ISimModel
                     if (figure.PregnancySeasons > 0) pregnantWomenDeaths++;
                 }
                 deadIds.Add(figure.Id);
+                modernE7Shadow?.PregnancySeasonsByFigure.Remove(figure.Id);
                 AdjustBothCohesions(settlement, -Fix64.Parse("0.002"));
                 continue;
+            }
+
+            if (modernE7Shadow is not null && figure.Female &&
+                modernE7Shadow.PregnancySeasonsByFigure.TryGetValue(figure.Id, out byte shadowPregnancySeasons))
+            {
+                bool shadowFertile = figure.Age is >= 14 and < 45;
+                if (shadowFertile) modernE7Shadow.FertileWomanSeasons++;
+                if (shadowPregnancySeasons > 0)
+                {
+                    shadowPregnancySeasons--;
+                    modernE7Shadow.PregnancySeasonsByFigure[figure.Id] = shadowPregnancySeasons;
+                    if (shadowPregnancySeasons == 0) modernE7Shadow.E7Deliveries++;
+                }
+                else if (shadowFertile)
+                {
+                    Fix64 cap = EnsureConceptionCap();
+                    Fix64 density = cap <= Fix64.Zero ? Fix64.One : Fix64.Min(Fix64.One, Fix64.FromInt(populationAtStart) / cap);
+                    Fix64 shadowCrowding = Fix64.One;
+                    for (int power = 0; power < 6; power++) shadowCrowding *= density;
+                    Fix64 e7TargetFertility = Fix64.Parse("0.13") * Profile(settlement.Civilization).Fertility;
+                    Fix64 e7BaseConceptionChance = Fix64.One / (Fix64.One / e7TargetFertility - Fix64.FromInt(3));
+                    Fix64 e7ConceptionChance = e7BaseConceptionChance * priorSeasonFoodSecurity * fertilityHealth *
+                        (Fix64.One - shadowCrowding) * EnsureCityGrowthMultiplier();
+                    Pcg32 shadowBirth = Pcg32.ForStream(_seed, BirthStream, (ulong)figure.Id, season);
+                    if (shadowBirth.NextFix01() < Fix64.Clamp(e7ConceptionChance, Fix64.Zero, Fix64.One))
+                    {
+                        modernE7Shadow.E7Conceptions++;
+                        modernE7Shadow.PregnancySeasonsByFigure[figure.Id] = 3;
+                    }
+                }
             }
 
             if (figure.PregnancySeasons > 0)
@@ -4384,16 +4476,9 @@ public sealed partial class LivingEconomyModel : ISimModel
             else if (figure.Female && figure.Age is >= 14 and < 45)
             {
                 Fix64 targetFertility = Fix64.Parse("0.13") * FertilityMultiplier(settlement.Civilization);
-                Fix64 cityGrowthMultiplier = FiefCityGrowthMultiplier(settlement);
+                Fix64 cityGrowthMultiplier = EnsureCityGrowthMultiplier();
                 Fix64 baseConceptionChance = Fix64.One / (Fix64.One / targetFertility - Fix64.FromInt(3));
-                if (!conceptionCapKnown)
-                {
-                    trackedFoodCap = FoodCap(settlement);
-                    trackedHousingCap = HousingCap(settlement);
-                    conceptionCap = Fix64.Min(trackedFoodCap, trackedHousingCap);
-                    conceptionCapKnown = true;
-                }
-                Fix64 cap = conceptionCap;
+                Fix64 cap = EnsureConceptionCap();
                 Fix64 density = cap <= Fix64.Zero ? Fix64.One : Fix64.Min(Fix64.One, Fix64.FromInt(populationAtStart) / cap);
                 Fix64 crowding = Fix64.One;
                 for (int power = 0; power < 6; power++) crowding *= density;
@@ -4425,6 +4510,8 @@ public sealed partial class LivingEconomyModel : ISimModel
                 {
                     figure.PregnancySeasons = 3;
                     if (FoodWorkAttributionTraceEnabled) conceptions++;
+                    if (modernE7Shadow is not null && modernE7Shadow.PregnancySeasonsByFigure.ContainsKey(figure.Id))
+                        modernE7Shadow.LiveConceptions++;
                 }
             }
             // A treated two-season illness recovers one season sooner; the bonus is
@@ -4461,7 +4548,12 @@ public sealed partial class LivingEconomyModel : ISimModel
             if (keeperIndex < 0 || _figures[keeperIndex].SettlementId != settlement.Id)
                 settlement.FireKeeperId = -1;
         }
-        foreach (FigureState mother in birthMothers) AddBirth(settlement, mother);
+        foreach (FigureState mother in birthMothers)
+        {
+            if (modernE7Shadow is not null && modernE7Shadow.PregnancySeasonsByFigure.ContainsKey(mother.Id))
+                modernE7Shadow.LiveDeliveries++;
+            AddBirth(settlement, mother);
+        }
         if (FoodWorkAttributionTraceEnabled)
             _fertilityAttribution[settlement.Id] = new FertilityAttribution(
                 season + 1, populationAtStart, fertileWomen, women14To24, women25To34, women35To44,

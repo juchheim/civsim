@@ -4,6 +4,11 @@ using CivSim.Sim.Numerics;
 
 namespace CivSim.Sim.Economy;
 
+/// <summary>Fixed-world E7-fertility shadow totals after KEY-8; it does not change the simulated population.</summary>
+public readonly record struct ModernE7FertilityShadowReadout(
+    int StartSeason, int LastSeason, int CohortWomen, long FertileWomanSeasons,
+    long LiveConceptions, long E7Conceptions, long LiveDeliveries, long E7Deliveries);
+
 /// <summary>A good moved between settlements during the latest completed season.</summary>
 internal readonly record struct SettlementSupplyTransfer(int FromSettlement, int ToSettlement, string GoodId, Fix64 Quantity);
 
@@ -15,6 +20,15 @@ internal readonly record struct SettlementSupplyTransfer(int FromSettlement, int
 public sealed partial class LivingEconomyModel
 {
     private readonly List<SettlementSupplyTransfer> _supplyTransfers = new();
+
+    /// <summary>Fixed-world E7-fertility delivery counterfactual for the selected civilization.</summary>
+    public ModernE7FertilityShadowReadout ModernE7FertilityShadowForDiagnostics(int civ)
+    {
+        if (!_modernE7FertilityShadowByCiv.TryGetValue(civ, out ModernE7FertilityShadowState? state))
+            return new ModernE7FertilityShadowReadout(-1, -1, 0, 0, 0, 0, 0, 0);
+        return new ModernE7FertilityShadowReadout(state.StartSeason, state.LastSeason, state.CohortWomen,
+            state.FertileWomanSeasons, state.LiveConceptions, state.E7Conceptions, state.LiveDeliveries, state.E7Deliveries);
+    }
 
     /// <summary>Economy stock transfers from the latest completed season, for the player-facing map layer.</summary>
     internal IReadOnlyList<SettlementSupplyTransfer> SupplyTransfers => _supplyTransfers;
