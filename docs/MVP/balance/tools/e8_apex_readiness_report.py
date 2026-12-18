@@ -5,8 +5,8 @@ Usage: python3 docs/MVP/balance/tools/e8_apex_readiness_report.py PATH [PATH ...
 
 PATH may be a sweep root, shard, manifest, or per-seed output file accepted by
 e8_pacing_fit_report.py. Matches are grouped and deduplicated by that report's
-run fingerprint and seed. This utility reports distributions only; it applies
-no acceptance threshold.
+run fingerprint and seed. The owner-set M-T10 gate is that each archetype's
+mean readiness at KEY-9 is at least 8 of the 14 preparation projects.
 """
 from __future__ import annotations
 
@@ -17,6 +17,9 @@ import sys
 from collections import Counter
 from pathlib import Path
 from typing import Any
+
+
+MINIMUM_ARCHETYPE_MEAN = 8.0
 
 
 def load_pacing_report() -> Any:
@@ -135,6 +138,7 @@ def print_report(rows: list[dict[str, Any]], issues: list[str]) -> int:
               f"unmeasuredAfterKEY9={unmeasured}")
 
         archetypes = sorted({row["archetype"] for row in group_rows})
+        archetype_passes: list[bool] = []
         for archetype in archetypes:
             seats = [row for row in group_rows if row["archetype"] == archetype]
             values = [int(row["done"]) for row in seats
@@ -152,14 +156,22 @@ def print_report(rows: list[dict[str, Any]], issues: list[str]) -> int:
             if values:
                 histogram = Counter(values)
                 distribution = ", ".join(f"{value}:{count}" for value, count in sorted(histogram.items()))
+                mean = statistics.mean(values)
+                passes = mean >= MINIMUM_ARCHETYPE_MEAN
+                archetype_passes.append(passes)
                 print(f"  {archetype}: reachedKEY9={reached}/{len(seats)} pendingKEY9={pending} "
-                      f"unmeasured={missing_measure} Apex-prep mean={statistics.mean(values):.2f} "
+                      f"unmeasured={missing_measure} Apex-prep mean={mean:.2f} "
                       f"median={statistics.median(values):.2f} range={min(values)}–{max(values)} "
-                      f"totals={total_text} histogram(count by projects)=[{distribution}]")
+                      f"totals={total_text} histogram(count by projects)=[{distribution}] "
+                      f"M-T10={'PASS' if passes else 'FAIL'}")
             else:
+                archetype_passes.append(False)
                 print(f"  {archetype}: reachedKEY9={reached}/{len(seats)} pendingKEY9={pending} "
                       f"unmeasured={missing_measure} Apex-prep distribution unavailable")
-        print("  acceptance=NOT_ASSESSED (owner threshold is not defined; distribution only)")
+        incomplete = (issues or missing_matches or unparsed_matches or len(group_rows) != expected_seats or
+                      unmeasured > 0 or len(archetype_passes) != 4)
+        acceptance = "INCOMPLETE" if incomplete else "PASS" if all(archetype_passes) else "FAIL"
+        print(f"  acceptance={acceptance} (each archetype mean >= {MINIMUM_ARCHETYPE_MEAN:.0f}/14 among KEY-9 finishers; no individual-seat floor)")
 
     if issues:
         print(f"\nInput anomalies: {len(issues)}")
