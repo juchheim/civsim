@@ -1673,6 +1673,9 @@ func _outer(s: Dictionary, si: int, st: Array, decor: Array, aqueduct_at) -> voi
 	var ring2 := _outer_candidates()
 	var outer_fief_sites := ring2 + (_outer_far_candidates(ring2) if w.fief_active else [])
 	var taken := {}
+	var build_k := int(s.get("ironBuildKind", -1))
+	var build_id := String(w.iron_work_ids[build_k]) if build_k >= 0 and build_k < w.iron_work_ids.size() else ""
+	var build_pm := int(s.get("ironBuildPermille", 0))
 	var ind_anchor = null      # where the town's first industrial works stands: the haze hangs there (docs/MVP/46 §6)
 	if w.fief_active:
 		# Fief works stand beyond the protected core and can use rings 2-4 if a dense settlement fills ring 2.
@@ -1893,7 +1896,7 @@ func _outer(s: Dictionary, si: int, st: Array, decor: Array, aqueduct_at) -> voi
 			var modern := w.modern_settlement(s)
 			var public_rival := w.viewer_civ >= 0 and int(s.get("civ", -1)) != w.viewer_civ
 			if w.modern_skyline(modern, M7WorldData.MODERN_SKYLINE_SKYSCRAPER):
-				var skyline := _whole([Q.CIVIC] + big, "skyscraper", "sky_block_1", 1.3)
+				var skyline: Variant = _whole([Q.CIVIC] + big, "skyscraper", "sky_block_1", 1.3)
 				if skyline != null:
 					_modern_sign("mod_sign_tower", skyline[1], _face(skyline[1]), "sky_block_1", float(skyline[2]))
 			if w.modern_skyline(modern, M7WorldData.MODERN_SKYLINE_SKYSCRAPER) or w.modern_skyline(modern, M7WorldData.MODERN_SKYLINE_LIT_GRID):
@@ -2016,8 +2019,6 @@ func _outer(s: Dictionary, si: int, st: Array, decor: Array, aqueduct_at) -> voi
 					_door_figures("person_master_mason", launch_pad[1], 2, 0.34)
 					wb.kit.ensure_discovery()
 					_door_figures("person_engineer", launch_pad[1], 2, 0.31)
-		var build_k := int(s.get("ironBuildKind", -1))
-		var build_id := String(w.iron_work_ids[build_k]) if build_k >= 0 and build_k < w.iron_work_ids.size() else ""
 		if w.iron_works(s, "monastery") > 0:
 			var monastery_mesh := "monastery" if int(w.fief_settlement(s).get("monks", 0)) > 0 else "monastery_idle"
 			var monastery = _fief_outer_site(outer_fief_sites, taken, "monastery", monastery_mesh, 1.1, tint)

@@ -111,6 +111,23 @@ Debug builds keep Discovery mode in quick-saves and replays (mode byte 3). Not y
 new structures (engines, ovens, canals, factories, galleons, exchange houses, gardens, societies and bastions are simulated but
 drawn with no model), the mode picker. Rivals are the stock AI. See `docs/MVP/38-discovery-age.md`.
 
+### Opt-in Modern playtest (pre-release)
+
+Modern remains draft in the repository. `playtest/make-modern-pack.sh` builds a separate pack with all 66 E8 rows promoted
+in a scratch content copy; source content stays draft. The game accepts `--chapter=modern` to start a match under Modern rules.
+The match still begins in Dawn and progresses through the earlier ages. Use it to review integrated E8 UI and map work before any repository promotion:
+
+```bash
+PACK_OUT=/tmp/civsim-modern-e8.pack playtest/make-modern-pack.sh
+dotnet build game/CivSim.Game.csproj -c Debug
+/Applications/Godot_mono.app/Contents/MacOS/Godot --headless --editor --path game --quit   # after pulling new assets
+CIVSIM_PACK=/tmp/civsim-modern-e8.pack \
+  /Applications/Godot_mono.app/Contents/MacOS/Godot --path game -- --chapter=modern --seed=12345
+```
+
+This mode is opt-in, is preserved in saves and replays, and leaves the default Industry chapter unchanged. The Modern pack is a
+playtest aid, not a promoted release pack. See `docs/MVP/42-modern-age.md` for the remaining integration and acceptance gates.
+
 A new match starts with the human player's Auto-fill (the Council) off and opens the
 research web to what is ready now. The focus bar is always on screen: three cards sized
 1 : 0.618 : 0.382 (Primary, Secondary, Tertiary) with live share, progress and ETA; an

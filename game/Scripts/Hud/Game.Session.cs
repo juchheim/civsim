@@ -151,6 +151,7 @@ public partial class Game
         }
         string detail = selectedMode switch
         {
+            ChapterMode.Modern => $"Modern chapter. Rivals: {DifficultyName(difficulty)}. Seed {seed}.",
             ChapterMode.Fief => $"Faith & Fief chapter. Rivals: {DifficultyName(difficulty)}. Seed {seed}.",
             ChapterMode.Discovery => $"Rivals: {DifficultyName(difficulty)}. Seed {seed}.",
             ChapterMode.Bronze => $"Bronze Age. Rivals: {DifficultyName(difficulty)}. Seed {seed}.",

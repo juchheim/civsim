@@ -148,6 +148,8 @@ public partial class Game : Node3D
             GD.Print($"chapter: {_session.Mode}");
             if (_session.Mode == CivSim.Sim.Research.ChapterMode.Fief)
                 DisplayServer.WindowSetTitle($"CivSim — {_look.Name} · Faith & Fief");
+            else if (_session.Mode == CivSim.Sim.Research.ChapterMode.Modern)
+                DisplayServer.WindowSetTitle($"CivSim — {_look.Name} · Modern");
             _width = _session.WorldView.Width;
             _height = _session.WorldView.Height;
             _terrainHeights = MakeHeights(_session.WorldView);
@@ -341,13 +343,15 @@ public partial class Game : Node3D
     }
 
     /// <summary>
-    /// New matches play the whole game: every age, E0 to E7, ending with the human's KEY-8 (Electrification) or a civilization that holds the world for five years. An earlier chapter can still be
-    /// selected explicitly (<c>--chapter=discovery|fief|iron|bronze</c>, or <c>--discovery-playtest</c>, <c>--fief-playtest</c>) for inspection and replays; saves and replays keep the chapter they were made in.
+    /// New matches play the whole game: every age, E0 to E7, ending with the human's KEY-8 (Electrification) or a civilization that holds the world for five years. A Modern playtest can be
+    /// selected explicitly with <c>--chapter=modern</c>; earlier chapters can also be selected with <c>--chapter=discovery|fief|iron|bronze</c>, or their playtest aliases. Saves and replays keep the chapter they were made in.
     /// </summary>
     private static CivSim.Sim.Research.ChapterMode ReadChapter()
     {
         foreach (string arg in OS.GetCmdlineUserArgs())
         {
+            if (string.Equals(arg, "--chapter=modern", StringComparison.OrdinalIgnoreCase))
+                return CivSim.Sim.Research.ChapterMode.Modern;
             if (string.Equals(arg, "--chapter=industry", StringComparison.OrdinalIgnoreCase))
                 return CivSim.Sim.Research.ChapterMode.Industry;
             if (string.Equals(arg, "--discovery-playtest", StringComparison.OrdinalIgnoreCase) ||
