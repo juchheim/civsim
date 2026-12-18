@@ -3,8 +3,9 @@
 
 Run with a `--warlord-campaign-opportunity-trace` output. The report checks
 that the logged counterfactual EV difference matches the reported reply-cost
-multiplier in Q32.32 arithmetic; it does not fit campaign outcomes or claim
-that the belief model predicts real retaliation accurately.
+multiplier in Q32.32 arithmetic. It accepts indented harness-console rows, but
+does not fit campaign outcomes or claim that the belief model predicts real
+retaliation accurately.
 """
 from __future__ import annotations
 
@@ -16,7 +17,7 @@ from pathlib import Path
 
 Q32 = 1 << 32
 INTEGER = re.compile(r"(?:^|\s)([A-Za-z][A-Za-z0-9]*)=(-?\d+)(?=\s|$)")
-TOKEN = re.compile(r"(?:^|\s)([A-Za-z][A-Za-z0-9]*)=([^\s]+)")
+TOKEN = re.compile(r"(?:^|\s)([A-Za-z][A-Za-z0-9]*)=([^\s]*)")
 REQUIRED_RAW = {
     "EVRaw", "EVWithoutReplyRaw", "replyValueDeltaRaw",
     "replyValueMultiplierRaw", "nuclearReplyCostRaw",
@@ -28,6 +29,7 @@ def read_rows(paths: list[Path]) -> list[dict[str, str]]:
     for path in paths:
         with path.open(encoding="utf-8") as source:
             for line_number, line in enumerate(source, start=1):
+                line = line.lstrip()
                 if not line.startswith("A3 campaign-candidate "):
                     continue
                 fields = {key: value for key, value in TOKEN.findall(line)}
@@ -65,7 +67,7 @@ def check(rows: list[dict[str, str]]) -> int:
         expected = (cost * multiplier) // Q32 if cost * multiplier >= 0 else -((-cost * multiplier) // Q32)
         if abs(delta - expected) > 1:
             issues.append(f"{row['_source']}: reply value delta differs from reply cost × multiplier by more than 1 raw unit")
-        source = row.get("replySource", "missing")
+        source = row.get("replySource") or "none"
         reply_sources[source] += 1
         if cost > 0:
             nonzero += 1
