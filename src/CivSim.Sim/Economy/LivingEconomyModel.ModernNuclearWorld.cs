@@ -36,6 +36,8 @@ public sealed partial class LivingEconomyModel
         return Fix64.Clamp(falloutFactor, Fix64.Zero, Fix64.One) * Fix64.Clamp(winterFactor, Fix64.FromRatio(3, 4), Fix64.One);
     }
 
+    internal Fix64 FixtureModernNuclearYieldFactor(int tile) => ModernNuclearYieldFactor(tile);
+
     private int ModernNuclearWinterStacks
     {
         get

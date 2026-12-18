@@ -109,6 +109,108 @@ public sealed class ModernNuclearAcceptanceTests
     }
 
     [Fact]
+    public void First_use_applies_documented_strike_and_world_consequences_and_snapshot_replays_them()
+    {
+        const ulong seed = 20261235;
+        (MatchModel live, SimRunner liveRunner, int target, int adjacent, int ringTwo, int remote,
+            Fix64 attackerCohesionBeforeStrike, Fix64 attackerCohesionAfterStrike) =
+            PrepareFirstUseConsequenceMatch(seed);
+        int targetTile = live.Economy.SettlementLite(target).SiteTile;
+        int adjacentTile = live.Economy.SettlementLite(adjacent).SiteTile;
+        int remotePopulation = live.Economy.Population(target);
+        int expectedSurvivors = (Fix64.FromInt(remotePopulation) * Fix64.FromRatio(2, 5) + Fix64.Half).FloorToInt();
+
+        Assert.True(live.Politics.NuclearAggressorOf(0));
+        Assert.Equal(1, live.Politics.NuclearFirstUseStrikeCount(0));
+        Assert.Equal(Fix64.One - Fix64.FromRatio(15, 100), live.Politics.NuclearLegacyFactor(0));
+        Assert.Equal(attackerCohesionBeforeStrike - Fix64.FromRatio(1, 10), attackerCohesionAfterStrike);
+        Assert.Equal(-60, live.Politics.FixtureRelations(0, 1));
+        Assert.Equal(-60, live.Politics.FixtureRelations(0, 2));
+        Assert.Equal(-60, live.Politics.FixtureRelations(0, 3));
+        Assert.Equal(WorldAssemblyMotionKind.Sanctions, live.Politics.PendingAssemblyMotion?.Kind);
+        Assert.Equal(0, live.Politics.PendingAssemblyMotion?.Target);
+        Assert.Contains(live.Politics.Events, e => e.Kind == PoliticsEventKind.NuclearFirstUse &&
+            e.Civ == 3 && e.Other == 0 && e.B == 15);
+
+        live.Politics.ClearEvents();
+        byte[] pendingStrikeSnapshot = Snapshot(live);
+        liveRunner.Advance(ResearchSystem.SeasonTicks);
+        int nuclearDeaths = live.Economy.LastDeathEventCountByCause(EconomyDeathCause.NuclearStrike);
+        liveRunner.Advance(ResearchSystem.SeasonTicks);
+
+        (MatchModel restored, _, _, _, _, _, _, _) = PrepareFirstUseConsequenceMatch(seed);
+        using (var stream = new MemoryStream(pendingStrikeSnapshot))
+        using (var reader = new BinaryReader(stream)) restored.ReadSnapshot(reader);
+        restored.Politics.ClearEvents();
+        var restoredRunner = new SimRunner(restored, startTick: restored.Economy.Tick);
+        restoredRunner.Advance(ResearchSystem.SeasonTicks);
+        int replayNuclearDeaths = restored.Economy.LastDeathEventCountByCause(EconomyDeathCause.NuclearStrike);
+        restoredRunner.Advance(ResearchSystem.SeasonTicks);
+
+        Assert.Equal(live.ComputeChecksum(), restored.ComputeChecksum());
+        Assert.Equal(live.Politics.Events, restored.Politics.Events);
+        Assert.Equal(live.Politics.PendingAssemblyMotion, restored.Politics.PendingAssemblyMotion);
+        Assert.Equal(remotePopulation - expectedSurvivors, nuclearDeaths);
+        Assert.Equal(nuclearDeaths, replayNuclearDeaths);
+        Assert.Equal(Fix64.FromInt(100), live.Economy.ModernFalloutAt(targetTile));
+        Assert.Equal(Fix64.FromInt(50), live.Economy.ModernFalloutAt(adjacentTile));
+        Assert.Equal(Fix64.FromInt(25), live.Economy.ModernFalloutAt(ringTwo));
+        Assert.Equal(Fix64.Zero, live.Politics.NuclearWarheadCount(1));
+        Assert.Equal(0, live.Economy.FixtureSettlementStructureCount(target, "granary"));
+        Assert.Equal(0, live.Economy.FixtureIronStructureCount(target, "enrichment_works"));
+        Assert.Equal(0, live.Economy.FixtureSettlementStructureCount(adjacent, "granary"));
+        Fix64 winterFactor = Fix64.One - Fix64.FromRatio(5, 100);
+        Assert.Equal(Fix64.Zero, live.Economy.FixtureModernNuclearYieldFactor(targetTile));
+        Assert.Equal((Fix64.One - Fix64.FromInt(50) / Fix64.FromInt(100)) * winterFactor,
+            live.Economy.FixtureModernNuclearYieldFactor(adjacentTile));
+        Assert.Equal((Fix64.One - Fix64.FromInt(25) / Fix64.FromInt(100)) * winterFactor,
+            live.Economy.FixtureModernNuclearYieldFactor(ringTwo));
+        Assert.Equal(winterFactor, live.Economy.FixtureModernNuclearYieldFactor(remote));
+        Assert.Equal(Fix64.FromRatio(5, 100), live.Economy.ModernClimateNuclearPulseThisSeason);
+    }
+
+    [Theory]
+    [InlineData(WorldCharter.Concord)]
+    [InlineData(WorldCharter.Ascendancy)]
+    [InlineData(WorldCharter.Renown)]
+    public void First_use_applies_each_charters_documented_legacy_backlash(WorldCharter charter)
+    {
+        (MatchModel match, _, _, _, _, _, _, _) = PrepareFirstUseConsequenceMatch(20261237 + (ulong)charter, charter);
+        Fix64 charterScale = charter switch
+        {
+            WorldCharter.Concord => Fix64.FromRatio(3, 2),
+            WorldCharter.Ascendancy => Fix64.FromRatio(3, 4),
+            WorldCharter.Renown => Fix64.FromInt(2),
+            _ => throw new ArgumentOutOfRangeException(nameof(charter)),
+        };
+
+        Assert.Equal(charter, match.Politics.CharterOf(0));
+        Assert.Equal(Fix64.One - Fix64.FromRatio(15, 100) * charterScale,
+            match.Politics.NuclearLegacyFactor(0));
+        Assert.Equal(Fix64.One - Fix64.FromRatio(25, 100) * charterScale,
+            match.Politics.NuclearLegacyFactorAfterFirstUse(0));
+        if (charter == WorldCharter.Concord)
+            Assert.True(match.Politics.CharterBenefitsVoided(0));
+        if (charter == WorldCharter.Renown)
+        {
+            Assert.Equal(Fix64.One, match.Politics.CharterThrivingFactor(0));
+            Assert.Equal(Fix64.Zero, match.Politics.CharterSoftClaimRangeFactor(0));
+        }
+    }
+
+    [Fact]
+    public void First_use_applies_bel14_surcharge_and_increases_later_first_use_penalty()
+    {
+        (MatchModel match, _, _, _, _, _, _, _) = PrepareFirstUseConsequenceMatch(20261241,
+            attackerHasBel14: true);
+
+        Assert.Equal(Fix64.One - Fix64.FromRatio(25, 100), match.Politics.NuclearLegacyFactor(0));
+        Assert.Equal(Fix64.One - Fix64.FromRatio(35, 100), match.Politics.NuclearLegacyFactorAfterFirstUse(0));
+        Assert.Contains(match.Politics.Events, e => e.Kind == PoliticsEventKind.NuclearFirstUse &&
+            e.Civ == 3 && e.Other == 0 && e.B == 25);
+    }
+
+    [Fact]
     public void Human_default_retaliation_answers_same_season_and_matches_snapshot_replay()
     {
         const ulong seed = 20261222;
@@ -251,6 +353,82 @@ public sealed class ModernNuclearAcceptanceTests
         match.Politics.FixtureReveal(1, match.Economy.SettlementLite(humanWorks).SiteTile);
         Assert.True(match.Politics.OrderWar(1, 0));
         return (match, runner);
+    }
+
+    private static (MatchModel Match, SimRunner Runner, int Target, int Adjacent, int RingTwo, int Remote,
+        Fix64 AttackerCohesionBeforeStrike, Fix64 AttackerCohesionAfterStrike)
+        PrepareFirstUseConsequenceMatch(ulong seed, WorldCharter? attackerCharter = null,
+            bool attackerHasBel14 = false)
+    {
+        MatchModel match = NewMatch(seed);
+        var runner = new SimRunner(match);
+        GrantEverySeat(match, runner, "KEY-8", "WAR-16", "DIP-12");
+        if (attackerCharter is { } charter)
+        {
+            runner.Submit(new Command(runner.Tick, 0, CommandKind.CompleteProject,
+                match.Research.Catalog.IndexOf("GOV-17"), 0, 0));
+            runner.Submit(new Command(runner.Tick, 0, CommandKind.ChooseWorldCharter, (int)charter, 0, 0));
+            runner.Advance(1);
+        }
+        Grant(match, runner, 0, "INQ-17");
+        if (attackerHasBel14) Grant(match, runner, 0, "BEL-14");
+
+        int launch = SettlementOf(match, 0);
+        int target = SettlementOf(match, 1);
+        int adjacent = SettlementOf(match, 2);
+        int targetTile = match.Economy.SettlementLite(target).SiteTile;
+        var occupied = Enumerable.Range(0, match.Economy.SettlementCount)
+            .Select(settlement => match.Economy.SettlementLite(settlement).SiteTile).ToHashSet();
+        int adjacentTile = Enumerable.Range(0, match.Economy.FixtureWorldTileCount)
+            .Where(tile => HexGrid.Distance(targetTile, tile, match.Economy.FixtureWorldWidth) == 1 &&
+                match.Economy.FixtureIsHabitableSite(tile) && !occupied.Contains(tile))
+            .OrderBy(tile => tile)
+            .First();
+        match.Economy.FixtureMoveSite(adjacent, adjacentTile);
+        int ringTwo = Enumerable.Range(0, match.Economy.FixtureWorldTileCount)
+            .First(tile => HexGrid.Distance(targetTile, tile, match.Economy.FixtureWorldWidth) == 2);
+        int remote = Enumerable.Range(0, match.Economy.FixtureWorldTileCount)
+            .First(tile => HexGrid.Distance(targetTile, tile, match.Economy.FixtureWorldWidth) >= 3);
+
+        match.Economy.FixtureBuildStructure(target, "granary");
+        match.Economy.FixtureSetIronWork(target, "enrichment_works", 1);
+        match.Economy.FixtureStock(target, "G-WARHEAD", Fix64.One);
+        match.Economy.FixtureAddPeople(target, 200, age: 30);
+        match.Economy.FixtureBuildStructure(adjacent, "granary");
+        match.Economy.FixtureSetStoredCohesion(target, Fix64.Half);
+        match.Economy.FixtureSetIronWork(launch, "enrichment_works", 1);
+        match.Economy.FixtureStock(launch, "G-WARHEAD", Fix64.One);
+        match.Economy.FixtureStock(launch, "G-ALLOY", Fix64.FromInt(10));
+        match.Economy.FixtureStock(launch, "G-FUEL", Fix64.FromInt(10));
+
+        for (int first = 0; first < 4; first++)
+        for (int second = first + 1; second < 4; second++)
+            match.Politics.ForceContact(first, second);
+        int launchTile = match.Economy.SettlementLite(launch).SiteTile;
+        for (int civ = 0; civ < 4; civ++)
+        {
+            match.Politics.FixtureReveal(civ, launchTile);
+            match.Politics.FixtureReveal(civ, targetTile);
+        }
+        for (int civ = 1; civ < 4; civ++) match.Politics.FixtureSetRelations(0, civ, 0);
+        if (match.Politics.CharterOf(0) == WorldCharter.Concord)
+        {
+            match.Politics.FixtureSetRelations(2, 1, -30);
+            match.Politics.FixtureSetRelations(3, 1, -30);
+            Assert.True(match.Politics.OrderAssemblyWarAuthorization(0, 1));
+            int seasons = 0;
+            while (!match.Politics.HasAssemblyWarAuthorization(0, 1) && seasons++ < 8)
+                runner.Advance(ResearchSystem.SeasonTicks);
+            Assert.True(match.Politics.HasAssemblyWarAuthorization(0, 1));
+        }
+        Assert.True(match.Politics.OrderWar(0, 1));
+        match.Economy.FixtureSetStoredCohesion(launch, Fix64.FromRatio(9, 10));
+        Fix64 attackerCohesionBeforeStrike = match.Economy.FixtureTerritoryCohesion(launch);
+        Assert.True(match.Politics.OrderModernStrikeFromAi(0, target, (int)NuclearDelivery.Rocket, launch));
+        Fix64 attackerCohesionAfterStrike = match.Economy.FixtureTerritoryCohesion(launch);
+
+        return (match, runner, target, adjacent, ringTwo, remote,
+            attackerCohesionBeforeStrike, attackerCohesionAfterStrike);
     }
 
     private static byte[] Snapshot(MatchModel match)
