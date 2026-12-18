@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """E8 combat and deterrence sizing report (docs/MVP/42 §5.8a, M-T9; WP-E8-1).
 
-Field engagements reuse the fixed-point E7/E5/E3 fight oracle. E8-only values
-for trench strength, tank strength, civilian raid losses and nuclear exchange
-are explicit hypotheses (P), swept below rather than represented as fitted
-rules. The report sizes the decision boundaries for DEF-12/13 and WAR-15/16.
+Field engagements reuse the fixed-point E7/E5/E3 fight oracle. The trench/tank
+middle row mirrors the implemented Modern assault inputs and its measured live
+400-stream capture thresholds; the remaining E8 trench, tank, civilian raid
+loss and nuclear exchange values are explicit hypotheses (P). The report sizes
+the decision boundaries for DEF-12/13 and WAR-15/16.
 """
 from __future__ import annotations
 
@@ -21,7 +22,8 @@ e5 = e7.e5c
 
 ROUNDS = 400
 SEED = 20261105
-RIFLE = e3.fx(63, 10)                  # E7 rifle strength 4.2 x drilled 1.5 = 6.3
+RIFLE = e3.fmul(e3.fx(35, 10), e3.fx(3, 2)) # WAR-14 rifle 3.5 x WAR-13/GOV-12 levy drill 1.5 = 5.25
+HOME_GROUND = e3.fx(11, 10)            # Defenses.Multiplier includes 1.1 home ground
 TANK_STRENGTHS = (7.0, 9.0, 12.0)    # WAR-15 tank figures, P
 TRENCH_MULTIPLIERS = (2.0, 2.5, 3.0) # DEF-12 fixed-ratio defense, P
 AIR_RAID_BASE_LOSS = 0.10             # share of target-town population, P
@@ -32,25 +34,33 @@ FIRST_USE_LEGACY_COST = 0.15          # 42 §5.8a
 
 
 def smallest_host(strength: float, defenders: int, *, defender_multiplier: float = 1.0) -> int | None:
-    target = e5.fighters(defenders, RIFLE, 5000)  # 20 shielded, drilled E7 rifle levies
+    target = e5.fighters(defenders, RIFLE, 5000)  # 20 drilled Modern rifle levies; no additional shield factor
+    strength_fx = e3.fx(round(strength * 100), 100)
     for count in range(1, 121):
-        strength_fx = RIFLE if strength == 6.3 else e3.fx(round(strength * 100), 100)
-        result = e5.duel(e5.fighters(count, strength_fx), target, None, e5.SHIELD,
-                         trials=ROUNDS, d_mult=e3.fx(round(defender_multiplier * 100), 100))
-        if result[0] >= 0.5:
+        attackers = e5.fighters(count, strength_fx)
+        d_mult = e3.fx(round(defender_multiplier * 100), 100)
+        captures = 0
+        for stream in range(ROUNDS):
+            result = e3.fight(attackers, target, e3.ONE, d_mult, False, e3.fx(4, 10), e3.fx(6, 10),
+                              e3.MAX_ROUNDS, False, SEED, stream)
+            if result["winner"] == "attacker" and result["a_surv"] >= 4:
+                captures += 1
+        if captures >= ROUNDS // 2:
             return count
     return None
 
 
 def part_front() -> None:
-    print("== Part 1: trench line against rifle infantry and tanks (fixed-point fights; P E8 strengths)")
-    print(f"  defender: 20 shielded E7 drilled rifle levies (strength {e3.fd(RIFLE):.1f}); {ROUNDS} seeded streams; seed {SEED}")
+    print("== Part 1: Modern rifle and tank force thresholds (C# Combat.Fight port; 400 seeded streams)")
+    print(f"  defender: 20 Modern drilled WAR-14 rifle levies (strength {e3.fd(RIFLE):.2f}), no extra shield factor; seed {SEED}")
     print(f"  {'defense reading':>17s} | {'rifle attackers':>15s} | " + " | ".join(f"tank {v:g}" for v in TANK_STRENGTHS))
     for multiplier in TRENCH_MULTIPLIERS:
-        rifle_n = smallest_host(e3.fd(RIFLE), 20, defender_multiplier=multiplier)
-        tank_counts = [smallest_host(v, 20, defender_multiplier=1.0) for v in TANK_STRENGTHS]
+        trench_defense = e3.fmul(HOME_GROUND, e3.fx(round(multiplier * 100), 100))
+        rifle_n = smallest_host(e3.fd(RIFLE), 20, defender_multiplier=e3.fd(trench_defense))
+        tank_counts = [smallest_host(v, 20, defender_multiplier=e3.fd(HOME_GROUND)) for v in TANK_STRENGTHS]
         print(f"  trench x{multiplier:<12.1f} | {str(rifle_n):>15s} | " + " | ".join(f"{str(n):>7s}" for n in tank_counts))
-    print("  Reading: the table separates 'near-impossible to flip by infantry' from the required armored counter. DEF-12 needs a fit where rifle cost rises sharply while a WAR-15 tank host can still break the line.")
+    live_trench = e3.fmul(HOME_GROUND, e3.fx(5, 2))
+    print(f"  Live middle row: base home defense x{e3.fd(HOME_GROUND):.2f}; DEF-12 adds x2.5 (total x{e3.fd(live_trench):.2f}); tank counter removes only the trench factor.")
 
 
 def part_air() -> None:
@@ -78,7 +88,7 @@ def report() -> None:
     part_front()
     part_air()
     part_nuclear()
-    print("\nAll E8 strength, loss and event inputs above are exposed hypotheses, not acceptance results. Fit the fixed-ratio rows against seeded live fixtures before enabling AI use.")
+    print("\nThe trench/tank force row uses the implemented WAR-14/WAR-13/GOV-12 and DEF-12/WAR-15 combat inputs and capture criterion. Air loss and nuclear exchange values remain separate hypotheses.")
 
 
 if __name__ == "__main__":
