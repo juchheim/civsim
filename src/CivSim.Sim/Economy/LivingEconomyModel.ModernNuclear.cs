@@ -167,7 +167,7 @@ public sealed partial class LivingEconomyModel
             metal.IronTerraces?.Clear();
             metal.IronFacing?.Clear();
             if (!Done(settlement.Civilization, "DEF-14") && settlement.ModernGoods is { } goods)
-                goods[ModernSlot(ModernGood.Warhead)] = Fix64.Zero;
+                goods[(int)ModernGood.Warhead] = Fix64.Zero;
         }
     }
 

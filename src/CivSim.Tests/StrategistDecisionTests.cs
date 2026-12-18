@@ -32,6 +32,7 @@ public class StrategistDecisionTests
         public readonly List<string> Done = new() { "WAR-01", "WAR-02", "HNT-02", "HNT-03" };
         public Difficulty Level = Difficulty.Warlord;
         public EconomyArchetype Archetype = EconomyArchetype.Balanced;
+        public bool Modern;
         public int Season = 97; // a raid two seasons out lands in autumn, when stores peak
 
         public Scene()
@@ -95,7 +96,7 @@ public class StrategistDecisionTests
         {
             Civ = 0, Season = Season, Tick = Season * 150L, MatchSeed = 7, Spec = new AiSpec(Level, Archetype),
             Profile = DifficultyProfile.From(TestPack.Pack, Level), Own = Own, Belief = Belief, Intent = Intent, Catalog = TestPack.Catalog,
-            OwnDone = p => Done.Contains(TestPack.Catalog.Projects[p].Id), Log = Log,
+            OwnDone = p => Done.Contains(TestPack.Catalog.Projects[p].Id), Log = Log, ModernChapter = Modern,
         };
 
         public IEnumerable<AiDecision> Notes(string kind) => Log.Entries.Where(e => e.Kind == kind);
@@ -1111,6 +1112,90 @@ public class StrategistDecisionTests
         Assert.False(visibility.WallsSeen);
         Assert.False(visibility.Evaluated);
         Assert.Equal("target_visibility_stone_walls_not_seen", visibility.RejectionReason);
+    }
+
+    [Fact]
+    public void Modern_campaign_value_prices_documented_nuclear_reply_chances()
+    {
+        Scene MakeModernScene(WorldCharter charter = WorldCharter.None)
+        {
+            var scene = new Scene { Archetype = EconomyArchetype.Warlord, Modern = true };
+            scene.Own.Era = 8;
+            scene.Own.Population = 1_000;
+            scene.Own.Adults = 500;
+            scene.Own.Dominion = Fix64.FromInt(1_000);
+            OwnSettlement origin = scene.Own.Settlements[0];
+            origin.Population = 1_000;
+            origin.Adults = 500;
+            origin.Fighters = 500;
+            origin.AttackingStrength = Fix64.FromInt(500);
+            origin.DefendingStrength = Fix64.FromInt(500);
+            origin.FoodStores = Fix64.FromInt(1_000);
+            origin.FoodSecurity = origin.LateWinterForecast = Fix64.One;
+            origin.Cohesion = Fix64.One;
+
+            scene.Done.Add("WAR-15");
+            scene.Done.Add("TRN-15");
+            scene.Contact(1, relations: -60);
+            scene.Own.Others[1].AtWar = true;
+            scene.Own.Others[1].Charter = charter;
+            scene.Own.Others[1].NuclearTestSeason = 80;
+            scene.Belief.Rivals[1].AtWar = true;
+            scene.Belief.Rivals[1].Era = 8;
+            scene.Belief.Rivals[1].ProjectBelieved[TestPack.Catalog.IndexOf("WAR-15")] = true;
+            scene.Belief.Rivals[1].ProjectBelieved[TestPack.Catalog.IndexOf("TRN-15")] = true;
+            scene.ExploreAll();
+            scene.Site(1, settlement: 6, tile: T(44, 40), fighters: 1);
+            return scene;
+        }
+
+        CampaignEvaluationDiagnostic Evaluate(Scene scene, Strategist mind, out ActionRecorder actions)
+        {
+            var rows = new List<CampaignEvaluationDiagnostic>();
+            mind.CampaignEvaluationObserverForDiagnostics = rows.Add;
+            actions = new ActionRecorder();
+            mind.Decide(scene.View(), actions);
+            return Assert.Single(rows, row => row.Rival == 1 && row.Settlement == 6);
+        }
+
+        Scene direct = MakeModernScene();
+        var directMind = new Strategist(new AiSpec(direct.Level, direct.Archetype), DifficultyProfile.From(TestPack.Pack, direct.Level));
+        CampaignEvaluationDiagnostic ordinary = Evaluate(direct, directMind, out _);
+        Assert.Equal(Fix64.FromRatio(3, 10), ordinary.NuclearReply.AnswerChance);
+        Assert.Equal(Fix64.FromInt(2), ordinary.NuclearReply.Warheads);
+        Assert.True(ordinary.NuclearReply.ExpectedCost > Fix64.Zero);
+        Assert.True(Fix64.Abs(ordinary.ValueWithoutNuclearReply - ordinary.Value -
+            ordinary.NuclearReply.ExpectedCost * ordinary.NuclearReplyValueMultiplier) <= Fix64.FromRaw(1));
+
+        Scene ascendancy = MakeModernScene(WorldCharter.Ascendancy);
+        CampaignEvaluationDiagnostic escalated = Evaluate(ascendancy,
+            new Strategist(new AiSpec(ascendancy.Level, ascendancy.Archetype), DifficultyProfile.From(TestPack.Pack, ascendancy.Level)),
+            out _);
+        Assert.True(Fix64.Abs(escalated.NuclearReply.AnswerChance - Fix64.FromRatio(45, 100)) <= Fix64.FromRaw(1));
+
+        direct.Own.Dominion += Fix64.FromInt(1_000);
+        direct.Season++;
+        direct.Belief.Rivals[1].Settlements[0].LastSeenSeason = direct.Season;
+        CampaignEvaluationDiagnostic profitable = Evaluate(direct, directMind, out ActionRecorder campaignActions);
+        Assert.Equal(Fix64.FromRatio(3, 10), profitable.NuclearReply.AnswerChance);
+        Assert.Contains("assault 6", campaignActions.Orders);
+
+        direct.Own.Settlements.Add(new OwnSettlement
+        {
+            Index = 6, Tile = T(44, 40), Population = 3, Adults = 2, LateWinterForecast = Fix64.One,
+            FoodSecurity = Fix64.One, Cohesion = Fix64.One,
+        });
+        direct.Own.Population += 3;
+        direct.Season++;
+        direct.Belief.Rivals[1].Settlements[0].LastSeenSeason = direct.Season;
+        CampaignEvaluationDiagnostic afterCapture = Evaluate(direct, directMind, out _);
+        Assert.True(Fix64.Abs(afterCapture.NuclearReply.AnswerChance - Fix64.FromRatio(8, 10)) <= Fix64.FromRaw(1));
+
+        direct.Own.Others[1].NuclearHasStruck = true;
+        direct.Season++;
+        direct.Belief.Rivals[1].Settlements[0].LastSeenSeason = direct.Season;
+        CampaignEvaluationDiagnostic afterStrike = Evaluate(direct, directMind, out _);
+        Assert.Equal(Fix64.One, afterStrike.NuclearReply.AnswerChance);
     }
 
     [Fact]

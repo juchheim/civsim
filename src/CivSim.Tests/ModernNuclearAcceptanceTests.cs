@@ -1,5 +1,6 @@
 using System.Linq;
 using System.IO;
+using System;
 using CivSim.Sim.Ai;
 using CivSim.Sim.Core;
 using CivSim.Sim.Economy;
@@ -19,7 +20,31 @@ public sealed class ModernNuclearAcceptanceTests
     [Fact]
     public void Radar_intercepts_a_seeded_bomber_strike_without_nuclear_casualties()
     {
-        const ulong seed = 20261219;
+        Assert.True(RadarInterceptsBomberStrike(20261219));
+    }
+
+    [Fact]
+    public void Radar_bomber_interception_matches_the_fifty_percent_rule_across_seeded_worlds()
+    {
+        const int trials = 80;
+        int intercepted = 0;
+        for (ulong seed = 20262000; seed < 20262000 + trials; seed++)
+        {
+            try
+            {
+                if (RadarInterceptsBomberStrike(seed)) intercepted++;
+            }
+            catch (Exception error)
+            {
+                throw new Xunit.Sdk.XunitException($"Bomber interception fixture failed on seed {seed}: {error}");
+            }
+        }
+
+        Assert.InRange(intercepted, 28, 52);
+    }
+
+    private static bool RadarInterceptsBomberStrike(ulong seed)
+    {
         MatchModel match = NewMatch(seed);
         var runner = new SimRunner(match);
         GrantEverySeat(match, runner, "KEY-8", "WAR-16");
@@ -40,7 +65,8 @@ public sealed class ModernNuclearAcceptanceTests
         match.Economy.FixtureMoveSite(launch, launchTile);
         match.Economy.FixtureSetIronWork(launch, "enrichment_works", 1);
         match.Economy.FixtureSetIronWork(launch, "airfield", 1);
-        match.Economy.FixtureSetOperatorRoles(launch, 1);
+        match.Economy.FixtureAddPeople(launch, 30, age: 20);
+        match.Economy.FixtureSetOperatorRoles(launch, match.Economy.Population(launch));
         match.Economy.FixtureStock(launch, "G-WARHEAD", Fix64.One);
         match.Economy.FixtureStock(launch, "G-FUEL", Fix64.One);
         match.Economy.FixtureSetIronWork(target, "radar_station", 1);
@@ -56,9 +82,20 @@ public sealed class ModernNuclearAcceptanceTests
         Assert.Equal(Fix64.Zero, match.Politics.NuclearWarheadCount(0));
         runner.Advance(ResearchSystem.SeasonTicks);
 
-        Assert.Equal(0, match.Economy.LastDeathEventCountByCause(EconomyDeathCause.NuclearStrike));
-        Assert.Contains(match.Politics.Events, e => e.Kind == PoliticsEventKind.NuclearStrikeIntercepted && e.Civ == 0 && e.Other == 1);
-        Assert.DoesNotContain(match.Politics.Events, e => e.Kind == PoliticsEventKind.NuclearStrikeResolved && e.Civ == 0 && e.Other == 1);
+        bool intercepted = match.Politics.Events.Any(e =>
+            e.Kind == PoliticsEventKind.NuclearStrikeIntercepted && e.Civ == 0 && e.Other == 1);
+        if (intercepted)
+        {
+            Assert.Equal(0, match.Economy.LastDeathEventCountByCause(EconomyDeathCause.NuclearStrike));
+            Assert.DoesNotContain(match.Politics.Events, e =>
+                e.Kind == PoliticsEventKind.NuclearStrikeResolved && e.Civ == 0 && e.Other == 1);
+        }
+        else
+        {
+            Assert.Contains(match.Politics.Events, e =>
+                e.Kind == PoliticsEventKind.NuclearStrikeResolved && e.Civ == 0 && e.Other == 1);
+        }
+        return intercepted;
     }
 
     [Fact]

@@ -12,22 +12,29 @@ namespace CivSim.Tests;
 /// <summary>Live DEF-12 trench and WAR-15 tank interaction through the assault pipeline (M-T9, docs/MVP/42 §9).</summary>
 public sealed class ModernCombatAcceptanceTests
 {
-    private const ulong Seed = 20261223;
     private static readonly EconomyArchetype[] Seats =
         { EconomyArchetype.Balanced, EconomyArchetype.Balanced, EconomyArchetype.Balanced, EconomyArchetype.Balanced };
 
-    [Fact]
-    public void WAR15_tanks_bypass_the_live_trench_multiplier_and_win_the_seeded_assault()
+    [Theory]
+    [InlineData(20261223UL)]
+    [InlineData(20261224UL)]
+    [InlineData(20261225UL)]
+    [InlineData(20261226UL)]
+    [InlineData(20261227UL)]
+    [InlineData(20261228UL)]
+    [InlineData(20261229UL)]
+    [InlineData(20261230UL)]
+    public void WAR15_tanks_bypass_the_live_trench_multiplier_across_seeded_assaults(ulong seed)
     {
-        Assert.Equal(0, ResolveAssault(withTanks: false));
-        Assert.Equal(1, ResolveAssault(withTanks: true));
+        Assert.Equal(0, ResolveAssault(withTanks: false, seed));
+        Assert.Equal(1, ResolveAssault(withTanks: true, seed));
     }
 
-    private static int ResolveAssault(bool withTanks)
+    private static int ResolveAssault(bool withTanks, ulong seed)
     {
-        GeneratedWorld world = WorldGenerator.Generate(Seed);
+        GeneratedWorld world = WorldGenerator.Generate(seed);
         var controls = Seats.Select(archetype => CivControl.Ai(Difficulty.Warlord, archetype)).ToArray();
-        var match = MatchModel.Create(Seed, TestPack.WithNumeric("KEY-8", "DEF-12", "WAR-15"), world,
+        var match = MatchModel.Create(seed, TestPack.WithNumeric("KEY-8", "DEF-12", "WAR-15"), world,
             Seats, controls, rules: ChapterRules.Modern);
         match.Research.DiagnosticDraftProjectGrantsEnabled = true;
         var runner = new SimRunner(match);
