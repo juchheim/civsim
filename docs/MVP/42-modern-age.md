@@ -727,6 +727,8 @@ For long Charter tournaments, `ai --ffa ... --ffa-output FILE` flushes one `A5_F
 
 **WP-E8-13 renderer QA update (2026-12-18).** A Debug-only `--dev-modern-works --scenario=mod-town` capture now shows Modern settlement meshes and working effects on generated terrain from a live Modern-active `MatchFrame`, without a long fast-forward. The civilization remains in Dawn and the fixture injects view data, so this is renderer smoke evidence only; natural KEY-8 visual review, real construction/routes, and A-12 remain open. The run also fixed an optional-field read in `modern_rig.gd`; repeat capture had no GDScript errors. Godot shutdown still reports resource/RID cleanup diagnostics. See [47 §11](47-modern-art-pass.md).
 
+**WP-E8-13 two-town route smoke (2026-12-18).** A 60-minute opt-in Modern startup reached Year 61/Bronze, 373 people and nine own settlements in about 42 seconds. The forced Debug route endpoints rendered a highway, traffic and an aircraft between actual generated own-town tiles with no GDScript errors. This does not verify sim-selected transport or grid connectivity; the natural KEY-8→KEY-9 review and A-2/A-3 acceptance remain open. Godot shutdown cleanup diagnostics persist. See [47 §11](47-modern-art-pass.md).
+
 **Order:** WP-E8-4, then 2 and 3 together, then 1, then A → B → the rest. The approved Charter design proceeds in WP-E8-10. The endgame's own work (end reasons, retire, elimination, Apex race) belongs to E9's doc, except the end-screen text fix, which should happen now (knock-on 4).
 
 ## 12. Acceptance series B8-xx (all proposed)
