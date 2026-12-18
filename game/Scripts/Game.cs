@@ -592,6 +592,8 @@ public partial class Game : Node3D
         // --dev-ind-works[=strike]: Industry works on the biggest town (engine, mills, converter, generator, gasworks, pump house, polytechnic, museum, terraces), at work; =strike idles them
         bool forcedInd = HasArgument("--dev-ind-works") || HasArgument("--dev-ind-works=strike");
         bool forcedStrike = HasArgument("--dev-ind-works=strike");
+        // --dev-modern-works: renderer QA on a real Modern MatchFrame/world, without waiting to research E8 or build the works.
+        bool forcedModern = HasArgument("--dev-modern-works");
         // --dev-wonders: the biggest town has the Great Dome and the Great Library, and the biggest town with the sea beside it the Great Lighthouse
         bool forcedWonders = HasArgument("--dev-wonders");
         // --dev-faith=PERMILLE: a rival's faith holds that share of the biggest town; --dev-province: it is a province seat under the feudal contract
@@ -604,7 +606,7 @@ public partial class Game : Node3D
         bool forcedTerraces = HasArgument("--dev-terraces");
         int forcedSite = ArgumentValue("--dev-site=") is { } siteArg && int.TryParse(siteArg, out int siteStage) ? siteStage : -1;
         int forcedWorkAt = -1;
-        if (forcedForge >= 0 || forcedSoldiers >= 0 || forcedWorks || forcedDisc || forcedInd || forcedSite > 0 || forcedWonders || forcedFaith >= 0 || forcedProvince || forcedTrades)
+        if (forcedForge >= 0 || forcedSoldiers >= 0 || forcedWorks || forcedDisc || forcedInd || forcedModern || forcedSite > 0 || forcedWonders || forcedFaith >= 0 || forcedProvince || forcedTrades)
             for (int i = 0; i < frame.SettlementCount; i++)
                 if (frame.SettlementCiv[i] == Math.Max(0, frame.ViewerCiv) && (frame.SettlementFlags[i] & (ushort)SettlementViewFlags.Remembered) == 0
                     && (forcedWorkAt < 0 || frame.SettlementPopulation[i] > frame.SettlementPopulation[forcedWorkAt])) forcedWorkAt = i;
@@ -701,6 +703,24 @@ public partial class Game : Node3D
                 settlement["modernOperating"] = i < frame.Modern.SettlementOperatingFlags.Length ? (int)frame.Modern.SettlementOperatingFlags[i] : 0;
                 settlement["modernSkyline"] = i < frame.Modern.SettlementSkylineFlags.Length ? (int)frame.Modern.SettlementSkylineFlags[i] : 0;
             }
+#if DEBUG
+            bool forcedModernOwn = forcedModern && frame.Modern.Active && frame.SettlementCiv[i] == Math.Max(0, frame.ViewerCiv) &&
+                (frame.SettlementFlags[i] & (ushort)SettlementViewFlags.Remembered) == 0;
+            if (forcedModernOwn)
+            {
+                settlement["modernGrid"] = 75;
+                settlement["modernCrude"] = 120;
+                settlement["modernFuel"] = 60;
+                settlement["modernEmissions"] = 38;
+                settlement["modernOperating"] = 8191; // all documented Modern work bits, for active-state mesh variants
+                settlement["modernSkyline"] = 255;     // public tower, station, refinery, airfield, mast, reactor and lit-grid cues
+                var modernWorks = new int[IronWorkKindCount()];
+                if (settlement.ContainsKey("ironWorks")) ((int[])settlement["ironWorks"]).CopyTo(modernWorks, 0);
+                if ((frame.SettlementFlags[i] & (ushort)SettlementViewFlags.Capital) == 0 && IronKindIndex("grid_line") is >= 0 and int lineAt)
+                    modernWorks[lineAt] = 1;
+                settlement["ironWorks"] = modernWorks;
+            }
+#endif
             // the share, in percent, of its fighters holding a crossbow, a longbow and the war bow (docs/MVP/36): the figures carrying bows follow it
             settlement["bows"] = new int[] { frame.SettlementBowPct[i * 3], frame.SettlementBowPct[i * 3 + 1], frame.SettlementBowPct[i * 3 + 2] };
             settlement["muskets"] = i < frame.SettlementMusketPct.Length ? frame.SettlementMusketPct[i] : 0; // the drilled levy's look follows the muskets a town holds (docs/MVP/38 §5.6, 39 §6)
@@ -867,6 +887,16 @@ public partial class Game : Node3D
                     settlement["indWatt"] = 1; settlement["indMills"] = 1; settlement["indConverters"] = 1; settlement["indGenerators"] = 1; settlement["indLit"] = 1;
                     settlement["indSewer"] = 1; settlement["indWaterworks"] = 2; settlement["indPolytechnic"] = 2; settlement["indMuseum"] = 2; settlement["indStrike"] = forcedStrike ? 1 : 0;
                     settlement["discOperatives"] = 3; settlement["discFactoryCoverage"] = 1L << 32; settlement["discSoot"] = 6L << 32;
+                }
+                if (forcedModernOwn)
+                {
+                    var modernWorks = new int[IronWorkKindCount()];
+                    if (settlement.ContainsKey("ironWorks")) ((int[])settlement["ironWorks"]).CopyTo(modernWorks, 0);
+                    foreach (string id in new[] { "power_station", "hydroelectric_dam", "oil_well", "refinery", "research_laboratory", "computing_center", "reactor", "highway", "airfield", "broadcast_studio", "enrichment_works", "radar_station", "launch_site", "orbital_launch", "intelligence_service", "electric_arc_furnace" })
+                        if (IronKindIndex(id) is >= 0 and int modernAt) modernWorks[modernAt] = 1;
+                    settlement["ironWorks"] = modernWorks;
+                    int launchAt = IronKindIndex("orbital_launch");
+                    if (launchAt >= 0) { settlement["ironBuildKind"] = launchAt; settlement["ironBuildPermille"] = 500; }
                 }
                 if (forcedWorks || forcedSite > 0)
                 {
@@ -1092,6 +1122,25 @@ public partial class Game : Node3D
             if (HasArgument("--dev-league")) leagues = new[] { (1 << viewerCivDev) | (1 << nextCiv) };
             if (HasArgument("--dev-roads") && frame.Discovery.Active && viewerCivDev < ironLooks.Length) ironLooks[viewerCivDev] |= IronFrame.LookTurnpike;
             if (HasArgument("--dev-ind-works") && frame.Industry.Active && viewerCivDev < ironLooks.Length) ironLooks[viewerCivDev] |= IronFrame.LookSteam;   // the viewer holds SEA-14: its lanes carry steamships   // the viewer holds TRN-10, to see the gate and coach
+            if (forcedModern && frame.Modern.Active)
+            {
+                int capitalTile = -1, routeTile = -1;
+                for (int i = 0; i < frame.SettlementCount; i++)
+                {
+                    if (frame.SettlementCiv[i] != viewerCivDev || (frame.SettlementFlags[i] & (ushort)SettlementViewFlags.Remembered) != 0) continue;
+                    if ((frame.SettlementFlags[i] & (ushort)SettlementViewFlags.Capital) != 0) capitalTile = frame.SettlementTile[i];
+                    else if (routeTile < 0) routeTile = frame.SettlementTile[i];
+                }
+                if (capitalTile < 0)
+                    for (int i = 0; i < frame.SettlementCount; i++)
+                        if (frame.SettlementCiv[i] == viewerCivDev && (frame.SettlementFlags[i] & (ushort)SettlementViewFlags.Remembered) == 0)
+                        { capitalTile = frame.SettlementTile[i]; break; }
+                if (capitalTile >= 0 && routeTile >= 0)
+                {
+                    modernHighwayRoutes = new[] { capitalTile, routeTile };
+                    modernAirRoutes = new[] { capitalTile, routeTile };
+                }
+            }
         }
 #endif
 

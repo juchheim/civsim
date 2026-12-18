@@ -128,6 +128,11 @@ CIVSIM_PACK=/tmp/civsim-modern-e8.pack \
 This mode is opt-in, is preserved in saves and replays, and leaves the default Industry chapter unchanged. The Modern pack is a
 playtest aid, not a promoted release pack. See `docs/MVP/42-modern-age.md` for the remaining integration and acceptance gates.
 
+For a quick renderer smoke on generated terrain, a Debug build can use
+`--chapter=modern --dev-modern-works --scenario=mod-town --shots=/tmp/civsim-mod-town`.
+This injects Modern view data into the largest own settlement without changing simulation state; it checks visible meshes/effects,
+not naturally researched works or inter-town route delivery. The screenshot-driven Godot exit may still report resource/RID cleanup diagnostics.
+
 A new match starts with the human player's Auto-fill (the Council) off and opens the
 research web to what is ready now. The focus bar is always on screen: three cards sized
 1 : 0.618 : 0.382 (Primary, Secondary, Tertiary) with live share, progress and ETA; an

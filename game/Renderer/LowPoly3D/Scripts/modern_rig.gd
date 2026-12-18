@@ -108,12 +108,13 @@ func sync(works: Array) -> void:
 	if not works.is_empty():
 		b.kit.ensure_modern()
 	for w in works:
-		var working := String(w.state) == "work"
+		# Some view-only cues (for example, the city's night glow) have no operational state.
+		var working := str(w.get("state", "")) == "work"
 		var rot := M7WorldBuilder.rot_y(float(w.get("yaw", 0.0)))
 		var scale := float(w.get("scale", 1.0))
 		var pos: Vector3 = w.get("pos", Vector3.ZERO)
-		var phase := float(absi(String(w.get("seed", 0)).hash()) % 100) / 100.0
-		match String(w.kind):
+		var phase := float(absi(str(w.get("seed", "")).hash()) % 100) / 100.0
+		match str(w.get("kind", "")):
 			"power_generic":
 				if working:
 					_column(pos + rot * (Power.STATION_SMOKE * scale), 0.08, 14, 5.0, false, scale)

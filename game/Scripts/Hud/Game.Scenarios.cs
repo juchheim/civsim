@@ -457,6 +457,31 @@ public partial class Game
                     Shot($"ind-town-train{k}");
                 }
                 break;
+            case "mod-town":
+                // Modern assets on generated settlement terrain: --chapter=modern --dev-modern-works; optional
+                // --start-minute=N --autoplay-start adds a naturally grown second town for the forced route cue.
+                Step(() => { FrameCapital(); ZoomTo(7.0f); }, 2.5f);
+                Shot("mod-town-a");
+                Step(() => ZoomTo(4.2f), 1.2f);
+                Shot("mod-town-b");
+                Step(() => { _yawTarget = Mathf.DegToRad(150.0f); ZoomTo(4.2f); }, 1.4f);
+                Shot("mod-town-c");
+                Step(() => { _yawTarget = Mathf.DegToRad(30.0f); ZoomTo(15.0f); }, 2.0f);
+                Shot("mod-town-wide");
+                Step(() =>
+                {
+                    int home = -1, other = -1;
+                    for (int i = 0; i < _current!.SettlementCount; i++)
+                    {
+                        if (_current.SettlementCiv[i] != Math.Max(0, _current.ViewerCiv) ||
+                            (_current.SettlementFlags[i] & (ushort)SettlementViewFlags.Remembered) != 0) continue;
+                        if (home < 0) home = _current.SettlementTile[i];
+                        else if (other < 0 && _current.SettlementTile[i] != home) other = _current.SettlementTile[i];
+                    }
+                    if (home >= 0 && other >= 0) FocusBetween(home, other);
+                }, 2.5f);
+                Shot("mod-town-route");
+                break;
             case "outbreak":
                 // the sickness cues (docs/MVP/32 §8.4), with --dev-outbreak (a chain of four sick towns and two old jumps): the ordinary map, then the Health layer, at the region and close up
                 {
