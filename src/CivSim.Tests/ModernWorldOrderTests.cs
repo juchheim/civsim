@@ -141,11 +141,116 @@ public sealed class ModernWorldOrderTests
         Assert.True(match.Politics.Diplomacy.Relations(0, 1) < relationsBeforeExit);
     }
 
-    private static (MatchModel Match, SimRunner Runner) NewMatch(ulong seed)
+    [Theory]
+    [InlineData(WorldCharter.Concord, 0)]
+    [InlineData(WorldCharter.Ascendancy, 10)]
+    [InlineData(WorldCharter.Renown, 20)]
+    public void Pact_join_price_uses_the_joining_charter_and_charges_each_member(WorldCharter charter, int price)
     {
-        var controls = Seats.Select(archetype => CivControl.Ai(Difficulty.Warlord, archetype)).ToArray();
+        const ulong seed = 20261240;
+        (MatchModel match, SimRunner runner) = NewMatch(seed, councilSeat: 0);
+        GrantEverySeat(match, runner, "KEY-8", "DIP-16", "GOV-17");
+        runner.Submit(PlayerCommands.ChooseWorldCharter(runner.Tick, 0, charter));
+        runner.Advance(1);
+        Assert.Equal(charter, match.Politics.CharterOf(0));
+        for (int a = 0; a < 4; a++)
+            for (int b = a + 1; b < 4; b++)
+                match.Politics.ForceContact(a, b);
+
+        Assert.False(match.Politics.Diplomacy.Allied(1, 2));
+        Assert.True(match.Politics.OrderLeague(1, 2));
+        match.Politics.Diplomacy.Set(0, 1, 0);
+        match.Politics.Diplomacy.Set(0, 2, 0);
+
+        Assert.True(match.Politics.OrderLeague(1, 0));
+
+        Assert.Equal(-price, match.Politics.Diplomacy.Relations(0, 1));
+        Assert.Equal(-price, match.Politics.Diplomacy.Relations(0, 2));
+        Assert.True(match.Politics.AreCollectiveSecurityPartners(0, 1));
+        Assert.True(match.Politics.AreCollectiveSecurityPartners(0, 2));
+    }
+
+    [Fact]
+    public void Upgrading_an_existing_alliance_league_to_a_pact_is_free()
+    {
+        const ulong seed = 20261241;
+        (MatchModel match, SimRunner runner) = NewMatch(seed);
+        GrantEverySeat(match, runner, "KEY-8", "DIP-07");
+        match.Politics.ForceContact(0, 1);
+        match.Politics.FixtureAlly(0, 1);
+        Assert.True(match.Politics.OrderLeague(0, 1));
+        int relations0to1 = match.Politics.Diplomacy.Relations(0, 1);
+        int relations1to0 = match.Politics.Diplomacy.Relations(1, 0);
+
+        Grant(match, runner, 0, "DIP-16");
+        Grant(match, runner, 1, "DIP-16");
+        Assert.True(match.Politics.OrderLeague(0, 1));
+
+        Assert.True(match.Politics.AreCollectiveSecurityPartners(0, 1));
+        Assert.Equal(relations0to1, match.Politics.Diplomacy.Relations(0, 1));
+        Assert.Equal(relations1to0, match.Politics.Diplomacy.Relations(1, 0));
+    }
+
+    [Fact]
+    public void Assembly_results_and_ballots_are_visible_only_to_members()
+    {
+        const ulong seed = 20261242;
+        (MatchModel match, SimRunner runner) = NewMatch(seed);
+        GrantEverySeat(match, runner, "KEY-8");
+        Grant(match, runner, 0, "DIP-12");
+        Grant(match, runner, 1, "DIP-12");
+        Grant(match, runner, 2, "DIP-12");
+        match.Politics.ForceContact(0, 1);
+        match.Politics.ForceContact(2, 1);
+        match.Politics.Diplomacy.Set(2, 1, -30);
+
+        Assert.True(match.Politics.OrderAssemblyVote(0, 1, TradeGood.Salt));
+        int seasons = 0;
+        while (match.Politics.PendingAssemblyMotion is not null && seasons++ < 8)
+            runner.Advance(ResearchSystem.SeasonTicks);
+
+        var records = match.Politics.Events.Where(e => e.Kind is PoliticsEventKind.AssemblyVoteCast or
+            PoliticsEventKind.AssemblyVoteResolved or PoliticsEventKind.AssemblyMotionProposed).ToArray();
+        Assert.Null(match.Politics.PendingAssemblyMotion);
+        Assert.Equal(new byte[] { 0, 1, 2 }, records.Select(e => e.Civ).Distinct().OrderBy(civ => civ).ToArray());
+        Assert.DoesNotContain(records, e => e.Civ == 3);
+        Assert.All(records, e => Assert.NotEqual((byte)3, e.Civ));
+    }
+
+    [Fact]
+    public void Passed_sanctions_embargo_every_goods_route_for_each_voting_delegate()
+    {
+        const ulong seed = 20261243;
+        (MatchModel match, SimRunner runner) = NewMatch(seed);
+        GrantEverySeat(match, runner, "KEY-8", "DIP-12");
+        for (int civ = 0; civ < 4; civ++)
+            if (civ != 1) match.Politics.ForceContact(1, civ);
+        match.Politics.Diplomacy.Set(2, 1, -30);
+        match.Politics.Diplomacy.Set(3, 1, 0);
+
+        Assert.True(match.Politics.OrderAssemblyVote(0, 1, TradeGood.None));
+        int seasons = 0;
+        while (match.Politics.PendingAssemblyMotion is not null && seasons++ < 8)
+            runner.Advance(ResearchSystem.SeasonTicks);
+
+        Assert.Null(match.Politics.PendingAssemblyMotion);
+        foreach (int delegateCiv in new[] { 0, 2, 3 })
+            for (int good = (int)TradeGood.Tin; good < (int)TradeGood.Iron; good++)
+                Assert.True(match.Politics.Embargoes(delegateCiv, 1, (TradeGood)good),
+                    $"delegate {delegateCiv} should embargo good {(TradeGood)good}");
+        for (int good = (int)TradeGood.Tin; good < (int)TradeGood.Iron; good++)
+            foreach (int delegateCiv in new[] { 0, 2, 3 })
+                Assert.False(match.Politics.Embargoes(1, delegateCiv, (TradeGood)good),
+                    $"the target should not receive a reciprocal embargo for {(TradeGood)good}");
+    }
+
+    private static (MatchModel Match, SimRunner Runner) NewMatch(ulong seed, int councilSeat = -1)
+    {
+        var controls = Seats.Select((archetype, civ) => civ == councilSeat
+            ? CivControl.Council
+            : CivControl.Ai(Difficulty.Warlord, archetype)).ToArray();
         MatchModel match = MatchModel.Create(seed, TestPack.Pack, WorldGenerator.Generate(seed), Seats, controls,
-            rules: ChapterRules.Modern);
+            playerCouncil: false, rules: ChapterRules.Modern);
         match.Research.DiagnosticDraftProjectGrantsEnabled = true;
         return (match, new SimRunner(match));
     }
