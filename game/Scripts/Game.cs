@@ -901,6 +901,7 @@ public partial class Game : Node3D
                     if (settlement.ContainsKey("ironWorks")) ((int[])settlement["ironWorks"]).CopyTo(modernWorks, 0);
                     foreach (string id in new[] { "power_station", "hydroelectric_dam", "oil_well", "refinery", "research_laboratory", "computing_center", "reactor", "highway", "airfield", "broadcast_studio", "enrichment_works", "radar_station", "launch_site", "orbital_launch", "intelligence_service", "electric_arc_furnace" })
                         if (IronKindIndex(id) is >= 0 and int modernAt) modernWorks[modernAt] = 1;
+                    if (IronKindIndex("terrace_block") is >= 0 and int suburbAt) modernWorks[suburbAt] = Math.Max(modernWorks[suburbAt], 2);
                     settlement["ironWorks"] = modernWorks;
                     int launchAt = IronKindIndex("orbital_launch");
                     if (launchAt >= 0) { settlement["ironBuildKind"] = launchAt; settlement["ironBuildPermille"] = 500; }
