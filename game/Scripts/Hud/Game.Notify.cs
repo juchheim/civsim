@@ -315,6 +315,7 @@ public partial class Game
     private void TickNotifications(float delta)
     {
         _clock += delta;
+        TryPlayCouncilCharterPresentation();
         TickResearchWeb(delta);
         // While the research web or People & Stores covers the map, toasts wait out of sight (their timers hold) and come back
         // when the sheet closes, instead of covering the sheet's inspector (ui-ux-pass2 §2).

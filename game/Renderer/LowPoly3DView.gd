@@ -128,7 +128,7 @@ func _modern_world_data() -> Dictionary:
 		if civ >= 0 and civ < world.civ_charters.size():
 			var charter := int(world.civ_charters[civ])
 			if charter > 0:
-				badges.append({"pos": settlement_pos, "charter": charter, "remembered": bool(s.get("remembered", false))})
+				badges.append({"pos": settlement_pos, "tile": settlement_tile, "charter": charter, "remembered": bool(s.get("remembered", false))})
 		if world.in_modern_bloc(civ):
 			var color := M7WorldData.civ_color(civ)
 			blocs.append({"pos": settlement_pos, "tint": Color(color.r, color.g, color.b, 0.85)})
@@ -173,6 +173,11 @@ func _modern_world_data() -> Dictionary:
 	if not halo.is_empty(): data["halo"] = halo
 	if not strikes.is_empty(): data["strikes"] = strikes
 	return data
+
+## Briefly lift the chosen Charter pip over the capital after the Council seal moment.
+func raise_charter_badge(tile: int, charter: int) -> void:
+	if world_layer != null:
+		world_layer.raise_charter_badge(tile, charter)
 
 ## The viewer's overseas colonies (docs/MVP/39 §7.3): a pennant, a state ring when strained or blockaded, and a tether to the capital. The sim's colony state
 ## (0 none, 1 content, 2 strained, 3 blockaded, 4 independent) says which; a colony that has broken away keeps its place in the list as state 4: the pennant is struck, the
@@ -1014,7 +1019,7 @@ func set_climate(stress: float) -> void:
 
 ## Dev aid for scenarios (modern-world, docs/MVP/47 §5): the Modern world layer over a real stretch of map around `centre` (the capital's view): a soft-claim halo over a ring of rival tiles to the north-west,
 ## fallout over a poisoned patch to the east that a strike has just hit (it replays every 9 s), Charter badges over the town and over a rival's, a bloc pennant, and the climate at `climate`. Returns `centre`.
-func show_modern_world(centre: Vector3, climate: float) -> Vector3:
+func show_modern_world(centre: Vector3, climate: float, capital_tile: int = -1) -> Vector3:
 	set_climate(climate)
 	var ground := func(x: float, z: float) -> Vector3:
 		return Vector3(x, maxf(world.height_at(Vector2(x, z)), 0.0), z)
@@ -1040,7 +1045,7 @@ func show_modern_world(centre: Vector3, climate: float) -> Vector3:
 	var data := {
 		"halo": halo,
 		"fallout": fallout,
-		"badges": [{"pos": ground.call(centre.x, centre.z), "charter": 1}, {"pos": ground.call(halo_centre.x, halo_centre.y), "charter": 3, "remembered": true}, {"pos": ground.call(hit.x, hit.y), "charter": 2}],
+		"badges": [{"pos": ground.call(centre.x, centre.z), "tile": capital_tile, "charter": 1}, {"pos": ground.call(halo_centre.x, halo_centre.y), "charter": 3, "remembered": true}, {"pos": ground.call(hit.x, hit.y), "charter": 2}],
 		"blocs": [{"pos": ground.call(centre.x, centre.z), "tint": Color(tint0.r, tint0.g, tint0.b, 0.5)}],
 		"strikes": [{"from": ground.call(centre.x - 4.2, centre.z + 3.4), "to": ground.call(hit.x, hit.y), "t0": 0.0, "loop": 9.0}],
 	}

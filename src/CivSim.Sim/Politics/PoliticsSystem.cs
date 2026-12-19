@@ -773,8 +773,9 @@ public sealed partial class PoliticsSystem : IFissionSiteAdvisor, IFreeFolkRegis
         {
             if (CharterOf(civ) != WorldCharter.None || !_research.IsDone(civ, _gov17)) continue;
             bool ai = _research.IsAiControlled(civ);
-            bool council = _research.CouncilOn(civ);
-            long councilAt = _research.CompletedTick(civ, _gov17) + (ai || council ? 0 : ResearchSystem.SeasonTicks);
+            // AI Charters resolve immediately. A human always gets the documented one-season choice window,
+            // even when the Council is enabled to fill research slots.
+            long councilAt = _research.CompletedTick(civ, _gov17) + (ai ? 0 : ResearchSystem.SeasonTicks);
             if (tick < councilAt) continue;
             WorldCharter choice = ai ? AiWorldCharter(civ) : CouncilWorldCharter(civ);
             SetWorldCharter(civ, choice);

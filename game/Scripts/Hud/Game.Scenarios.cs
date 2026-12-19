@@ -1356,7 +1356,15 @@ public partial class Game
             case "modern-charter":
                 // the Charter Moment (docs/MVP/47 §5.7, GOV-17): three Charters side by side with what each makes easier, costs, how others see it and what it does to the bomb; the Council's pick (--council=N, default 1)
                 // is marked on its card. Shot as the Moment opens, then after the Ascendancy card is chosen, to show the map again.
-                Step(() => { FrameCapital(true); }, 1.5f);
+                Step(() =>
+                {
+                    if (_helpModal is { Open: true })
+                    {
+                        CloseModal(_helpModal);
+                        _helpOpen = false;
+                    }
+                    FrameCapital(true);
+                }, 1.5f);
                 Step(() =>
                 {
                     int pick = ArgumentValue("--council=") is { } cv && int.TryParse(cv, out int cvi) ? cvi : 1;
@@ -1365,6 +1373,21 @@ public partial class Game
                 Shot("charter-moment");
                 Step(() => ChooseCharter(2), 1.0f);
                 Shot("charter-after");
+                Step(() =>
+                {
+                    int civ = _current?.ViewerCiv ?? 0;
+                    int tile = CharterCapitalTile(civ);
+                    Vector3 capital = tile >= 0 && _current is not null
+                        ? TileCenter(tile % _current.Width, tile / _current.Width)
+                        : _target;
+                    _visualRenderer?.Call("show_modern_world", capital, 60.0f, tile);
+                    _pendingCouncilCharterPresentation = 2;
+                    _pendingCouncilCharterCiv = civ;
+                    TryPlayCouncilCharterPresentation();
+                }, 0.1f);
+                Shot("charter-seal");
+                Step(() => { }, 1.8f);
+                Shot("charter-capital");
                 break;
             case "modern-gauge":
                 // the climate gauge at three readings with the map's haze following it (docs/MVP/47 §5.6)

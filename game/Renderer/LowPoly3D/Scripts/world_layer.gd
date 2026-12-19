@@ -40,6 +40,9 @@ var strikes: Array = []            # {trail, flash, crater, from, to, t0, loop}
 var demo := false                  # the gallery drives the layer from the wall clock, the game from the render tick
 var fixed_time := -1.0             # a capture holds every strike at this time (>= 0) to photograph the trail, the flash and the crater
 var signature := -1
+var _raised_badge_tile := -1
+var _raised_badge_charter := 0
+var _raised_badge_started_msec := -1
 
 func _init(builder, parent_node: Node3D) -> void:
 	b = builder
@@ -146,7 +149,7 @@ func sync(data: Dictionary) -> void:
 		node2.position = (e.pos as Vector3) + Vector3(0.0, 0.6, 0.0)
 		if remembered:
 			node2.transparency = 0.45   # a town out of sight: the Charter is public and permanent, so its pip stays, but faded
-		badges.append({"node": node2, "pos": (e.pos as Vector3) + Vector3(0.0, 0.6, 0.0), "remembered": remembered})
+		badges.append({"node": node2, "pos": (e.pos as Vector3) + Vector3(0.0, 0.6, 0.0), "tile": int(e.get("tile", -1)), "charter": charter, "remembered": remembered})
 	# bloc pennants: one MultiMesh, an instance on each pact town, standing on the ground beside the town
 	var blocs: Array = data.get("blocs", [])
 	var bloc_n := mini(blocs.size(), MAX_BADGES)
@@ -168,6 +171,12 @@ func sync(data: Dictionary) -> void:
 		crater.position = e3.to
 		strikes.append({"trail": trail, "flash": flash, "crater": crater, "from": e3.from, "to": e3.to, "t0": float(e3.get("t0", 0.0)), "loop": float(e3.get("loop", 0.0))})
 
+## Raises the selected Charter badge over the capital for a short reveal.
+func raise_charter_badge(tile: int, charter: int) -> void:
+	_raised_badge_tile = tile
+	_raised_badge_charter = charter
+	_raised_badge_started_msec = Time.get_ticks_msec()
+
 ## Turns the badges to the camera and plays each strike for `seconds` of render time (the render tick * 0.1 in a match, the wall clock in the gallery).
 func update(seconds: float) -> void:
 	if camera != null:
@@ -177,7 +186,21 @@ func update(seconds: float) -> void:
 			var yaw := atan2(to_cam.x, to_cam.z)
 			var remembered: bool = bg.remembered
 			var bob := 0.0 if remembered else 0.012 * sin(seconds * 1.4 + (bg.pos as Vector3).x)
-			node.transform = Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * (1.8 if remembered else 2.4)), (bg.pos as Vector3) + Vector3(0.0, bob, 0.0))
+			var scale := 1.8 if remembered else 2.4
+			var lift := bob
+			if not remembered and int(bg.tile) == _raised_badge_tile and int(bg.charter) == _raised_badge_charter and _raised_badge_started_msec >= 0:
+				var elapsed := float(Time.get_ticks_msec() - _raised_badge_started_msec) / 1000.0
+				if elapsed < 1.8:
+					var rise := smoothstep(0.0, 0.32, elapsed)
+					var settle := 1.0 - smoothstep(1.2, 1.8, elapsed)
+					var reveal := rise * settle
+					scale *= 1.0 + 0.42 * reveal
+					lift += 0.62 * reveal
+				else:
+					_raised_badge_tile = -1
+					_raised_badge_charter = 0
+					_raised_badge_started_msec = -1
+			node.transform = Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * scale), (bg.pos as Vector3) + Vector3(0.0, lift, 0.0))
 	var clock := seconds if fixed_time < 0.0 else fixed_time
 	for sk in strikes:
 		var t: float = clock - float(sk.t0)
