@@ -464,10 +464,11 @@ public partial class Game
                 Step(() =>
                 {
                     if (HasArgument("--modern-night")) _visualRenderer!.Call("set_dev_night", true);
-                    int modernFocus = HasArgument("--modern-focus") ? BestVisibleModernTown() : -1;
+                    bool rivalFocus = HasArgument("--modern-focus-rival");
+                    int modernFocus = HasArgument("--modern-focus") || rivalFocus ? BestVisibleModernTown(rivalFocus) : -1;
                     if (modernFocus >= 0)
                     {
-                        GD.Print($"MODERN capture focus settlement={_current!.SettlementIndex[modernFocus]} civ={_current.SettlementCiv[modernFocus]} skyline={_current.Modern.SettlementSkylineFlags[modernFocus]}");
+                        GD.Print($"MODERN capture focus settlement={_current!.SettlementIndex[modernFocus]} civ={_current.SettlementCiv[modernFocus]} skyline={_current.Modern.SettlementSkylineFlags[modernFocus]} rival_only={rivalFocus}");
                         FocusTileNow(_current.SettlementTile[modernFocus], 7.0f);
                     }
                     else { FrameCapital(); ZoomTo(7.0f); }
@@ -2276,12 +2277,13 @@ public partial class Game
         MoveCameraTo(new Vector3(center.X, _terrainHeights[tile], center.Z), zoom, instant: true);
     }
 
-    private int BestVisibleModernTown()
+    private int BestVisibleModernTown(bool rivalOnly = false)
     {
         if (_current is null || !_current.Modern.Active) return -1;
         int best = -1, bestScore = 0;
         for (int i = 0; i < _current.SettlementCount && i < _current.Modern.SettlementSkylineFlags.Length; i++)
         {
+            if (rivalOnly && _current.SettlementCiv[i] == _current.ViewerCiv) continue;
             if ((_current.SettlementFlags[i] & (ushort)SettlementViewFlags.Remembered) != 0) continue;
             int tile = _current.SettlementTile[i];
             if ((uint)tile >= (uint)_current.Visibility.Length || _current.Visibility[tile] != (byte)TileVisibility.Visible) continue;
