@@ -497,6 +497,24 @@ public partial class Game
                 Shot("mod-town-route-close");
                 if (HasArgument("--modern-night")) Step(() => _visualRenderer!.Call("set_dev_night", false), 0.2f);
                 break;
+            case "mod-town-cost":
+                // Matched real-world Modern renderer counters. Run once with and once without --dev-modern-works.
+                {
+                    string condition = HasArgument("--dev-modern-works") ? "forced" : "baseline";
+                    Step(() =>
+                    {
+                        _session?.SetPaused(true);
+                        _visualRenderer!.Call("lock_season", 0);
+                        FrameCapital(true);
+                        ZoomTo(7.0f);
+                    }, 2.5f);
+                    Step(() => PrintRenderCost($"modern-town-{condition}-z7", 7.0f), 1.0f);
+                    Step(() => ZoomTo(4.2f), 2.0f);
+                    Step(() => PrintRenderCost($"modern-town-{condition}-z4.2", 4.2f), 1.0f);
+                    Step(() => ZoomTo(15.0f), 2.0f);
+                    Step(() => PrintRenderCost($"modern-town-{condition}-z15", 15.0f), 0.5f);
+                }
+                break;
             case "outbreak":
                 // the sickness cues (docs/MVP/32 §8.4), with --dev-outbreak (a chain of four sick towns and two old jumps): the ordinary map, then the Health layer, at the region and close up
                 {
