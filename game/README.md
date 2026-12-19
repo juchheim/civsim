@@ -133,6 +133,10 @@ For a quick renderer smoke on generated terrain, a Debug build can use
 This injects Modern view data into the largest own settlement without changing simulation state; it checks visible meshes/effects,
 not naturally researched works or inter-town route delivery. The screenshot-driven Godot exit may still report resource/RID cleanup diagnostics.
 
+For route/grid renderer previews, add `--dev-modern-grid-cut` to show a forced midpoint wire break and red flag; add
+`--dev-modern-idle-highway` to leave the highway paved with zero traffic. These Debug-only flags change view data for capture
+and do not count as simulation evidence. `mod-town` also captures `mod-town-route-close` at zoom 3.0 for the flag detail.
+
 A new match starts with the human player's Auto-fill (the Council) off and opens the
 research web to what is ready now. The focus bar is always on screen: three cards sized
 1 : 0.618 : 0.382 (Primary, Secondary, Tertiary) with live share, progress and ETA; an

@@ -111,6 +111,8 @@ public sealed class ModernFrame
     public long TransistorStockRaw;
     /// <summary>Per-settlement grid coverage for the viewer's own live towns, aligned with the MatchFrame settlement block.</summary>
     public byte[] SettlementGridCoveragePercent = Array.Empty<byte>();
+    /// <summary>Visible first rival tile interrupting each owned settlement's capital grid line, or -1 when uncut/unknown.</summary>
+    public int[] SettlementGridLineCutTile = Array.Empty<int>();
     /// <summary>Per-settlement fuel burned by grid stations in raw Q32.32 stock units.</summary>
     public long[] SettlementGridFuelUsedRaw = Array.Empty<long>();
     /// <summary>Per-settlement crude-oil stock for the viewer's own live towns, rounded to litres and aligned with the MatchFrame settlement block.</summary>
@@ -133,6 +135,8 @@ public sealed class ModernFrame
     public int HighwayRouteCount;
     public int[] HighwayRouteFromTile = Array.Empty<int>();
     public int[] HighwayRouteToTile = Array.Empty<int>();
+    /// <summary>Renderer traffic tokens per connected highway (combined endpoint fuel, halved on a grid cut, rounded up, capped at 12).</summary>
+    public byte[] HighwayTrafficVehicleCount = Array.Empty<byte>();
     /// <summary>Operational airfield links, shown as a capital hub or first operational hub to other fields.</summary>
     public int AirRouteCount;
     public int[] AirRouteFromTile = Array.Empty<int>();
@@ -159,11 +163,12 @@ public sealed class ModernFrame
 
     internal void EnsureSettlements(int count)
     {
-        if (SettlementGridCoveragePercent.Length >= count && SettlementOperatingFlags.Length >= count && SettlementSkylineFlags.Length >= count &&
+        if (SettlementGridCoveragePercent.Length >= count && SettlementGridLineCutTile.Length >= count && SettlementOperatingFlags.Length >= count && SettlementSkylineFlags.Length >= count &&
             SettlementGridFuelUsedRaw.Length >= count && SettlementSiliconStockRaw.Length >= count && SettlementTransistorStockRaw.Length >= count &&
             SettlementComputingCenterBuilt.Length >= count) return;
         int size = Math.Max(count, Math.Max(4, SettlementGridCoveragePercent.Length * 2));
         SettlementGridCoveragePercent = new byte[size];
+        SettlementGridLineCutTile = new int[size];
         SettlementGridFuelUsedRaw = new long[size];
         SettlementCrudeOilLitres = new int[size];
         SettlementRefinedFuelLitres = new int[size];
@@ -199,10 +204,11 @@ public sealed class ModernFrame
 
     internal void EnsureRoutes(int count)
     {
-        if (HighwayRouteFromTile.Length >= count && AirRouteFromTile.Length >= count) return;
+        if (HighwayRouteFromTile.Length >= count && AirRouteFromTile.Length >= count && HighwayTrafficVehicleCount.Length >= count) return;
         int size = Math.Max(count, Math.Max(4, HighwayRouteFromTile.Length * 2));
         HighwayRouteFromTile = new int[size];
         HighwayRouteToTile = new int[size];
+        HighwayTrafficVehicleCount = new byte[size];
         AirRouteFromTile = new int[size];
         AirRouteToTile = new int[size];
     }

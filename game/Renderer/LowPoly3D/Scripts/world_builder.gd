@@ -2971,6 +2971,12 @@ func _modern_power_lines() -> void:
 		var d := 1.4
 		var end := total - 1.0
 		var powered := int(grid.get("grid", 0)) > 0
+		var cut_tile := int(grid.get("cut_tile", -1))
+		var cut_distance := -1.0
+		if cut_tile >= 0 and cut_tile < w.width * w.height:
+			var line_start := w.tile_center(capital_tile)
+			var line_direction := (w.tile_center(town_tile) - line_start).normalized()
+			cut_distance = clampf((w.tile_center(cut_tile) - line_start).dot(line_direction), 0.0, total)
 		var pulse_path: Array = []
 		while d < end:
 			var here_at: Array = _along_line(line, d)
@@ -2980,12 +2986,20 @@ func _modern_power_lines() -> void:
 			var here: Vector2 = here_at[0] + Vector2(-direction.y, direction.x) * 0.22
 			var there: Vector2 = next_at[0] + Vector2(-next_direction.y, next_direction.x) * 0.22
 			var span := there - here
-			if w.is_land(w.tile_at(here)) and span.length() > 0.2:
+			var crosses_cut := cut_distance >= 0.0 and d < cut_distance + 0.42 and d + SPAN_STEP > cut_distance - 0.42
+			if not crosses_cut and w.is_land(w.tile_at(here)) and span.length() > 0.2:
 				var xf := Transform3D(Basis(Vector3.UP, atan2(span.x, span.y)) * Basis.from_scale(Vector3(1.0, 1.0, span.length() / SPAN_STEP)), Vector3(here.x, maxf(w.height_at(here), 0.0) + 0.035, here.y))
 				props.add("pylon_span", xf, tint)
-				if powered:
+				if powered and (cut_distance < 0.0 or d < cut_distance - 0.42):
 					pulse_path.append(Vector3(here.x, maxf(w.height_at(here), 0.0) + 0.035, here.y))
 			d += SPAN_STEP
+		if cut_distance >= 0.0:
+			kit.ensure_industry()
+			var cut_at: Array = _along_line(line, cut_distance)
+			var cut_point: Vector2 = cut_at[0]
+			var cut_direction: Vector2 = cut_at[1]
+			var cut_basis := Basis(Vector3.UP, atan2(cut_direction.x, cut_direction.y)) * Basis.from_scale(Vector3(2.4, 2.4, 2.4))
+			props.add("rail_cut", Transform3D(cut_basis, Vector3(cut_point.x, maxf(w.height_at(cut_point), 0.0) + 0.12, cut_point.y)), Color.WHITE)
 		if powered and pulse_path.size() >= 2:
 			var last_at: Array = _along_line(line, end)
 			var last_p: Vector2 = last_at[0] + Vector2(-last_at[1].y, last_at[1].x) * 0.22
@@ -3029,8 +3043,14 @@ func _modern_transport_routes() -> void:
 		var end_at: Array = _along_line(line, finish)
 		var end_p: Vector2 = end_at[0]
 		route.append(Vector3(end_p.x, maxf(w.height_at(end_p), 0.0), end_p.y))
-		if route.size() >= 2:
-			modern_works.append({"kind": "traffic", "path": route, "state": "work", "cars": 5, "trucks": 2,
+		var vehicles := int(w.modern_highway_traffic[ri / 2]) if ri / 2 < w.modern_highway_traffic.size() else 0
+		if route.size() >= 2 and vehicles > 0:
+			var cars := int(ceil(float(vehicles) * 5.0 / 7.0))
+			var trucks := maxi(0, vehicles - cars)
+			if vehicles >= 2 and trucks == 0:
+				cars -= 1
+				trucks = 1
+			modern_works.append({"kind": "traffic", "path": route, "state": "work", "cars": cars, "trucks": trucks,
 				"tint": Color(tint.r, tint.g, tint.b, 0.5), "seed": "highway%d_%d" % [from_tile, to_tile], "pos": route[0]})
 	for ri in range(0, w.modern_air_routes.size(), 2):
 		var from_air := int(w.modern_air_routes[ri])

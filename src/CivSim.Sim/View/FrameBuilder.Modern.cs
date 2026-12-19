@@ -73,6 +73,7 @@ public sealed partial class FrameBuilder
         int settlementRows = target.SettlementCount;
         modern.EnsureSettlements(settlementRows);
         Array.Clear(modern.SettlementGridCoveragePercent, 0, settlementRows);
+        Array.Fill(modern.SettlementGridLineCutTile, -1, 0, settlementRows);
         Array.Clear(modern.SettlementGridFuelUsedRaw, 0, settlementRows);
         Array.Clear(modern.SettlementCrudeOilLitres, 0, settlementRows);
         Array.Clear(modern.SettlementRefinedFuelLitres, 0, settlementRows);
@@ -274,6 +275,9 @@ public sealed partial class FrameBuilder
                 int route = modern.HighwayRouteCount++;
                 modern.HighwayRouteFromTile[route] = capitalTile;
                 modern.HighwayRouteToTile[route] = lite.SiteTile;
+                Fix64 routeFuel = _economy.RefinedFuelLitres(capital) + _economy.RefinedFuelLitres(settlement);
+                if (_economy.ModernGridLineCutTileAt(settlement) >= 0) routeFuel *= Fix64.Half;
+                modern.HighwayTrafficVehicleCount[route] = HighwayTrafficTokens(routeFuel);
             }
             if (!_economy.ModernAirfieldOperationalAtSettlement(_viewer, settlement)) continue;
             operationalAirfields[operationalAirfieldCount++] = lite.SiteTile;
@@ -296,6 +300,9 @@ public sealed partial class FrameBuilder
             if (!ownLive || target.SettlementCiv[row] != _viewer) continue;
             int settlement = target.SettlementIndex[row];
             if ((uint)settlement >= (uint)_economy.SettlementCount) continue;
+            int cutTile = _economy.ModernGridLineCutTileAt(settlement);
+            if (cutTile >= 0 && cutTile < target.Visibility.Length && target.Visibility[cutTile] == (byte)TileVisibility.Visible)
+                modern.SettlementGridLineCutTile[row] = cutTile;
             modern.SettlementGridCoveragePercent[row] = (byte)Math.Clamp((_economy.ModernGridAt(settlement).Coverage * Fix64.FromInt(100)).RoundToInt(), 0, 100);
             modern.SettlementGridFuelUsedRaw[row] = _economy.ModernGridAt(settlement).FuelUsed.Raw;
             modern.SettlementCrudeOilLitres[row] = _economy.CrudeOilLitres(settlement).RoundToInt();
@@ -326,5 +333,13 @@ public sealed partial class FrameBuilder
                 if (research.IsDone(_viewer, parent)) modern.ApexReadinessDone++;
             }
         }
+    }
+
+    /// <summary>Visual route budget only: at least one token with any fuel, increasing to the 12-token cap by stored litres.</summary>
+    private static byte HighwayTrafficTokens(Fix64 fuel)
+    {
+        if (fuel <= Fix64.Zero) return 0;
+        long wholeTokens = (fuel.Raw + Fix64.OneRaw - 1) / Fix64.OneRaw;
+        return (byte)Math.Clamp(wholeTokens, 1, 12);
     }
 }

@@ -697,6 +697,7 @@ public partial class Game : Node3D
             if (frame.Modern.Active)
             {
                 settlement["modernGrid"] = i < frame.Modern.SettlementGridCoveragePercent.Length ? (int)frame.Modern.SettlementGridCoveragePercent[i] : 0;
+                settlement["modernGridCutTile"] = i < frame.Modern.SettlementGridLineCutTile.Length ? frame.Modern.SettlementGridLineCutTile[i] : -1;
                 settlement["modernCrude"] = i < frame.Modern.SettlementCrudeOilLitres.Length ? frame.Modern.SettlementCrudeOilLitres[i] : 0;
                 settlement["modernFuel"] = i < frame.Modern.SettlementRefinedFuelLitres.Length ? frame.Modern.SettlementRefinedFuelLitres[i] : 0;
                 settlement["modernEmissions"] = i < frame.Modern.SettlementEmissions.Length ? frame.Modern.SettlementEmissions[i] : 0;
@@ -714,11 +715,6 @@ public partial class Game : Node3D
                 settlement["modernEmissions"] = 38;
                 settlement["modernOperating"] = 8191; // all documented Modern work bits, for active-state mesh variants
                 settlement["modernSkyline"] = 255;     // public tower, station, refinery, airfield, mast, reactor and lit-grid cues
-                var modernWorks = new int[IronWorkKindCount()];
-                if (settlement.ContainsKey("ironWorks")) ((int[])settlement["ironWorks"]).CopyTo(modernWorks, 0);
-                if ((frame.SettlementFlags[i] & (ushort)SettlementViewFlags.Capital) == 0 && IronKindIndex("grid_line") is >= 0 and int lineAt)
-                    modernWorks[lineAt] = 1;
-                settlement["ironWorks"] = modernWorks;
             }
 #endif
             // the share, in percent, of its fighters holding a crossbow, a longbow and the war bow (docs/MVP/36): the figures carrying bows follow it
@@ -742,6 +738,17 @@ public partial class Game : Node3D
                 settlement["ironBuildKind"] = i < frame.Iron.BuildKind.Length ? (int)frame.Iron.BuildKind[i] : -1;
                 settlement["ironBuildPermille"] = i < frame.Iron.BuildPermille.Length ? (int)frame.Iron.BuildPermille[i] : 0;
             }
+#if DEBUG
+            if (forcedModernOwn && (frame.SettlementFlags[i] & (ushort)SettlementViewFlags.Capital) == 0 &&
+                IronKindIndex("grid_line") is >= 0 and int modernGridLineAt)
+            {
+                var modernWorks = settlement.ContainsKey("ironWorks")
+                    ? (int[])settlement["ironWorks"]
+                    : new int[IronWorkKindCount()];
+                if (modernGridLineAt < modernWorks.Length) modernWorks[modernGridLineAt] = 1;
+                settlement["ironWorks"] = modernWorks;
+            }
+#endif
             if (frame.Fief.Active)
             {
                 settlement["fiefWaterMillSources"] = i < frame.Fief.WaterMillSources.Length ? frame.Fief.WaterMillSources[i] : 0;
@@ -1113,6 +1120,7 @@ public partial class Game : Node3D
         int[] modernReservoir = ModernReservoir(frame);
         int[] modernSoftClaim = ModernSoftClaim(frame);
         int[] modernHighwayRoutes = ModernRoutePairs(frame.Modern, true);
+        int[] modernHighwayTraffic = ModernHighwayTraffic(frame.Modern);
         int[] modernAirRoutes = ModernRoutePairs(frame.Modern, false);
         int[] modernFrontEdges = ModernFrontEdges(frame.Modern);
 #if DEBUG
@@ -1138,8 +1146,27 @@ public partial class Game : Node3D
                 if (capitalTile >= 0 && routeTile >= 0)
                 {
                     modernHighwayRoutes = new[] { capitalTile, routeTile };
+                    modernHighwayTraffic = new[] { 7 };
                     modernAirRoutes = new[] { capitalTile, routeTile };
                 }
+                if (HasArgument("--dev-modern-grid-cut") && capitalTile >= 0)
+                {
+                    modernAirRoutes = Array.Empty<int>(); // keep the grid-cut flag clear in this renderer-only preview
+                    for (int route = 0; route < modernHighwayTraffic.Length; route++)
+                        if (modernHighwayTraffic[route] > 0)
+                            modernHighwayTraffic[route] = Math.Max(1, (modernHighwayTraffic[route] + 1) / 2);
+                    for (int i = 0; i < frame.SettlementCount; i++)
+                    {
+                        if (frame.SettlementCiv[i] != viewerCivDev || (frame.SettlementFlags[i] & (ushort)SettlementViewFlags.Capital) != 0 ||
+                            (frame.SettlementFlags[i] & (ushort)SettlementViewFlags.Remembered) != 0) continue;
+                        int cutTile = ModernLineMidpoint(capitalTile, frame.SettlementTile[i], frame.Width, frame.Height);
+                        if (cutTile < 0) continue;
+                        var settlement = (Godot.Collections.Dictionary)settlements[i];
+                        settlement["modernGridCutTile"] = cutTile;
+                    }
+                }
+                if (HasArgument("--dev-modern-idle-highway"))
+                    modernHighwayTraffic = new int[modernHighwayRoutes.Length / 2];
             }
         }
 #endif
@@ -1251,6 +1278,7 @@ public partial class Game : Node3D
             ["modernReservoir"] = modernReservoir,
             ["modernSoftClaim"] = modernSoftClaim,
             ["modernHighwayRoutes"] = modernHighwayRoutes,
+            ["modernHighwayTraffic"] = modernHighwayTraffic,
             ["modernAirRoutes"] = modernAirRoutes,
             ["modernFrontEdges"] = modernFrontEdges,
             ["modernStrikes"] = ModernStrikes(frame),
@@ -1366,6 +1394,51 @@ public partial class Game : Node3D
             pairs[i * 2 + 1] = to[i];
         }
         return pairs;
+    }
+
+    /// <summary>Renderer vehicle-token counts aligned with the viewer-owned connected highway pairs.</summary>
+    private static int[] ModernHighwayTraffic(ModernFrame modern)
+    {
+        if (!modern.Active || modern.HighwayRouteCount == 0) return Array.Empty<int>();
+        var vehicles = new int[modern.HighwayRouteCount];
+        for (int i = 0; i < vehicles.Length; i++)
+            vehicles[i] = i < modern.HighwayTrafficVehicleCount.Length ? modern.HighwayTrafficVehicleCount[i] : 0;
+        return vehicles;
+    }
+
+    /// <summary>Interior axial tile used only by the Debug Modern cut-line renderer fixture.</summary>
+    private static int ModernLineMidpoint(int fromTile, int toTile, int width, int height)
+    {
+        int steps = CivSim.Sim.World.HexGrid.Distance(fromTile, toTile, width);
+        if (steps < 2) return -1;
+        CivSim.Sim.World.HexGrid.Coordinates(fromTile, width, out int fromX, out int fromY);
+        CivSim.Sim.World.HexGrid.Coordinates(toTile, width, out int toX, out int toY);
+        int fromQ = fromX - (fromY - (fromY & 1)) / 2;
+        int toQ = toX - (toY - (toY & 1)) / 2;
+        int at = Math.Clamp(steps / 2, 1, steps - 1);
+        long qNumerator = (long)fromQ * steps + (long)(toQ - fromQ) * at;
+        long rNumerator = (long)fromY * steps + (long)(toY - fromY) * at;
+        long yNumerator = -qNumerator - rNumerator;
+        long q = RoundModernLineCoordinate(qNumerator, steps);
+        long cubeY = RoundModernLineCoordinate(yNumerator, steps);
+        long r = RoundModernLineCoordinate(rNumerator, steps);
+        long qError = Math.Abs(q * steps - qNumerator);
+        long yError = Math.Abs(cubeY * steps - yNumerator);
+        long rError = Math.Abs(r * steps - rNumerator);
+        if (qError >= yError && qError >= rError) q = -cubeY - r;
+        else if (yError >= rError) cubeY = -q - r;
+        else r = -q - cubeY;
+        int row = checked((int)r);
+        int column = checked((int)(q + (row - (row & 1)) / 2));
+        return CivSim.Sim.World.HexGrid.Index(column, row, width, height);
+    }
+
+    private static long RoundModernLineCoordinate(long numerator, int denominator)
+    {
+        long half = denominator / 2;
+        return numerator >= 0
+            ? (numerator + half) / denominator
+            : -((-numerator + half) / denominator);
     }
 
     /// <summary>Viewer-visible DEF-12 front-line edges flattened as adjacent tile pairs.</summary>

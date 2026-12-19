@@ -481,6 +481,8 @@ public partial class Game
                     if (home >= 0 && other >= 0) FocusBetween(home, other);
                 }, 2.5f);
                 Shot("mod-town-route");
+                Step(() => ZoomTo(3.0f), 1.2f);
+                Shot("mod-town-route-close");
                 break;
             case "outbreak":
                 // the sickness cues (docs/MVP/32 §8.4), with --dev-outbreak (a chain of four sick towns and two old jumps): the ordinary map, then the Health layer, at the region and close up

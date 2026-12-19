@@ -109,6 +109,7 @@ var modern_fallout := PackedInt32Array() # stride 2: visible tile, fallout level
 var modern_reservoir := PackedInt32Array() # visible land tiles currently flooded by a Modern reservoir
 var modern_soft_claim := PackedInt32Array() # stride 3: visible tile, projector civ, pressure (1..100)
 var modern_highway_routes := PackedInt32Array() # stride 2: viewer-owned connected highway from/to tile pairs
+var modern_highway_traffic := PackedInt32Array() # one fuel-backed vehicle-token count per connected highway
 var modern_air_routes := PackedInt32Array() # stride 2: viewer-owned operational airfield from/to tile pairs
 var modern_front_edges := PackedInt32Array() # stride 2: currently visible adjacent tile pairs with a DEF-12 front
 var modern_strikes := PackedInt32Array() # stride 3: launch tile, target tile, successful strike tick; viewer-filtered simulation events
@@ -239,7 +240,8 @@ func modern_settlement(s: Dictionary) -> Dictionary:
 	if not modern_active:
 		return {}
 	return {
-		"grid": int(s.get("modernGrid", 0)), "crude": int(s.get("modernCrude", 0)),
+		"grid": int(s.get("modernGrid", 0)), "cut_tile": int(s.get("modernGridCutTile", -1)),
+		"crude": int(s.get("modernCrude", 0)),
 		"fuel": int(s.get("modernFuel", 0)), "emissions": int(s.get("modernEmissions", 0)),
 		"operations": int(s.get("modernOperating", 0)),
 		"skyline": int(s.get("modernSkyline", 0)),
@@ -466,6 +468,7 @@ func load_frame_data(value: Variant, include_world: bool = false) -> bool:
 	modern_reservoir = _int_data(d.modernReservoir, 1) if d.has("modernReservoir") else PackedInt32Array()
 	modern_soft_claim = _int_data(d.modernSoftClaim, 3) if d.has("modernSoftClaim") else PackedInt32Array()
 	modern_highway_routes = _int_data(d.modernHighwayRoutes, 2) if d.has("modernHighwayRoutes") else PackedInt32Array()
+	modern_highway_traffic = _int_data(d.modernHighwayTraffic, 1) if d.has("modernHighwayTraffic") else PackedInt32Array()
 	modern_air_routes = _int_data(d.modernAirRoutes, 2) if d.has("modernAirRoutes") else PackedInt32Array()
 	modern_front_edges = _int_data(d.modernFrontEdges, 2) if d.has("modernFrontEdges") else PackedInt32Array()
 	modern_strikes = _int_data(d.modernStrikes, 3) if d.has("modernStrikes") else PackedInt32Array()

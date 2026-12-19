@@ -342,14 +342,28 @@ public sealed partial class LivingEconomyModel
         return sites.Count == 0 ? "none" : string.Join("|", sites);
     }
 
-    private bool GridLineCut(SettlementState s)
+    private bool GridLineCut(SettlementState s) => GridLineCutTile(s) >= 0;
+
+    /// <summary>First rival-owned tile on a town's capital grid line, if its line is physically cut.</summary>
+    internal int ModernGridLineCutTileAt(int settlementIndex)
+    {
+        if ((uint)settlementIndex >= (uint)_settlements.Count) return -1;
+        SettlementState s = _settlements[settlementIndex];
+        if (!ModernChain || GridLineCount(s) <= 0) return -1;
+        return GridLineCutTile(s);
+    }
+
+    private int GridLineCutTile(SettlementState s)
     {
         int capital = CapitalOf(s.Civilization);
-        if (capital < 0 || capital == s.Id) return false;
+        if (capital < 0 || capital == s.Id) return -1;
         var path = new ModernGridLinePath(_settlements[capital].SiteTile, s.SiteTile, _world.Width, _world.Height);
         for (int k = 0; k <= path.Steps; k++)
-            if (IsRivalTile(s.Civilization, path.TileAt(k))) return true;
-        return false;
+        {
+            int tile = path.TileAt(k);
+            if (IsRivalTile(s.Civilization, tile)) return tile;
+        }
+        return -1;
     }
 
     /// <summary>Deterministic straight capital link in odd-r hex coordinates, sampled once per crossed tile.</summary>
@@ -429,7 +443,7 @@ public sealed partial class LivingEconomyModel
         int capital = CapitalOf(s.Civilization);
         return ModernChain && Done(s.Civilization, "TRN-14") && capital >= 0 &&
                (s.Id == capital || HighwayCount(s) > 0 && LandConnected(_settlements[capital].SiteTile, s.SiteTile) &&
-                (RiversOnLink(s) == 0 || IronWorksCount(s, IronStructure.Bridge) > 0) && !GridLineCut(s));
+                (RiversOnLink(s) == 0 || IronWorksCount(s, IronStructure.Bridge) > 0));
     }
 
     internal bool ModernHighwayConnectedAt(int settlementIndex)
