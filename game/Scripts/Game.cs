@@ -1283,7 +1283,7 @@ public partial class Game : Node3D
             ["modernHighwayTraffic"] = modernHighwayTraffic,
             ["modernAirRoutes"] = modernAirRoutes,
             ["modernFrontEdges"] = modernFrontEdges,
-            ["modernStrikes"] = ModernStrikes(frame),
+            ["modernStrikes"] = ModernStrikeView.ToRendererRows(frame),
             ["terraceTiles"] = terraceTiles,
             ["blockades"] = blockades,
             ["viewerCiv"] = frame.ViewerCiv,
@@ -1454,27 +1454,6 @@ public partial class Game : Node3D
             pairs[i * 2 + 1] = modern.FrontEdgeTileB[i];
         }
         return pairs;
-    }
-
-    /// <summary>Recent successful nuclear strikes already filtered through the viewer's event stream: origin tile, target tile, strike tick.</summary>
-    private static int[] ModernStrikes(MatchFrame frame)
-    {
-        if (!frame.Modern.Active || frame.EventCount == 0) return Array.Empty<int>();
-        const int maxStrikes = 8;
-        var rows = new List<int>(maxStrikes * 3);
-        for (int i = 0; i < frame.EventCount; i++)
-        {
-            ViewEvent ev = frame.Events[i];
-            // A resolved row with casualties identifies a real impact; intercepted launches and empty targets leave no crater.
-            if (ev.Kind != ViewEventKind.NuclearStrikeResolved || ev.A <= 0 || ev.C < 0 || ev.Tile < 0) continue;
-            // Omniscient gallery frames contain one resolution record for each side; draw one trail for each strike.
-            if (frame.ViewerCiv < 0 && ev.Other >= 0 && ev.Civ > ev.Other) continue;
-            rows.Add(ev.C);
-            rows.Add(ev.Tile);
-            rows.Add((int)Math.Clamp(ev.Tick, 0, int.MaxValue));
-            if (rows.Count > maxStrikes * 3) rows.RemoveRange(0, 3);
-        }
-        return rows.ToArray();
     }
 
     /// <summary>Viewer-fair E3 map layers: known deposits, mine status, settlement Cohesion bands and compact routes.</summary>
