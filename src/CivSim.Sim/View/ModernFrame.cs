@@ -197,9 +197,9 @@ public sealed class ModernFrame
     {
         if (SoftClaimTile.Length >= count) return;
         int size = Math.Max(count, Math.Max(8, SoftClaimTile.Length * 2));
-        SoftClaimTile = new int[size];
-        SoftClaimProjectorCiv = new byte[size];
-        SoftClaimStrength = new byte[size];
+        Array.Resize(ref SoftClaimTile, size);
+        Array.Resize(ref SoftClaimProjectorCiv, size);
+        Array.Resize(ref SoftClaimStrength, size);
     }
 
     internal void EnsureRoutes(int count)
