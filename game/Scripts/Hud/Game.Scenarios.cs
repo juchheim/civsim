@@ -459,8 +459,19 @@ public partial class Game
                 break;
             case "mod-town":
                 // Modern assets on generated settlement terrain: --chapter=modern --dev-modern-works; optional
-                // --start-minute=N --autoplay-start adds a naturally grown second town for the forced route cue.
-                Step(() => { FrameCapital(); ZoomTo(7.0f); }, 2.5f);
+                // --start-minute=N --autoplay-start adds naturally grown towns; --modern-night holds the
+                // cosmetic night look for a natural Modern-frame capture without injecting any Modern works.
+                Step(() =>
+                {
+                    if (HasArgument("--modern-night")) _visualRenderer!.Call("set_dev_night", true);
+                    int modernFocus = HasArgument("--modern-focus") ? BestVisibleModernTown() : -1;
+                    if (modernFocus >= 0)
+                    {
+                        GD.Print($"MODERN capture focus settlement={_current!.SettlementIndex[modernFocus]} civ={_current.SettlementCiv[modernFocus]} skyline={_current.Modern.SettlementSkylineFlags[modernFocus]}");
+                        FocusTileNow(_current.SettlementTile[modernFocus], 7.0f);
+                    }
+                    else { FrameCapital(); ZoomTo(7.0f); }
+                }, 2.5f);
                 Shot("mod-town-a");
                 Step(() => ZoomTo(4.2f), 1.2f);
                 Shot("mod-town-b");
@@ -483,6 +494,7 @@ public partial class Game
                 Shot("mod-town-route");
                 Step(() => ZoomTo(3.0f), 1.2f);
                 Shot("mod-town-route-close");
+                if (HasArgument("--modern-night")) Step(() => _visualRenderer!.Call("set_dev_night", false), 0.2f);
                 break;
             case "outbreak":
                 // the sickness cues (docs/MVP/32 §8.4), with --dev-outbreak (a chain of four sick towns and two old jumps): the ordinary map, then the Health layer, at the region and close up
@@ -2262,6 +2274,34 @@ public partial class Game
         if (_current is null || tile < 0 || tile >= _current.Width * _current.Height) return;
         Vector3 center = TileCenter(tile % _current.Width, tile / _current.Width);
         MoveCameraTo(new Vector3(center.X, _terrainHeights[tile], center.Z), zoom, instant: true);
+    }
+
+    private int BestVisibleModernTown()
+    {
+        if (_current is null || !_current.Modern.Active) return -1;
+        int best = -1, bestScore = 0;
+        for (int i = 0; i < _current.SettlementCount && i < _current.Modern.SettlementSkylineFlags.Length; i++)
+        {
+            if ((_current.SettlementFlags[i] & (ushort)SettlementViewFlags.Remembered) != 0) continue;
+            int tile = _current.SettlementTile[i];
+            if ((uint)tile >= (uint)_current.Visibility.Length || _current.Visibility[tile] != (byte)TileVisibility.Visible) continue;
+            byte skyline = _current.Modern.SettlementSkylineFlags[i];
+            int score =
+                ((skyline & ModernFrame.SkylineLitGrid) != 0 ? 100 : 0) +
+                ((skyline & ModernFrame.SkylineSkyscraper) != 0 ? 70 : 0) +
+                ((skyline & ModernFrame.SkylineSuburb) != 0 ? 60 : 0) +
+                ((skyline & ModernFrame.SkylineBroadcastMast) != 0 ? 45 : 0) +
+                ((skyline & ModernFrame.SkylineStationWorking) != 0 ? 40 : 0) +
+                ((skyline & ModernFrame.SkylineRefineryFlare) != 0 ? 30 : 0) +
+                ((skyline & ModernFrame.SkylineReactor) != 0 ? 25 : 0) +
+                ((skyline & ModernFrame.SkylineAirfield) != 0 ? 20 : 0);
+            if (score > bestScore || (score == bestScore && score > 0 && _current.SettlementPopulation[i] > _current.SettlementPopulation[best]))
+            {
+                best = i;
+                bestScore = score;
+            }
+        }
+        return best;
     }
 
     private void CenterOnDepositCluster()
