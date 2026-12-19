@@ -709,6 +709,7 @@ public partial class Game : Node3D
                 (frame.SettlementFlags[i] & (ushort)SettlementViewFlags.Remembered) == 0;
             if (forcedModernOwn)
             {
+                settlement["modernPreview"] = i == forcedWorkAt; // view-only site fallback for the Modern art fixture
                 settlement["modernGrid"] = 75;
                 settlement["modernCrude"] = 120;
                 settlement["modernFuel"] = 60;

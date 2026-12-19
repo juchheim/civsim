@@ -1573,11 +1573,11 @@ func _modern_sign_for(kind: String) -> String:
 	return ""
 
 ## A well stands on a currently visible, viewer-known oil tile that this settlement owns; hidden deposits never guide its placement.
-func _modern_oil_site(civ: int, town: Vector2, tint: Color, working: bool) -> Variant:
+func _modern_oil_site(civ: int, town: Vector2, tint: Color, working: bool, taken: Dictionary) -> Variant:
 	var best := -1
 	var best_dist := INF
 	for tile in w.width * w.height:
-		if wb.modern_oil_tiles.has(tile) or not w.is_land(tile) or tile >= w.owner.size() or int(w.owner[tile]) != civ:
+		if wb.modern_oil_tiles.has(tile) or taken.has(tile) or not w.is_land(tile) or tile >= w.owner.size() or int(w.owner[tile]) != civ:
 			continue
 		if tile >= w.visibility.size() or int(w.visibility[tile]) == 0 or tile * 4 >= w.e3_overlay_bytes.size():
 			continue
@@ -1598,6 +1598,45 @@ func _modern_oil_site(civ: int, town: Vector2, tint: Color, working: bool) -> Va
 	_record({"kind": "oil_well", "mesh": mesh, "quarter": "outer", "slot": "resource", "chain": "modern", "tier": "oil_well",
 		"slot_hex": best, "x": p.x, "z": p.y, "r": 0.18, "outer": true})
 	wb.modern_oil_tiles[best] = true
+	taken[best] = true
+	return [best, p, yaw]
+
+func _modern_preview_distance(a: int, b: int) -> int:
+	var ac := w.tile_xy(a)
+	var bc := w.tile_xy(b)
+	var aq := ac.x - int((ac.y - (ac.y & 1)) / 2)
+	var bq := bc.x - int((bc.y - (bc.y & 1)) / 2)
+	var dq := aq - bq
+	var dr := ac.y - bc.y
+	return int((abs(dq) + abs(dr) + abs(dq + dr)) / 2)
+
+func _modern_preview_oil_site(civ: int, town: Vector2, tint: Color, working: bool, taken: Dictionary) -> Variant:
+	# The generated view fixture has no guaranteed oil geography. Put its oil well on a free,
+	# visible, viewer-owned site after the town's real works reserve their tiles.
+	var home_tile := w.tile_at(town)
+	var best := -1
+	var best_dist := 11
+	for tile in w.width * w.height:
+		if wb.modern_oil_tiles.has(tile) or taken.has(tile) or not w.is_land(tile) or tile >= w.owner.size() or int(w.owner[tile]) != civ:
+			continue
+		if tile >= w.visibility.size() or int(w.visibility[tile]) == 0 or w.plot_kind[tile] >= 0 or w.biome[tile] >= M7WorldData.Biome.PEAK:
+			continue
+		var distance := _modern_preview_distance(tile, home_tile)
+		if distance < 2 or distance >= best_dist:
+			continue
+		best = tile
+		best_dist = distance
+	if best < 0:
+		return null
+	var p := w.tile_center(best)
+	var yaw := M7WorldData.hash01(best, 81) * TAU
+	var mesh := "oil_well" if working else "oil_well_idle"
+	wb.props.add(mesh, wb._xf(p, w.height_at(p), yaw, 1.0), tint)
+	wb._record_visual_occupancy(p, 0.18)
+	_record({"kind": "oil_well", "mesh": mesh, "quarter": "outer", "slot": "preview", "chain": "modern", "tier": "oil_well",
+		"slot_hex": best, "x": p.x, "z": p.y, "r": 0.18, "outer": true, "preview": true})
+	wb.modern_oil_tiles[best] = true
+	taken[best] = true
 	return [best, p, yaw]
 
 ## The sewer outfall (docs/MVP/46 §7b): it stands where the town's ground runs down to water, its pipe mouth turned to the river (or, with no river near, down the slope; failing that, away
@@ -1903,7 +1942,9 @@ func _outer(s: Dictionary, si: int, st: Array, decor: Array, aqueduct_at) -> voi
 				wb.modern_works.append({"kind": "glow", "pos": Vector3(_c.x, _h0 + 0.11, _c.y), "strength": 65})
 			var oil_well_working := w.modern_working(modern, M7WorldData.MODERN_WORK_OIL_WELL)
 			for well_index in mini(w.iron_works(s, "oil_well"), 3):
-				var well_site = _modern_oil_site(int(s.get("civ", -1)), _c0, tint, oil_well_working)
+				var well_site = _modern_oil_site(int(s.get("civ", -1)), _c0, tint, oil_well_working, taken)
+				if well_site == null and bool(modern.get("preview", false)):
+					well_site = _modern_preview_oil_site(int(s.get("civ", -1)), _c0, tint, oil_well_working, taken)
 				if well_site == null:
 					break
 				var well_pos: Vector2 = well_site[1]
@@ -1919,6 +1960,20 @@ func _outer(s: Dictionary, si: int, st: Array, decor: Array, aqueduct_at) -> voi
 						continue
 					dam_site = int(river_tile)
 					break
+				if dam_site == null and bool(modern.get("preview", false)):
+					# View-only fixture fallback: use a real, visible river tile near the town even when the
+					# generated town's outer fief ring contains no available river site.
+					var home_tile := w.tile_at(_c0)
+					var preview_distance := 11
+					for river_tile in w.width * w.height:
+						if taken.has(river_tile) or not w.is_land(river_tile) or w.plot_kind[river_tile] >= 0 or w.biome[river_tile] >= M7WorldData.Biome.PEAK:
+							continue
+						if river_tile >= w.visibility.size() or int(w.visibility[river_tile]) == 0 or (w.flags[river_tile] & M7WorldData.FLAG_RIVER) == 0:
+							continue
+						var distance := _modern_preview_distance(river_tile, home_tile)
+						if distance < preview_distance:
+							dam_site = river_tile
+							preview_distance = distance
 				if dam_site == null:
 					break
 				taken[int(dam_site)] = true

@@ -245,6 +245,7 @@ func modern_settlement(s: Dictionary) -> Dictionary:
 		"fuel": int(s.get("modernFuel", 0)), "emissions": int(s.get("modernEmissions", 0)),
 		"operations": int(s.get("modernOperating", 0)),
 		"skyline": int(s.get("modernSkyline", 0)),
+		"preview": bool(s.get("modernPreview", false)),
 	}
 
 func modern_skyline(modern: Dictionary, flag: int) -> bool:
