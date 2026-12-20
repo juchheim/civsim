@@ -463,6 +463,11 @@ public partial class Game
                 // cosmetic night look for a natural Modern-frame capture without injecting any Modern works.
                 Step(() =>
                 {
+                    if (HasArgument("--modern-clean-view"))
+                    {
+                        if (_hudLayer is not null) _hudLayer.Visible = false;
+                        if (_scrimLayer is not null) _scrimLayer.Visible = false;
+                    }
                     if (HasArgument("--modern-night")) _visualRenderer!.Call("set_dev_night", true);
                     bool rivalFocus = HasArgument("--modern-focus-rival");
                     int modernFocus = HasArgument("--modern-focus") || rivalFocus ? BestVisibleModernTown(rivalFocus) : -1;
@@ -472,6 +477,14 @@ public partial class Game
                         FocusTileNow(_current.SettlementTile[modernFocus], 7.0f);
                     }
                     else { FrameCapital(); ZoomTo(7.0f); }
+                    if (HasArgument("--modern-focus-aircraft"))
+                    {
+                        Vector3 plane = (Vector3)_visualRenderer!.Call("modern_aircraft_focus");
+                        if (plane != Vector3.Zero)
+                        {
+                            _moveAnimating = false; _target = plane; _yaw = _yawTarget = Mathf.DegToRad(25.0f); _pitch = Mathf.DegToRad(30.0f); ZoomTo(1.5f); UpdateCamera();
+                        }
+                    }
                 }, 2.5f);
                 Shot("mod-town-a");
                 Step(() => ZoomTo(4.2f), 1.2f);
@@ -653,6 +666,28 @@ public partial class Game
                 Shot("ind-moment-1-dusk");
                 Step(() => { }, 5.5f);
                 Shot("ind-moment-2-day-again");
+                break;
+            case "modern-moment":
+                // The KEY-9 night Moment: nine seconds of dusk over a live Modern map, then the day returns (docs/MVP/47 §5.4).
+                if (_hudLayer is not null) _hudLayer.Visible = false;
+                if (_scrimLayer is not null) _scrimLayer.Visible = false;
+                Step(() => { FrameCapital(true); ZoomTo(5.0f); }, 2.5f);
+                if (HasArgument("--modern-focus-aircraft"))
+                {
+                    Step(() =>
+                    {
+                        Vector3 plane = (Vector3)_visualRenderer!.Call("modern_aircraft_focus");
+                        if (plane != Vector3.Zero)
+                        {
+                            _moveAnimating = false; _target = plane; _yaw = _yawTarget = Mathf.DegToRad(25.0f); _pitch = Mathf.DegToRad(30.0f); ZoomTo(1.5f); UpdateCamera();
+                        }
+                    }, 0.4f);
+                }
+                Shot("modern-moment-0-day");
+                Step(() => _visualRenderer!.Call("play_night_moment", 9.0f), 2.0f);
+                Shot("modern-moment-1-dusk");
+                Step(() => { }, 8.0f);
+                Shot("modern-moment-2-day-again");
                 break;
             case "disc-states":
                 // the Discovery work states (use the disc-town flags plus --dev-disc-states; add --dev-disc-pumped for a pumped pit with its pipe and stream): dormant and blocked marks, the reason lines on the town's card, a flooded (or pumped) pit, a wreck, the independent colony flag

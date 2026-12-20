@@ -63,6 +63,9 @@ var night := false                 # the dev night look (and the KEY-8 and KEY-9
 var glow_texture: GradientTexture2D # the soft radial falloff every glow shares
 var grid_pulse_material: StandardMaterial3D
 var grid_pulse_mesh: SphereMesh
+var nav_light_mesh: SphereMesh
+var nav_red_material: StandardMaterial3D
+var nav_green_material: StandardMaterial3D
 var demo := false                  # the gallery drives the rig from the wall clock, the game from the render tick
 var signature := -1
 
@@ -300,6 +303,9 @@ func set_night(on: bool) -> void:
 		(g.node as MeshInstance3D).visible = on
 	for pulse in grid_pulses:
 		(pulse.node as MeshInstance3D).visible = on
+	for flight in flights:
+		(flight.nav_red as MultiMeshInstance3D).visible = on
+		(flight.nav_green as MultiMeshInstance3D).visible = on
 
 ## One small emissive bead follows the merged pylon span's upper wire. The data path is added only for a viewer-owned link with positive delivered grid coverage.
 func _add_grid_pulse(w: Dictionary, working: bool, phase: float) -> void:
@@ -350,10 +356,45 @@ func _add_flight(w: Dictionary, working: bool) -> void:
 	var tint: Color = w.get("tint", Color(1, 1, 1, 0.5))
 	var seed_phase := float(absi(String(w.get("seed", 0)).hash()) % 100) / 100.0
 	var node := _vehicle_mm("mod_aircraft", want, tint)
+	var nav_red := _nav_light_mm(want, Color("#ff4a55"), true)
+	var nav_green := _nav_light_mm(want, Color("#45f2a0"), false)
 	var items: Array = []
 	for i in want:
 		items.append({"index": i, "phase": fposmod(seed_phase + float(i) * 0.5, 2.0), "speed": AIRCRAFT_SPEED * (0.92 + 0.16 * fposmod(seed_phase * 3.0 + float(i) * 0.41, 1.0))})
-	flights.append({"node": node, "path": pts, "length": length, "alt": clampf(length * 0.14, 0.12, 0.7), "items": items})
+	flights.append({"node": node, "nav_red": nav_red, "nav_green": nav_green, "path": pts, "length": length, "alt": clampf(length * 0.14, 0.12, 0.7), "items": items})
+
+## Navigation lamps share one small emissive MultiMesh per colour and route; they are hidden in daylight and follow the corresponding aircraft instances.
+func _nav_light_mm(count: int, color: Color, red: bool) -> MultiMeshInstance3D:
+	if nav_light_mesh == null:
+		nav_light_mesh = SphereMesh.new()
+		nav_light_mesh.radius = 0.008
+		nav_light_mesh.height = 0.016
+		nav_light_mesh.radial_segments = 8
+		nav_light_mesh.rings = 4
+	var material := nav_red_material if red else nav_green_material
+	if material == null:
+		material = StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.emission_enabled = true
+		material.albedo_color = color
+		material.emission = color
+		material.emission_energy_multiplier = 2.2
+		material.disable_receive_shadows = true
+		if red:
+			nav_red_material = material
+		else:
+			nav_green_material = material
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = nav_light_mesh
+	mm.instance_count = count
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = mm
+	node.material_override = material
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.visible = night
+	holder.add_child(node)
+	return node
 
 ## A MultiMesh instance of one vehicle mesh, `count` instances, each carrying the owner's colour as its custom data like every other prop; null for a count of zero.
 func _vehicle_mm(mesh_name: String, count: int, tint: Color) -> MultiMeshInstance3D:
@@ -486,7 +527,11 @@ func update(seconds: float) -> void:
 			# the climb angle follows the arc's slope along the ground track (nose up on the way up, down on the way down)
 			var slope := alt * PI * cos(PI * frac) / float(fl2.length) * (1.0 if forward else -1.0)
 			var basis := Basis(Vector3.UP, atan2(dir.x, dir.z)) * Basis(Vector3.RIGHT, -atan(slope)) * Basis.from_scale(Vector3.ONE * AIRCRAFT_SCALE)
-			fl2.node.multimesh.set_instance_transform(int(it.index), Transform3D(basis, (at[0] as Vector3) + Vector3(0.0, height + 0.01, 0.0)))
+			var plane_pos := (at[0] as Vector3) + Vector3(0.0, height + 0.01, 0.0)
+			fl2.node.multimesh.set_instance_transform(int(it.index), Transform3D(basis, plane_pos))
+			var light_scale := Basis.from_scale(Vector3.ONE * AIRCRAFT_SCALE)
+			fl2.nav_red.multimesh.set_instance_transform(int(it.index), Transform3D(light_scale, plane_pos + basis * Vector3(-0.078, 0.024, -0.018)))
+			fl2.nav_green.multimesh.set_instance_transform(int(it.index), Transform3D(light_scale, plane_pos + basis * Vector3(0.078, 0.024, -0.018)))
 	for rd in roads:
 		for it in rd.items:
 			var u := fposmod(seconds * float(it.speed) / float(rd.length) + float(it.phase), 1.0)
@@ -500,3 +545,12 @@ func update(seconds: float) -> void:
 			var basis := Basis(Vector3.UP, atan2(dir.x, dir.z)) * Basis.from_scale(Vector3.ONE * VEHICLE_SCALE)
 			var node: MultiMeshInstance3D = rd.trucks if it.truck else rd.cars
 			node.multimesh.set_instance_transform(int(it.index), Transform3D(basis, p))
+
+## The first live aircraft's current position, for a close-up renderer capture; zero when no operational route is present.
+func aircraft_focus() -> Vector3:
+	for flight in flights:
+		if flight.items.is_empty():
+			continue
+		var index := int(flight.items[0].index)
+		return (flight.node as MultiMeshInstance3D).multimesh.get_instance_transform(index).origin
+	return Vector3.ZERO

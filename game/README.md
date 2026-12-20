@@ -133,6 +133,8 @@ For a quick renderer smoke on generated terrain, a Debug build can use
 This injects Modern view data into the largest own settlement without changing simulation state; it checks visible meshes/effects,
 not naturally researched works or inter-town route delivery. The screenshot-driven Godot exit may still report resource/RID cleanup diagnostics.
 
+For a clean Modern night-cue capture, add `--modern-clean-view --modern-night` to `mod-town` to hide the HUD and show the cosmetic night look; add `--modern-focus-aircraft` to center a visible aircraft. `--research-era=9` grants the numeric E8 projects for inspection; combine it with `--start-minute=60 --autoplay-start` when the capture needs several generated settlements. The `modern-moment` scenario captures the live map before, during and after the nine-second KEY-9 night-Moment renderer path; `--modern-focus-aircraft` centers the plane for its lamp cue. The inspection flag `--dev-modern-works` can supply view data, so these commands do not establish a natural route or KEY-9 trigger.
+
 For route/grid renderer previews, add `--dev-modern-grid-cut` to show a forced midpoint wire break and red flag; add
 `--dev-modern-idle-highway` to leave the highway paved with zero traffic. These Debug-only flags change view data for capture
 and do not count as simulation evidence. `mod-town` also captures `mod-town-route-close` at zoom 3.0 for the flag detail.

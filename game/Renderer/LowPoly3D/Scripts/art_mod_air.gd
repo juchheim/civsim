@@ -6,7 +6,7 @@
 ##
 ##   airfield / airfield_idle   a runway of asphalt with a dashed centre line and threshold bars, a taxiway to an apron, a control tower (a cab of glass on a concrete shaft), an arched hangar
 ##                              with a lit door, a windsock on a pole and a parked aircraft; working: the tower cab, the hangar door and a row of runway edge lights lit
-##   mod_aircraft               a swept-wing airliner, nose +Z: a white fuselage with a dark cockpit glass band, two engine pods, a tail fin and tailplane carrying the owner's colour; about 0.17 long
+##   mod_aircraft               a swept-wing airliner, nose +Z: a white fuselage with a dark cockpit glass band, two engine pods, a tail fin and tailplane carrying the owner's colour; the rig adds red/green wingtip navigation lamps at night; about 0.17 long
 ##
 ## Slice 3 adds the Orbital Launch Wonder (WAY-15) in four stages and the rocket, docs/MVP/47 §4.8:
 ##   launch_pad_1..4   a whole-hex Wonder on its own far hex: 1 a levelled concrete pad with a blast trench and stacked girders and pipe under a crane; 2 the gantry tower rises with two white

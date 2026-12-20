@@ -1190,6 +1190,10 @@ func train_focus() -> Vector3:
 		return Vector3.ZERO
 	return (discovery_rig.trains[0].nodes[0] as MeshInstance3D).global_position
 
+## Dev aid for Modern route captures: the first operational aircraft's live position.
+func modern_aircraft_focus() -> Vector3:
+	return modern_rig.aircraft_focus() if modern_rig != null else Vector3.ZERO
+
 ## Dev aid for scenarios: where the first quarantine gate of the overlay demo stands (the origin when none).
 func fief_gate_focus() -> Vector3:
 	return fief_overlay.gate_focus if fief_overlay != null else Vector3.ZERO
